@@ -34,13 +34,14 @@ python3 tools/validate_content.py          # check the word bank and rebuild the
 - **Android**: open `android/` in Android Studio and press Run, or `cd android && ./gradlew :app:assembleDebug`. Unit tests: `./gradlew :core:test`.
 - **iPhone and iPad**: open `ios/SpeechPractice.xcodeproj` in Xcode 16 or later on a Mac and press Run. Shared logic tests: `cd ios/SpeechCore && swift test`.
 
-Every push builds both apps on GitHub Actions. The Android debug APK and the iOS simulator app are attached to each run as downloads. See [docs/BUILD_AND_RELEASE.md](docs/BUILD_AND_RELEASE.md) for details, including building without your own Mac.
+Every push builds both apps on GitHub Actions, runs the tests, and opens every screen on an iPhone and iPad simulator and an Android emulator (phone and tablet sizes) to catch crashes. The Android debug APK, the iOS simulator app and screenshots of every screen are attached to each run as downloads. See [docs/BUILD_AND_RELEASE.md](docs/BUILD_AND_RELEASE.md) for details, including building without your own Mac.
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): why native, how the code is organised, how to add a game.
 - [Build and release](docs/BUILD_AND_RELEASE.md): building, testing, signing and store release for both platforms.
 - [Content guide](docs/CONTENT_GUIDE.md): how to edit the word bank, for non-developers.
+- [Tester guide](docs/TESTER_GUIDE.md): what to try and how to report problems in internal testing.
 - [Third-party software](docs/THIRD_PARTY.md).
 - [Open decisions and placeholders](docs/OPEN_DECISIONS.md): what has to be settled before release.
 
