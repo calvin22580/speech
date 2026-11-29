@@ -12,6 +12,7 @@
     </queries>
 
     <application
+        android:name=".SpeechApp"
         android:allowBackup="true"
         android:backupAgent=".data.AppBackupAgent"
         android:fullBackupOnly="true"

@@ -1,0 +1,452 @@
+package com.example.speechpractice.screens
+
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.speechpractice.AppState
+import com.example.speechpractice.GameFinish
+import com.example.speechpractice.Screen
+import com.example.speechpractice.audio.Effect
+import com.example.speechpractice.core.*
+import com.example.speechpractice.data.Settings
+import com.example.speechpractice.ui.*
+import kotlinx.coroutines.delay
+
+val GAME_EMOJI = mapOf("ladder" to "🪜", "balloon" to "🎈", "monster" to "👾", "dig" to "⛏️", "rocket" to "🚀", "pairs" to "🃏")
+val WORLD_NAMES = listOf("Sunny Meadow" to "🌻", "Ocean Bay" to "🐳", "Starry Space" to "🪐")
+
+// ---------------------------------------------------------------- First run (J1)
+
+@Composable
+fun WelcomeScreen(app: AppState) {
+    var step by remember { mutableIntStateOf(0) }
+    var gate by remember { mutableStateOf(false) }
+    var nickname by remember { mutableStateOf("") }
+    var avatar by remember { mutableStateOf(app.pack.avatars.first().id) }
+    var group by remember { mutableStateOf("") }
+    var age by remember { mutableStateOf<AgeBand?>(null) }
+    var sound by remember { mutableStateOf<String?>(null) }
+    var positions by remember { mutableStateOf(setOf(Position.INITIAL)) }
+    var level by remember { mutableStateOf(Level.WORDS) }
+    var mode by remember { mutableStateOf(PromptMode.LISTEN_AND_COPY) }
+    var pin by remember { mutableStateOf("") }
+    var recovery by remember { mutableStateOf<String?>(null) }
+
+    fun finish() {
+        val p = app.repo.createProfile(nickname, avatar, group.ifBlank { null }, age)
+        val s = app.pack.soundById.getValue(sound!!)
+        for (pos in positions.filter { it in s.positionList }) app.repo.newTarget(p.id, s.id, pos, level, mode)
+        app.repo.setSetting(Settings.SETUP_DONE, "1")
+        app.lockAdult()
+        app.changed()
+        app.resetTo(Screen.WhoIsPlaying)
+    }
+
+    AdultScaffold(title = "Set up", onBack = if (step > 1) ({ step-- }) else null) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+            when (step) {
+                0 -> {
+                    Spacer(Modifier.height(24.dp))
+                    Text("👋 Welcome", fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                    Text("Short, fun games that help children practise their speech sounds.", fontSize = 18.sp)
+                    Spacer(Modifier.height(24.dp))
+                    Button(onClick = { gate = true }, modifier = Modifier.heightIn(min = 56.dp)) { Text("Set up", fontSize = 20.sp) }
+                    Help("A grown-up sets up the app. It takes about a minute.")
+                }
+                1 -> {
+                    SectionTitle("Your privacy")
+                    Text(S.privacy, fontSize = 18.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text(S.intendedPurpose, fontSize = 14.sp, color = Palette.muted)
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = { step = 2 }) { Text("Continue") }
+                }
+                2 -> {
+                    SectionTitle("Add a child")
+                    ProfileFields(app, nickname, { nickname = it }, avatar, { avatar = it }, group, { group = it }, age, { age = it })
+                    Button(onClick = { step = 3 }, enabled = nickname.isNotBlank()) { Text("Next: choose a sound") }
+                }
+                3 -> {
+                    SectionTitle("First sound to practise")
+                    Help("You can add more sounds and change these at any time.")
+                    SoundGrid(app, selected = setOfNotNull(sound), onToggle = { sound = if (sound == it) null else it }, targetableOnly = true)
+                    sound?.let { sid ->
+                        val s = app.pack.soundById.getValue(sid)
+                        if (!s.cluster) {
+                            SectionTitle("Word position")
+                            Help(S.positionHelp)
+                            Row { for (p in s.positionList) Chip(kPositionShort(p), p in positions) { positions = if (p in positions) positions - p else positions + p } }
+                        }
+                        LevelPicker(level, cluster = s.cluster) { level = it }
+                        PromptModePicker(mode) { mode = it }
+                    }
+                    Button(onClick = { step = 4 }, enabled = sound != null && (app.pack.soundById[sound]?.cluster == true || positions.isNotEmpty())) { Text("Next") }
+                }
+                else -> {
+                    SectionTitle("Adult PIN (optional)")
+                    Help("A 4-digit PIN keeps curious children out of the adult area. Useful in schools.")
+                    if (recovery == null) {
+                        OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(4) }, label = { Text("PIN") }, singleLine = true)
+                        Row {
+                            Button(onClick = { recovery = app.setPin(pin) }, enabled = pin.length == 4) { Text("Set PIN") }
+                            Spacer(Modifier.width(12.dp))
+                            OutlinedButton(onClick = { finish() }) { Text("Skip") }
+                        }
+                    } else {
+                        Text("Write down this recovery code. It is shown only once:", fontSize = 16.sp)
+                        Text(recovery!!, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                        Help("If you forget the PIN, you'll need this code. Resetting the PIN never deletes data.")
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    if (recovery != null) BigButton("Hand to child", "🙌", { finish() })
+                }
+            }
+        }
+    }
+    if (gate) AdultGateDialog(app, onDismiss = { gate = false }, onPass = { gate = false; step = 1 })
+}
+
+fun kPositionShort(p: Position) = when (p) { Position.INITIAL -> "Start"; Position.MEDIAL -> "Middle"; Position.FINAL -> "End" }
+
+// ---------------------------------------------------------------- Who's playing?
+
+@Composable
+fun WhoIsPlayingScreen(app: AppState) {
+    val v = app.version
+    val profiles = remember(v) { app.repo.profiles() }
+    val locked = remember(v) { app.lockedProfileId }
+    val groups = profiles.mapNotNull { it.group }.distinct().sorted()
+    var groupFilter by remember { mutableStateOf<String?>(null) }
+    val gated = rememberGated(app)
+    LaunchedEffect(Unit) { app.voice.speak(S.whoIsPlaying) }
+
+    val shown = profiles.filter { (locked == null || it.id == locked) && (groupFilter == null || it.group == groupFilter) }
+    Column(Modifier.fillMaxSize().background(Palette.bg).systemBarsPadding().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Who's playing?", fontSize = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).clickable { app.voice.speak(S.whoIsPlaying) })
+            AdultsButton({ gated.run { app.go(Screen.AdultHome) } })
+        }
+        if (groups.isNotEmpty() && locked == null) {
+            LazyRow(Modifier.padding(vertical = 8.dp)) {
+                item { Chip("Everyone", groupFilter == null) { groupFilter = null } }
+                items(groups) { g -> Chip(g, groupFilter == g) { groupFilter = g } }
+            }
+        }
+        if (shown.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("Ask a grown-up to add you. 🙂", fontSize = 26.sp, textAlign = TextAlign.Center)
+            }
+        } else {
+            LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(8.dp)) {
+                items(shown, key = { it.id }) { p ->
+                    val reward = remember(v, p.id) { app.repo.rewards(p.id) }
+                    Column(
+                        Modifier.padding(8.dp).clip(RoundedCornerShape(24.dp)).background(Color.White).clickable {
+                            val last = app.repo.setting(Settings.LAST_PROFILE)
+                            val open = {
+                                app.voice.effect(Effect.TAP)
+                                app.repo.setSetting(Settings.LAST_PROFILE, p.id)
+                                app.repo.touchProfile(p.id)
+                                app.changed()
+                                app.go(Screen.Hub(p.id))
+                            }
+                            // ADL-06: in "Adults switch children" mode, choosing a different child needs the gate.
+                            if (app.adultsSwitch && last != null && last != p.id) gated.run(open) else open()
+                        }.padding(12.dp).semantics { contentDescription = "Play as ${p.nickname}" },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        AvatarBubble(app.avatar(p.avatarId), 110.dp, item = reward.equippedItem)
+                        Text(p.nickname, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+    gated.Host()
+}
+
+// ---------------------------------------------------------------- Game hub
+
+@Composable
+fun HubScreen(app: AppState, profileId: String) {
+    val v = app.version
+    val profile = remember(v) { app.repo.profile(profileId) } ?: run { app.home(); return }
+    val targets = remember(v) { app.repo.targets(profileId).filter { it.active } }
+    val reward = remember(v) { app.repo.rewards(profileId) }
+    val today = remember(v) { app.repo.trialsSince(profileId, app.startOfTodayMs()) }
+    val goal = profile.settings.dailyGoal
+    val worlds = app.rewards.worldsUnlocked(reward)
+    val calm = app.calm(profile)
+    val gated = rememberGated(app)
+    var setupGame by remember { mutableStateOf<String?>(null) }
+    val ent = remember(v) { app.entitlements() }
+    LaunchedEffect(profileId) {
+        app.applyVolumes(profile)
+        app.voice.speak(if (targets.isEmpty()) S.noTargets else if (today >= goal) S.goalReached else S.hubHello.format(profile.nickname))
+    }
+
+    Row(Modifier.fillMaxSize().background(Palette.worlds[reward.currentWorld % 3].copy(alpha = 0.25f)).systemBarsPadding().padding(12.dp)) {
+        // Left column: avatar, rainbow, stars, stickers
+        Column(Modifier.width(220.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+            AvatarBubble(app.avatar(profile.avatarId), 96.dp, item = reward.equippedItem)
+            Text(profile.nickname, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.size(180.dp, 100.dp).clickable { app.voice.speak(if (today >= goal) S.goalReached else "Keep going to fill your rainbow!") }) {
+                RainbowGoal(today / goal.toFloat(), Modifier.size(180.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { contentDescription = "${reward.stars} stars" }) {
+                Text("🫙", fontSize = 40.sp); Text("⭐ ${reward.stars}", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { app.go(Screen.Stickers(profileId)) }, modifier = Modifier.heightIn(min = 64.dp)) { Text("📒 Stickers", fontSize = 20.sp) }
+            Spacer(Modifier.weight(1f))
+            OutlinedButton(onClick = {
+                val go = { app.resetTo(Screen.WhoIsPlaying) }
+                if (app.adultsSwitch || app.lockedProfileId != null) gated.run(go) else go()
+            }, modifier = Modifier.heightIn(min = 64.dp)) { Text("🔄 Switch player", fontSize = 18.sp) }
+        }
+        // Right: world map and games
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                WORLD_NAMES.forEachIndexed { i, (name, emoji) ->
+                    val open = i < worlds
+                    Surface(
+                        onClick = { if (open) { app.repo.saveRewards(reward.copy(currentWorld = i)); app.changed() } },
+                        shape = CircleShape, color = if (open) Palette.worlds[i] else Color.LightGray,
+                        border = if (i == reward.currentWorld) androidx.compose.foundation.BorderStroke(4.dp, Palette.ink) else null,
+                        modifier = Modifier.padding(6.dp).size(72.dp).semantics { contentDescription = if (open) name else "$name, locked" },
+                    ) { Box(contentAlignment = Alignment.Center) { Text(if (open) emoji else "🔒", fontSize = 34.sp) } }
+                    if (i < 2) Text("···", fontSize = 24.sp, color = Palette.muted)
+                }
+                Spacer(Modifier.weight(1f))
+                AdultsButton({ gated.run { app.go(Screen.ProfileDetail(profileId)) } })
+            }
+            if (today >= goal) Text("🌈 Practice done for today. Time for a break!", fontSize = 20.sp, modifier = Modifier.padding(6.dp))
+            if (targets.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("🙂 Ask your grown-up to choose your sounds.", fontSize = 24.sp, textAlign = TextAlign.Center) }
+            } else {
+                LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), contentPadding = PaddingValues(4.dp)) {
+                    items(Games.names.keys.toList()) { g ->
+                        val allowed = ent.canPlay(g)
+                        Column(
+                            Modifier.padding(8.dp).clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = if (allowed) 1f else 0.5f))
+                                .clickable(enabled = allowed) { app.voice.effect(Effect.TAP); setupGame = g }.padding(12.dp)
+                                .semantics { contentDescription = Games.name(g) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(GAME_EMOJI.getValue(g), fontSize = 56.sp, modifier = Modifier.bounce(calm || !allowed))
+                            Text(Games.name(g), fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    setupGame?.let { g -> GameSetupDialog(app, profile, targets, g, gated, onDismiss = { setupGame = null }) }
+    gated.Host()
+}
+
+/** The game setup pop-up: big "Let's play", today's targets as pictures, and the gated scoring switch. */
+@Composable
+fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, gameId: String, gated: Gated, onDismiss: () -> Unit) {
+    var scored by remember { mutableStateOf(false) }
+    var left by remember { mutableStateOf(app.barOnLeft) }
+    LaunchedEffect(gameId) { app.voice.speak(S.rules.getValue(gameId)) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        title = null,
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text(GAME_EMOJI.getValue(gameId) + " " + Games.name(gameId), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.padding(8.dp)) {
+                    for (t in targets) {
+                        val s = app.pack.soundById[t.soundId]
+                        Text(s?.emoji ?: "", fontSize = 40.sp, modifier = Modifier.padding(4.dp).semantics { contentDescription = s?.label ?: "" })
+                    }
+                }
+                BigButton(S.letsPlay, "▶️", {
+                    app.barOnLeft = left
+                    onDismiss()
+                    app.go(Screen.Play(profile.id, gameId, scored))
+                }, Modifier.fillMaxWidth(), color = Palette.correct, height = 96.dp)
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider()
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                    Text("🔒 Adult scoring", Modifier.weight(1f), fontSize = 16.sp)
+                    Switch(scored, { on -> gated.run { scored = on } })
+                }
+                if (scored) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Scoring bar:", fontSize = 14.sp)
+                    Chip("Left", left) { left = true }
+                    Chip("Right", !left) { left = false }
+                }
+            }
+        },
+    )
+}
+
+// ---------------------------------------------------------------- Reward screen
+
+@Composable
+fun RewardScreen(app: AppState, profileId: String, r: GameFinish) {
+    val profile = remember { app.repo.profile(profileId) } ?: run { app.home(); return }
+    val v = app.version
+    val reward = remember(v) { app.repo.rewards(profileId) }
+    val today = remember(v) { app.repo.trialsSince(profileId, app.startOfTodayMs()) }
+    val calm = app.calm(profile)
+    var shown by remember { mutableStateOf(calm) }
+    var summary by remember { mutableStateOf(false) }
+    val gated = rememberGated(app)
+    val scale by animateFloatAsState(if (shown) 1f else 0.3f, tween(if (calm) 0 else 700), label = "reward")
+    LaunchedEffect(Unit) {
+        app.voice.effect(Effect.CHEER)
+        app.voice.speak(
+            listOfNotNull(S.praise.random(), r.sticker?.let { S.sticker }, if (r.newWorld) S.newWorld else null, if (r.goalReachedToday) S.goalReached else null, S.grownUpCanSee).joinToString(" "),
+        )
+        shown = true
+    }
+    // RWD-09: animations are short and a tap skips them.
+    Box(Modifier.fillMaxSize().background(Palette.bg).systemBarsPadding().pointerInput(Unit) { detectTapGestures { shown = true } }.padding(16.dp)) {
+        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.scale(scale)) {
+                val starCount = r.trials.coerceAtMost(10)
+                repeat(starCount) { Text("⭐", fontSize = 40.sp) }
+                if (r.trials > 10) Text("+", fontSize = 40.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                r.sticker?.let { Text(it, fontSize = 110.sp, modifier = Modifier.scale(scale)) }
+                r.goalSticker?.let { Text(it, fontSize = 110.sp, modifier = Modifier.scale(scale)) }
+                Box(Modifier.size(160.dp, 90.dp)) { RainbowGoal(today / profile.settings.dailyGoal.toFloat(), Modifier.size(160.dp)) }
+            }
+            if (r.newWorld) Text("🗺️ New world!", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                BigButton("Play again", "🔁", { app.replace(Screen.Play(profileId, r.gameId, r.scored)) }, color = Palette.correct)
+                BigButton("Map", "🗺️", { app.back() })
+            }
+        }
+        if (r.scored) OutlinedButton(onClick = { gated.run { summary = true } }, modifier = Modifier.align(Alignment.TopEnd).heightIn(min = 48.dp)) {
+            Text("🔒 Adult summary")
+        }
+    }
+    if (summary) AdultSummaryDialog(app, profileId, r) { summary = false }
+    gated.Host()
+}
+
+/** SCR-08/09: neutral counts per target, plus a session note. */
+@Composable
+fun AdultSummaryDialog(app: AppState, profileId: String, r: GameFinish, onDismiss: () -> Unit) {
+    val targets = remember { app.repo.targets(profileId).associateBy { it.id } }
+    var note by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Adult summary") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for ((tid, c) in r.summary) {
+                    val t = targets[tid]
+                    Text(t?.let { ReportHtml.targetLabel(app.pack, it) } ?: "Target", fontWeight = FontWeight.Bold)
+                    Text("Trials ${c.total} · Correct ${c.correct} · With help ${c.withHelp} · Not yet ${c.notYet} · Skipped ${c.skipped}")
+                    Text("% Correct ${Stats.whole(c.pctCorrect())} · % With help ${Stats.whole(c.pctWithHelp())} · % Not yet ${Stats.whole(c.pctNotYet())}", color = Palette.muted)
+                    Spacer(Modifier.height(8.dp))
+                }
+                OutlinedTextField(note, { note = it.take(500) }, label = { Text("Session note (optional)") }, placeholder = { Text("e.g. tired today, used a mirror") })
+            }
+        },
+        confirmButton = { Button(onClick = { if (note.isNotBlank()) app.repo.setSessionNote(r.sessionId, note.trim()); onDismiss() }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
+}
+
+// ---------------------------------------------------------------- Sticker book and dress-up
+
+@Composable
+fun StickerBookScreen(app: AppState, profileId: String) {
+    val v = app.version
+    val reward = remember(v) { app.repo.rewards(profileId) }
+    var page by remember { mutableIntStateOf(0) }
+    var holding by remember { mutableStateOf<String?>(null) }
+    var size by remember { mutableStateOf(IntSize(1, 1)) }
+    val scenes = listOf("🌳🌼🌳" to Color(0xFFCDEFC2), "🌊🐚🌊" to Color(0xFFC4E6F5), "✨🌙✨" to Color(0xFF2C3166))
+    val items = app.rewards.unlockedItems(reward.stars)
+
+    Row(Modifier.fillMaxSize().background(Palette.bg).systemBarsPadding().padding(12.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = { app.back() }, modifier = Modifier.heightIn(min = 64.dp)) { Text("🗺️ Map", fontSize = 20.sp) }
+                Spacer(Modifier.width(12.dp))
+                scenes.indices.forEach { i -> Chip("${i + 1}", page == i) { page = i } }
+            }
+            // RWD-02: children place stickers on scene pages: tap a sticker, then tap the page.
+            Box(
+                Modifier.fillMaxSize().padding(top = 8.dp).clip(RoundedCornerShape(24.dp)).background(scenes[page].second)
+                    .onSizeChanged { size = it }
+                    .pointerInput(holding, page) {
+                        detectTapGestures { o ->
+                            val s = holding ?: return@detectTapGestures
+                            app.repo.saveRewards(reward.copy(placements = reward.placements + StickerPlacement(s, o.x / size.width, o.y / size.height, page)))
+                            holding = null
+                            app.voice.effect(Effect.POP)
+                            app.changed()
+                        }
+                    },
+            ) {
+                Text(scenes[page].first, fontSize = 40.sp, modifier = Modifier.align(Alignment.BottomCenter))
+                for (pl in reward.placements.filter { it.page == page }) {
+                    Text(pl.sticker, fontSize = 48.sp, modifier = Modifier.offset(
+                        x = with(androidx.compose.ui.platform.LocalDensity.current) { (pl.x * size.width).toDp() - 24.dp },
+                        y = with(androidx.compose.ui.platform.LocalDensity.current) { (pl.y * size.height).toDp() - 30.dp },
+                    ))
+                }
+            }
+        }
+        Column(Modifier.width(240.dp).fillMaxHeight().padding(start = 12.dp)) {
+            Text("My stickers", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f)) {
+                items(reward.stickers.withIndex().toList()) { (_, s) ->
+                    Text(s, fontSize = 40.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(4.dp)
+                        .border(if (holding == s) 3.dp else 0.dp, Palette.primary, RoundedCornerShape(12.dp))
+                        .tapTarget { holding = s; app.voice.effect(Effect.TAP) })
+                }
+            }
+            if (items.isNotEmpty()) {
+                Text("Dress up", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                LazyRow {
+                    item { Text("🚫", fontSize = 36.sp, modifier = Modifier.tapTarget { app.repo.saveRewards(reward.copy(equippedItem = null)); app.changed() }) }
+                    items(items) { it2 ->
+                        Text(it2.emoji, fontSize = 36.sp, modifier = Modifier.border(if (reward.equippedItem == it2.emoji) 3.dp else 0.dp, Palette.primary, CircleShape)
+                            .tapTarget { app.repo.saveRewards(reward.copy(equippedItem = it2.emoji)); app.changed() })
+                    }
+                }
+            }
+        }
+    }
+}

@@ -49,6 +49,7 @@ data class GameFinish(
 )
 
 class AppState(context: Context) {
+    private val ctx = context.applicationContext
     val pack: ContentPack = ContentPack.load(context.assets.open("content-pack.en-GB.json").bufferedReader().use { it.readText() })
     val flags = FeatureFlags(allowDraftContent = !pack.release)
     val repo = Repo(Db(context))
@@ -127,6 +128,12 @@ class AppState(context: Context) {
         val off = tzOffsetMin(now) * 60_000L
         return Math.floorDiv(now + off, 86_400_000L) * 86_400_000L - off
     }
+
+    /** SET-06 / UX-08: calm mode is on when the profile asks for it or the device reduces motion. */
+    fun calm(p: Profile?) = (p?.settings?.calmMode ?: false) ||
+        android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+    fun applyVolumes(p: Profile) { voice.voiceVolume = p.settings.voiceVolume; voice.effectsVolume = p.settings.effectsVolume }
 
     fun avatar(id: String) = pack.avatarById[id] ?: pack.avatars.first()
 

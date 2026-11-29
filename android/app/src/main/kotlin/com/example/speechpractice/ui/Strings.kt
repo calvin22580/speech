@@ -1,0 +1,38 @@
+package com.example.speechpractice.ui
+
+/**
+ * Interface strings and spoken lines (en-GB). Kept in one place so a translator or a second
+ * locale (TEC-12) only touches this file. Lines marked "spoken" are read aloud to the child
+ * (UX-01) and should be recorded by the voice actor (spec 9.4).
+ */
+object S {
+    // Spoken to the child
+    const val whoIsPlaying = "Who's playing? Tap your picture."
+    const val hubHello = "Hello %s! Pick a game."
+    const val noTargets = "Ask your grown-up to choose your sounds."
+    const val letsPlay = "Let's play!"
+    const val sayIt = "Say it!"
+    const val greatTrying = "Great trying!"
+    const val goalReached = "Wow! You did lots of practice today. Time for a break!"
+    const val grownUpCanSee = "Your grown-up can see how many words you've practised."
+    const val sticker = "You got a sticker!"
+    const val newWorld = "A new world is open on your map!"
+    val praise = listOf("Great trying!", "Well done!", "Brilliant!", "Nice one!", "Super!", "Fantastic!")
+
+    // Game rules: one spoken sentence each (GAM-05)
+    val rules = mapOf(
+        "ladder" to "Say the word, then roll the dice and climb to the top.",
+        "balloon" to "Tap a balloon, say the word, and pop it!",
+        "monster" to "Say the word, then feed it to the monster.",
+        "dig" to "Tap a sand hill to dig up a picture, say it, and find the treasure.",
+        "rocket" to "Every word you say adds a piece to the rocket.",
+        "pairs" to "Turn over two cards and say both words.",
+    )
+
+    // Adult area
+    const val privacy = "Everything stays on this device. Nothing about your child is sent anywhere. There are no adverts and no tracking."
+    const val intendedPurpose = "Speech Practice is a practice game that helps children aged 4–8 practise speech sounds chosen by an adult, usually following advice from a speech and language therapist. It does not assess, diagnose or treat speech difficulties, does not judge pronunciation automatically, and does not replace therapy."
+    const val exportReminder = "Reports contain a child's information. Share them only with people who need them."
+    const val positionHelp = "Word position: where the sound is in the word – start, middle or end."
+    const val draftContent = "Development build: the word list is a draft that has not yet been checked by a speech and language therapist."
+}
