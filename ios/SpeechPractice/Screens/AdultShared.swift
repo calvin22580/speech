@@ -1,0 +1,142 @@
+import SpeechCore
+import SwiftUI
+
+func ageLabel(_ a: AgeBand?) -> String {
+    switch a {
+    case .young: return "4–5"
+    case .older: return "6–8"
+    case nil: return "Not set"
+    }
+}
+
+func levelHelp(_ l: Level) -> String {
+    switch l {
+    case .isolation: return "The sound on its own, with a picture card (for example \"sss\" like a snake)."
+    case .words: return "Single words."
+    case .twoWord: return "Two words together, like \"red cup\"."
+    case .carrier: return "A short carrier phrase, like \"I can see a cup\"."
+    case .sentence: return "A whole sentence."
+    }
+}
+
+func modeName(_ m: PromptMode) -> String { m == .listenAndCopy ? "Listen and copy" : "Say it yourself" }
+
+struct ProfileFields: View {
+    @EnvironmentObject var app: AppState
+    @Binding var nickname: String
+    @Binding var avatar: String
+    @Binding var group: String
+    @Binding var age: AgeBand?
+
+    var body: some View {
+        let groups = Array(Set(app.repo.profiles(includeArchived: true).compactMap(\.group))).sorted()
+        VStack(alignment: .leading, spacing: 6) {
+            TextField("First name or nickname", text: $nickname).textFieldStyle(.roundedBorder).font(.system(size: 18))
+                .onChange(of: nickname) { if $0.count > Profile.maxNickname { nickname = String($0.prefix(Profile.maxNickname)) } }
+            HelpText("\(nickname.count)/\(Profile.maxNickname). Avoid full names.")
+            SectionTitle("Picture")
+            HelpText("Children find themselves by this picture, so give each child a different one.")
+            Flow(spacing: 6) {
+                ForEach(app.pack.avatars) { a in
+                    Button { avatar = a.id } label: {
+                        AvatarBubble(avatar: a, size: 56).overlay(Circle().stroke(Palette.primary, lineWidth: a.id == avatar ? 4 : 0))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(a.name)
+                    .accessibilityAddTraits(a.id == avatar ? .isSelected : [])
+                }
+            }
+            SectionTitle("Age")
+            HStack { ForEach([AgeBand.young, AgeBand.older, nil], id: \.self) { a in Chip(ageLabel(a), age == a) { age = a } } }
+            HelpText("Younger children get shorter words (up to two syllables).")
+            SectionTitle("Group (optional)")
+            TextField("For example: Class 2, Tuesday group", text: $group).textFieldStyle(.roundedBorder)
+            if !groups.isEmpty {
+                Flow { ForEach(groups, id: \.self) { g in Chip(g, g == group) { group = g == group ? "" : g } } }
+            }
+        }
+        .padding(.bottom, 12)
+        .onAppear { if avatar.isEmpty { avatar = app.pack.avatars.first?.id ?? "" } }
+    }
+}
+
+struct SoundGrid: View {
+    @EnvironmentObject var app: AppState
+    let selected: Set<String>
+    let targetableOnly: Bool
+    var disabled: Set<String> = []
+    let onToggle: (String) -> Void
+
+    init(selected: Set<String>, targetableOnly: Bool, disabled: Set<String> = [], onToggle: @escaping (String) -> Void) {
+        self.selected = selected; self.targetableOnly = targetableOnly; self.disabled = disabled; self.onToggle = onToggle
+    }
+
+    var body: some View {
+        let sounds = targetableOnly ? app.pack.targetableSounds : app.pack.sounds
+        let ent = app.entitlements()
+        Flow(spacing: 8) {
+            ForEach(sounds) { s in
+                let sel = selected.contains(s.id)
+                let allowed = !disabled.contains(s.id) && (!targetableOnly || ent.canTarget(s.id))
+                Button { if allowed { onToggle(s.id) } } label: {
+                    VStack(spacing: 2) {
+                        Text(s.emoji).font(.system(size: 24))
+                        Text(s.label + (allowed ? "" : " 🔒")).font(.system(size: 13, weight: .semibold)).multilineTextAlignment(.center).lineLimit(2)
+                            .foregroundColor(sel ? .white : (allowed ? Palette.ink : Palette.muted))
+                    }
+                    .padding(4).frame(width: 96, height: 84)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(sel ? Palette.primary : Palette.card))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(sel ? Color.clear : Color(hex: 0xCBD2D9)))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(s.label)
+                .accessibilityAddTraits(sel ? .isSelected : [])
+            }
+        }
+    }
+}
+
+struct LevelPicker: View {
+    @Binding var level: Level
+    let cluster: Bool
+    var body: some View {
+        VStack(alignment: .leading) {
+            SectionTitle("Level")
+            Flow { ForEach(Level.allCases.filter { !(cluster && $0 == .isolation) }, id: \.self) { l in Chip(ReportHtml.levelName(l), l == level) { level = l } } }
+            HelpText(levelHelp(level))
+        }
+    }
+}
+
+struct PromptModePicker: View {
+    @Binding var mode: PromptMode
+    var body: some View {
+        VStack(alignment: .leading) {
+            SectionTitle("How the word is given")
+            HStack { ForEach(PromptMode.allCases, id: \.self) { m in Chip(modeName(m), m == mode) { mode = m } } }
+            HelpText(mode == .listenAndCopy ? "The app says the word first, then the child copies it."
+                : "The child sees the picture and names it. They can tap the ear to hear it.")
+        }
+    }
+}
+
+struct SliderRow: View {
+    let label: String
+    let value: Double
+    let onChange: (Double) -> Void
+    @State private var local: Double = 0
+    var body: some View {
+        HStack {
+            Text(label).frame(width: 110, alignment: .leading)
+            Slider(value: $local, in: 0...1) { editing in if !editing { onChange(local) } }.accessibilityLabel(label)
+            Text("\(Int(local * 100))%").frame(width: 52, alignment: .trailing).monospacedDigit()
+        }
+        .onAppear { local = value }
+    }
+}
+
+struct MetaText: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).font(.system(size: 14)).foregroundColor(Palette.muted) }
+}

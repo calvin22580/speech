@@ -1,0 +1,386 @@
+import SpeechCore
+import SwiftUI
+
+enum Palette {
+    static let bg = Color(hex: 0xFFF8EC)
+    static let ink = Color(hex: 0x1F2933) // contrast > 12:1 on bg (UX-20)
+    static let muted = Color(hex: 0x52606D)
+    static let primary = Color(hex: 0x2D6CDF)
+    static let accent = Color(hex: 0xFFB84D)
+    static let card = Color.white
+    static let correct = Color(hex: 0x1E7B34)
+    static let help = Color(hex: 0x9A5B00)
+    static let notYet = Color(hex: 0x6B4FA0) // purple, not red: nothing in the app says "wrong"
+    static let worlds = [Color(hex: 0x7BC67E), Color(hex: 0x6EC6E8), Color(hex: 0x9C8CE0)]
+}
+
+extension Color {
+    init(hex: UInt32, alpha: Double = 1) {
+        self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255, opacity: alpha)
+    }
+
+    init(hexString: String) {
+        let v = UInt32(hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0xCCCCCC
+        self.init(hex: v)
+    }
+}
+
+/// Child-sized button: at least 64 × 64 (UX-02), with an emoji icon so no reading is needed.
+struct BigButton: View {
+    let label: String
+    let emoji: String
+    var color: Color = Palette.primary
+    var height: CGFloat = 72
+    var enabled = true
+    var fill = false
+    let action: () -> Void
+
+    init(_ label: String, _ emoji: String, color: Color = Palette.primary, height: CGFloat = 72, enabled: Bool = true, fill: Bool = false, action: @escaping () -> Void) {
+        self.label = label; self.emoji = emoji; self.color = color; self.height = height; self.enabled = enabled; self.fill = fill; self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Text(emoji).font(.system(size: 32))
+                Text(label).font(.system(size: 24, weight: .bold, design: .rounded)).foregroundColor(.white)
+            }
+            .padding(.horizontal, 24)
+            .frame(minWidth: 64, maxWidth: fill ? .infinity : nil, minHeight: height)
+            .background(RoundedRectangle(cornerRadius: 24).fill(enabled ? color : Color.gray.opacity(0.5)))
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+    }
+}
+
+struct AdultsButton: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Label("Grown-ups", systemImage: "lock.fill").font(.system(size: 15, weight: .semibold)).padding(.horizontal, 14).frame(minHeight: 44)
+                .background(Capsule().fill(Color.white.opacity(0.9)))
+        }
+        .buttonStyle(.plain)
+        .foregroundColor(Palette.muted)
+    }
+}
+
+struct AvatarBubble: View {
+    let avatar: Avatar
+    let size: CGFloat
+    var item: String?
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Text(avatar.emoji).font(.system(size: size * 0.6))
+                .frame(width: size, height: size)
+                .background(Circle().fill(Color(hexString: avatar.color).opacity(0.35)))
+            if let item { Text(item).font(.system(size: size * 0.32)).offset(x: size * 0.05, y: -size * 0.08) }
+        }
+        .accessibilityLabel(avatar.name)
+    }
+}
+
+/// RWD-04: the daily goal as a rainbow that fills in; no numbers for the child.
+struct RainbowGoal: View {
+    let progress: Double
+    private let colors = [Color(hex: 0xE53935), Color(hex: 0xFB8C00), Color(hex: 0xFDD835), Color(hex: 0x43A047), Color(hex: 0x1E88E5), Color(hex: 0x8E24AA)]
+    var body: some View {
+        Canvas { ctx, size in
+            let p = min(max(progress, 0), 1)
+            let band = size.width / 22
+            for (i, c) in colors.enumerated() {
+                let r = size.width / 2 - band * (CGFloat(i) + 0.5)
+                guard r > 0 else { continue }
+                let center = CGPoint(x: size.width / 2, y: size.height)
+                var bg = Path()
+                bg.addArc(center: center, radius: r, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+                ctx.stroke(bg, with: .color(c.opacity(0.18)), style: StrokeStyle(lineWidth: band * 0.9, lineCap: .round))
+                if p > 0 {
+                    var fg = Path()
+                    fg.addArc(center: center, radius: r, startAngle: .degrees(180), endAngle: .degrees(180 + 180 * p), clockwise: false)
+                    ctx.stroke(fg, with: .color(c), style: StrokeStyle(lineWidth: band * 0.9, lineCap: .round))
+                }
+            }
+        }
+        .aspectRatio(2, contentMode: .fit)
+        .accessibilityLabel(progress >= 1 ? "Rainbow full" : "Rainbow filling up")
+    }
+}
+
+/// Gentle idle bounce for things to tap; off in calm mode (UX-08).
+struct Bounce: ViewModifier {
+    let calm: Bool
+    @State private var up = false
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(calm ? 1 : (up ? 1.06 : 1))
+            .onAppear {
+                guard !calm else { return }
+                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { up = true }
+            }
+    }
+}
+
+extension View {
+    func bounce(_ calm: Bool) -> some View { modifier(Bounce(calm: calm)) }
+}
+
+// MARK: - Adult gate (ADL-02, ADL-05)
+
+struct AdultGateView: View {
+    @EnvironmentObject var app: AppState
+    var forPinRecovery = false
+    let onDismiss: () -> Void
+    let onPass: () -> Void
+
+    @State private var q: AdultGate.Question?
+    @State private var input = ""
+    @State private var stage = 0 // 0 question, 1 PIN, 2 recovery code
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                switch stage {
+                case 0:
+                    Section {
+                        Text(q?.text ?? "").font(.title3.weight(.semibold))
+                        TextField("Answer", text: $input).keyboardType(.numberPad)
+                    } footer: { Text("This keeps the grown-up area for grown-ups.") }
+                case 1:
+                    Section {
+                        SecureField("PIN", text: $input).keyboardType(.numberPad)
+                        Button("Forgot PIN?") { stage = 2; input = ""; error = nil }
+                    } header: { Text("Enter your adult PIN") }
+                default:
+                    Section {
+                        TextField("XXXX-XXXX", text: $input).textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    } header: { Text("Recovery code") } footer: { Text("Resetting the PIN never deletes any data.") }
+                }
+                if let error { Text(error).foregroundColor(Palette.notYet) }
+            }
+            .navigationTitle("Grown-ups only")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onDismiss) }
+                ToolbarItem(placement: .confirmationAction) { Button("Continue", action: submit).disabled(input.isEmpty) }
+            }
+        }
+        .onAppear { q = app.gate.newQuestion() }
+    }
+
+    private func submit() {
+        switch stage {
+        case 0:
+            guard let q else { return }
+            if app.gate.check(q, input) {
+                input = ""; error = nil
+                if forPinRecovery { stage = 2 } else if app.hasPin { stage = 1 } else { app.unlockAdult(); onPass() }
+            } else {
+                input = ""
+                let wait = app.gate.secondsLocked
+                error = wait > 0 ? "Please wait \(wait) seconds." : "That's not right. Here's a new question."
+                self.q = app.gate.newQuestion()
+            }
+        case 1:
+            if app.checkPin(input) { app.unlockAdult(); onPass() } else { input = ""; error = "That PIN doesn't match." }
+        default:
+            if app.checkRecovery(input) { app.clearPin(); app.unlockAdult(); onPass() } else { error = "That code doesn't match." }
+        }
+    }
+}
+
+/// Runs an action straight away if the adult area is unlocked, otherwise after the gate.
+final class Gated: ObservableObject {
+    @Published var pending: (() -> Void)?
+    func run(_ app: AppState, _ action: @escaping () -> Void) {
+        if app.adultUnlocked { app.adultInput(); action() } else { pending = action }
+    }
+}
+
+struct GateSheet: ViewModifier {
+    @ObservedObject var gated: Gated
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: Binding(get: { gated.pending != nil }, set: { if !$0 { gated.pending = nil } })) {
+            AdultGateView(onDismiss: { gated.pending = nil }, onPass: {
+                let a = gated.pending
+                gated.pending = nil
+                DispatchQueue.main.async { a?() }
+            })
+        }
+    }
+}
+
+extension View {
+    func gateSheet(_ gated: Gated) -> some View { modifier(GateSheet(gated: gated)) }
+}
+
+// MARK: - Adult area building blocks
+
+struct SectionTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text).font(.system(size: 20, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 16).padding(.bottom, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct HelpText: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text).font(.system(size: 14)).foregroundColor(Palette.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 4)
+    }
+}
+
+struct Chip: View {
+    let label: String
+    let selected: Bool
+    let action: () -> Void
+    init(_ label: String, _ selected: Bool, action: @escaping () -> Void) { self.label = label; self.selected = selected; self.action = action }
+    var body: some View {
+        Button(action: action) {
+            Text(label).font(.system(size: 16, weight: selected ? .semibold : .regular))
+                .padding(.horizontal, 14).frame(minHeight: 40)
+                .foregroundColor(selected ? .white : Palette.ink)
+                .background(Capsule().fill(selected ? Palette.primary : Color.white))
+                .overlay(Capsule().stroke(selected ? Color.clear : Color(hex: 0xCBD2D9)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Wrapping row of views (chips, sound cards).
+struct Flow: Layout {
+    var spacing: CGFloat = 8
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 600
+        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxX: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0 && x + s.width > width { x = 0; y += rowH + spacing; rowH = 0 }
+            x += s.width + spacing
+            maxX = max(maxX, x)
+            rowH = max(rowH, s.height)
+        }
+        return CGSize(width: proposal.width ?? maxX, height: y + rowH)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowH: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + s.width > bounds.maxX { x = bounds.minX; y += rowH + spacing; rowH = 0 }
+            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
+            x += s.width + spacing
+            rowH = max(rowH, s.height)
+        }
+    }
+}
+
+struct StepperRow: View {
+    let label: String
+    let value: Int
+    let range: ClosedRange<Int>
+    let step: Int
+    var help: String?
+    let onChange: (Int) -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Stepper(value: Binding(get: { value }, set: { onChange(min(max($0, range.lowerBound), range.upperBound)) }), in: range, step: step) {
+                HStack { Text(label); Spacer(); Text("\(value)").font(.system(size: 18, weight: .bold)).monospacedDigit() }
+            }
+            if let help { HelpText(help) }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+struct SwitchRow: View {
+    let label: String
+    let isOn: Bool
+    var help: String?
+    let onChange: (Bool) -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Toggle(label, isOn: Binding(get: { isOn }, set: onChange))
+            if let help { HelpText(help) }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+struct AdultScaffold<Content: View, Actions: View>: View {
+    let title: String
+    let onBack: (() -> Void)?
+    @ViewBuilder let actions: () -> Actions
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                if let onBack {
+                    Button(action: onBack) { Label("Back", systemImage: "chevron.left").font(.system(size: 18)) }.frame(minHeight: 48)
+                }
+                Text(title).font(.system(size: 22, weight: .bold)).foregroundColor(Palette.ink).lineLimit(1).padding(.leading, 8)
+                Spacer()
+                actions()
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) { content() }
+                    .padding(.horizontal, 16).padding(.bottom, 40).frame(maxWidth: 820, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .background(Palette.bg.ignoresSafeArea())
+    }
+}
+
+extension AdultScaffold where Actions == EmptyView {
+    init(title: String, onBack: (() -> Void)?, @ViewBuilder content: @escaping () -> Content) {
+        self.init(title: title, onBack: onBack, actions: { EmptyView() }, content: content)
+    }
+}
+
+struct CardBox<Content: View>: View {
+    var onTap: (() -> Void)?
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        let box = VStack(alignment: .leading, spacing: 4) { content() }
+            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card).shadow(color: .black.opacity(0.06), radius: 3, y: 1))
+            .padding(.vertical, 5)
+        if let onTap { Button(action: onTap) { box }.buttonStyle(.plain) } else { box }
+    }
+}
+
+/// Typed confirmation for destructive actions (PRF-07, SET-12).
+struct ConfirmTypedView: View {
+    let title: String
+    let message: String
+    let word: String
+    let onCancel: () -> Void
+    let onConfirm: () -> Void
+    @State private var typed = ""
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section { Text(message) }
+                Section {
+                    TextField("Type \(word) to confirm", text: $typed).autocorrectionDisabled().textInputAutocapitalization(.never)
+                }
+                Section {
+                    Button("Delete", role: .destructive, action: onConfirm)
+                        .disabled(typed.trimmingCharacters(in: .whitespaces).lowercased() != word.lowercased())
+                }
+            }
+            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) } }
+        }
+    }
+}

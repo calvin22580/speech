@@ -1,0 +1,381 @@
+import SpeechCore
+import SwiftUI
+
+private enum RangeChoice: String, CaseIterable {
+    case week = "7 days", month = "30 days", term = "13 weeks", all = "All", custom = "Choose dates"
+    var days: Int? {
+        switch self {
+        case .week: return 7
+        case .month: return 30
+        case .term: return 91
+        case .all, .custom: return nil
+        }
+    }
+}
+
+private let dayFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.calendar = Calendar(identifier: .gregorian)
+    f.dateFormat = "yyyy-MM-dd"
+    return f
+}()
+
+private let weekdayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+/// RPT-01..08 and EXP-01..05: progress for one child, with filters, charts and exports.
+struct ProgressScreen: View {
+    @EnvironmentObject var app: AppState
+    let profileId: String
+
+    @State private var range: RangeChoice = .month
+    @State private var customFrom = Calendar.current.date(byAdding: .day, value: -29, to: Date()) ?? Date()
+    @State private var customTo = Date()
+    @State private var targetFilter: String?
+    @State private var gameFilter: String?
+    @State private var scoredOnly = false
+    @State private var nameMode: NameMode = .nickname
+    @State private var wordHighlights = true
+    @State private var sessionNotes = true
+    @State private var noteFor: Session?
+    @State private var busy = false
+    @State private var error: String?
+
+    var body: some View {
+        let _ = app.version
+        if let profile = app.repo.profile(profileId) {
+            content(profile)
+        } else {
+            Color.clear.onAppear { app.back() }
+        }
+    }
+
+    @ViewBuilder private func content(_ profile: Profile) -> some View {
+        let allTrials = app.repo.trials(profileId)
+        let allSessions = app.repo.sessionsFor(profileId)
+        let targets = app.repo.targets(profileId)
+        let today = app.today()
+        let earliest = allTrials.map(\.localDay).min() ?? today
+        let span = period(today: today, earliest: earliest)
+        let from = span.0, to = span.1
+        let filter = Stats.Filter(fromDay: from, toDay: to, targetIds: targetFilter.map { [$0] }, gameId: gameFilter, scoredOnly: scoredOnly)
+        let trials = Stats.filter(allTrials, filter)
+        let trialTargets = Set(trials.map(\.targetId))
+        let shownTargets = targets.filter { t in (targetFilter == nil || t.id == targetFilter) && (t.active || trialTargets.contains(t.id)) }
+        let sessionIds = Set(trials.map(\.sessionId))
+        let sessions = allSessions.filter { sessionIds.contains($0.id) }
+        let weekStart = Dates.weekStart(today)
+        let child = displayName(profile, nameMode)
+        let fileBase = Exporter.safeName(child) + "-" + from + "-to-" + to
+        let report = {
+            ReportHtml.build(appName: "Speech Practice", child: child, from: from, to: to, created: today, pack: app.pack,
+                             targets: shownTargets, trials: trials, sessions: sessions,
+                             options: ReportHtml.Options(wordHighlights: wordHighlights, sessionNotes: sessionNotes))
+        }
+
+        AdultScaffold(title: "Progress: \(profile.nickname)", onBack: { app.back() }) {
+            filters(targets: targets)
+            MetaText("\(from) to \(to) · \(trials.count) words practised · \(Stats.sessions(trials)) sessions · \(Stats.practiceDays(trials)) practice days")
+
+            // RPT-02: practice volume against the daily goal (last 7 days)
+            SectionTitle("Practice this week")
+            VolumeChart(days: Stats.volumeByDay(allTrials, from: Dates.addDays(today, -6), to: today), goal: profile.settings.dailyGoal)
+            HelpText("Bars show words practised each day (darker = scored). The dashed line is the daily goal of \(profile.settings.dailyGoal).")
+
+            // RPT-01, RPT-03..06 per target
+            ForEach(shownTargets) { t in
+                targetCard(t, trials: trials.filter { $0.targetId == t.id }, all: allTrials.filter { $0.targetId == t.id }, weekStart: weekStart, profile: profile)
+            }
+            if shownTargets.isEmpty { HelpText("No sounds to show.") }
+
+            words(trials)
+            sessionList(sessions, trials: trials)
+
+            // EXP-01..05
+            SectionTitle("Share or print")
+            Text(S.exportReminder).font(.system(size: 15)).foregroundColor(Palette.help)
+            Text("Name on the report").font(.system(size: 16)).padding(.top, 8)
+            Flow {
+                Chip(profile.nickname, nameMode == .nickname) { nameMode = .nickname }
+                Chip("Initials (\(displayName(profile, .initials)))", nameMode == .initials) { nameMode = .initials }
+                Chip("Code (\(displayName(profile, .code)))", nameMode == .code) { nameMode = .code }
+            }
+            SwitchRow(label: "Include words to watch", isOn: wordHighlights) { wordHighlights = $0 }
+            SwitchRow(label: "Include session notes", isOn: sessionNotes) { sessionNotes = $0 }
+            Flow {
+                Button("PDF report") {
+                    busy = true
+                    Exporter.sharePdf(html: report(), fileName: fileBase + ".pdf") { ok in
+                        busy = false
+                        if !ok { error = "The PDF couldn't be made. Try Print and choose Save to Files." }
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                Button("Spreadsheet (CSV)") {
+                    let map = Dictionary(allSessions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+                    Exporter.shareCsv([
+                        (fileBase + "-trials.csv", Csv.trials(child: child, trials: trials, sessions: map, appVersion: app.appVersion)),
+                        (fileBase + "-summary.csv", Csv.summary(child: child, from: from, to: to, targets: shownTargets, trials: trials)),
+                    ])
+                }
+                .buttonStyle(.borderedProminent)
+                Button("Print") {
+                    busy = true
+                    Exporter.print(html: report(), jobName: "Speech practice report") { ok in
+                        busy = false
+                        if !ok { error = "Printing isn't available right now." }
+                    }
+                }
+                .buttonStyle(.bordered)
+            }
+            .disabled(busy)
+            .padding(.top, 6)
+            if busy { ProgressView().padding(.top, 8) }
+            HelpText("Own words are never included. Results are adult judgements recorded during practice, not an assessment.")
+        }
+        .sheet(item: $noteFor) { s in
+            NoteEditor(initial: s.note, onCancel: { noteFor = nil }) { text in
+                app.repo.setSessionNote(s.id, text)
+                noteFor = nil
+                app.changed()
+            }
+        }
+        .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            Button("OK") { error = nil }
+        }
+    }
+
+    private func period(today: String, earliest: String) -> (String, String) {
+        switch range {
+        case .all:
+            return (earliest, today)
+        case .custom:
+            let a = dayFormatter.string(from: customFrom), b = dayFormatter.string(from: customTo)
+            return a <= b ? (a, b) : (b, a)
+        default:
+            return (Dates.addDays(today, -((range.days ?? 30) - 1)), today)
+        }
+    }
+
+    @ViewBuilder private func filters(targets: [Target]) -> some View {
+        SectionTitle("Show")
+        Flow { ForEach(RangeChoice.allCases, id: \.self) { r in Chip(r.rawValue, r == range) { range = r } } }
+        if range == .custom {
+            HStack {
+                DatePicker("From", selection: $customFrom, displayedComponents: .date)
+                DatePicker("To", selection: $customTo, displayedComponents: .date).padding(.leading, 12)
+            }
+            .padding(.top, 4)
+        }
+        if targets.count > 1 {
+            Flow {
+                Chip("All sounds", targetFilter == nil) { targetFilter = nil }
+                ForEach(targets) { t in
+                    Chip(ReportHtml.targetLabel(app.pack, t) + (t.active ? "" : " (ended)"), targetFilter == t.id) { targetFilter = t.id }
+                }
+            }
+            .padding(.top, 4)
+        }
+        Flow {
+            Chip("All games", gameFilter == nil) { gameFilter = nil }
+            ForEach(Games.ids, id: \.self) { id in Chip(Games.name(id), gameFilter == id) { gameFilter = id } }
+        }
+        .padding(.top, 4)
+        SwitchRow(label: "Scored sessions only", isOn: scoredOnly) { scoredOnly = $0 }
+    }
+
+    private func targetCard(_ t: Target, trials tt: [Trial], all: [Trial], weekStart: String, profile: Profile) -> some View {
+        let c = Stats.counts(tt)
+        let series = Stats.series(tt, bySession: true)
+        let threshold = profile.settings.reviewThreshold
+        return CardBox {
+            Text(ReportHtml.targetLabel(app.pack, t)).font(.system(size: 19, weight: .bold)).foregroundColor(Palette.ink)
+            MetaText(ReportHtml.levelName(t.level) + " · " + modeName(t.promptMode) + (t.active ? "" : " · ended"))
+            if c.total == 0 {
+                HelpText("No practice in this period.")
+            } else {
+                HStack {
+                    StatBox(label: "% Correct", value: Stats.whole(c.pctCorrect), color: Palette.correct)
+                    StatBox(label: "% With help", value: Stats.whole(c.pctWithHelp), color: Palette.help)
+                    StatBox(label: "% Not yet", value: Stats.whole(c.pctNotYet), color: Palette.notYet)
+                }
+                .padding(.vertical, 6)
+                MetaText("\(c.scored) scored · \(c.unscored + c.skipped) unscored or skipped · \(Stats.practiceDays(all.filter { $0.localDay >= weekStart })) practice days this week")
+                if let last = tt.max(by: { $0.completedAt < $1.completedAt }) { MetaText("Last practised \(last.localDay)") }
+                if series.isEmpty { HelpText("The chart appears after a scored session.") } else { AccuracyChart(points: series) }
+                if Stats.readyForReview(all, threshold: threshold) {
+                    Text("⭐ Ready for review: 3 scored sessions in a row at \(threshold)% or more. You might check with the therapist about moving on.")
+                        .font(.system(size: 15)).foregroundColor(Palette.correct)
+                }
+            }
+        }
+    }
+
+    // RPT-04: word-level breakdown
+    @ViewBuilder private func words(_ trials: [Trial]) -> some View {
+        let words = Stats.wordLevel(trials)
+        if !words.isEmpty {
+            SectionTitle("Words to watch")
+            HelpText("Words with 3 or more scored tries, lowest % Correct first.")
+            ForEach(Array(words.prefix(10).enumerated()), id: \.offset) { _, w in
+                HStack {
+                    Text(w.item).font(.system(size: 16)).frame(maxWidth: .infinity, alignment: .leading)
+                    Text("\(w.counts.scored) tries").foregroundColor(Palette.muted).frame(width: 80, alignment: .leading)
+                    Text(Stats.whole(w.counts.pctCorrect)).fontWeight(.semibold).frame(width: 60, alignment: .trailing)
+                }
+                .padding(.vertical, 3)
+            }
+        }
+    }
+
+    // RPT-05: sessions and their notes
+    @ViewBuilder private func sessionList(_ sessions: [Session], trials: [Trial]) -> some View {
+        if !sessions.isEmpty {
+            SectionTitle("Sessions")
+            ForEach(Array(sessions.sorted { $0.startedAt > $1.startedAt }.prefix(15))) { s in
+                let n = trials.filter { $0.sessionId == s.id }.count
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(Dates.localDay(s.startedAt, app.tzOffsetMin(ms: s.startedAt))) · \(Games.name(s.gameId)) · \(n) words\(s.scored ? " · scored" : "")")
+                            .font(.system(size: 15))
+                        if !s.note.trimmingCharacters(in: .whitespaces).isEmpty { MetaText("📝 " + s.note) }
+                    }
+                    Spacer()
+                    Button(s.note.isEmpty ? "Add note" : "Edit note") { noteFor = s }
+                }
+                .padding(.vertical, 3)
+            }
+        }
+    }
+}
+
+private struct StatBox: View {
+    let label: String
+    let value: String
+    let color: Color
+    var body: some View {
+        VStack {
+            Text(value).font(.system(size: 26, weight: .bold)).foregroundColor(color)
+            Text(label).font(.system(size: 13)).foregroundColor(Palette.muted)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct NoteEditor: View {
+    let onCancel: () -> Void
+    let onSave: (String) -> Void
+    @State private var text: String
+
+    init(initial: String, onCancel: @escaping () -> Void, onSave: @escaping (String) -> Void) {
+        self.onCancel = onCancel
+        self.onSave = onSave
+        _text = State(initialValue: initial)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextEditor(text: $text).frame(minHeight: 140)
+                        .onChange(of: text) { if $0.count > 500 { text = String($0.prefix(500)) } }
+                } footer: { Text("\(text.count)/500") }
+            }
+            .navigationTitle("Session note").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") { onSave(text.trimmingCharacters(in: .whitespacesAndNewlines)) } }
+            }
+        }
+    }
+}
+
+/// RPT-01: % Correct as a solid line with circles, % With help dashed with squares (not colour alone, UX-20).
+struct AccuracyChart: View {
+    let points: [Stats.Point]
+
+    var body: some View {
+        let last = points.last?.counts ?? Stats.Counts()
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 4) {
+                VStack(alignment: .leading) {
+                    Text(verbatim: "100%"); Spacer(); Text(verbatim: "50%"); Spacer(); Text(verbatim: "0%")
+                }
+                .font(.system(size: 11)).foregroundColor(Palette.muted).frame(width: 36, height: 150)
+                Canvas { ctx, size in draw(ctx, size) }
+                    .frame(height: 150)
+                    .accessibilityLabel("Chart of \(points.count) sessions. Latest: \(Stats.whole(last.pctCorrect)) correct, \(Stats.whole(last.pctWithHelp)) with help.")
+            }
+            HStack(spacing: 16) {
+                Text(verbatim: "● % Correct").foregroundColor(Palette.correct)
+                Text(verbatim: "□ - - % With help").foregroundColor(Palette.help)
+            }
+            .font(.system(size: 13)).padding(.leading, 40)
+            if let first = points.first, let lastPoint = points.last {
+                Text("\(first.label) to \(lastPoint.label) · one point per scored session").font(.system(size: 12)).foregroundColor(Palette.muted).padding(.leading, 40)
+            }
+        }
+        .padding(.top, 8)
+    }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height
+        for f in [0.0, 0.5, 1.0] {
+            var grid = Path()
+            grid.move(to: CGPoint(x: 0, y: h * f)); grid.addLine(to: CGPoint(x: w, y: h * f))
+            ctx.stroke(grid, with: .color(Color(hex: 0xDDDDDD)), lineWidth: 1)
+        }
+        func x(_ i: Int) -> CGFloat { points.count == 1 ? w / 2 : CGFloat(i) * w / CGFloat(points.count - 1) }
+        func y(_ p: Double?) -> CGFloat { h - CGFloat((p ?? 0) / 100) * h }
+        var correct = Path(), help = Path()
+        for (i, p) in points.enumerated() {
+            let a = CGPoint(x: x(i), y: y(p.counts.pctCorrect)), b = CGPoint(x: x(i), y: y(p.counts.pctWithHelp))
+            if i == 0 { correct.move(to: a); help.move(to: b) } else { correct.addLine(to: a); help.addLine(to: b) }
+        }
+        ctx.stroke(correct, with: .color(Palette.correct), lineWidth: 2.5)
+        ctx.stroke(help, with: .color(Palette.help), style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+        for (i, p) in points.enumerated() {
+            let a = CGPoint(x: x(i), y: y(p.counts.pctCorrect)), b = CGPoint(x: x(i), y: y(p.counts.pctWithHelp))
+            ctx.fill(Path(ellipseIn: CGRect(x: a.x - 4, y: a.y - 4, width: 8, height: 8)), with: .color(Palette.correct))
+            ctx.stroke(Path(CGRect(x: b.x - 3.5, y: b.y - 3.5, width: 7, height: 7)), with: .color(Palette.help), lineWidth: 1.5)
+        }
+    }
+}
+
+/// RPT-02: words practised per day, scored on the bottom, with the daily goal as a dashed line.
+struct VolumeChart: View {
+    let days: [Stats.Volume]
+    let goal: Int
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Canvas { ctx, size in draw(ctx, size) }
+                .frame(height: 120)
+                .accessibilityLabel("Words practised in the last 7 days: " + days.map { "\($0.total)" }.joined(separator: ", ") + ". Daily goal \(goal).")
+            HStack(spacing: 0) {
+                ForEach(days, id: \.day) { d in
+                    Text("\(weekdayNames[Dates.weekday(d.day)])\n\(d.total)").font(.system(size: 12)).foregroundColor(Palette.muted)
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        guard !days.isEmpty else { return }
+        let top = CGFloat(max(goal, days.map(\.total).max() ?? 0, 1)) * 1.15
+        let slot = size.width / CGFloat(days.count), bw = slot * 0.6
+        for (i, d) in days.enumerated() {
+            let left = CGFloat(i) * slot + (slot - bw) / 2
+            let hs = CGFloat(d.scored) / top * size.height
+            let hi = CGFloat(d.independent) / top * size.height
+            ctx.fill(Path(CGRect(x: left, y: size.height - hs, width: bw, height: hs)), with: .color(Palette.primary))
+            ctx.fill(Path(CGRect(x: left, y: size.height - hs - hi, width: bw, height: hi)), with: .color(Palette.primary.opacity(0.35)))
+        }
+        let gy = size.height - CGFloat(goal) / top * size.height
+        var line = Path()
+        line.move(to: CGPoint(x: 0, y: gy)); line.addLine(to: CGPoint(x: size.width, y: gy))
+        ctx.stroke(line, with: .color(Palette.accent), style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
+    }
+}
