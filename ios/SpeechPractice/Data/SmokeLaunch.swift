@@ -1,0 +1,34 @@
+#if DEBUG
+import Foundation
+import SpeechCore
+
+extension AppState {
+    /// Debug builds only: opens one screen straight away, with a demo child, so the smoke test on CI can launch every
+    /// screen and take a screenshot (`xcrun simctl launch <device> <bundle id> -smoke progress`).
+    func openForSmokeTest(_ name: String) {
+        repo.setSetting(SettingKey.setupDone, "1")
+        let demo = repo.profiles().first { $0.nickname == DemoData.nickname } ?? addDemoChild()
+        let target = repo.targets(demo.id).first
+        unlockAdult()
+        let who = Screen.whoIsPlaying, hub = Screen.hub(demo.id), adult = Screen.adultHome, detail = Screen.profileDetail(demo.id)
+        let stack: [Screen]
+        switch name {
+        case "hub": stack = [who, hub]
+        case "scored": stack = [who, adult, detail, .play(demo.id, "ladder", true)]
+        case let n where n.hasPrefix("game-"): stack = [who, hub, .play(demo.id, String(n.dropFirst(5)), false)]
+        case "stickers": stack = [who, hub, .stickers(demo.id)]
+        case "adult": stack = [who, adult]
+        case "profile": stack = [who, adult, detail]
+        case "target": stack = [who, adult, detail, .targetEditor(demo.id, target?.id)]
+        case "progress": stack = [who, adult, detail, .progress(demo.id)]
+        case "words": stack = [who, adult, detail, .customWords(demo.id)]
+        case "group": stack = [who, adult, .groupOverview]
+        case "settings": stack = [who, adult, .deviceSettings]
+        case "about": stack = [who, adult, .about]
+        case "bulk": stack = [who, adult, .bulkAdd]
+        default: stack = [who]
+        }
+        resetTo(stack)
+    }
+}
+#endif

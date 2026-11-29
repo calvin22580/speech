@@ -178,6 +178,15 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
         }
     }
 
+    /** Writes finished sessions and their trials in one go (demo data for testers, see DemoData). */
+    fun importHistory(sessions: List<Session>, trials: List<Trial>) = db.transaction {
+        for (s in sessions) {
+            startSession(s)
+            execSQL("UPDATE sessions SET ended_at = ?, end_reason = ? WHERE id = ?", arrayOf<Any?>(s.endedAt, s.endReason, s.id))
+        }
+        trials.forEach { write(it) }
+    }
+
     fun endSession(id: String, reason: String) =
         db.execSQL("UPDATE sessions SET ended_at = ?, end_reason = ?, updated_at = ? WHERE id = ?", arrayOf<Any>(clock(), reason, clock(), id))
 

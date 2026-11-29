@@ -80,6 +80,9 @@ final class AppState: ObservableObject {
         repo.recordContentPack(pack)
         db.setExcludedFromBackup(repo.setting(SettingKey.backups) == "off")
         stack = [repo.setting(SettingKey.setupDone) == nil ? .welcome : .whoIsPlaying]
+        #if DEBUG
+        if let name = UserDefaults.standard.string(forKey: "smoke") { openForSmokeTest(name) }
+        #endif
     }
 
     func changed() { version += 1 }
@@ -89,6 +92,7 @@ final class AppState: ObservableObject {
     func back() { if stack.count > 1 { stack.removeLast() } }
     func home() { stack = [.whoIsPlaying] }
     func resetTo(_ s: Screen...) { stack = s }
+    func resetTo(_ s: [Screen]) { stack = s }
 
     func unlockAdult() { adultUnlocked = true; lastAdultInput = Date() }
     func adultInput() { if adultUnlocked { lastAdultInput = Date() } }

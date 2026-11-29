@@ -772,6 +772,12 @@ struct DeviceSettingsScreen: View {
             Text(ent.isFull ? "Full version" : "Free version").font(.system(size: 16))
             HelpText("Purchasing and restoring purchases will appear here in a later version.")
 
+            if !app.pack.release {
+                SectionTitle("Testing")
+                HelpText("Development builds only. Adds a child called Demo with about four weeks of made-up practice, so you can try progress, the review note and exports straight away. Delete it like any other child.")
+                Button("Add a demo child") { let p = app.addDemoChild(); app.go(.progress(p.id)) }.buttonStyle(.bordered)
+            }
+
             SectionTitle("Delete all data")
             HelpText("Removes every child, all history and all settings from this device.")
             Button("Delete all data", role: .destructive) { sheet = .delete }.buttonStyle(.bordered).tint(Palette.notYet)

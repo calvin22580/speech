@@ -336,3 +336,39 @@ class GamesTest {
         assertTrue(full.canAddProfile(100) && full.canPlay("pairs") && full.canTarget("th"))
     }
 }
+
+class DemoDataTest {
+    private fun make(seed: Int): Pair<List<Target>, DemoData.History> {
+        var n = 0
+        val now = 1_767_225_600_000L // 2026-01-01T00:00Z
+        val targets = DemoData.targets(pack, "demo", now - 40 * 86_400_000L) { "id${++n}" }
+        val h = DemoData.history("demo", targets, PracticeEngine(pack), null, now, 60, "1.0.0", pack.version, { "id${++n}" }, random = Random(seed))
+        return targets to h
+    }
+
+    @Test fun demoHistoryLooksLikeRealPractice() {
+        val (targets, h) = make(7)
+        assertEquals(2, targets.size)
+        assertTrue(targets.all { it.level == Level.WORDS && it.position == Position.INITIAL })
+        assertTrue(h.sessions.size >= 15, "about four weeks of games")
+        assertTrue(h.trials.all { t -> h.sessions.any { it.id == t.sessionId } })
+        assertTrue(h.trials.all { t -> targets.any { it.id == t.targetId } })
+        // Every trial is in the past, before "today" in the given time zone.
+        assertTrue(h.trials.all { it.localDay < "2026-01-01" })
+        assertEquals(h.trials.size, h.trials.map { it.id }.toSet().size)
+        // Scored sessions have adult scores; the others are unscored child taps.
+        val scored = h.sessions.filter { it.scored }.map { it.id }.toSet()
+        assertTrue(scored.isNotEmpty())
+        assertTrue(h.trials.filter { it.sessionId in scored }.all { it.result.isScored && it.completedBy == CompletedBy.ADULT_SCORE })
+        assertTrue(h.trials.filter { it.sessionId !in scored }.all { it.result == Result.UNSCORED })
+    }
+
+    @Test fun demoAccuracyImprovesOverTime() {
+        val (_, h) = make(11)
+        val scored = h.trials.filter { it.result.isScored }.sortedBy { it.completedAt }
+        val half = scored.size / 2
+        val early = Stats.counts(scored.take(half)).pctCorrect()!!
+        val late = Stats.counts(scored.drop(half)).pctCorrect()!!
+        assertTrue(late > early, "late $late should beat early $early")
+    }
+}

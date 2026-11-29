@@ -17,6 +17,7 @@ import com.example.speechpractice.core.*
 import com.example.speechpractice.core.Result
 import com.example.speechpractice.core.Target
 import com.example.speechpractice.data.Settings
+import com.example.speechpractice.data.addDemoChild
 import com.example.speechpractice.ui.*
 
 // ---------------------------------------------------------------- adult home (ADL-01, PRF-01..03)
@@ -565,6 +566,12 @@ fun DeviceSettingsScreen(app: AppState) {
             SectionTitle("Purchases")
             Text(if (ent.isFull) "Full version" else "Free version", fontSize = 16.sp)
             Help("Purchasing and restoring purchases will appear here in a later version.")
+
+            if (!app.pack.release) {
+                SectionTitle("Testing")
+                Help("Development builds only. Adds a child called Demo with about four weeks of made-up practice, so you can try progress, the review note and exports straight away. Delete it like any other child.")
+                OutlinedButton(onClick = { val p = app.addDemoChild(); app.go(Screen.Progress(p.id)) }) { Text("Add a demo child") }
+            }
 
             SectionTitle("Delete all data")
             Help("Removes every child, all history and all settings from this device.")

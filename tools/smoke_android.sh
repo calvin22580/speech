@@ -1,0 +1,37 @@
+#!/bin/bash
+# Smoke test for the Android debug build, run on an emulator by CI (.github/workflows/android.yml).
+# Opens every main screen (debug builds accept a "smoke" extra that jumps straight to a screen with a demo child),
+# saves a screenshot of each, first at phone size and then at tablet size, and fails if the app crashes.
+# Usage: tools/smoke_android.sh path/to/app-debug.apk output-folder
+set -uo pipefail
+APK=$1; OUT=$2; PKG=com.example.speechpractice
+SCREENS="who hub game-ladder game-balloon game-monster game-dig game-rocket game-pairs scored stickers adult profile target progress words group settings about bulk"
+mkdir -p "$OUT"
+adb install -r "$APK" || exit 1
+fail=0
+
+run() {
+  local label=$1; shift
+  adb logcat -c
+  adb shell am start -S -W -n "$PKG/.MainActivity" "$@" > /dev/null
+  sleep 6
+  adb exec-out screencap -p > "$OUT/$label.png"
+  if ! adb shell pidof "$PKG" > /dev/null || adb logcat -d | grep -q "FATAL EXCEPTION"; then
+    echo "::error::App crashed or stopped on screen '$label'"
+    adb logcat -d | grep -A40 "FATAL EXCEPTION" | head -60
+    fail=1
+  else
+    echo "ok  $label"
+  fi
+}
+
+run phone-welcome                       # fresh install: first-run setup
+for s in $SCREENS; do run "phone-$s" --es smoke "$s"; done
+
+adb shell wm size 1600x2560             # tablet-sized display
+adb shell wm density 320
+for s in $SCREENS; do run "tablet-$s" --es smoke "$s"; done
+adb shell wm size reset
+adb shell wm density reset
+
+exit $fail

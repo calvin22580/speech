@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import com.example.speechpractice.data.openForSmokeTest
 import com.example.speechpractice.screens.*
 import com.example.speechpractice.ui.AppTheme
 import kotlinx.coroutines.delay
@@ -22,6 +23,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         app = (application as? SpeechApp)?.state ?: AppState(applicationContext)
+        if (savedInstanceState == null) intent?.getStringExtra("smoke")?.let { app.openForSmokeTest(it) } // debug builds only
         setContent {
             AppTheme {
                 val screen = app.screen

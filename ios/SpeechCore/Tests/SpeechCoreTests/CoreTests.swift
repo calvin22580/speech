@@ -378,3 +378,39 @@ final class GamesTests: XCTestCase {
         XCTAssertTrue(full.canAddProfile(existing: 100) && full.canPlay("pairs") && full.canTarget("th"))
     }
 }
+
+final class DemoDataTests: XCTestCase {
+    private func make(_ seed: UInt64) -> ([Target], DemoData.History) {
+        var n = 0
+        func id() -> String { n += 1; return "id\(n)" }
+        let now: Int64 = 1_767_225_600_000 // 2026-01-01T00:00Z
+        let targets = DemoData.targets(pack, profileId: "demo", startedAt: now - 40 * 86_400_000, newId: id)
+        let h = DemoData.history(profileId: "demo", targets: targets, engine: PracticeEngine(pack: pack), ageBand: nil, nowMs: now, tzOffsetMin: 60,
+                                 appVersion: "1.0.0", contentVersion: pack.version, newId: id, rng: Rng(seed: seed))
+        return (targets, h)
+    }
+
+    func testDemoHistoryLooksLikeRealPractice() {
+        let (targets, h) = make(7)
+        XCTAssertEqual(targets.count, 2)
+        XCTAssertTrue(targets.allSatisfy { $0.level == .words && $0.position == .initial })
+        XCTAssertGreaterThanOrEqual(h.sessions.count, 15, "about four weeks of games")
+        let sessionIds = Set(h.sessions.map(\.id)), targetIds = Set(targets.map(\.id))
+        XCTAssertTrue(h.trials.allSatisfy { sessionIds.contains($0.sessionId) && targetIds.contains($0.targetId) })
+        XCTAssertTrue(h.trials.allSatisfy { $0.localDay < "2026-01-01" })
+        XCTAssertEqual(h.trials.count, Set(h.trials.map(\.id)).count)
+        let scored = Set(h.sessions.filter(\.scored).map(\.id))
+        XCTAssertFalse(scored.isEmpty)
+        XCTAssertTrue(h.trials.filter { scored.contains($0.sessionId) }.allSatisfy { $0.result.isScored && $0.completedBy == .adultScore })
+        XCTAssertTrue(h.trials.filter { !scored.contains($0.sessionId) }.allSatisfy { $0.result == .unscored })
+    }
+
+    func testDemoAccuracyImprovesOverTime() {
+        let (_, h) = make(11)
+        let scored = h.trials.filter { $0.result.isScored }.sorted { $0.completedAt < $1.completedAt }
+        let half = scored.count / 2
+        let early = Stats.counts(scored.prefix(half)).pctCorrect!
+        let late = Stats.counts(scored.dropFirst(half)).pctCorrect!
+        XCTAssertGreaterThan(late, early)
+    }
+}

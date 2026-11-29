@@ -181,6 +181,17 @@ final class Repo: TrialSink {
         }
     }
 
+    /// Writes finished sessions and their trials in one go (demo data for testers, see DemoData).
+    func importHistory(_ sessions: [Session], _ trials: [Trial]) {
+        db.transaction {
+            for s in sessions {
+                startSession(s)
+                db.exec("UPDATE sessions SET ended_at = ?, end_reason = ? WHERE id = ?", [s.endedAt, s.endReason, s.id])
+            }
+            for t in trials { write(t) }
+        }
+    }
+
     func endSession(_ id: String, reason: String) {
         db.exec("UPDATE sessions SET ended_at = ?, end_reason = ?, updated_at = ? WHERE id = ?", [clock(), reason, clock(), id])
     }

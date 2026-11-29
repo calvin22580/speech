@@ -21,8 +21,9 @@ jobs:
         run: swift test
 
   app:
-    name: iPhone and iPad app (simulator build, no signing)
+    name: iPhone and iPad app (simulator build, no signing, smoke test)
     runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Check content
@@ -36,6 +37,15 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug \
             -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build/xcodebuild.log | grep -E "error:|warning: .*(deprecated|never)|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build/xcodebuild.log
+      - name: Smoke test on iPhone and iPad simulators
+        run: bash tools/smoke_ios.sh build/dd/Build/Products/Debug-iphonesimulator/SpeechPractice.app smoke-ios
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: smoke-ios/
+          retention-days: 14
       - name: Upload simulator app
         if: success()
         uses: actions/upload-artifact@v4

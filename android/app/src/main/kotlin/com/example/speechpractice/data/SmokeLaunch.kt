@@ -1,0 +1,39 @@
+package com.example.speechpractice.data
+
+import com.example.speechpractice.AppState
+import com.example.speechpractice.BuildConfig
+import com.example.speechpractice.Screen
+import com.example.speechpractice.core.DemoData
+
+/**
+ * Debug builds only: opens one screen straight away, with a demo child, so the smoke test on CI can launch every
+ * screen and take a screenshot (`adb shell am start ... --es smoke progress`). Release builds ignore it.
+ */
+fun AppState.openForSmokeTest(name: String) {
+    if (!BuildConfig.DEBUG) return
+    repo.setSetting(Settings.SETUP_DONE, "1")
+    val demo = repo.profiles().firstOrNull { it.nickname == DemoData.NICKNAME } ?: addDemoChild()
+    val target = repo.targets(demo.id).firstOrNull()
+    unlockAdult()
+    val who = Screen.WhoIsPlaying
+    val hub = Screen.Hub(demo.id)
+    val adult = Screen.AdultHome
+    val detail = Screen.ProfileDetail(demo.id)
+    val stack: List<Screen> = when {
+        name == "hub" -> listOf(who, hub)
+        name == "scored" -> listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true))
+        name.startsWith("game-") -> listOf(who, hub, Screen.Play(demo.id, name.removePrefix("game-"), scored = false))
+        name == "stickers" -> listOf(who, hub, Screen.Stickers(demo.id))
+        name == "adult" -> listOf(who, adult)
+        name == "profile" -> listOf(who, adult, detail)
+        name == "target" -> listOf(who, adult, detail, Screen.TargetEditor(demo.id, target?.id))
+        name == "progress" -> listOf(who, adult, detail, Screen.Progress(demo.id))
+        name == "words" -> listOf(who, adult, detail, Screen.CustomWords(demo.id))
+        name == "group" -> listOf(who, adult, Screen.GroupOverview)
+        name == "settings" -> listOf(who, adult, Screen.DeviceSettings)
+        name == "about" -> listOf(who, adult, Screen.About)
+        name == "bulk" -> listOf(who, adult, Screen.BulkAdd)
+        else -> listOf(who)
+    }
+    resetTo(*stack.toTypedArray())
+}
