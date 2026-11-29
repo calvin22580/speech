@@ -1,0 +1,21 @@
+name: iOS
+
+# The repo is public, so GitHub-hosted runners (including macOS) are free. If it ever goes private,
+# switch to workflow_dispatch only: macOS minutes on private repos are expensive.
+on:
+  push:
+    branches: [main, native-app]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core:
+    name: Shared logic tests (SpeechCore)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check content
+        run: python3 tools/validate_content.py
+      - name: Swift tests
+        working-directory: ios/SpeechCore
+        run: swift test
