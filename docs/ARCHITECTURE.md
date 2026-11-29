@@ -68,7 +68,7 @@ The host also provides the scoring bar for scored sessions, the pause menu, "how
 
 ### Adding a game
 
-1. Pick an id (lower case, no spaces) and add it to `Games.ids` and `Games.names` in both cores (`android/core/.../Exports.kt` and `ios/SpeechCore/.../Exports.swift`). Run both test suites.
+1. Pick an id (lower case, no spaces) and add it to `Games.names` in the Kotlin core (`android/core/.../Exports.kt`) and to `Games.ids` and `Games.names` in the Swift core (`ios/SpeechCore/.../Exports.swift`). Run both test suites.
 2. Write the game screen in both apps, next to the others: `android/app/.../games/Games.kt` and `ios/SpeechPractice/Games/Games.swift`. Use only the host calls above, call `showPrompt` for every word, and call `gameEnded()` when the board is done or when the host says the steps have run out.
 3. Register it: the `games` map in `Games.kt` on Android, and the `switch` in `GamePlayView` (`GameScreen.swift`) on iOS.
 4. Add its picture to `gameEmoji` (both `ChildScreens` files) and its one-sentence rules to `S.rules` (both `Strings` files). The rules are read aloud, so keep them short and concrete.

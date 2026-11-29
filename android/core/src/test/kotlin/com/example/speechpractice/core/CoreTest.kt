@@ -141,8 +141,9 @@ class EngineTest {
     }
 
     @Test fun poolSizeWarnsUnderFive() {
-        val t = target("t", "th", Position.MEDIAL)
-        assertTrue(engine.poolSize(t, null, emptyList()) < 5) // ENG-09 warning case in the draft bank
+        // Leaving out every other sound leaves almost no "th" words: the ENG-09 warning case.
+        val t = target("t", "th", Position.MEDIAL, excluded = pack.sounds.map { it.id }.filter { it != "th" }.toSet())
+        assertTrue(engine.poolSize(t, null, emptyList()) < 5)
     }
 }
 

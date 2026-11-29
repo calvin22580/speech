@@ -3,7 +3,7 @@
  "id": "core-en-GB",
  "locale": "en-GB",
  "version": "0.1.0-draft",
- "checksum": "a3a82f16329d327aa8bd66c523d445ba089d63fba3fedafbadf8723676db4d5e",
+ "checksum": "4f8c0dc303b9483ae3b1cbbcb65f23eaf71145651d3076b3618a6c033417651b",
  "release": false,
  "sounds": [
   {
@@ -7243,6 +7243,2874 @@
    "image": "⏱️",
    "sentence": "Start the stopwatch.",
    "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0296",
+   "text": "ghost",
+   "article": "a",
+   "ipa": "ɡəʊst",
+   "targets": [
+    "g:initial"
+   ],
+   "sounds": [
+    "g",
+    "s",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "fantasy",
+   "image": "👻",
+   "sentence": "Look at the ghost.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0297",
+   "text": "garlic",
+   "article": "some",
+   "ipa": "ˈɡɑːlɪk",
+   "targets": [
+    "g:initial",
+    "k:final",
+    "l:medial"
+   ],
+   "sounds": [
+    "g",
+    "k",
+    "l"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🧄",
+   "sentence": "I can see some garlic.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0298",
+   "text": "goggles",
+   "article": "some",
+   "ipa": "ˈɡɒɡəlz",
+   "targets": [
+    "g:initial",
+    "g:medial"
+   ],
+   "sounds": [
+    "g",
+    "l",
+    "z"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "sport",
+   "image": "🥽",
+   "sentence": "I wear goggles when I swim.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0299",
+   "text": "goldfish",
+   "article": "a",
+   "ipa": "ˈɡəʊldfɪʃ",
+   "targets": [
+    "g:initial",
+    "sh:final",
+    "l:medial",
+    "d:medial",
+    "f:medial"
+   ],
+   "sounds": [
+    "d",
+    "f",
+    "g",
+    "l",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐠",
+   "sentence": "Can you find the goldfish?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0300",
+   "text": "go-kart",
+   "article": "a",
+   "ipa": "ˈɡəʊkɑːt",
+   "targets": [
+    "g:initial",
+    "t:final",
+    "k:medial"
+   ],
+   "sounds": [
+    "g",
+    "k",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "vehicles",
+   "image": "🏎️",
+   "sentence": "Look at the go-kart.",
+   "accentFlag": "final t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0301",
+   "text": "galaxy",
+   "article": "a",
+   "ipa": "ˈɡæləksi",
+   "targets": [
+    "g:initial",
+    "l:medial",
+    "k:medial",
+    "s:medial"
+   ],
+   "sounds": [
+    "g",
+    "k",
+    "l",
+    "s"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🌌",
+   "sentence": "I can see a galaxy.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0302",
+   "text": "eagle",
+   "article": "an",
+   "ipa": "ˈiːɡəl",
+   "targets": [
+    "l:final",
+    "g:medial"
+   ],
+   "sounds": [
+    "g",
+    "l"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🦅",
+   "sentence": "Here is an eagle.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0303",
+   "text": "jaguar",
+   "article": "a",
+   "ipa": "ˈdʒæɡjuə",
+   "targets": [
+    "j:initial",
+    "g:medial",
+    "y:medial"
+   ],
+   "sounds": [
+    "g",
+    "j",
+    "y"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐆",
+   "sentence": "Can you find the jaguar?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0304",
+   "text": "jug",
+   "article": "a",
+   "ipa": "dʒʌɡ",
+   "targets": [
+    "j:initial",
+    "g:final"
+   ],
+   "sounds": [
+    "g",
+    "j"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🫗",
+   "sentence": "Look at the jug.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0305",
+   "text": "plug",
+   "article": "a",
+   "ipa": "plʌɡ",
+   "targets": [
+    "g:final"
+   ],
+   "sounds": [
+    "g",
+    "l",
+    "p"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🔌",
+   "sentence": "I can see a plug.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0306",
+   "text": "hot dog",
+   "article": "a",
+   "ipa": "ˈhɒtdɒɡ",
+   "targets": [
+    "h:initial",
+    "g:final",
+    "t:medial",
+    "d:medial"
+   ],
+   "sounds": [
+    "d",
+    "g",
+    "h",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🌭",
+   "sentence": "Here is a hot dog.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0307",
+   "text": "mug",
+   "article": "a",
+   "ipa": "mʌɡ",
+   "targets": [
+    "m:initial",
+    "g:final"
+   ],
+   "sounds": [
+    "g",
+    "m"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "☕",
+   "sentence": "Can you find the mug?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0308",
+   "text": "squid",
+   "article": "a",
+   "ipa": "skwɪd",
+   "targets": [
+    "d:final"
+   ],
+   "sounds": [
+    "d",
+    "k",
+    "s",
+    "w"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🦑",
+   "sentence": "Look at the squid.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0309",
+   "text": "wood",
+   "article": "some",
+   "ipa": "wʊd",
+   "targets": [
+    "w:initial",
+    "d:final"
+   ],
+   "sounds": [
+    "d",
+    "w"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🪵",
+   "sentence": "I can see some wood.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0310",
+   "text": "food",
+   "article": "some",
+   "ipa": "fuːd",
+   "targets": [
+    "f:initial",
+    "d:final"
+   ],
+   "sounds": [
+    "d",
+    "f"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍲",
+   "sentence": "My food is hot.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0311",
+   "text": "muffin",
+   "article": "a",
+   "ipa": "ˈmʌfɪn",
+   "targets": [
+    "m:initial",
+    "n:final",
+    "f:medial"
+   ],
+   "sounds": [
+    "f",
+    "m",
+    "n"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🧁",
+   "sentence": "Can you find the muffin?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0312",
+   "text": "toffee",
+   "article": "some",
+   "ipa": "ˈtɒfi",
+   "targets": [
+    "t:initial",
+    "f:medial"
+   ],
+   "sounds": [
+    "f",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍬",
+   "sentence": "Look at the toffee.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0313",
+   "text": "buffalo",
+   "article": "a",
+   "ipa": "ˈbʌfələʊ",
+   "targets": [
+    "b:initial",
+    "f:medial",
+    "l:medial"
+   ],
+   "sounds": [
+    "b",
+    "f",
+    "l"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🦬",
+   "sentence": "I can see a buffalo.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0314",
+   "text": "headphones",
+   "article": "some",
+   "ipa": "ˈhedfəʊnz",
+   "targets": [
+    "h:initial",
+    "d:medial",
+    "f:medial"
+   ],
+   "sounds": [
+    "d",
+    "f",
+    "h",
+    "n",
+    "z"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🎧",
+   "sentence": "Here is some headphones.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0315",
+   "text": "roof",
+   "article": "a",
+   "ipa": "ruːf",
+   "targets": [
+    "r:initial",
+    "f:final"
+   ],
+   "sounds": [
+    "f",
+    "r"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🏠",
+   "sentence": "The cat is on the roof.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0316",
+   "text": "beef",
+   "article": "some",
+   "ipa": "biːf",
+   "targets": [
+    "b:initial",
+    "f:final"
+   ],
+   "sounds": [
+    "b",
+    "f"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🥩",
+   "sentence": "Look at the beef.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0317",
+   "text": "loaf",
+   "article": "a",
+   "ipa": "ləʊf",
+   "targets": [
+    "l:initial",
+    "f:final"
+   ],
+   "sounds": [
+    "f",
+    "l"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍞",
+   "sentence": "I can see a loaf.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0318",
+   "text": "cough",
+   "article": "none",
+   "ipa": "kɒf",
+   "targets": [
+    "k:initial",
+    "f:final"
+   ],
+   "sounds": [
+    "f",
+    "k"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "body",
+   "image": "🤧",
+   "sentence": "I have a cough.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0319",
+   "text": "laugh",
+   "article": "none",
+   "ipa": "lɑːf",
+   "targets": [
+    "l:initial",
+    "f:final"
+   ],
+   "sounds": [
+    "f",
+    "l"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "😂",
+   "sentence": "The joke made me laugh.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0320",
+   "text": "reef",
+   "article": "a",
+   "ipa": "riːf",
+   "targets": [
+    "r:initial",
+    "f:final"
+   ],
+   "sounds": [
+    "f",
+    "r"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🪸",
+   "sentence": "Look at the reef.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0321",
+   "text": "cliff",
+   "article": "a",
+   "ipa": "klɪf",
+   "targets": [
+    "f:final"
+   ],
+   "sounds": [
+    "f",
+    "k",
+    "l"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🧗",
+   "sentence": "I can see a cliff.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0322",
+   "text": "half",
+   "article": "none",
+   "ipa": "hɑːf",
+   "targets": [
+    "h:initial",
+    "f:final"
+   ],
+   "sounds": [
+    "f",
+    "h"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🌓",
+   "sentence": "I ate half of my apple.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0323",
+   "text": "shed",
+   "article": "a",
+   "ipa": "ʃed",
+   "targets": [
+    "sh:initial",
+    "d:final"
+   ],
+   "sounds": [
+    "d",
+    "sh"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🛖",
+   "sentence": "Can you find the shed?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0324",
+   "text": "shopping",
+   "article": "none",
+   "ipa": "ˈʃɒpɪŋ",
+   "targets": [
+    "sh:initial",
+    "ng:final",
+    "p:medial"
+   ],
+   "sounds": [
+    "ng",
+    "p",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "places",
+   "image": "🛒",
+   "sentence": "We are going shopping.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0325",
+   "text": "shield",
+   "article": "a",
+   "ipa": "ʃiːld",
+   "targets": [
+    "sh:initial"
+   ],
+   "sounds": [
+    "d",
+    "l",
+    "sh"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "fantasy",
+   "image": "🛡️",
+   "sentence": "I can see a shield.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0326",
+   "text": "shadow",
+   "article": "a",
+   "ipa": "ˈʃædəʊ",
+   "targets": [
+    "sh:initial",
+    "d:medial"
+   ],
+   "sounds": [
+    "d",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "👥",
+   "sentence": "Here is a shadow.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0327",
+   "text": "sugar",
+   "article": "some",
+   "ipa": "ˈʃʊɡə",
+   "targets": [
+    "sh:initial",
+    "g:medial"
+   ],
+   "sounds": [
+    "g",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍬",
+   "sentence": "I put sugar on my pancake.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0328",
+   "text": "ocean",
+   "article": "an",
+   "ipa": "ˈəʊʃən",
+   "targets": [
+    "n:final",
+    "sh:medial"
+   ],
+   "sounds": [
+    "n",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🌊",
+   "sentence": "Fish swim in the ocean.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0329",
+   "text": "cushion",
+   "article": "a",
+   "ipa": "ˈkʊʃən",
+   "targets": [
+    "k:initial",
+    "n:final",
+    "sh:medial"
+   ],
+   "sounds": [
+    "k",
+    "n",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🛋️",
+   "sentence": "I can see a cushion.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0330",
+   "text": "seashell",
+   "article": "a",
+   "ipa": "ˈsiːʃel",
+   "targets": [
+    "s:initial",
+    "l:final",
+    "sh:medial"
+   ],
+   "sounds": [
+    "l",
+    "s",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🐚",
+   "sentence": "Here is a seashell.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0331",
+   "text": "milkshake",
+   "article": "a",
+   "ipa": "ˈmɪlkʃeɪk",
+   "targets": [
+    "m:initial",
+    "k:final",
+    "l:medial",
+    "k:medial",
+    "sh:medial"
+   ],
+   "sounds": [
+    "k",
+    "l",
+    "m",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🥤",
+   "sentence": "Can you find the milkshake?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0332",
+   "text": "lotion",
+   "article": "some",
+   "ipa": "ˈləʊʃən",
+   "targets": [
+    "l:initial",
+    "n:final",
+    "sh:medial"
+   ],
+   "sounds": [
+    "l",
+    "n",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "🧴",
+   "sentence": "Look at the lotion.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0333",
+   "text": "tissue",
+   "article": "a",
+   "ipa": "ˈtɪʃuː",
+   "targets": [
+    "t:initial",
+    "sh:medial"
+   ],
+   "sounds": [
+    "sh",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🤧",
+   "sentence": "I can see a tissue.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0334",
+   "text": "dishwasher",
+   "article": "a",
+   "ipa": "ˈdɪʃwɒʃə",
+   "targets": [
+    "d:initial",
+    "sh:medial",
+    "w:medial"
+   ],
+   "sounds": [
+    "d",
+    "sh",
+    "w"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "🍽️",
+   "sentence": "Here is a dishwasher.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0335",
+   "text": "sushi",
+   "article": "some",
+   "ipa": "ˈsuːʃi",
+   "targets": [
+    "s:initial",
+    "sh:medial"
+   ],
+   "sounds": [
+    "s",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🍣",
+   "sentence": "Can you find the sushi?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0336",
+   "text": "bush",
+   "article": "a",
+   "ipa": "bʊʃ",
+   "targets": [
+    "b:initial",
+    "sh:final"
+   ],
+   "sounds": [
+    "b",
+    "sh"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🌳",
+   "sentence": "Look at the bush.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0337",
+   "text": "cash",
+   "article": "some",
+   "ipa": "kæʃ",
+   "targets": [
+    "k:initial",
+    "sh:final"
+   ],
+   "sounds": [
+    "k",
+    "sh"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "💵",
+   "sentence": "I can see some cash.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0338",
+   "text": "flash",
+   "article": "a",
+   "ipa": "flæʃ",
+   "targets": [
+    "sh:final"
+   ],
+   "sounds": [
+    "f",
+    "l",
+    "sh"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "📸",
+   "sentence": "The camera made a big flash.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0339",
+   "text": "crash",
+   "article": "a",
+   "ipa": "kræʃ",
+   "targets": [
+    "sh:final"
+   ],
+   "sounds": [
+    "k",
+    "r",
+    "sh"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "vehicles",
+   "image": "💥",
+   "sentence": "The cars went crash!",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0340",
+   "text": "wish",
+   "article": "a",
+   "ipa": "wɪʃ",
+   "targets": [
+    "w:initial",
+    "sh:final"
+   ],
+   "sounds": [
+    "sh",
+    "w"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "fantasy",
+   "image": "🌠",
+   "sentence": "Close your eyes and make a wish.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0341",
+   "text": "hairbrush",
+   "article": "a",
+   "ipa": "ˈheəbrʌʃ",
+   "targets": [
+    "h:initial",
+    "sh:final",
+    "b:medial",
+    "r:medial"
+   ],
+   "sounds": [
+    "b",
+    "h",
+    "r",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🪮",
+   "sentence": "I can see a hairbrush.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0342",
+   "text": "starfish",
+   "article": "a",
+   "ipa": "ˈstɑːfɪʃ",
+   "targets": [
+    "sclusters:initial",
+    "sh:final",
+    "f:medial"
+   ],
+   "sounds": [
+    "f",
+    "s",
+    "sclusters",
+    "sh",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🌟",
+   "sentence": "Here is a starfish.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0343",
+   "text": "rubbish",
+   "article": "some",
+   "ipa": "ˈrʌbɪʃ",
+   "targets": [
+    "r:initial",
+    "sh:final",
+    "b:medial"
+   ],
+   "sounds": [
+    "b",
+    "r",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🗑️",
+   "sentence": "Put the rubbish in the bin.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0344",
+   "text": "cheetah",
+   "article": "a",
+   "ipa": "ˈtʃiːtə",
+   "targets": [
+    "ch:initial",
+    "t:medial"
+   ],
+   "sounds": [
+    "ch",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐆",
+   "sentence": "Look at the cheetah.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0345",
+   "text": "chain",
+   "article": "a",
+   "ipa": "tʃeɪn",
+   "targets": [
+    "ch:initial",
+    "n:final"
+   ],
+   "sounds": [
+    "ch",
+    "n"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "⛓️",
+   "sentence": "I can see a chain.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0346",
+   "text": "chopsticks",
+   "article": "some",
+   "ipa": "ˈtʃɒpstɪks",
+   "targets": [
+    "ch:initial",
+    "p:medial",
+    "s:medial",
+    "t:medial"
+   ],
+   "sounds": [
+    "ch",
+    "k",
+    "p",
+    "s",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🥢",
+   "sentence": "Here is some chopsticks.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0347",
+   "text": "chess",
+   "article": "none",
+   "ipa": "tʃes",
+   "targets": [
+    "ch:initial",
+    "s:final"
+   ],
+   "sounds": [
+    "ch",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "toys",
+   "image": "♟️",
+   "sentence": "We like to play chess.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0348",
+   "text": "chipmunk",
+   "article": "a",
+   "ipa": "ˈtʃɪpmʌŋk",
+   "targets": [
+    "ch:initial",
+    "p:medial",
+    "m:medial"
+   ],
+   "sounds": [
+    "ch",
+    "k",
+    "m",
+    "ng",
+    "p"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐿️",
+   "sentence": "Look at the chipmunk.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0349",
+   "text": "chalk",
+   "article": "some",
+   "ipa": "tʃɔːk",
+   "targets": [
+    "ch:initial",
+    "k:final"
+   ],
+   "sounds": [
+    "ch",
+    "k"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "🖍️",
+   "sentence": "I can see some chalk.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0350",
+   "text": "peaches",
+   "article": "some",
+   "ipa": "ˈpiːtʃɪz",
+   "targets": [
+    "p:initial",
+    "z:final",
+    "ch:medial"
+   ],
+   "sounds": [
+    "ch",
+    "p",
+    "z"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍑",
+   "sentence": "Here is some peaches.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0351",
+   "text": "lunchbox",
+   "article": "a",
+   "ipa": "ˈlʌntʃbɒks",
+   "targets": [
+    "l:initial",
+    "n:medial",
+    "ch:medial",
+    "b:medial"
+   ],
+   "sounds": [
+    "b",
+    "ch",
+    "k",
+    "l",
+    "n",
+    "s"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "🍱",
+   "sentence": "Can you find the lunchbox?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0352",
+   "text": "armchair",
+   "article": "an",
+   "ipa": "ˈɑːmtʃeə",
+   "targets": [
+    "m:medial",
+    "ch:medial"
+   ],
+   "sounds": [
+    "ch",
+    "m"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "💺",
+   "sentence": "Look at the armchair.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0353",
+   "text": "deckchair",
+   "article": "a",
+   "ipa": "ˈdektʃeə",
+   "targets": [
+    "d:initial",
+    "k:medial",
+    "ch:medial"
+   ],
+   "sounds": [
+    "ch",
+    "d",
+    "k"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🏖️",
+   "sentence": "I can see a deckchair.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0354",
+   "text": "hatching",
+   "article": "none",
+   "ipa": "ˈhætʃɪŋ",
+   "targets": [
+    "h:initial",
+    "ng:final",
+    "ch:medial"
+   ],
+   "sounds": [
+    "ch",
+    "h",
+    "ng"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐣",
+   "sentence": "The chick is hatching.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0355",
+   "text": "witches",
+   "article": "some",
+   "ipa": "ˈwɪtʃɪz",
+   "targets": [
+    "w:initial",
+    "z:final",
+    "ch:medial"
+   ],
+   "sounds": [
+    "ch",
+    "w",
+    "z"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "fantasy",
+   "image": "🧙",
+   "sentence": "Can you find the witches?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0356",
+   "text": "creature",
+   "article": "a",
+   "ipa": "ˈkriːtʃə",
+   "targets": [
+    "ch:medial"
+   ],
+   "sounds": [
+    "ch",
+    "k",
+    "r"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "fantasy",
+   "image": "👾",
+   "sentence": "Look at the creature.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0357",
+   "text": "orchard",
+   "article": "an",
+   "ipa": "ˈɔːtʃəd",
+   "targets": [
+    "d:final",
+    "ch:medial"
+   ],
+   "sounds": [
+    "ch",
+    "d"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🍎",
+   "sentence": "I can see an orchard.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0358",
+   "text": "beaches",
+   "article": "none",
+   "ipa": "ˈbiːtʃɪz",
+   "targets": [
+    "b:initial",
+    "z:final",
+    "ch:medial"
+   ],
+   "sounds": [
+    "b",
+    "ch",
+    "z"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🏝️",
+   "sentence": "Some beaches have soft sand.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0359",
+   "text": "watching",
+   "article": "none",
+   "ipa": "ˈwɒtʃɪŋ",
+   "targets": [
+    "w:initial",
+    "ng:final",
+    "ch:medial"
+   ],
+   "sounds": [
+    "ch",
+    "ng",
+    "w"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "📺",
+   "sentence": "I am watching TV.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0360",
+   "text": "couch",
+   "article": "a",
+   "ipa": "kaʊtʃ",
+   "targets": [
+    "k:initial",
+    "ch:final"
+   ],
+   "sounds": [
+    "ch",
+    "k"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🛋️",
+   "sentence": "Look at the couch.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0361",
+   "text": "coach",
+   "article": "a",
+   "ipa": "kəʊtʃ",
+   "targets": [
+    "k:initial",
+    "ch:final"
+   ],
+   "sounds": [
+    "ch",
+    "k"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "vehicles",
+   "image": "🚌",
+   "sentence": "I can see a coach.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0362",
+   "text": "match",
+   "article": "a",
+   "ipa": "mætʃ",
+   "targets": [
+    "m:initial",
+    "ch:final"
+   ],
+   "sounds": [
+    "ch",
+    "m"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "sport",
+   "image": "🏟️",
+   "sentence": "We won the match.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0363",
+   "text": "catch",
+   "article": "none",
+   "ipa": "kætʃ",
+   "targets": [
+    "k:initial",
+    "ch:final"
+   ],
+   "sounds": [
+    "ch",
+    "k"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "sport",
+   "image": "🥎",
+   "sentence": "Can you catch the ball?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0364",
+   "text": "patch",
+   "article": "a",
+   "ipa": "pætʃ",
+   "targets": [
+    "p:initial",
+    "ch:final"
+   ],
+   "sounds": [
+    "ch",
+    "p"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "clothes",
+   "image": "🩹",
+   "sentence": "Look at the patch.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0365",
+   "text": "speech",
+   "article": "a",
+   "ipa": "spiːtʃ",
+   "targets": [
+    "sclusters:initial",
+    "ch:final"
+   ],
+   "sounds": [
+    "ch",
+    "p",
+    "s",
+    "sclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "💬",
+   "sentence": "She gave a speech.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0366",
+   "text": "ostrich",
+   "article": "an",
+   "ipa": "ˈɒstrɪtʃ",
+   "targets": [
+    "ch:final",
+    "s:medial",
+    "t:medial",
+    "r:medial"
+   ],
+   "sounds": [
+    "ch",
+    "r",
+    "s",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🦤",
+   "sentence": "Here is an ostrich.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0367",
+   "text": "jam",
+   "article": "some",
+   "ipa": "dʒæm",
+   "targets": [
+    "j:initial",
+    "m:final"
+   ],
+   "sounds": [
+    "j",
+    "m"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍓",
+   "sentence": "I like jam on toast.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0368",
+   "text": "jelly",
+   "article": "some",
+   "ipa": "ˈdʒeli",
+   "targets": [
+    "j:initial",
+    "l:medial"
+   ],
+   "sounds": [
+    "j",
+    "l"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍮",
+   "sentence": "Look at the jelly.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0369",
+   "text": "jet",
+   "article": "a",
+   "ipa": "dʒet",
+   "targets": [
+    "j:initial",
+    "t:final"
+   ],
+   "sounds": [
+    "j",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "vehicles",
+   "image": "✈️",
+   "sentence": "I can see a jet.",
+   "accentFlag": "final t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0370",
+   "text": "jacket",
+   "article": "a",
+   "ipa": "ˈdʒækɪt",
+   "targets": [
+    "j:initial",
+    "t:final",
+    "k:medial"
+   ],
+   "sounds": [
+    "j",
+    "k",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "clothes",
+   "image": "🧥",
+   "sentence": "Here is a jacket.",
+   "accentFlag": "final t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0371",
+   "text": "jungle",
+   "article": "a",
+   "ipa": "ˈdʒʌŋɡəl",
+   "targets": [
+    "j:initial",
+    "l:final",
+    "ng:medial",
+    "g:medial"
+   ],
+   "sounds": [
+    "g",
+    "j",
+    "l",
+    "ng"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🌴",
+   "sentence": "Can you find the jungle?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0372",
+   "text": "jumper",
+   "article": "a",
+   "ipa": "ˈdʒʌmpə",
+   "targets": [
+    "j:initial",
+    "m:medial",
+    "p:medial"
+   ],
+   "sounds": [
+    "j",
+    "m",
+    "p"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "clothes",
+   "image": "🧶",
+   "sentence": "Look at the jumper.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0373",
+   "text": "pyjamas",
+   "article": "some",
+   "ipa": "pəˈdʒɑːməz",
+   "targets": [
+    "p:initial",
+    "z:final",
+    "j:medial",
+    "m:medial"
+   ],
+   "sounds": [
+    "j",
+    "m",
+    "p",
+    "z"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "clothes",
+   "image": "🛌",
+   "sentence": "I put on my pyjamas.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0374",
+   "text": "soldier",
+   "article": "a",
+   "ipa": "ˈsəʊldʒə",
+   "targets": [
+    "s:initial",
+    "l:medial",
+    "j:medial"
+   ],
+   "sounds": [
+    "j",
+    "l",
+    "s"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "💂",
+   "sentence": "Here is a soldier.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0375",
+   "text": "magician",
+   "article": "a",
+   "ipa": "məˈdʒɪʃən",
+   "targets": [
+    "m:initial",
+    "n:final",
+    "j:medial",
+    "sh:medial"
+   ],
+   "sounds": [
+    "j",
+    "m",
+    "n",
+    "sh"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "🎩",
+   "sentence": "Can you find the magician?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0376",
+   "text": "gingerbread",
+   "article": "some",
+   "ipa": "ˈdʒɪndʒəbred",
+   "targets": [
+    "j:initial",
+    "d:final",
+    "n:medial",
+    "j:medial",
+    "b:medial",
+    "r:medial"
+   ],
+   "sounds": [
+    "b",
+    "d",
+    "j",
+    "n",
+    "r"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🍪",
+   "sentence": "Look at the gingerbread.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0377",
+   "text": "budgie",
+   "article": "a",
+   "ipa": "ˈbʌdʒi",
+   "targets": [
+    "b:initial",
+    "j:medial"
+   ],
+   "sounds": [
+    "b",
+    "j"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🦜",
+   "sentence": "I can see a budgie.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0378",
+   "text": "vegetables",
+   "article": "some",
+   "ipa": "ˈvedʒtəbəlz",
+   "targets": [
+    "v:initial",
+    "j:medial",
+    "t:medial",
+    "b:medial"
+   ],
+   "sounds": [
+    "b",
+    "j",
+    "l",
+    "t",
+    "v",
+    "z"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🥦",
+   "sentence": "Vegetables are good for you.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0379",
+   "text": "oranges",
+   "article": "some",
+   "ipa": "ˈɒrɪndʒɪz",
+   "targets": [
+    "z:final",
+    "r:medial",
+    "n:medial",
+    "j:medial"
+   ],
+   "sounds": [
+    "j",
+    "n",
+    "r",
+    "z"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍊",
+   "sentence": "Can you find the oranges?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0380",
+   "text": "gadget",
+   "article": "a",
+   "ipa": "ˈɡædʒɪt",
+   "targets": [
+    "g:initial",
+    "t:final",
+    "j:medial"
+   ],
+   "sounds": [
+    "g",
+    "j",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "📱",
+   "sentence": "Look at the gadget.",
+   "accentFlag": "final t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0381",
+   "text": "engineer",
+   "article": "an",
+   "ipa": "ˌendʒɪˈnɪə",
+   "targets": [
+    "n:medial",
+    "j:medial"
+   ],
+   "sounds": [
+    "j",
+    "n"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "👷",
+   "sentence": "I can see an engineer.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0382",
+   "text": "cage",
+   "article": "a",
+   "ipa": "keɪdʒ",
+   "targets": [
+    "k:initial",
+    "j:final"
+   ],
+   "sounds": [
+    "j",
+    "k"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐦",
+   "sentence": "Here is a cage.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0383",
+   "text": "fridge",
+   "article": "a",
+   "ipa": "frɪdʒ",
+   "targets": [
+    "j:final"
+   ],
+   "sounds": [
+    "f",
+    "j",
+    "r"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🧊",
+   "sentence": "The milk is in the fridge.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0384",
+   "text": "hedge",
+   "article": "a",
+   "ipa": "hedʒ",
+   "targets": [
+    "h:initial",
+    "j:final"
+   ],
+   "sounds": [
+    "h",
+    "j"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🌳",
+   "sentence": "Look at the hedge.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0385",
+   "text": "stage",
+   "article": "a",
+   "ipa": "steɪdʒ",
+   "targets": [
+    "sclusters:initial",
+    "j:final"
+   ],
+   "sounds": [
+    "j",
+    "s",
+    "sclusters",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🎭",
+   "sentence": "I can see a stage.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0386",
+   "text": "village",
+   "article": "a",
+   "ipa": "ˈvɪlɪdʒ",
+   "targets": [
+    "v:initial",
+    "j:final",
+    "l:medial"
+   ],
+   "sounds": [
+    "j",
+    "l",
+    "v"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🏘️",
+   "sentence": "Here is a village.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0387",
+   "text": "cabbage",
+   "article": "a",
+   "ipa": "ˈkæbɪdʒ",
+   "targets": [
+    "k:initial",
+    "j:final",
+    "b:medial"
+   ],
+   "sounds": [
+    "b",
+    "j",
+    "k"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🥬",
+   "sentence": "Can you find the cabbage?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0388",
+   "text": "porridge",
+   "article": "some",
+   "ipa": "ˈpɒrɪdʒ",
+   "targets": [
+    "p:initial",
+    "j:final",
+    "r:medial"
+   ],
+   "sounds": [
+    "j",
+    "p",
+    "r"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🥣",
+   "sentence": "I eat porridge for breakfast.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0389",
+   "text": "fudge",
+   "article": "some",
+   "ipa": "fʌdʒ",
+   "targets": [
+    "f:initial",
+    "j:final"
+   ],
+   "sounds": [
+    "f",
+    "j"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍫",
+   "sentence": "I can see some fudge.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0390",
+   "text": "rhino",
+   "article": "a",
+   "ipa": "ˈraɪnəʊ",
+   "targets": [
+    "r:initial",
+    "n:medial"
+   ],
+   "sounds": [
+    "n",
+    "r"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🦏",
+   "sentence": "Here is a rhino.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0391",
+   "text": "rope",
+   "article": "a",
+   "ipa": "rəʊp",
+   "targets": [
+    "r:initial",
+    "p:final"
+   ],
+   "sounds": [
+    "p",
+    "r"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "🪢",
+   "sentence": "Can you find the rope?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0392",
+   "text": "thirsty",
+   "article": "none",
+   "ipa": "ˈθɜːsti",
+   "targets": [
+    "th:initial",
+    "s:medial",
+    "t:medial"
+   ],
+   "sounds": [
+    "s",
+    "t",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "body",
+   "image": "🥤",
+   "sentence": "I am thirsty after running.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0393",
+   "text": "thirteen",
+   "article": "none",
+   "ipa": "ˌθɜːˈtiːn",
+   "targets": [
+    "th:initial",
+    "n:final",
+    "t:medial"
+   ],
+   "sounds": [
+    "n",
+    "t",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "school",
+   "image": "🔢",
+   "sentence": "My brother is thirteen.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0394",
+   "text": "thorn",
+   "article": "a",
+   "ipa": "θɔːn",
+   "targets": [
+    "th:initial",
+    "n:final"
+   ],
+   "sounds": [
+    "n",
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🌹",
+   "sentence": "A rose has a sharp thorn.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0395",
+   "text": "thistle",
+   "article": "a",
+   "ipa": "ˈθɪsəl",
+   "targets": [
+    "th:initial",
+    "l:final",
+    "s:medial"
+   ],
+   "sounds": [
+    "l",
+    "s",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🌸",
+   "sentence": "Can you find the thistle?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0396",
+   "text": "thigh",
+   "article": "none",
+   "ipa": "θaɪ",
+   "targets": [
+    "th:initial"
+   ],
+   "sounds": [
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "body",
+   "image": "🦵",
+   "sentence": "I hurt my thigh.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0397",
+   "text": "thousand",
+   "article": "none",
+   "ipa": "ˈθaʊzənd",
+   "targets": [
+    "th:initial",
+    "z:medial"
+   ],
+   "sounds": [
+    "d",
+    "n",
+    "th",
+    "z"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "school",
+   "image": "🔢",
+   "sentence": "There are a thousand stars.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0398",
+   "text": "theatre",
+   "article": "a",
+   "ipa": "ˈθɪətə",
+   "targets": [
+    "th:initial",
+    "t:medial"
+   ],
+   "sounds": [
+    "t",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🎭",
+   "sentence": "Here is a theatre.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0399",
+   "text": "thimble",
+   "article": "a",
+   "ipa": "ˈθɪmbəl",
+   "targets": [
+    "th:initial",
+    "l:final",
+    "m:medial",
+    "b:medial"
+   ],
+   "sounds": [
+    "b",
+    "l",
+    "m",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🧵",
+   "sentence": "Can you find the thimble?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0400",
+   "text": "Thursday",
+   "article": "none",
+   "ipa": "ˈθɜːzdeɪ",
+   "targets": [
+    "th:initial",
+    "z:medial",
+    "d:medial"
+   ],
+   "sounds": [
+    "d",
+    "th",
+    "z"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "school",
+   "image": "📅",
+   "sentence": "We swim on Thursday.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0401",
+   "text": "thirty",
+   "article": "none",
+   "ipa": "ˈθɜːti",
+   "targets": [
+    "th:initial",
+    "t:medial"
+   ],
+   "sounds": [
+    "t",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "school",
+   "image": "🔢",
+   "sentence": "Count to thirty.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0402",
+   "text": "bathtub",
+   "article": "a",
+   "ipa": "ˈbɑːθtʌb",
+   "targets": [
+    "b:initial",
+    "b:final",
+    "th:medial",
+    "t:medial"
+   ],
+   "sounds": [
+    "b",
+    "t",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🛁",
+   "sentence": "Here is a bathtub.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft"
+  },
+  {
+   "id": "W0403",
+   "text": "toothpaste",
+   "article": "some",
+   "ipa": "ˈtuːθpeɪst",
+   "targets": [
+    "t:initial",
+    "th:medial",
+    "p:medial"
+   ],
+   "sounds": [
+    "p",
+    "s",
+    "t",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🪥",
+   "sentence": "Can you find the toothpaste?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0404",
+   "text": "python",
+   "article": "a",
+   "ipa": "ˈpaɪθən",
+   "targets": [
+    "p:initial",
+    "n:final",
+    "th:medial"
+   ],
+   "sounds": [
+    "n",
+    "p",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐍",
+   "sentence": "Look at the python.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0405",
+   "text": "cathedral",
+   "article": "a",
+   "ipa": "kəˈθiːdrəl",
+   "targets": [
+    "k:initial",
+    "l:final",
+    "th:medial",
+    "d:medial",
+    "r:medial"
+   ],
+   "sounds": [
+    "d",
+    "k",
+    "l",
+    "r",
+    "th"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "⛪",
+   "sentence": "I can see a cathedral.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0406",
+   "text": "bathroom",
+   "article": "a",
+   "ipa": "ˈbɑːθruːm",
+   "targets": [
+    "b:initial",
+    "m:final",
+    "th:medial",
+    "r:medial"
+   ],
+   "sounds": [
+    "b",
+    "m",
+    "r",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🚽",
+   "sentence": "Here is a bathroom.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0407",
+   "text": "healthy",
+   "article": "none",
+   "ipa": "ˈhelθi",
+   "targets": [
+    "h:initial",
+    "l:medial",
+    "th:medial"
+   ],
+   "sounds": [
+    "h",
+    "l",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🥗",
+   "sentence": "Fruit is healthy.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0408",
+   "text": "toothache",
+   "article": "none",
+   "ipa": "ˈtuːθeɪk",
+   "targets": [
+    "t:initial",
+    "k:final",
+    "th:medial"
+   ],
+   "sounds": [
+    "k",
+    "t",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "body",
+   "image": "🦷",
+   "sentence": "I have toothache.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0409",
+   "text": "author",
+   "article": "an",
+   "ipa": "ˈɔːθə",
+   "targets": [
+    "th:medial"
+   ],
+   "sounds": [
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "✍️",
+   "sentence": "I can see an author.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0410",
+   "text": "marathon",
+   "article": "a",
+   "ipa": "ˈmærəθən",
+   "targets": [
+    "m:initial",
+    "n:final",
+    "r:medial",
+    "th:medial"
+   ],
+   "sounds": [
+    "m",
+    "n",
+    "r",
+    "th"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "sport",
+   "image": "🏃",
+   "sentence": "Here is a marathon.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0411",
+   "text": "mouthwash",
+   "article": "some",
+   "ipa": "ˈmaʊθwɒʃ",
+   "targets": [
+    "m:initial",
+    "sh:final",
+    "th:medial",
+    "w:medial"
+   ],
+   "sounds": [
+    "m",
+    "sh",
+    "th",
+    "w"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "🫧",
+   "sentence": "Can you find the mouthwash?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0412",
+   "text": "pathway",
+   "article": "a",
+   "ipa": "ˈpɑːθweɪ",
+   "targets": [
+    "p:initial",
+    "th:medial",
+    "w:medial"
+   ],
+   "sounds": [
+    "p",
+    "th",
+    "w"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🛤️",
+   "sentence": "Look at the pathway.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0413",
+   "text": "tooth",
+   "article": "a",
+   "ipa": "tuːθ",
+   "targets": [
+    "t:initial",
+    "th:final"
+   ],
+   "sounds": [
+    "t",
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "body",
+   "image": "🦷",
+   "sentence": "I can see a tooth.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0414",
+   "text": "moth",
+   "article": "a",
+   "ipa": "mɒθ",
+   "targets": [
+    "m:initial",
+    "th:final"
+   ],
+   "sounds": [
+    "m",
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🦋",
+   "sentence": "Here is a moth.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0415",
+   "text": "path",
+   "article": "a",
+   "ipa": "pɑːθ",
+   "targets": [
+    "p:initial",
+    "th:final"
+   ],
+   "sounds": [
+    "p",
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "places",
+   "image": "🛤️",
+   "sentence": "Can you find the path?",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0416",
+   "text": "cloth",
+   "article": "a",
+   "ipa": "klɒθ",
+   "targets": [
+    "th:final"
+   ],
+   "sounds": [
+    "k",
+    "l",
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "🧽",
+   "sentence": "Look at the cloth.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0417",
+   "text": "wreath",
+   "article": "a",
+   "ipa": "riːθ",
+   "targets": [
+    "r:initial",
+    "th:final"
+   ],
+   "sounds": [
+    "r",
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🎄",
+   "sentence": "I can see a wreath.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0418",
+   "text": "breath",
+   "article": "none",
+   "ipa": "breθ",
+   "targets": [
+    "th:final"
+   ],
+   "sounds": [
+    "b",
+    "r",
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "body",
+   "image": "🌬️",
+   "sentence": "Take a big breath.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0419",
+   "text": "north",
+   "article": "none",
+   "ipa": "nɔːθ",
+   "targets": [
+    "n:initial",
+    "th:final"
+   ],
+   "sounds": [
+    "n",
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🧭",
+   "sentence": "The arrow points north.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0420",
+   "text": "south",
+   "article": "none",
+   "ipa": "saʊθ",
+   "targets": [
+    "s:initial",
+    "th:final"
+   ],
+   "sounds": [
+    "s",
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🧭",
+   "sentence": "Birds fly south in winter.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0421",
+   "text": "booth",
+   "article": "a",
+   "ipa": "buːθ",
+   "targets": [
+    "b:initial",
+    "th:final"
+   ],
+   "sounds": [
+    "b",
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "📞",
+   "sentence": "I can see a booth.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0422",
+   "text": "froth",
+   "article": "some",
+   "ipa": "frɒθ",
+   "targets": [
+    "th:final"
+   ],
+   "sounds": [
+    "f",
+    "r",
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "☕",
+   "sentence": "There is froth on my milk.",
+   "accentFlag": null,
+   "status": "draft"
+  },
+  {
+   "id": "W0423",
+   "text": "photograph",
+   "article": "a",
+   "ipa": "ˈfəʊtəɡrɑːf",
+   "targets": [
+    "f:initial",
+    "f:final",
+    "t:medial",
+    "g:medial",
+    "r:medial"
+   ],
+   "sounds": [
+    "f",
+    "g",
+    "r",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "📷",
+   "sentence": "Can you find the photograph?",
+   "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
   }
  ]

@@ -155,7 +155,9 @@ final class EngineTests: XCTestCase {
     }
 
     func testPoolSizeWarnsUnderFive() {
-        XCTAssertLessThan(engine.poolSize(target("t", "th", .medial), ageBand: nil, custom: []), 5)
+        // Leaving out every other sound leaves almost no "th" words: the ENG-09 warning case.
+        let others = Set(pack.sounds.map(\.id).filter { $0 != "th" })
+        XCTAssertLessThan(engine.poolSize(target("t", "th", .medial, excluded: others), ageBand: nil, custom: []), 5)
     }
 }
 

@@ -6,8 +6,8 @@ What still has to be decided or supplied before the apps can go to the stores. E
 
 | # | Decision or item | Current placeholder | Where |
 |---|---|---|---|
-| 1 | **Speech and language therapist review of the word bank.** Every row is still `draft`. A release pack refuses draft rows. | 590 draft rows (295 words, 295 sentences) | `content/wordbank.csv`, see [content guide](CONTENT_GUIDE.md) |
-| 2 | **Fill short word lists.** 20 sound-and-position lists have fewer than the 15 words wanted at launch; "th" in the middle of a word has fewer than 5. | Warnings in the validation report | `content/build/validation-report.md` |
+| 1 | **Speech and language therapist review of the word bank.** Every row is still `draft`. A release pack refuses draft rows. | 846 draft rows (423 words, 423 sentences) | `content/wordbank.csv`, see [content guide](CONTENT_GUIDE.md) |
+| 2 | **Check the added words.** Every sound and position now has at least 15 words. 128 of them (item ids W0296 to W0423) were added to fill short lists and include harder or less common words, especially for "th", "ch" and "j". The therapist may want to replace some. | Draft rows W0296–W0423 | `content/wordbank.csv` |
 | 3 | **App name** for the stores and home screen. | "Speech Practice" | Android `res/values/strings.xml`; iOS `INFOPLIST_KEY_CFBundleDisplayName` in the Xcode project |
 | 4 | **Application id and bundle identifier.** These can't change after the first store upload. | `com.example.speechpractice` (both) | `android/app/build.gradle.kts`; Xcode target build settings |
 | 5 | **Developer accounts** (Apple Developer Program, Google Play Console) and who owns them. | None | — |
