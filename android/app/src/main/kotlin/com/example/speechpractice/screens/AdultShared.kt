@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.speechpractice.AppState
 import com.example.speechpractice.core.*
+import com.example.speechpractice.core.Result
+import com.example.speechpractice.core.Target
 import com.example.speechpractice.ui.*
 
 /** Shared pieces of the adult area: profile fields, sound grid, level and prompt pickers. */
@@ -85,7 +87,7 @@ fun SoundGrid(app: AppState, selected: Set<String>, onToggle: (String) -> Unit, 
             val allowed = s.id !in disabled && (!targetableOnly || ent.canTarget(s.id))
             Card(
                 onClick = { if (allowed) onToggle(s.id) },
-                modifier = Modifier.padding(4.dp).size(width = 92.dp, height = 84.dp).semantics { selected = sel; contentDescription = s.label },
+                modifier = Modifier.padding(4.dp).size(width = 92.dp, height = 84.dp).semantics { this.selected = sel; contentDescription = s.label },
                 colors = CardDefaults.cardColors(containerColor = if (sel) Palette.primary else Palette.card),
                 border = if (sel) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCBD2D9)),
             ) {

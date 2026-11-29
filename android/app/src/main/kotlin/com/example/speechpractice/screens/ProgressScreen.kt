@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import com.example.speechpractice.AppState
 import com.example.speechpractice.R
 import com.example.speechpractice.core.*
+import com.example.speechpractice.core.Result
+import com.example.speechpractice.core.Target
 import com.example.speechpractice.export.Exporter
 import com.example.speechpractice.ui.*
 

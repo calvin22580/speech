@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.speechpractice.audio.Voice
 import com.example.speechpractice.core.*
+import com.example.speechpractice.core.Result
+import com.example.speechpractice.core.Target
 import com.example.speechpractice.data.Db
 import com.example.speechpractice.data.Repo
 import com.example.speechpractice.data.Settings

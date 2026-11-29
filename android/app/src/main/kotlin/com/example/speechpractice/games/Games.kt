@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.speechpractice.audio.Effect
 import com.example.speechpractice.core.*
+import com.example.speechpractice.core.Result
+import com.example.speechpractice.core.Target
 import com.example.speechpractice.screens.GameController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

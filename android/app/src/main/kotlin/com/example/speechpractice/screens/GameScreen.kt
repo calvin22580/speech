@@ -23,6 +23,8 @@ import com.example.speechpractice.GameFinish
 import com.example.speechpractice.Screen
 import com.example.speechpractice.audio.Effect
 import com.example.speechpractice.core.*
+import com.example.speechpractice.core.Result
+import com.example.speechpractice.core.Target
 import com.example.speechpractice.data.Settings
 import com.example.speechpractice.games.GAMES
 import com.example.speechpractice.ui.*
