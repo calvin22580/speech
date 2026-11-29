@@ -321,7 +321,7 @@ struct AccuracyChart: View {
 
     private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
         let w = size.width, h = size.height
-        for f in [0.0, 0.5, 1.0] {
+        for f in [0, 0.5, 1] as [CGFloat] {
             var grid = Path()
             grid.move(to: CGPoint(x: 0, y: h * f)); grid.addLine(to: CGPoint(x: w, y: h * f))
             ctx.stroke(grid, with: .color(Color(hex: 0xDDDDDD)), lineWidth: 1)

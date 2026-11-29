@@ -380,8 +380,8 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
                     SectionTitle("Carrier phrase")
                     val auto = app.engine.defaultCarrierStem(previews.first())
                     FlowRow {
-                        Chip("Automatic: \"${auto.text} …\"", stem == null) { stem = null }
-                        for (c in app.pack.carrierStems) Chip("\"${c.text} …\"", stem == c.id) { stem = c.id }
+                        Chip("Automatic: \"${auto.text.replace("___", "…")}\"", stem == null) { stem = null }
+                        for (c in app.pack.carrierStems) Chip("\"${c.text.replace("___", "…")}\"", stem == c.id) { stem = c.id }
                     }
                     Help("Automatic picks a phrase without the target sound, so the child can focus on the word.")
                 }

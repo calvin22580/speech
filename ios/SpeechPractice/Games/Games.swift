@@ -202,8 +202,8 @@ struct FeedTheMonster: View {
                 Canvas { ctx, size in
                     let w = size.width, h = size.height
                     ctx.fill(Path(ellipseIn: CGRect(origin: .zero, size: size)), with: .color(bodies[c.theme]))
-                    for x in [0.35, 0.65] { ctx.fill(Path(ellipseIn: CGRect(x: w * x - 13, y: h * 0.32 - 13, width: 26, height: 26)), with: .color(.white)) }
-                    for x in [0.37, 0.63] { ctx.fill(Path(ellipseIn: CGRect(x: w * x - 5.5, y: h * 0.34 - 5.5, width: 11, height: 11)), with: .color(.black)) }
+                    for x in [0.35, 0.65] as [CGFloat] { ctx.fill(Path(ellipseIn: CGRect(x: w * x - 13, y: h * 0.32 - 13, width: 26, height: 26)), with: .color(.white)) }
+                    for x in [0.37, 0.63] as [CGFloat] { ctx.fill(Path(ellipseIn: CGRect(x: w * x - 5.5, y: h * 0.34 - 5.5, width: 11, height: 11)), with: .color(.black)) }
                     let mouthH = munch ? h * 0.08 : h * 0.28
                     ctx.fill(Path(ellipseIn: CGRect(x: w * 0.27, y: h * 0.55, width: w * 0.46, height: mouthH)), with: .color(Color(hex: 0x5D1F1F)))
                     // Spots appear as the monster eats ("changes pattern").

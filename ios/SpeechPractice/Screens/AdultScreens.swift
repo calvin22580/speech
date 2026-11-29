@@ -568,8 +568,8 @@ struct TargetEditorForm: View {
             let auto = app.engine.defaultCarrierStem(first)
             SectionTitle("Carrier phrase")
             Flow {
-                Chip("Automatic: \"\(auto.text) …\"", stem == nil) { stem = nil }
-                ForEach(app.pack.carrierStems) { c in Chip("\"\(c.text) …\"", stem == c.id) { stem = c.id } }
+                Chip("Automatic: \"" + auto.text.replacingOccurrences(of: "___", with: "…") + "\"", stem == nil) { stem = nil }
+                ForEach(app.pack.carrierStems) { c in Chip("\"" + c.text.replacingOccurrences(of: "___", with: "…") + "\"", stem == c.id) { stem = c.id } }
             }
             HelpText("Automatic picks a phrase without the target sound, so the child can focus on the word.")
         }
