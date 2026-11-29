@@ -1,9 +1,9 @@
 name: Android
 
+# Manual only: runs on a private repo use paid Actions minutes. Start it from the Actions tab
+# ("Run workflow"), or switch back to push/pull_request triggers if the repo becomes public.
 on:
-  push:
-    branches: [main, native-app]
-  pull_request:
+  workflow_dispatch:
 
 jobs:
   build:

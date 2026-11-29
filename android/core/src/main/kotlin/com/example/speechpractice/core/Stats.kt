@@ -19,10 +19,10 @@ object Stats {
     fun pct(n: Int, d: Int): Double? = if (d == 0) null else n * 100.0 / d
 
     /** Whole numbers on screen and in PDFs (half up). */
-    fun whole(p: Double?): String = p?.let { BigDecimal(it).setScale(0, RoundingMode.HALF_UP).toPlainString() + "%" } ?: "–"
+    fun whole(p: Double?): String = p?.let { BigDecimal.valueOf(it).setScale(0, RoundingMode.HALF_UP).toPlainString() + "%" } ?: "–"
 
     /** One decimal place in CSV (half up). Empty when nothing was scored. */
-    fun oneDp(p: Double?): String = p?.let { BigDecimal(it).setScale(1, RoundingMode.HALF_UP).toPlainString() } ?: ""
+    fun oneDp(p: Double?): String = p?.let { BigDecimal.valueOf(it).setScale(1, RoundingMode.HALF_UP).toPlainString() } ?: ""
 
     fun counts(trials: Collection<Trial>): Counts {
         var c = 0; var h = 0; var n = 0; var s = 0; var u = 0
