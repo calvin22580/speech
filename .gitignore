@@ -1,0 +1,18 @@
+# Android / Gradle
+android/.gradle/
+android/build/
+android/*/build/
+android/local.properties
+android/.idea/
+*.iml
+# iOS / Xcode
+ios/build/
+ios/DerivedData/
+xcuserdata/
+*.xcuserstate
+ios/.build/
+ios/SpeechCore/.build/
+ios/SpeechCore/.swiftpm/
+# Misc
+.DS_Store
+content/build/validation-report.md

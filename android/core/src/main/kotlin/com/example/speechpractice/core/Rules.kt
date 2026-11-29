@@ -1,0 +1,94 @@
+package com.example.speechpractice.core
+
+import kotlin.random.Random
+
+/** Adult gate (ADL-02): a written, randomised question pre-readers can't answer. */
+class AdultGate(private val random: Random = Random.Default, private val clock: () -> Long = System::currentTimeMillis) {
+    data class Question(val text: String, val answer: Int)
+
+    private val words = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+    private var failures = 0
+    private var lockedUntil = 0L
+    private var last: Question? = null
+
+    /** A new question every time the gate opens (AC-07). */
+    fun newQuestion(): Question {
+        var q: Question
+        do {
+            val a = random.nextInt(3, 10)
+            val b = random.nextInt(2, 10)
+            q = Question("Type the answer: ${words[a]} plus ${words[b]}", a + b)
+        } while (q == last)
+        last = q
+        return q
+    }
+
+    val secondsLocked get() = ((lockedUntil - clock()).coerceAtLeast(0) + 999) / 1000
+
+    /** After 3 failed attempts, a 30-second wait. */
+    fun check(q: Question, input: String): Boolean {
+        if (clock() < lockedUntil) return false
+        val ok = input.trim().toIntOrNull() == q.answer
+        if (ok) failures = 0 else if (++failures >= 3) {
+            failures = 0
+            lockedUntil = clock() + 30_000
+        }
+        return ok
+    }
+}
+
+/** Rewards for effort, never accuracy (spec 8). Pure rules; the data layer stores [RewardState]. */
+class RewardRules(private val pack: ContentPack) {
+    data class GameReward(val state: RewardState, val sticker: String?, val goalSticker: String?, val newWorld: Boolean, val newItems: List<AvatarItem>)
+
+    companion object {
+        const val GAMES_PER_WORLD = 5 // RWD-03
+        const val WORLDS = 3 // one per theme (GAM-07)
+    }
+
+    fun worldsUnlocked(s: RewardState) = (1 + s.completedGames / GAMES_PER_WORLD).coerceAtMost(WORLDS)
+
+    fun unlockedItems(stars: Int) = pack.avatarItems.filter { stars >= it.stars }
+
+    /**
+     * Applies a finished or quit game. Every completed trial earns a star whatever its score (RWD-01);
+     * a finished game earns a sticker with no duplicates until the pack is complete (RWD-02);
+     * reaching today's goal earns a special sticker once per day (RWD-05).
+     */
+    fun applyGame(before: RewardState, trialsCompleted: Int, finished: Boolean, todayTrials: Int, dailyGoal: Int, today: String): GameReward {
+        var s = before.copy(stars = before.stars + trialsCompleted)
+        var sticker: String? = null
+        val worldsBefore = worldsUnlocked(before)
+        if (finished) {
+            val packIdx = Math.floorMod(s.currentWorld, pack.stickerPacks.size)
+            val stickers = pack.stickerPacks[packIdx].stickers
+            val owned = s.stickers.toSet()
+            sticker = stickers.firstOrNull { it !in owned } ?: stickers[s.completedGames % stickers.size]
+            s = s.copy(stickers = s.stickers + sticker, completedGames = s.completedGames + 1)
+        }
+        var goalSticker: String? = null
+        if (todayTrials >= dailyGoal && today !in s.goalDays) {
+            goalSticker = pack.goalStickers[s.goalDays.size % pack.goalStickers.size]
+            s = s.copy(goalDays = s.goalDays + today, stickers = s.stickers + goalSticker)
+        }
+        val newWorld = worldsUnlocked(s) > worldsBefore
+        if (newWorld) s = s.copy(currentWorld = worldsUnlocked(s) - 1)
+        val newItems = unlockedItems(s.stars) - unlockedItems(before.stars).toSet()
+        return GameReward(s, sticker, goalSticker, newWorld, newItems)
+    }
+}
+
+/** LIC-01: one place decides what is unlocked, so pricing can change without touching games or data. */
+data class Entitlement(val type: String, val source: String, val validUntil: Long? = null) // type: trial|full|school
+
+class Entitlements(private val flags: FeatureFlags, private val owned: List<Entitlement>, private val clock: () -> Long = System::currentTimeMillis) {
+    // Trial limits are an open product decision (D2); the spec's example is used until it is made.
+    private val trialMaxProfiles = 1
+    private val trialGames = setOf("ladder", "balloon")
+    private val trialSounds = setOf("k", "s")
+
+    val isFull get() = !flags.enforceTrial || owned.any { (it.type == "full" || it.type == "school") && (it.validUntil == null || it.validUntil > clock()) }
+    fun canAddProfile(existing: Int) = isFull || existing < trialMaxProfiles
+    fun canPlay(gameId: String) = isFull || gameId in trialGames
+    fun canTarget(soundId: String) = isFull || soundId in trialSounds
+}

@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""Content validation tool (spec 9.6 / TEC-19).
+
+Reads the word-bank spreadsheet (content/wordbank.csv, Appendix C columns) and
+content/config.json, checks every row, writes a report, and — only when there are no
+errors — exports a versioned content pack that both apps ship:
+
+    content/build/content-pack.en-GB.json
+    android/app/src/main/assets/content-pack.en-GB.json
+    ios/SpeechPractice/Resources/content-pack.en-GB.json
+
+Usage:  python3 tools/validate_content.py [--release]
+
+--release refuses any item that is not SLT-approved (only "approved" items may ship).
+Without it, draft items are included and flagged, for development builds.
+
+Exit code 0 = pack written, 1 = validation errors (no pack written).
+"""
+import csv
+import hashlib
+import json
+import os
+import shutil
+import sys
+from collections import Counter, defaultdict
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CSV_PATH = os.path.join(ROOT, 'content', 'wordbank.csv')
+CONFIG_PATH = os.path.join(ROOT, 'content', 'config.json')
+BUILD_DIR = os.path.join(ROOT, 'content', 'build')
+COPY_TO = [
+    os.path.join(ROOT, 'android', 'app', 'src', 'main', 'assets'),
+    os.path.join(ROOT, 'ios', 'SpeechPractice', 'Resources'),
+]
+
+COLUMNS = ['item_id', 'type', 'text', 'article', 'ipa', 'targets', 'syllables', 'age_band', 'category',
+           'image_file', 'audio_file', 'sentence_ids', 'accent_flag', 'status', 'reviewer']
+IPA_TO_SOUND = {'tʃ': 'ch', 'dʒ': 'j', 'k': 'k', 'ɡ': 'g', 'g': 'g', 't': 't', 'd': 'd', 'f': 'f', 's': 's',
+                'ʃ': 'sh', 'l': 'l', 'r': 'r', 'ɹ': 'r', 'θ': 'th', 'p': 'p', 'b': 'b', 'm': 'm', 'n': 'n',
+                'ŋ': 'ng', 'h': 'h', 'w': 'w', 'j': 'y', 'v': 'v', 'z': 'z', 'ð': 'dh', 'ʒ': 'zh'}
+VOWELS = set('aeiouæɑɒɔəɜɪʊʌɛɐː')
+IGNORED = set('ˈˌ. ')
+S_CLUSTER_SECONDS = set('ptkmnlw')
+MIN_WORDS_PER_LIST = 15  # spec 9.2: 15 minimum at launch
+
+
+def segment(ipa):
+    out, i = [], 0
+    while i < len(ipa):
+        two = ipa[i:i + 2]
+        if two in ('tʃ', 'dʒ'):
+            out.append((True, two)); i += 2; continue
+        c = ipa[i]
+        if c in IGNORED:
+            pass
+        elif c in IPA_TO_SOUND:
+            out.append((True, c))
+        elif c in VOWELS:
+            out.append((False, c))
+        else:
+            raise ValueError(f'unknown IPA symbol "{c}"')
+        i += 1
+    return out
+
+
+def derive_targets(ipa):
+    """Singleton positions plus initial s-clusters. Mirrors ContentPack code in both apps."""
+    s = segment(ipa)
+    n = len(s)
+    ic = 0
+    while ic < n and s[ic][0]:
+        ic += 1
+    fc = 0
+    while fc < n and s[n - 1 - fc][0]:
+        fc += 1
+    out = []
+
+    def add(t):
+        if t not in out:
+            out.append(t)
+    if ic == 1:
+        add((IPA_TO_SOUND[s[0][1]], 'initial'))
+    if ic == 2 and s[0][1] == 's' and s[1][1] in S_CLUSTER_SECONDS:
+        add(('sclusters', 'initial'))
+    if fc == 1 and n > 1:
+        add((IPA_TO_SOUND[s[-1][1]], 'final'))
+    for i in range(ic, n - fc):
+        if s[i][0]:
+            add((IPA_TO_SOUND[s[i][1]], 'medial'))
+    return out
+
+
+def sounds_present(ipa):
+    out = {IPA_TO_SOUND[sym] for cons, sym in segment(ipa) if cons}
+    if ('sclusters', 'initial') in derive_targets(ipa):
+        out.add('sclusters')
+    return sorted(out)
+
+
+def syllables(ipa):
+    n, prev = 0, False
+    for c in ipa:
+        v = c in VOWELS
+        if v and not prev:
+            n += 1
+        prev = v
+    return max(n, 1)
+
+
+def parse_targets(s):
+    out = []
+    for part in filter(None, (p.strip() for p in s.split(';'))):
+        sound, _, pos = part.partition(':')
+        out.append((sound, pos))
+    return out
+
+
+def main(argv):
+    release = '--release' in argv
+    errors, warnings = [], []
+    config = json.load(open(CONFIG_PATH, encoding='utf-8'))
+    sound_ids = {s['id'] for s in config['sounds']}
+    valid_positions = {s['id']: set(s['positions']) for s in config['sounds']}
+
+    with open(CSV_PATH, encoding='utf-8', newline='') as f:
+        reader = csv.DictReader(f)
+        if reader.fieldnames != COLUMNS:
+            errors.append(f'Header row must be exactly: {",".join(COLUMNS)}')
+            rows = []
+        else:
+            rows = list(reader)
+
+    seen_ids = set()
+    by_id = {}
+    for line_no, r in enumerate(rows, start=2):
+        rid = r['item_id'].strip()
+        where = f'line {line_no} ({rid or "no id"})'
+        for col in ('item_id', 'type', 'text', 'status'):
+            if not r[col].strip():
+                errors.append(f'{where}: {col} is required')
+        if rid in seen_ids:
+            errors.append(f'{where}: duplicate item_id')
+        seen_ids.add(rid)
+        by_id[rid] = r
+        if r['type'] not in ('word', 'sentence', 'sound_card', 'describing_word', 'carrier_stem'):
+            errors.append(f'{where}: unknown type "{r["type"]}"')
+        if r['status'] not in ('draft', 'approved', 'retired'):
+            errors.append(f'{where}: status must be draft, approved or retired')
+        if r['status'] == 'approved' and not r['reviewer'].strip():
+            errors.append(f'{where}: approved items need the reviewer\'s initials and date')
+        if release and r['status'] == 'draft':
+            errors.append(f'{where}: draft item cannot ship in a release pack')
+        if r['age_band'] and r['age_band'] not in ('4-5', '6-8'):
+            errors.append(f'{where}: age_band must be 4-5 or 6-8')
+        if not r['image_file'].strip():
+            errors.append(f'{where}: missing picture (image_file)')
+        if not r['audio_file'].strip():
+            warnings.append(f'{where}: missing audio file name')
+        for snd, pos in parse_targets(r['targets']):
+            if snd not in sound_ids:
+                errors.append(f'{where}: unknown sound "{snd}" in targets')
+            elif pos not in valid_positions[snd]:
+                errors.append(f'{where}: {snd} does not occur in the {pos} position in UK English')
+        if r['type'] == 'word':
+            if r['article'] not in ('a', 'an', 'some', 'none'):
+                errors.append(f'{where}: article must be a, an, some or none')
+            try:
+                derived = derive_targets(r['ipa'])
+            except ValueError as e:
+                errors.append(f'{where}: {e} in "{r["ipa"]}"')
+                continue
+            if not r['ipa'].strip():
+                errors.append(f'{where}: ipa is required for words')
+            listed = set(parse_targets(r['targets']))
+            if listed != set(derived):
+                missing = set(derived) - listed
+                extra = listed - set(derived)
+                errors.append(f'{where}: targets do not match the transcription'
+                              + (f'; missing {sorted(missing)}' if missing else '')
+                              + (f'; not in transcription {sorted(extra)}' if extra else ''))
+            if r['syllables'] and int(r['syllables']) != syllables(r['ipa']):
+                warnings.append(f'{where}: syllables says {r["syllables"]}, transcription suggests {syllables(r["ipa"])}')
+            if r['article'] in ('a', 'an'):
+                starts_vowel = segment(r['ipa'])[0][0] is False
+                if (r['article'] == 'an') != starts_vowel:
+                    warnings.append(f'{where}: check article "{r["article"]}" for "{r["text"]}"')
+            if r['accent_flag']:
+                warnings.append(f'{where}: accent flag — {r["accent_flag"]} (adults can hide it)')
+
+    # Sentence links
+    for rid, r in by_id.items():
+        for sid in filter(None, r['sentence_ids'].split(';')):
+            s = by_id.get(sid.strip())
+            if not s:
+                errors.append(f'{rid}: sentence {sid} does not exist')
+            elif r['text'].lower() not in s['text'].lower():
+                errors.append(f'{rid}: sentence {sid} does not contain "{r["text"]}"')
+
+    # Coverage
+    shipping = [r for r in rows if r['type'] == 'word' and r['status'] != 'retired'
+                and (r['status'] == 'approved' or not release)]
+    coverage = Counter()
+    for r in shipping:
+        for t in parse_targets(r['targets']):
+            coverage[t] += 1
+    coverage_lines = []
+    for s in config['sounds']:
+        if s['phase'] != 'P1':
+            continue
+        for pos in s['positions']:
+            n = coverage[(s['id'], pos)]
+            coverage_lines.append(f'| {s["label"]} | {pos} | {n} |')
+            if n < MIN_WORDS_PER_LIST:
+                warnings.append(f'{s["id"]} {pos}: {n} words (launch minimum is {MIN_WORDS_PER_LIST})')
+            if n < 5:
+                warnings.append(f'{s["id"]} {pos}: fewer than 5 words — the app will warn adults (ENG-09)')
+
+    status = Counter(r['status'] for r in rows)
+    os.makedirs(BUILD_DIR, exist_ok=True)
+    report = [
+        '# Content validation report', '',
+        f'Mode: {"release" if release else "development (draft items included)"}', '',
+        f'Rows: {len(rows)} · words: {sum(1 for r in rows if r["type"] == "word")} · '
+        f'statuses: {dict(status)}', '',
+        f'## Errors ({len(errors)})', *[f'- {e}' for e in errors], '',
+        f'## Warnings ({len(warnings)})', *[f'- {w}' for w in warnings], '',
+        '## Words per sound and position', '', '| Sound | Position | Words |', '|---|---|---|', *coverage_lines, '',
+    ]
+    with open(os.path.join(BUILD_DIR, 'validation-report.md'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(report))
+
+    if errors:
+        print(f'{len(errors)} error(s); no content pack written. See content/build/validation-report.md')
+        for e in errors[:30]:
+            print('  -', e)
+        return 1
+
+    items = []
+    for r in rows:
+        if r['type'] != 'word' or (release and r['status'] != 'approved'):
+            continue
+        sentence = None
+        for sid in filter(None, r['sentence_ids'].split(';')):
+            s = by_id[sid.strip()]
+            if s['status'] != 'retired' and (s['status'] == 'approved' or not release):
+                sentence = s['text']
+                break
+        items.append({
+            'id': r['item_id'], 'text': r['text'], 'article': r['article'], 'ipa': r['ipa'],
+            'targets': [f'{a}:{b}' for a, b in derive_targets(r['ipa'])],
+            'sounds': sounds_present(r['ipa']), 'syllables': syllables(r['ipa']),
+            'ageBand': r['age_band'] or ('4-5' if syllables(r['ipa']) <= 2 else '6-8'),
+            'category': r['category'], 'image': r['image_file'], 'sentence': sentence,
+            'accentFlag': r['accent_flag'] or None, 'status': r['status'],
+        })
+    body = json.dumps(items, ensure_ascii=False, sort_keys=True)
+    pack = {
+        'schema': 1,
+        'id': f'core-{config["locale"]}',
+        'locale': config['locale'],
+        'version': config['version'],
+        'checksum': hashlib.sha256(body.encode('utf-8')).hexdigest(),
+        'release': release,
+        'sounds': config['sounds'],
+        'carrierStems': config['carrierStems'],
+        'describingWords': config['describingWords'],
+        'avatars': config['avatars'],
+        'stickerPacks': config['stickerPacks'],
+        'goalStickers': config['goalStickers'],
+        'avatarItems': config['avatarItems'],
+        'items': items,
+    }
+    name = f'content-pack.{config["locale"]}.json'
+    out = os.path.join(BUILD_DIR, name)
+    with open(out, 'w', encoding='utf-8') as f:
+        json.dump(pack, f, ensure_ascii=False, indent=1)
+    for d in COPY_TO:
+        os.makedirs(d, exist_ok=True)
+        shutil.copyfile(out, os.path.join(d, name))
+    print(f'OK: {len(items)} items, {len(warnings)} warning(s). Wrote {os.path.relpath(out, ROOT)} and app copies.')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
