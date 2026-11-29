@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -241,7 +242,7 @@ fun StarProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
     // Up to 25 stars shown; with more steps each star stands for several.
     val shown = total.coerceAtMost(25)
     val filled = if (total == 0) 0 else (done * shown) / total
-    Row(modifier.semantics { contentDescription = "Game progress" }) {
+    Row(modifier.clearAndSetSemantics { contentDescription = "Game progress: $done of $total" }) {
         repeat(shown) { i -> Text(if (i < filled) "⭐" else "☆", fontSize = 18.sp, color = Palette.accent) }
     }
 }
@@ -281,7 +282,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
             }
             host.runner.repetitionLabel?.let { label ->
                 val (n, of) = label.split('/').map(String::toInt)
-                Row { repeat(of) { i -> Text(if (i < n - 1) "🟢" else if (i == n - 1) "🔵" else "⚪", fontSize = 22.sp) } }
+                Row(Modifier.clearAndSetSemantics { contentDescription = "Say it $n of $of" }) { repeat(of) { i -> Text(if (i < n - 1) "🟢" else if (i == n - 1) "🔵" else "⚪", fontSize = 22.sp) } }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(S.sayIt, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Palette.primary, modifier = Modifier.bounce(calm))

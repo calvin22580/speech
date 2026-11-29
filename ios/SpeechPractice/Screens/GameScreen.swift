@@ -286,7 +286,7 @@ struct StarProgress: View {
         HStack(spacing: 0) {
             ForEach(0..<shown, id: \.self) { i in Text(i < filled ? "⭐" : "☆").font(.system(size: 18)).foregroundColor(Palette.accent) }
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel("Game progress")
+        .accessibilityElement(children: .ignore).accessibilityLabel("Game progress: \(done) of \(total)")
     }
 }
 
@@ -321,6 +321,8 @@ struct PracticePrompt: View {
                             Text(i < n - 1 ? "🟢" : (i == n - 1 ? "🔵" : "⚪")).font(.system(size: 22))
                         }
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Say it \(n) of \(host.runner.repetitionsThisStep)")
                 }
                 HStack(spacing: 16) {
                     Text(S.sayIt).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundColor(Palette.primary).bounce(host.calm)

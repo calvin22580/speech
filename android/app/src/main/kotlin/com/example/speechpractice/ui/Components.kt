@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.speechpractice.AppState
@@ -257,11 +258,14 @@ fun AdultScaffold(title: String, onBack: (() -> Unit)?, actions: @Composable Row
     Column(Modifier.fillMaxSize().background(Palette.bg).systemBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text("‹ Back", fontSize = 18.sp) }
-            Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 8.dp), color = Palette.ink)
+            Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp), color = Palette.ink)
             actions()
         }
         HorizontalDivider()
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), content = content)
+        // Readable line length on tablets: content is centred and at most 820 dp wide, as on iPad.
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 820.dp).fillMaxSize().padding(horizontal = 16.dp), content = content)
+        }
     }
 }
 

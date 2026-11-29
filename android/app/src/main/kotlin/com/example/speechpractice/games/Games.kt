@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -155,7 +156,7 @@ fun BalloonPop(c: GameController) {
                             Box(Modifier.size(72.dp).offset(y = dy.dp), contentAlignment = Alignment.Center) {
                                 if (b.id !in gone) Box(
                                     Modifier.size(68.dp).clip(CircleShape).background(b.color.copy(alpha = 0.85f))
-                                        .clickable(enabled = !c.busy && !ending) {
+                                        .clickable(enabled = !c.busy && !ending, onClickLabel = "pop it", role = Role.Button) {
                                             c.effect(Effect.TAP)
                                             c.prompt(actionLabel = "Pop!", actionEmoji = icon) { item ->
                                                 gone.add(b.id)
@@ -292,7 +293,7 @@ fun TreasureDig(c: GameController) {
                     if (idx >= moundsHere) { Spacer(Modifier.size(64.dp)); continue }
                     val key = beach * 100 + idx
                     Box(
-                        Modifier.size(72.dp).clickable(enabled = !c.busy && key !in found && digging == null && !chest) {
+                        Modifier.size(72.dp).clickable(enabled = !c.busy && key !in found && digging == null && !chest, onClickLabel = "dig", role = Role.Button) {
                             digging = key
                             c.effect(Effect.TAP)
                             scope.launch {
@@ -311,7 +312,7 @@ fun TreasureDig(c: GameController) {
                                     }
                                 }
                             }
-                        }.semantics { contentDescription = "Sand hill" },
+                        }.semantics { contentDescription = if (key in found) "Treasure found" else "Sand hill, row ${r + 1}, column ${k + 1}" },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(found[key] ?: if (digging == key) "⛏️" else mound, fontSize = 40.sp)
@@ -413,7 +414,7 @@ fun Pairs(c: GameController) {
                             Modifier.size(width = 84.dp, height = 104.dp).clip(RoundedCornerShape(14.dp))
                                 .background(if (card.id in matched) Color.White.copy(alpha = 0.3f) else if (faceUp) Color.White else Color(0xFF7E57C2))
                                 .border(2.dp, Color(0xFF4527A0), RoundedCornerShape(14.dp))
-                                .clickable(enabled = !faceUp && !c.busy && !c.finished && up.size < 2) {
+                                .clickable(enabled = !faceUp && !c.busy && !c.finished && up.size < 2, onClickLabel = "turn over", role = Role.Button) {
                                     up.add(card.id)
                                     c.effect(Effect.TAP)
                                     c.prompt(card.item, actionLabel = "I said it!", actionEmoji = "🗣️") {
@@ -435,7 +436,7 @@ fun Pairs(c: GameController) {
                                             }
                                         }
                                     }
-                                }.semantics { contentDescription = if (faceUp) card.item.word else "Card" },
+                                }.semantics { contentDescription = if (card.id in matched) "Matched: ${card.item.word}" else if (faceUp) card.item.word else "Face-down card" },
                             contentAlignment = Alignment.Center,
                         ) {
                             if (card.id !in matched) Text(if (faceUp) card.item.image else back, fontSize = 44.sp)

@@ -24,7 +24,7 @@ struct AdultHomeScreen: View {
         AdultScaffold(title: "Grown-ups", onBack: nil, actions: {
             Button("Back to games") { app.lockAdult(); app.home() }.buttonStyle(.borderedProminent).frame(minHeight: 48)
         }) {
-            if !app.pack.release { Text(S.draftContent).font(.system(size: 14)).foregroundColor(Palette.help).padding(.top, 8) }
+            if !app.pack.release { Text(S.draftContent).font(.scaled(14)).foregroundColor(Palette.help).padding(.top, 8) }
             HStack {
                 Button("＋ Add a child") { adding = true }.buttonStyle(.borderedProminent).disabled(!canAdd)
                 Button("Add several") { app.go(.bulkAdd) }.buttonStyle(.bordered).disabled(!ent.isFull)
@@ -68,7 +68,7 @@ struct AdultHomeScreen: View {
             HStack(spacing: 12) {
                 AvatarBubble(avatar: app.avatar(p.avatarId), size: 48)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(p.nickname + (p.archivedAt != nil ? " (archived)" : "")).font(.system(size: 18, weight: .bold)).foregroundColor(Palette.ink)
+                    Text(p.nickname + (p.archivedAt != nil ? " (archived)" : "")).font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink)
                     MetaText(meta)
                     MetaText(played)
                 }
@@ -252,7 +252,7 @@ struct ProfileDetailScreen: View {
         HStack(spacing: 12) {
             AvatarBubble(avatar: app.avatar(profile.avatarId), size: 64)
             VStack(alignment: .leading, spacing: 2) {
-                Text(profile.nickname).font(.system(size: 22, weight: .bold)).foregroundColor(Palette.ink)
+                Text(profile.nickname).font(.scaled(22, weight: .bold)).foregroundColor(Palette.ink)
                 MetaText([profile.group, "Age " + ageLabel(profile.ageBand)].compactMap { $0 }.joined(separator: " · "))
             }
             Spacer()
@@ -267,7 +267,7 @@ struct ProfileDetailScreen: View {
         .padding(.top, 12)
         if editing {
             ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age)
-            Text("Notes for adults (optional)").font(.system(size: 16, weight: .semibold))
+            Text("Notes for adults (optional)").font(.scaled(16, weight: .semibold))
             TextEditor(text: $notes)
                 .frame(minHeight: 100)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0xCBD2D9)))
@@ -293,7 +293,7 @@ struct ProfileDetailScreen: View {
                 Button { app.go(.targetEditor(profileId, t.id)) } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(ReportHtml.targetLabel(app.pack, t)).font(.system(size: 18, weight: .semibold))
+                            Text(ReportHtml.targetLabel(app.pack, t)).font(.scaled(18, weight: .semibold))
                                 .foregroundColor(t.active ? Palette.ink : Palette.muted)
                             MetaText(ReportHtml.levelName(t.level) + " · " + modeName(t.promptMode) + (t.weight > 1 ? " · extra practice" : ""))
                         }
@@ -326,7 +326,7 @@ struct ProfileDetailScreen: View {
         StepperRow(label: "Daily goal", value: s.dailyGoal, range: 20...200, step: 10, help: "Words per day. When it's reached the app suggests a break.") { v in
             saveSettings(profile) { $0.dailyGoal = v }
         }
-        Text("Scoring buttons").font(.system(size: 16)).padding(.top, 6)
+        Text("Scoring buttons").font(.scaled(16)).padding(.top, 6)
         HStack {
             Chip("Correct / With help / Not yet", s.scoringButtons == .three) { saveSettings(profile) { $0.scoringButtons = .three } }
             Chip("Correct / Not yet", s.scoringButtons == .two) { saveSettings(profile) { $0.scoringButtons = .two } }
@@ -529,7 +529,7 @@ struct TargetEditorForm: View {
                 HelpText("Changing the sound, position or level starts a new target so progress stays accurate. The old one is kept in history.")
             }
             Button { if identityChanged { confirmReplace = true } else { save() } } label: {
-                Text(existing == nil ? "Add" : "Save").font(.system(size: 18, weight: .semibold)).frame(minWidth: 100, minHeight: 40)
+                Text(existing == nil ? "Add" : "Save").font(.scaled(18, weight: .semibold)).frame(minWidth: 100, minHeight: 40)
             }
             .buttonStyle(.borderedProminent)
             .disabled(def == nil || validPositions.isEmpty || !duplicates.isEmpty || tooMany)
@@ -599,7 +599,7 @@ struct TargetEditorForm: View {
         } else {
             if usable < 5 {
                 Text("Only \(usable) words fit these choices. Try a different level, fewer left-out sounds, or add your own words.")
-                    .font(.system(size: 15)).foregroundColor(Palette.help)
+                    .font(.scaled(15)).foregroundColor(Palette.help)
             }
             HelpText("Tap a word to hide it (for example, if the child doesn't know it). Tap again to bring it back.")
             Flow(spacing: 6) {
@@ -635,7 +635,7 @@ struct BulkAddScreen: View {
     var body: some View {
         AdultScaffold(title: "Add several children", onBack: { app.back() }) {
             HelpText("One first name or nickname per line. Each child gets a different picture, which you can change later.")
-            Text("Names").font(.system(size: 16, weight: .semibold))
+            Text("Names").font(.scaled(16, weight: .semibold))
             TextEditor(text: $text).frame(minHeight: 180).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0xCBD2D9)))
             TextField("Group (optional)", text: $group).textFieldStyle(.roundedBorder).padding(.top, 8)
                 .onChange(of: group) { if $0.count > 30 { group = String($0.prefix(30)) } }
@@ -686,7 +686,7 @@ struct GroupOverviewScreen: View {
                 Text("Days this week").bold().frame(width: 80, alignment: .leading)
                 Text(verbatim: "% Correct").bold().frame(width: 80, alignment: .leading)
             }
-            .font(.system(size: 14))
+            .font(.scaled(14))
             .padding(8)
             .background(Color(hex: 0xEDE6D8))
             ForEach(profiles.filter { $0.group == group }) { p in row(p, today: today, weekStart: weekStart) }
@@ -705,7 +705,7 @@ struct GroupOverviewScreen: View {
                 HStack(spacing: 8) {
                     AvatarBubble(avatar: app.avatar(p.avatarId), size: 36)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(p.nickname).font(.system(size: 16, weight: .semibold)).foregroundColor(Palette.ink)
+                        Text(p.nickname).font(.scaled(16, weight: .semibold)).foregroundColor(Palette.ink)
                         if review { MetaText("⭐ Ready for review") }
                         if targets.isEmpty { MetaText("No sounds chosen") }
                     }
@@ -754,7 +754,7 @@ struct DeviceSettingsScreen: View {
 
             SectionTitle("Adult PIN")
             if app.hasPin {
-                Text("A PIN is set.").font(.system(size: 16))
+                Text("A PIN is set.").font(.scaled(16))
                 HStack {
                     Button("Change PIN") { sheet = .pin }.buttonStyle(.bordered)
                     Button("Remove PIN") { app.clearPin() }.buttonStyle(.bordered)
@@ -769,7 +769,7 @@ struct DeviceSettingsScreen: View {
                       help: "When on, the app's data is included in your own iCloud or computer backup if you use one. Nothing is sent to us.") { app.setBackups($0) }
 
             SectionTitle("Purchases")
-            Text(ent.isFull ? "Full version" : "Free version").font(.system(size: 16))
+            Text(ent.isFull ? "Full version" : "Free version").font(.scaled(16))
             HelpText("Purchasing and restoring purchases will appear here in a later version.")
 
             if !app.pack.release {
@@ -848,18 +848,18 @@ struct AboutScreen: View {
     var body: some View {
         AdultScaffold(title: "About", onBack: { app.back() }) {
             SectionTitle("Privacy")
-            Text(S.privacy).font(.system(size: 16))
+            Text(S.privacy).font(.scaled(16))
             HelpText("The app never connects to the internet. Reports leave the device only when you share or print them.")
             SectionTitle("What this app is for")
-            Text(S.intendedPurpose).font(.system(size: 16))
+            Text(S.intendedPurpose).font(.scaled(16))
             SectionTitle("Version")
-            Text("App \(app.appVersion) · Word list \(app.pack.version)\(app.pack.release ? "" : " (draft)")").font(.system(size: 16))
-            if !app.pack.release { Text(S.draftContent).font(.system(size: 14)).foregroundColor(Palette.help) }
+            Text("App \(app.appVersion) · Word list \(app.pack.version)\(app.pack.release ? "" : " (draft)")").font(.scaled(16))
+            if !app.pack.release { Text(S.draftContent).font(.scaled(14)).foregroundColor(Palette.help) }
             SectionTitle("Licences")
             Text("Built with Apple's SwiftUI and SQLite (public domain). Pictures use your device's emoji font. Spoken words use your device's text-to-speech voice.")
-                .font(.system(size: 14))
+                .font(.scaled(14))
             SectionTitle("Help and contact")
-            Text("Support contact: to be added before release.").font(.system(size: 14)).foregroundColor(Palette.muted)
+            Text("Support contact: to be added before release.").font(.scaled(14)).foregroundColor(Palette.muted)
         }
     }
 }
@@ -892,9 +892,9 @@ struct CustomWordsScreen: View {
             ForEach(items) { c in
                 CardBox {
                     HStack {
-                        Text(c.image).font(.system(size: 30))
+                        Text(c.image).font(.scaled(30))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(c.text).font(.system(size: 18, weight: .semibold))
+                            Text(c.text).font(.scaled(18, weight: .semibold))
                             MetaText((app.pack.soundById[c.soundId]?.label ?? c.soundId) + ", " + positionShort(c.position).lowercased()
                                      + (c.profileId == nil ? " · all children" : ""))
                         }

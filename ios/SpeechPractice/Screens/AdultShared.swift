@@ -31,7 +31,7 @@ struct ProfileFields: View {
     var body: some View {
         let groups = Array(Set(app.repo.profiles(includeArchived: true).compactMap(\.group))).sorted()
         VStack(alignment: .leading, spacing: 6) {
-            TextField("First name or nickname", text: $nickname).textFieldStyle(.roundedBorder).font(.system(size: 18))
+            TextField("First name or nickname", text: $nickname).textFieldStyle(.roundedBorder).font(.scaled(18))
                 .onChange(of: nickname) { if $0.count > Profile.maxNickname { nickname = String($0.prefix(Profile.maxNickname)) } }
             HelpText("\(nickname.count)/\(Profile.maxNickname). Avoid full names.")
             SectionTitle("Picture")
@@ -80,11 +80,11 @@ struct SoundGrid: View {
                 let allowed = !disabled.contains(s.id) && (!targetableOnly || ent.canTarget(s.id))
                 Button { if allowed { onToggle(s.id) } } label: {
                     VStack(spacing: 2) {
-                        Text(s.emoji).font(.system(size: 24))
-                        Text(s.label + (allowed ? "" : " 🔒")).font(.system(size: 13, weight: .semibold)).multilineTextAlignment(.center).lineLimit(2)
+                        Text(s.emoji).font(.scaled(24))
+                        Text(s.label + (allowed ? "" : " 🔒")).font(.scaled(13, weight: .semibold)).multilineTextAlignment(.center).lineLimit(2)
                             .foregroundColor(sel ? .white : (allowed ? Palette.ink : Palette.muted))
                     }
-                    .padding(4).frame(width: 96, height: 84)
+                    .padding(4).frame(width: 96).frame(minHeight: 84)
                     .background(RoundedRectangle(cornerRadius: 12).fill(sel ? Palette.primary : Palette.card))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(sel ? Color.clear : Color(hex: 0xCBD2D9)))
                 }
@@ -138,5 +138,5 @@ struct SliderRow: View {
 struct MetaText: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(.system(size: 14)).foregroundColor(Palette.muted) }
+    var body: some View { Text(text).font(.scaled(14)).foregroundColor(Palette.muted) }
 }

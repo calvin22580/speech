@@ -127,7 +127,7 @@ struct BalloonPop: View {
                                             Button { pop(b) } label: {
                                                 Text(icon).font(.system(size: 34)).frame(width: 68, height: 68).background(Circle().fill(b.color.opacity(0.85)))
                                             }
-                                            .buttonStyle(.plain).disabled(c.busy || ending).accessibilityLabel("Balloon")
+                                            .buttonStyle(.plain).disabled(c.busy || ending).accessibilityLabel("Balloon").accessibilityHint("Tap to pop it")
                                         }
                                     }
                                     .frame(width: 72, height: 72).offset(y: dy).frame(maxWidth: .infinity)
@@ -288,7 +288,8 @@ struct TreasureDig: View {
                                 }
                                 .buttonStyle(.plain)
                                 .disabled(c.busy || found[key] != nil || digging != nil || chest)
-                                .accessibilityLabel("Sand hill")
+                                .accessibilityLabel(found[key] != nil ? "Treasure found" : "Sand hill, row \(r + 1), column \(k + 1)")
+                                .accessibilityHint("Tap to dig")
                                 .frame(maxWidth: .infinity)
                             } else {
                                 Color.clear.frame(width: 72, height: 72).frame(maxWidth: .infinity)
@@ -434,7 +435,8 @@ struct PairsGame: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(faceUp || c.busy || c.finished || up.count >= 2)
-                    .accessibilityLabel(faceUp ? card.item.word : "Card")
+                    .accessibilityLabel(matched.contains(card.id) ? "Matched: \(card.item.word)" : (faceUp ? card.item.word : "Face-down card"))
+                    .accessibilityHint("Tap to turn over")
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

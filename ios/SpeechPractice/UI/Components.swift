@@ -1,5 +1,6 @@
 import SpeechCore
 import SwiftUI
+import UIKit
 
 enum Palette {
     static let bg = Color(hex: 0xFFF8EC)
@@ -22,6 +23,14 @@ extension Color {
     init(hexString: String) {
         let v = UInt32(hexString.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0xCCCCCC
         self.init(hex: v)
+    }
+}
+
+extension Font {
+    /// A system font that grows with the device's text size setting (Dynamic Type). Used in the grown-ups' area;
+    /// the child area keeps fixed sizes so game layouts stay predictable.
+    static func scaled(_ size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        .system(size: UIFontMetrics.default.scaledValue(for: size), weight: weight, design: design)
     }
 }
 
@@ -59,7 +68,7 @@ struct AdultsButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Label("Grown-ups", systemImage: "lock.fill").font(.system(size: 15, weight: .semibold)).padding(.horizontal, 14).frame(minHeight: 44)
+            Label("Grown-ups", systemImage: "lock.fill").font(.scaled(15, weight: .semibold)).padding(.horizontal, 14).frame(minHeight: 44)
                 .background(Capsule().fill(Color.white.opacity(0.9)))
         }
         .buttonStyle(.plain)
@@ -223,7 +232,7 @@ struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.system(size: 20, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 16).padding(.bottom, 4)
+        Text(text).font(.scaled(20, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 16).padding(.bottom, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -232,7 +241,7 @@ struct HelpText: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.system(size: 14)).foregroundColor(Palette.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 4)
+        Text(text).font(.scaled(14)).foregroundColor(Palette.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 4)
     }
 }
 
@@ -243,7 +252,7 @@ struct Chip: View {
     init(_ label: String, _ selected: Bool, action: @escaping () -> Void) { self.label = label; self.selected = selected; self.action = action }
     var body: some View {
         Button(action: action) {
-            Text(label).font(.system(size: 16, weight: selected ? .semibold : .regular))
+            Text(label).font(.scaled(16, weight: selected ? .semibold : .regular))
                 .padding(.horizontal, 14).frame(minHeight: 40)
                 .foregroundColor(selected ? .white : Palette.ink)
                 .background(Capsule().fill(selected ? Palette.primary : Color.white))
@@ -291,7 +300,7 @@ struct StepperRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Stepper(value: Binding(get: { value }, set: { onChange(min(max($0, range.lowerBound), range.upperBound)) }), in: range, step: step) {
-                HStack { Text(label); Spacer(); Text("\(value)").font(.system(size: 18, weight: .bold)).monospacedDigit() }
+                HStack { Text(label); Spacer(); Text("\(value)").font(.scaled(18, weight: .bold)).monospacedDigit() }
             }
             if let help { HelpText(help) }
         }
@@ -323,9 +332,9 @@ struct AdultScaffold<Content: View, Actions: View>: View {
         VStack(spacing: 0) {
             HStack {
                 if let onBack {
-                    Button(action: onBack) { Label("Back", systemImage: "chevron.left").font(.system(size: 18)) }.frame(minHeight: 48)
+                    Button(action: onBack) { Label("Back", systemImage: "chevron.left").font(.scaled(18)) }.frame(minHeight: 48)
                 }
-                Text(title).font(.system(size: 22, weight: .bold)).foregroundColor(Palette.ink).lineLimit(1).padding(.leading, 8)
+                Text(title).font(.scaled(22, weight: .bold)).foregroundColor(Palette.ink).lineLimit(1).padding(.leading, 8)
                 Spacer()
                 actions()
             }

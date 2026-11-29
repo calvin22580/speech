@@ -93,8 +93,8 @@ struct ProgressScreen: View {
 
             // EXP-01..05
             SectionTitle("Share or print")
-            Text(S.exportReminder).font(.system(size: 15)).foregroundColor(Palette.help)
-            Text("Name on the report").font(.system(size: 16)).padding(.top, 8)
+            Text(S.exportReminder).font(.scaled(15)).foregroundColor(Palette.help)
+            Text("Name on the report").font(.scaled(16)).padding(.top, 8)
             Flow {
                 Chip(profile.nickname, nameMode == .nickname) { nameMode = .nickname }
                 Chip("Initials (\(displayName(profile, .initials)))", nameMode == .initials) { nameMode = .initials }
@@ -189,7 +189,7 @@ struct ProgressScreen: View {
         let series = Stats.series(tt, bySession: true)
         let threshold = profile.settings.reviewThreshold
         return CardBox {
-            Text(ReportHtml.targetLabel(app.pack, t)).font(.system(size: 19, weight: .bold)).foregroundColor(Palette.ink)
+            Text(ReportHtml.targetLabel(app.pack, t)).font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink)
             MetaText(ReportHtml.levelName(t.level) + " · " + modeName(t.promptMode) + (t.active ? "" : " · ended"))
             if c.total == 0 {
                 HelpText("No practice in this period.")
@@ -205,7 +205,7 @@ struct ProgressScreen: View {
                 if series.isEmpty { HelpText("The chart appears after a scored session.") } else { AccuracyChart(points: series) }
                 if Stats.readyForReview(all, threshold: threshold) {
                     Text("⭐ Ready for review: 3 scored sessions in a row at \(threshold)% or more. You might check with the therapist about moving on.")
-                        .font(.system(size: 15)).foregroundColor(Palette.correct)
+                        .font(.scaled(15)).foregroundColor(Palette.correct)
                 }
             }
         }
@@ -219,7 +219,7 @@ struct ProgressScreen: View {
             HelpText("Words with 3 or more scored tries, lowest % Correct first.")
             ForEach(Array(words.prefix(10).enumerated()), id: \.offset) { _, w in
                 HStack {
-                    Text(w.item).font(.system(size: 16)).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(w.item).font(.scaled(16)).frame(maxWidth: .infinity, alignment: .leading)
                     Text("\(w.counts.scored) tries").foregroundColor(Palette.muted).frame(width: 80, alignment: .leading)
                     Text(Stats.whole(w.counts.pctCorrect)).fontWeight(.semibold).frame(width: 60, alignment: .trailing)
                 }
@@ -237,7 +237,7 @@ struct ProgressScreen: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(Dates.localDay(s.startedAt, app.tzOffsetMin(ms: s.startedAt))) · \(Games.name(s.gameId)) · \(n) words\(s.scored ? " · scored" : "")")
-                            .font(.system(size: 15))
+                            .font(.scaled(15))
                         if !s.note.trimmingCharacters(in: .whitespaces).isEmpty { MetaText("📝 " + s.note) }
                     }
                     Spacer()
@@ -255,8 +255,8 @@ private struct StatBox: View {
     let color: Color
     var body: some View {
         VStack {
-            Text(value).font(.system(size: 26, weight: .bold)).foregroundColor(color)
-            Text(label).font(.system(size: 13)).foregroundColor(Palette.muted)
+            Text(value).font(.scaled(26, weight: .bold)).foregroundColor(color)
+            Text(label).font(.scaled(13)).foregroundColor(Palette.muted)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -302,7 +302,7 @@ struct AccuracyChart: View {
                 VStack(alignment: .leading) {
                     Text(verbatim: "100%"); Spacer(); Text(verbatim: "50%"); Spacer(); Text(verbatim: "0%")
                 }
-                .font(.system(size: 11)).foregroundColor(Palette.muted).frame(width: 36, height: 150)
+                .font(.scaled(11)).foregroundColor(Palette.muted).frame(width: 36, height: 150)
                 Canvas { ctx, size in draw(ctx, size) }
                     .frame(height: 150)
                     .accessibilityLabel("Chart of \(points.count) sessions. Latest: \(Stats.whole(last.pctCorrect)) correct, \(Stats.whole(last.pctWithHelp)) with help.")
@@ -311,9 +311,9 @@ struct AccuracyChart: View {
                 Text(verbatim: "● % Correct").foregroundColor(Palette.correct)
                 Text(verbatim: "□ - - % With help").foregroundColor(Palette.help)
             }
-            .font(.system(size: 13)).padding(.leading, 40)
+            .font(.scaled(13)).padding(.leading, 40)
             if let first = points.first, let lastPoint = points.last {
-                Text("\(first.label) to \(lastPoint.label) · one point per scored session").font(.system(size: 12)).foregroundColor(Palette.muted).padding(.leading, 40)
+                Text("\(first.label) to \(lastPoint.label) · one point per scored session").font(.scaled(12)).foregroundColor(Palette.muted).padding(.leading, 40)
             }
         }
         .padding(.top, 8)
@@ -355,7 +355,7 @@ struct VolumeChart: View {
                 .accessibilityLabel("Words practised in the last 7 days: " + days.map { "\($0.total)" }.joined(separator: ", ") + ". Daily goal \(goal).")
             HStack(spacing: 0) {
                 ForEach(days, id: \.day) { d in
-                    Text("\(weekdayNames[Dates.weekday(d.day)])\n\(d.total)").font(.system(size: 12)).foregroundColor(Palette.muted)
+                    Text("\(weekdayNames[Dates.weekday(d.day)])\n\(d.total)").font(.scaled(12)).foregroundColor(Palette.muted)
                         .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 }
             }
