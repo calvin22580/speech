@@ -461,7 +461,7 @@ struct WordPicture: View {
         case "color":
             // Greyscale picture with the colour screened over it: white stays white, everything else takes the colour.
             Picture(item.image, size: inner).saturation(0).contrast(1.25).brightness(-0.05)
-                .overlay(Color(hexString: value).blendMode(.screen))
+                .overlay { Color(hexString: value).blendMode(.screen) }
                 .compositingGroup()
         case "scale":
             let k = CGFloat(Double(value) ?? 1)
