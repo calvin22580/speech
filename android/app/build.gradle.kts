@@ -1,8 +1,19 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     kotlin("android")
     kotlin("plugin.compose")
 }
+
+// Release signing: android/keystore.properties (never committed) or environment variables.
+// Keys: storeFile, storePassword, keyAlias, keyPassword. See docs/BUILD_AND_RELEASE.md.
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(key: String, env: String): String? = keystoreProps.getProperty(key) ?: System.getenv(env)
+val releaseStoreFile = signingValue("storeFile", "SP_KEYSTORE_FILE")
 
 android {
     namespace = "com.example.speechpractice"
@@ -12,15 +23,27 @@ android {
         applicationId = "com.example.speechpractice" // TODO: replace with the company's own id before release
         minSdk = 29 // Android 10 (TEC-02)
         targetSdk = 36 // Google Play target API rule from 31 Aug 2026
-        versionCode = 1
+        // Each store upload needs a higher versionCode: pass -PversionCode=N.
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
         versionName = "1.0.0"
+    }
+
+    signingConfigs {
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile)
+                storePassword = signingValue("storePassword", "SP_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "SP_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "SP_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
+            if (releaseStoreFile != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signing is configured outside the repo (see docs/BUILD_AND_RELEASE.md).
         }
     }
     compileOptions {
