@@ -71,10 +71,18 @@ The person the app is for tried the first build and sent a list of changes. What
 - Recording the child and playing it back on the device.
 - The suggestions about Flutter and a hired illustrator were noted as ideas only.
 
+## Round two, build 4: playing together and voice
+
+- **Playing together:** the game setup has a "Who's playing?" row. Tap in up to three more players: other children, or a grown-up. Players take turns and a banner in the word panel shows whose turn it is. Each child gets words from their own sounds, and their own stars, stickers and progress.
+- **Everyone works on one shared goal** (one ladder, one rocket, one monster), so nobody loses. There is no competitive mode.
+- **A grown-up joining in** takes a turn like anyone else and says the word as a model. Their turns are not logged. (The plan offered a choice of "turn without a word"; that was dropped because two of the games are about choosing a word card.)
+- **Shared boards (Pairs):** the cards are shared out between the children's word lists. A child who turns over another child's card still says it, but it is not counted as their practice.
+- **Voice trigger** ("Move on when the child speaks"): a setting for each child, off to start with. It listens for loudness only, waits for the child to speak and then pause, and counts that as pressing the button. It is not used when grown-up scoring is on. The microphone is closed while the app is talking.
+- **Record and listen back:** a setting for each child, off to start with. A microphone button records one go, plays it back, then plays the model again. The sound is dropped straight after.
+- **Microphone permission** is asked for only when a grown-up switches one of those settings on. The store listings and privacy wording need a line about it.
+
 ## Later (built as switches, off for now)
 
-- **Two players on one device** (`FeatureFlags.multiplayer`). The data model already records seats per session.
-- **Voice trigger** (`FeatureFlags.voiceTrigger`): moving on when the child speaks, without judging the speech.
 - **School edition** (`FeatureFlags.edition`): group features are already available in the grown-ups' area.
 - **Further sounds** (p, b, m, n, ng, h, w, y, v, z, voiced th) are defined in `content/config.json` as phase 2 and hidden from target selection.
 - **More languages and accents**: interface strings are kept in one file per app for translation, and content packs carry a locale.

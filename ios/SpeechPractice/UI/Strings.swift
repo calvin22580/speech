@@ -15,7 +15,7 @@ enum S {
     static let allTheWords = "Look at all the words you said!"
     static let sticker = "You got a sticker!"
     static let newWorld = "A new world is open on your map!"
-    static let privacy = "Everything stays on this device. Nothing about your child is sent anywhere. There are no adverts and no tracking."
+    static let privacy = "Everything stays on this device. Nothing about your child is sent anywhere. There are no adverts and no tracking. The microphone is used only if you switch on a setting that needs it, and what it hears is never saved or sent."
     static let intendedPurpose = "Speech Practice is a practice game that helps children aged 4–8 practise speech sounds chosen by an adult, usually following advice from a speech and language therapist. It does not assess, diagnose or treat speech difficulties, does not judge pronunciation automatically, and does not replace therapy."
     static let exportReminder = "Reports contain a child's information. Share them only with people who need them."
     static let positionHelp = "Word position: where the sound is in the word – start, middle or end."
