@@ -195,7 +195,6 @@ public struct Entitlements {
     public func canPlay(_ gameId: String) -> Bool { isFull || trialGames.contains(gameId) }
     public func canTarget(_ soundId: String) -> Bool { isFull || trialSounds.contains(soundId) }
 }
-}
 
 /// Voice trigger: decides from loudness alone when someone has said something and then stopped. It never looks at what was
 /// said, so it cannot judge speech; it only saves the child a button press. Feed it microphone levels in decibels
