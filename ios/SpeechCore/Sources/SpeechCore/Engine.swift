@@ -194,6 +194,9 @@ public final class ItemSequencer {
     private var rotation: [Source] = []
     private var lastIdentity: String?
     private weak var lastSource: Source?
+
+    /// True when a word came from one of this list's targets.
+    public func owns(_ targetId: String) -> Bool { sources.contains { $0.target.id == targetId } }
     private var lastStemId: String?
     private var lastModifier: String?
 

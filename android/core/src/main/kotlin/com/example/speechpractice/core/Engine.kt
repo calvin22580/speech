@@ -157,6 +157,9 @@ class ItemSequencer internal constructor(
 
     private var sources: List<Source>
     private var rotation = ArrayDeque<Source>()
+
+    /** True when a word came from one of this list's targets. */
+    fun owns(targetId: String) = sources.any { it.target.id == targetId }
     private var lastIdentity: String? = null
     private var lastSource: Source? = null
     private var lastStemId: String? = null

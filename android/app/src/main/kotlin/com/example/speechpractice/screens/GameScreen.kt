@@ -45,7 +45,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.speechpractice.AppState
+import com.example.speechpractice.GROWN_UP
 import com.example.speechpractice.GameFinish
+import com.example.speechpractice.MAX_PLAYERS
 import com.example.speechpractice.Screen
 import com.example.speechpractice.audio.Effect
 import com.example.speechpractice.core.*
@@ -61,6 +63,9 @@ import kotlinx.coroutines.launch
  * What a game module sees (GAM-01). Games ask for the shared practice prompt and react when the
  * trial completes; they never touch the engine, the database or reports.
  */
+/** Someone taking turns in a game: a child with their own sounds, or a grown-up joining in. */
+class Player(val name: String, val avatar: Avatar?, val guest: Boolean)
+
 class GameController(
     val steps: Int,
     val calm: Boolean,
@@ -84,6 +89,9 @@ class GameController(
         host.showPrompt(item, actionLabel, actionEmoji, onStep)
 
     fun drawBoard(n: Int): List<PracticeItem> = host.runner.drawBoard(n)
+    /** Words for the player whose turn it is to choose between. */
+    fun drawForTurn(n: Int): List<PracticeItem> = host.runner.drawForTurn(n)
+    val isGroup: Boolean get() = host.isGroup
 
     /** The game calls this when its ending animation has finished. */
     fun ended() = host.endGame(finished = true)
@@ -98,7 +106,15 @@ data class PromptRequest(
     val intro: Boolean = true,
 )
 
-class GameHostState(val app: AppState, val runner: SessionRunner, val profile: Profile, private val onEnd: (Boolean) -> Unit) {
+class GameHostState(val app: AppState, val runner: SessionRunner, val profile: Profile, val players: List<Player>, private val onEnd: (Boolean) -> Unit) {
+    /** Whose turn it is (an index into [players]). */
+    var turn by mutableIntStateOf(0)
+    val isGroup: Boolean get() = players.size > 1
+    val currentPlayer: Player get() = players[turn.coerceAtMost(players.lastIndex)]
+    /** True when this turn is not scored or logged: a grown-up joining in, or a card from another child's sounds. */
+    val freeTurn: Boolean get() = !runner.turnIsLogged
+    /** In these games the player makes their move after saying the word, so the turn banner changes with the next word. */
+    private val movesAfterWord = runner.session.gameId in setOf("ladder", "rocket")
     var prompt by mutableStateOf<PromptRequest?>(null)
     var stepsDone by mutableIntStateOf(0)
     var retryOffer by mutableStateOf(false)
@@ -111,12 +127,20 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
     fun showPrompt(item: PracticeItem?, label: String, emoji: String, onStep: (PracticeItem) -> Unit) {
         if (runner.isFinished || ending) return
         val it2 = if (item != null) { runner.present(item); item } else runner.currentOrNext()
+        turn = runner.seatIndex
         modelPlayed = false
         prompt = PromptRequest(it2, label, emoji, onStep, System.currentTimeMillis(), ++keys)
     }
 
     fun complete(result: Result, by: CompletedBy) {
         val p = prompt ?: return
+        if (freeTurn) {
+            // Said, but nobody's practice: only the player's own button moves the game on.
+            if (by != CompletedBy.CHILD_TAP || !runner.completeUnlogged()) return
+            app.voice.effect(Effect.POP)
+            closeStep(p)
+            return
+        }
         val out = runner.complete(result, by, modelPlayed, p.shownAt)
         app.voice.effect(Effect.POP) // SCR-06: the same positive reaction whatever the score
         if (out.repeatSameItem) {
@@ -133,6 +157,7 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
         runner.dismissRetry()
         prompt = null
         stepsDone = runner.stepsDone
+        if (!movesAfterWord) turn = runner.seatIndex
         if (p.item.image !in said) said.add(p.item.image)
         p.onStep(p.item)
         if (runner.isFinished) ending = true
@@ -147,14 +172,14 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
     }
 
     /** True when the word on the card is a built-in word an adult could hide (not a sound card or one of their own words). */
-    val canHideWord: Boolean get() = prompt?.item?.itemId != null && runner.seat.sequencer.poolSize > 1
+    val canHideWord: Boolean get() = prompt?.item?.itemId != null && !freeTurn && runner.seat.sequencer.poolSize > 1
 
     /** An adult hid the word from the card: it is saved as hidden for this sound, skipped now and not shown again. */
     fun hideCurrentWord() {
         val p = prompt ?: return
         val id = p.item.itemId ?: return
         if (!runner.hideCurrentItem()) return
-        app.repo.targets(profile.id).firstOrNull { it.id == p.item.targetId }?.let { app.repo.saveTarget(it.copy(hiddenItemIds = it.hiddenItemIds + id)) }
+        app.repo.targets(runner.seat.profile.id).firstOrNull { it.id == p.item.targetId }?.let { app.repo.saveTarget(it.copy(hiddenItemIds = it.hiddenItemIds + id)) }
         var out = runner.complete(Result.SKIPPED, CompletedBy.ADULT_SCORE, modelPlayed, p.shownAt)
         while (out.repeatSameItem) out = runner.complete(Result.SKIPPED, CompletedBy.ADULT_SCORE, modelPlayed, p.shownAt)
         closeStep(p)
@@ -180,15 +205,32 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
     val host = remember {
         val seq = app.engine.sequencer(targets, profile.ageBand, custom)
         if (seq.isEmpty) null else {
+            // Seats: this child first, then anyone chosen on the "Who's playing?" row (other children, or a grown-up joining in).
+            val seats = arrayListOf(Seat(profile, seq))
+            val players = arrayListOf(Player(profile.nickname, app.avatar(profile.avatarId), guest = false))
+            for (other in app.party(profileId)) {
+                if (seats.size >= MAX_PLAYERS) break
+                if (other == GROWN_UP) {
+                    seats.add(Seat(profile, seq, guest = true))
+                    players.add(Player("Grown-up", null, guest = true))
+                } else {
+                    val p = app.repo.profile(other) ?: continue
+                    if (seats.any { !it.guest && it.profile.id == p.id }) continue
+                    val s = app.engine.sequencer(app.repo.targets(p.id).filter { it.active }, p.ageBand, app.repo.customItems(p.id))
+                    if (s.isEmpty) continue
+                    seats.add(Seat(p, s))
+                    players.add(Player(p.nickname, app.avatar(p.avatarId), guest = false))
+                }
+            }
             val session = Session(
                 id = app.repo.newId(), gameId = gameId, themeId = "$gameId-${reward.currentWorld % 3}", startedAt = System.currentTimeMillis(),
                 scored = scored, scoringMode = profile.settings.scoringButtons, appVersion = app.appVersion, contentVersion = app.pack.version,
-                players = listOf(profileId),
+                players = seats.filter { !it.guest }.map { it.profile.id },
             )
             app.repo.startSession(session)
-            val runner = SessionRunner(session, listOf(Seat(profile, seq)), app.repo, tzOffsetMin = { app.tzOffsetMin() }, newId = app.repo::newId)
+            val runner = SessionRunner(session, seats, app.repo, tzOffsetMin = { app.tzOffsetMin() }, newId = app.repo::newId)
             lateinit var h: GameHostState
-            h = GameHostState(app, runner, profile) { finished -> finishGame(app, h, finished) }
+            h = GameHostState(app, runner, profile, players) { finished -> finishGame(app, h, finished) }
             h
         }
     }
@@ -257,22 +299,33 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
 private fun quitToHub(app: AppState, host: GameHostState) {
     app.voice.stop()
     app.repo.endSession(host.runner.session.id, "quit")
-    val before = app.repo.rewards(host.profile.id)
-    val today = app.repo.trialsSince(host.profile.id, app.startOfTodayMs())
-    val res = app.rewards.applyGame(before, host.runner.countedTrials, finished = false, todayTrials = today, dailyGoal = host.profile.settings.dailyGoal, today = app.today())
-    app.repo.saveRewards(res.state)
+    applyRewards(app, host, finished = false)
     app.changed()
     app.back()
+}
+
+/**
+ * Stars, stickers and the daily goal for every child who played, each from their own words. Returns the result for the
+ * child whose game it is, for the reward screen.
+ */
+private fun applyRewards(app: AppState, host: GameHostState, finished: Boolean): RewardRules.GameReward {
+    var mine: RewardRules.GameReward? = null
+    for (id in host.runner.session.players) {
+        val p = (if (id == host.profile.id) host.profile else app.repo.profile(id)) ?: continue
+        val before = app.repo.rewards(id)
+        val today = app.repo.trialsSince(id, app.startOfTodayMs())
+        val res = app.rewards.applyGame(before, host.runner.countedFor(id), finished, today, p.settings.dailyGoal, app.today())
+        app.repo.saveRewards(res.state)
+        if (id == host.profile.id) mine = res
+    }
+    return mine ?: app.rewards.applyGame(app.repo.rewards(host.profile.id), 0, false, 0, host.profile.settings.dailyGoal, app.today())
 }
 
 private fun finishGame(app: AppState, host: GameHostState, finishedAllTrials: Boolean) {
     app.voice.stop()
     val finished = finishedAllTrials && host.runner.isFinished
     app.repo.endSession(host.runner.session.id, if (finished) "finished" else "quit")
-    val before = app.repo.rewards(host.profile.id)
-    val today = app.repo.trialsSince(host.profile.id, app.startOfTodayMs())
-    val res = app.rewards.applyGame(before, host.runner.countedTrials, finished, today, host.profile.settings.dailyGoal, app.today())
-    app.repo.saveRewards(res.state)
+    val res = applyRewards(app, host, finished)
     app.changed()
     app.replace(
         Screen.Reward(
@@ -306,10 +359,27 @@ fun DockIdle(host: GameHostState, calm: Boolean, modifier: Modifier = Modifier) 
         if (host.prompt == null) {
             val done = host.runner.isFinished
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Pip(if (done) "cheer" else "wave", 110.dp, calm)
+                if (host.isGroup && !done) TurnBanner(host.currentPlayer)
+                Pip(if (done) "cheer" else "wave", if (host.isGroup) 84.dp else 110.dp, calm)
                 Text(if (done) "You did it!" else "Your go!", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Theme.brand)
             }
         }
+    }
+}
+
+/** Whose turn it is, when more than one person is playing: their animal friend and name. */
+@Composable
+fun TurnBanner(player: Player, modifier: Modifier = Modifier) {
+    Row(
+        modifier.background(if (player.guest) Theme.inkSoft else Theme.grape, CircleShape).padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
+            .clearAndSetSemantics { contentDescription = "${player.name}'s turn" },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (player.avatar != null) AvatarBubble(player.avatar, 34.dp)
+        else Box(Modifier.size(34.dp).background(Color.White.copy(alpha = 0.25f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(iconFor("person"), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        }
+        Text(player.name, fontSize = 17.sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1)
     }
 }
 
@@ -426,7 +496,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gameW = (maxWidth - dock).coerceAtLeast(80.dp)
         val bigSide = minOf(maxHeight * 0.66f, gameW * 0.62f, 320.dp).coerceAtLeast(48.dp)
-        val small = minOf(dock - 28.dp, maxHeight * (if (showText) 0.36f else 0.42f)).coerceAtLeast(48.dp)
+        val small = minOf(dock - 28.dp, maxHeight * (if (showText) 0.36f else 0.42f) - (if (host.isGroup) 30.dp else 0.dp)).coerceAtLeast(48.dp)
         // Zoomed: over the game, lightly dimmed. A tap sends it to the side straight away.
         AnimatedVisibility(big, Modifier.width(gameW).fillMaxHeight(), enter = if (calm) EnterTransition.None else fadeIn() + scaleIn(initialScale = 0.3f),
             exit = if (calm) ExitTransition.None else fadeOut() + scaleOut(targetScale = 0.3f, transformOrigin = TransformOrigin(1f, 0.5f))) {
@@ -444,6 +514,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
             Modifier.align(Alignment.TopEnd).width(dock).fillMaxHeight().systemBarsPadding().padding(start = 10.dp, end = 10.dp, top = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (host.isGroup) TurnBanner(host.currentPlayer)
             if (!big) {
                 WordPicture(item, small, calm, Modifier.squish { big = true; playModel { big = false } }.semantics { contentDescription = item.word })
                 if (showText) Text(item.display, fontSize = if (item.level == Level.SENTENCE) 14.sp else 20.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold,
@@ -465,7 +536,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
                 LaunchedEffect(host.retryOffer) { delay(3000); if (host.retryOffer) host.closeStep(p) }
                 BigButton("Again", "ic:again", { host.retry() }, Modifier.fillMaxWidth(), color = Theme.sky, height = 44.dp, pad = 8.dp)
                 BigButton("Next", "ic:next", { host.closeStep(p) }, Modifier.fillMaxWidth(), height = 44.dp, pad = 8.dp)
-            } else if (!scored) {
+            } else if (!scored || host.freeTurn) {
                 // SCR-04: with adult scoring on, the child's button is hidden and the game waits for the adult.
                 BigButton(p.actionLabel, p.actionEmoji, { if (ready) host.complete(Result.UNSCORED, CompletedBy.CHILD_TAP) }, Modifier.fillMaxWidth(),
                     enabled = ready, color = Theme.brand, height = 62.dp, pad = 8.dp)
@@ -485,7 +556,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
 @Composable
 fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode) {
     var undo by remember { mutableStateOf(false) }
-    val active = host.prompt != null && !host.retryOffer
+    val active = host.prompt != null && !host.retryOffer && !host.freeTurn
     Column(Modifier.width(150.dp).fillMaxHeight().background(Color.White).systemBarsPadding().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Grown-up", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft, modifier = Modifier.align(Alignment.CenterHorizontally))
         ScoreButton("check", "Correct", Palette.correct, active) { host.complete(Result.CORRECT, CompletedBy.ADULT_SCORE) }

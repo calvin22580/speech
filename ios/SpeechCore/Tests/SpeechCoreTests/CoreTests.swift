@@ -518,4 +518,43 @@ final class DemoDataTests: XCTestCase {
         let late = Stats.counts(scored.dropFirst(half)).pctCorrect!
         XCTAssertGreaterThan(late, early)
     }
+
+    func testGroupPlayTakesTurnsAndGrownUpsAreNotLogged() {
+        let a = profile(12)
+        var b = a
+        b.id = "p2"
+        let engine = PracticeEngine(pack: pack)
+        var tb = target("b", "s", .final)
+        tb.profileId = "p2"
+        let seqA = engine.sequencer([target("a", "k", .initial)], ageBand: nil, custom: [], rng: Rng(seed: 1))
+        let seqB = engine.sequencer([tb], ageBand: nil, custom: [], rng: Rng(seed: 2))
+        let session = Session(id: "s1", gameId: "ladder", themeId: "jungle", startedAt: 0, scored: false, scoringMode: .three,
+                              appVersion: "1.0.0", contentVersion: pack.version, players: ["p1", "p2"])
+        var n = 0
+        let r = SessionRunner(session: session, seats: [Seat(profile: a, sequencer: seqA), Seat(profile: b, sequencer: seqB), Seat(profile: a, sequencer: seqA, guest: true)],
+                              sink: MemorySink(), newId: { n += 1; return "t\(n)" })
+        var order: [Int] = []
+        while !r.isFinished {
+            order.append(r.seatIndex)
+            _ = r.currentOrNext()
+            if !r.turnIsLogged { XCTAssertTrue(r.completeUnlogged()) } else { r.complete(.unscored, by: .childTap, modelPlayed: true, presentedAt: 0) }
+        }
+        // Twelve turns, shared in order between two children and a grown-up.
+        XCTAssertEqual(order, (0..<12).map { $0 % 3 })
+        XCTAssertEqual(r.stepsDone, r.steps)
+        XCTAssertEqual(r.countedFor("p1"), 4)
+        XCTAssertEqual(r.countedFor("p2"), 4)
+        XCTAssertEqual(r.trials.count, 8)
+        XCTAssertTrue(r.trials.filter { $0.profileId == "p2" }.allSatisfy { $0.soundId == "s" && $0.seat == 1 })
+        // A shared board mixes both children's words, and a child saying another child's word is not logged.
+        let r2 = SessionRunner(session: session, seats: [Seat(profile: a, sequencer: seqA), Seat(profile: b, sequencer: seqB)], sink: MemorySink(), newId: { n += 1; return "u\(n)" })
+        let board = r2.drawBoard(4)
+        XCTAssertEqual(board.map(\.targetId), ["a", "b", "a", "b"])
+        r2.present(board[1])
+        XCTAssertFalse(r2.turnIsLogged)
+        XCTAssertTrue(r2.completeUnlogged())
+        XCTAssertEqual(r2.seatIndex, 1)
+        r2.present(board[1])
+        XCTAssertTrue(r2.turnIsLogged)
+    }
 }

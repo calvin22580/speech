@@ -334,21 +334,67 @@ struct GameSetupView: View {
     let onDismiss: () -> Void
     @State private var scored = false
     @State private var left = false
+    /// Who else is taking turns: other children's ids, or a grown-up joining in.
+    @State private var others: [String] = []
+
+    private func toggle(_ id: String) {
+        if let i = others.firstIndex(of: id) { others.remove(at: i) } else if others.count < AppState.maxPlayers - 1 { others.append(id) }
+        app.voice.effect(.tap)
+    }
+
+    private func playerButton(_ id: String, name: String, avatar: Avatar?) -> some View {
+        let on = others.contains(id)
+        return Button { toggle(id) } label: {
+            ZStack {
+                if let avatar { AvatarBubble(avatar: avatar, size: 42, item: nil) } else {
+                    Image(systemName: "person.fill").font(.system(size: 19, weight: .bold)).foregroundColor(.white)
+                        .frame(width: 42, height: 42).background(Circle().fill(Theme.inkSoft))
+                }
+            }
+            .opacity(on ? 1 : 0.45)
+            .overlay(Circle().stroke(Theme.sun, lineWidth: on ? 4 : 0))
+            .overlay(alignment: .bottomTrailing) {
+                if on { Image(systemName: "checkmark.circle.fill").font(.system(size: 16)).foregroundColor(Theme.brand).background(Circle().fill(Color.white)) }
+            }
+            .frame(width: 48, height: 48)
+        }
+        .buttonStyle(SquishStyle())
+        .accessibilityLabel(name).accessibilityValue(on ? "Playing" : "Not playing").accessibilityHint("Tap to add or take out of this game")
+    }
+
+    /// "Who's playing?": this child, then other children and a grown-up to tap in. Up to four take turns.
+    private var playersRow: some View {
+        let friends = app.lockedProfileId == nil ? app.repo.profiles().filter { $0.id != profile.id }.prefix(12) : []
+        return HStack(spacing: 6) {
+            Image(systemName: "person.2.fill").font(.system(size: 15, weight: .bold)).foregroundColor(Theme.inkSoft).accessibilityHidden(true)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    AvatarBubble(avatar: app.avatar(profile.avatarId), size: 42, item: nil).overlay(Circle().stroke(Theme.sun, lineWidth: 4))
+                        .frame(width: 48, height: 48).accessibilityLabel(profile.nickname + ", playing")
+                    playerButton(AppState.grownUp, name: "A grown-up", avatar: nil)
+                    ForEach(Array(friends)) { p in playerButton(p.id, name: p.nickname, avatar: app.avatar(p.avatarId)) }
+                }
+                .padding(.vertical, 2).padding(.horizontal, 2)
+            }
+        }
+    }
 
     var body: some View {
         HStack(spacing: 20) {
             Art(name: "game_" + gameId).frame(width: 170, height: 170).background(Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous)).shadow(color: Theme.shadow, radius: 8, y: 4)
-            VStack(spacing: 12) {
-                Text(Games.name(gameId)).font(.brand(28, .black)).foregroundColor(Theme.ink)
+            VStack(spacing: 9) {
+                Text(Games.name(gameId)).font(.brand(26, .black)).foregroundColor(Theme.ink)
                 HStack(spacing: 8) {
                     ForEach(targets) { t in
                         let s = app.pack.soundById[t.soundId]
-                        PictureCard(ref: s?.emoji ?? "", size: 54).accessibilityLabel(s?.label ?? "")
+                        PictureCard(ref: s?.emoji ?? "", size: 46).accessibilityLabel(s?.label ?? "")
                     }
                 }
-                BigButton(S.letsPlay, "sf:play.fill", height: 76, fill: true) {
+                playersRow
+                BigButton(S.letsPlay, "sf:play.fill", height: 72, fill: true) {
                     app.barOnLeft = left
+                    app.setParty(others, for: profile.id)
                     onDismiss()
                     app.go(.play(profile.id, gameId, scored))
                 }
@@ -373,6 +419,7 @@ struct GameSetupView: View {
         .presentationDetents([.large])
         .onAppear {
             left = app.barOnLeft
+            others = app.party(for: profile.id)
             app.voice.speak(S.rules[gameId] ?? "")
         }
     }

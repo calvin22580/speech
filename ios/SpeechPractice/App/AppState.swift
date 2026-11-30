@@ -110,6 +110,18 @@ final class AppState: ObservableObject {
 
     func lockAdult() { adultUnlocked = false }
 
+    // MARK: playing together
+
+    /// A grown-up joining in, in the list of extra players.
+    static let grownUp = "grownup"
+    static let maxPlayers = 4
+    private var partyOwner = ""
+    private var partyOthers: [String] = []
+
+    /// Who else is taking turns with this child: other children's ids, or `grownUp`. Kept until another child is chosen.
+    func party(for profileId: String) -> [String] { partyOwner == profileId ? partyOthers : [] }
+    func setParty(_ others: [String], for profileId: String) { partyOwner = profileId; partyOthers = Array(others.prefix(AppState.maxPlayers - 1)) }
+
     // MARK: device settings helpers
 
     var barOnLeft: Bool {

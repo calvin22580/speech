@@ -6,11 +6,13 @@ public protocol TrialSink: AnyObject {
     func rescore(trialId: String, result: TrialResult, scoredAt: Int64)
 }
 
-/// One player's seat in a session (MP-01: 1–4 seats; v1.0 UI offers one).
+/// One player's seat in a session (MP-01: 1–4 seats). A guest seat is a grown-up joining in: they take a turn and say
+/// the word as a model for the children, but nothing is logged for them. A guest borrows a child's profile and word list.
 public final class Seat {
     public let profile: Profile
     public let sequencer: ItemSequencer
-    public init(profile: Profile, sequencer: ItemSequencer) { self.profile = profile; self.sequencer = sequencer }
+    public let guest: Bool
+    public init(profile: Profile, sequencer: ItemSequencer, guest: Bool = false) { self.profile = profile; self.sequencer = sequencer; self.guest = guest }
 }
 
 public struct StepOutcome {
@@ -54,14 +56,40 @@ public final class SessionRunner {
         self.clock = clock
         self.tzOffsetMin = tzOffsetMin
         self.newId = newId
-        let settings = seats[0].profile.settings
+        let settings = (seats.first { !$0.guest } ?? seats[0]).profile.settings
         trialsTarget = settings.trialsPerGame
         repetitions = max(settings.repetitions, 1)
         steps = Int((Double(trialsTarget) / Double(repetitions)).rounded(.up))
     }
 
-    public var isFinished: Bool { countedTrials >= trialsTarget }
+    /// Words used up by grown-ups joining in. They count towards the length of the game, not towards anyone's practice.
+    private var guestTrials = 0
+
+    public var isFinished: Bool { countedTrials + guestTrials >= trialsTarget }
     public var seat: Seat { seats[currentSeat] }
+    public var seatIndex: Int { currentSeat }
+    public var seatCount: Int { seats.count }
+    public var isGroup: Bool { seats.count > 1 }
+
+    /// Practice trials logged for one child in this game (retries are extra and not counted).
+    public func countedFor(_ profileId: String) -> Int { trials.filter { $0.profileId == profileId && !$0.isRetry }.count }
+
+    /// False when this turn is not anyone's practice: a grown-up joining in, or a child saying a card that belongs to
+    /// another child's sounds (shared boards such as Pairs). The word is still said, but nothing is logged.
+    public var turnIsLogged: Bool {
+        if seat.guest { return false }
+        guard let item = currentItem else { return true }
+        return seat.sequencer.owns(item.targetId)
+    }
+
+    /// Finishes a turn that is not logged (see turnIsLogged): the game moves on.
+    @discardableResult
+    public func completeUnlogged() -> Bool {
+        guard !isFinished, currentItem != nil, !turnIsLogged else { return false }
+        guestTrials += repsThisStep()
+        finishStep()
+        return true
+    }
 
     /// Repetitions for the current step: the last step may be shorter so the total is exact.
     private func repsThisStep() -> Int { max(min(repetitions, trialsTarget - stepsDone * repetitions), 1) }
@@ -77,7 +105,17 @@ public final class SessionRunner {
     }
 
     /// Pre-draws items for a board (Pairs). They are then presented with present(_:).
-    public func drawBoard(_ n: Int) -> [PracticeItem] { seats[currentSeat].sequencer.take(n) }
+    public func drawBoard(_ n: Int) -> [PracticeItem] {
+        // With several children the board is shared out between their word lists, so everyone meets their own sounds.
+        var children: [Seat] = []
+        for s in seats where !s.guest && !children.contains(where: { $0.profile.id == s.profile.id }) { children.append(s) }
+        if children.count < 2 { return seats[currentSeat].sequencer.take(n) }
+        let start = children.firstIndex { $0.profile.id == seat.profile.id } ?? 0
+        return (0..<n).flatMap { i in children[(start + i) % children.count].sequencer.take(1) }
+    }
+
+    /// Words for the player whose turn it is, to choose from (Feed the Monster).
+    public func drawForTurn(_ n: Int) -> [PracticeItem] { seats[currentSeat].sequencer.take(n) }
 
     public func present(_ item: PracticeItem) {
         currentItem = item
@@ -93,7 +131,7 @@ public final class SessionRunner {
     /// Completes the current attempt. Independent play: .unscored by .childTap. Scored play: the adult's tap completes the trial (SCR-04).
     @discardableResult
     public func complete(_ result: TrialResult, by: CompletedBy, modelPlayed: Bool, presentedAt: Int64) -> StepOutcome? {
-        guard !isFinished || retryPending, let item = currentItem else { return nil }
+        guard !isFinished || retryPending, turnIsLogged, let item = currentItem else { return nil }
         let now = clock()
         let isRetry = retryPending
         retryPending = false

@@ -18,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
@@ -34,7 +35,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.speechpractice.AppState
+import com.example.speechpractice.GROWN_UP
 import com.example.speechpractice.GameFinish
+import com.example.speechpractice.MAX_PLAYERS
 import com.example.speechpractice.Screen
 import com.example.speechpractice.audio.Effect
 import com.example.speechpractice.core.*
@@ -333,6 +336,9 @@ fun HubScreen(app: AppState, profileId: String) {
 fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, gameId: String, gated: Gated, onDismiss: () -> Unit) {
     var scored by remember { mutableStateOf(false) }
     var left by remember { mutableStateOf(app.barOnLeft) }
+    // Who else is taking turns: other children's ids, or a grown-up joining in.
+    var others by remember { mutableStateOf(app.party(profile.id)) }
+    val friends = remember { if (app.lockedProfileId == null) app.repo.profiles().filter { it.id != profile.id }.take(12) else emptyList() }
     LaunchedEffect(gameId) { app.voice.speak(S.rules.getValue(gameId)) }
     androidx.compose.ui.window.Dialog(onDismissRequest = { app.voice.stop(); onDismiss() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Row(Modifier.padding(16.dp).widthIn(max = 620.dp).card(34.dp, Theme.cream).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -343,14 +349,48 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                 Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (t in targets.take(5)) {
                         val s = app.pack.soundById[t.soundId]
-                        PictureCard(s?.emoji ?: "", 54.dp, Modifier.semantics { contentDescription = s?.label ?: "" })
+                        PictureCard(s?.emoji ?: "", 46.dp, Modifier.semantics { contentDescription = s?.label ?: "" })
+                    }
+                }
+                // "Who's playing?": this child, then a grown-up and other children to tap in. Up to four take turns.
+                Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(iconFor("people"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        item {
+                            Box(Modifier.size(48.dp).border(4.dp, Theme.sun, CircleShape).semantics { contentDescription = profile.nickname + ", playing" }, contentAlignment = Alignment.Center) {
+                                AvatarBubble(app.avatar(profile.avatarId), 40.dp)
+                            }
+                        }
+                        items(listOf(GROWN_UP) + friends.map { it.id }) { id ->
+                            val friend = friends.firstOrNull { it.id == id }
+                            val on = id in others
+                            Box(
+                                Modifier.size(48.dp).squish {
+                                    others = if (on) others - id else if (others.size < MAX_PLAYERS - 1) others + id else others
+                                    app.voice.effect(Effect.TAP)
+                                }.border(4.dp, if (on) Theme.sun else Color.Transparent, CircleShape)
+                                    .semantics { contentDescription = (friend?.nickname ?: "A grown-up") + if (on) ", playing" else ", not playing" },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(Modifier.alpha(if (on) 1f else 0.45f)) {
+                                    if (friend != null) AvatarBubble(app.avatar(friend.avatarId), 40.dp)
+                                    else Box(Modifier.size(40.dp).background(Theme.inkSoft, CircleShape), contentAlignment = Alignment.Center) {
+                                        Icon(iconFor("person"), contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                                    }
+                                }
+                                if (on) Icon(iconFor("check"), contentDescription = null, tint = Color.White,
+                                    modifier = Modifier.align(Alignment.BottomEnd).size(18.dp).background(Theme.brand, CircleShape).padding(2.dp))
+                            }
+                        }
                     }
                 }
                 BigButton(S.letsPlay, "ic:play", {
                     app.barOnLeft = left
+                    app.setParty(others, profile.id)
                     onDismiss()
                     app.go(Screen.Play(profile.id, gameId, scored))
-                }, Modifier.fillMaxWidth(), color = Theme.brand, height = 80.dp)
+                }, Modifier.fillMaxWidth(), color = Theme.brand, height = 72.dp)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(16.dp))
                     Text(" Grown-up scoring", Modifier.weight(1f), fontSize = 15.sp, color = Theme.inkSoft)

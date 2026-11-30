@@ -12,6 +12,15 @@ struct PromptRequest {
     var intro = true
 }
 
+/// Someone taking turns in a game: a child with their own sounds, or a grown-up joining in.
+struct Player: Identifiable {
+    let id: Int
+    let name: String
+    let avatar: Avatar?
+    let item: String?
+    let guest: Bool
+}
+
 /**
  What a game sees (GAM-01). Games ask for the shared practice prompt and react when the trial completes; they never touch
  the engine, the database or reports.
@@ -27,6 +36,11 @@ final class GameHost: ObservableObject {
     let avatar: Avatar
     let item: String?
     private let onEnd: (Bool) -> Void
+    /// Everyone taking turns, in seat order. One player in an ordinary game.
+    let players: [Player]
+    /// Whose turn it is (an index into `players`). It changes when the next word comes up, so the banner still shows
+    /// the player who is finishing their move in the game.
+    @Published var turn = 0
 
     @Published var prompt: PromptRequest?
     @Published var stepsDone = 0
@@ -38,8 +52,8 @@ final class GameHost: ObservableObject {
     private var ending = false
     private(set) var ended = false
 
-    init(app: AppState, runner: SessionRunner, profile: Profile, theme: Int, onEnd: @escaping (Bool) -> Void) {
-        self.app = app; self.runner = runner; self.profile = profile; self.onEnd = onEnd
+    init(app: AppState, runner: SessionRunner, profile: Profile, players: [Player], theme: Int, onEnd: @escaping (Bool) -> Void) {
+        self.app = app; self.runner = runner; self.profile = profile; self.onEnd = onEnd; self.players = players
         steps = runner.steps
         calm = app.calm(profile)
         self.theme = theme
@@ -52,6 +66,10 @@ final class GameHost: ObservableObject {
     /// True while the practice prompt is showing; games ignore taps then.
     var busy: Bool { prompt != nil }
     var finished: Bool { runner.isFinished }
+    var isGroup: Bool { players.count > 1 }
+    var currentPlayer: Player { players[min(turn, players.count - 1)] }
+    /// True when this turn is not scored or logged: a grown-up joining in, or a card from another child's sounds.
+    var freeTurn: Bool { !runner.turnIsLogged }
 
     /// Shows the shared practice prompt. With no item the engine picks the next one. `onStep` runs once the step's
     /// trial(s) are complete; the game then plays its reaction.
@@ -59,12 +77,17 @@ final class GameHost: ObservableObject {
         if runner.isFinished || ending || ended { return }
         let it: PracticeItem
         if let item { runner.present(item); it = item } else { it = runner.currentOrNext() }
+        if turn != runner.seatIndex { turn = runner.seatIndex }
         modelPlayed = false
         keys += 1
         prompt = PromptRequest(item: it, actionLabel: label, actionEmoji: emoji, onStep: onStep, shownAt: Dates.nowMs(), key: keys)
     }
 
     func drawBoard(_ n: Int) -> [PracticeItem] { runner.drawBoard(n) }
+    /// Words for the player whose turn it is to choose between.
+    func drawForTurn(_ n: Int) -> [PracticeItem] { runner.drawForTurn(n) }
+    /// In these games the player makes their move after saying the word, so the turn banner changes with the next word.
+    private var movesAfterWord: Bool { ["ladder", "rocket"].contains(runner.session.gameId) }
 
     /// The game calls this when its ending animation has finished.
     func gameEnded() { endGame(finished: true) }
@@ -76,6 +99,13 @@ final class GameHost: ObservableObject {
     func pause(_ ms: Int) async { try? await Task.sleep(nanoseconds: UInt64(calm ? ms / 3 : ms) * 1_000_000) }
 
     func complete(_ result: TrialResult, by: CompletedBy) {
+        if freeTurn {
+            // Said, but nobody's practice: only the player's own button moves the game on.
+            guard by == .childTap, let p = prompt, runner.completeUnlogged() else { return }
+            app.voice.effect(.pop)
+            closeStep(p)
+            return
+        }
         guard var p = prompt, let out = runner.complete(result, by: by, modelPlayed: modelPlayed, presentedAt: p.shownAt) else { return }
         app.voice.effect(.pop) // SCR-06: the same positive reaction whatever the score
         if out.repeatSameItem {
@@ -94,6 +124,7 @@ final class GameHost: ObservableObject {
         runner.dismissRetry()
         prompt = nil
         stepsDone = runner.stepsDone
+        if !movesAfterWord && turn != runner.seatIndex { turn = runner.seatIndex }
         if !said.contains(p.item.image) { said.append(p.item.image) }
         p.onStep(p.item)
         if runner.isFinished { ending = true }
@@ -109,12 +140,12 @@ final class GameHost: ObservableObject {
     }
 
     /// True when the word on the card is a built-in word an adult could hide (not a sound card or one of their own words).
-    var canHideWord: Bool { prompt?.item.itemId != nil && runner.seat.sequencer.poolSize > 1 }
+    var canHideWord: Bool { prompt?.item.itemId != nil && !freeTurn && runner.seat.sequencer.poolSize > 1 }
 
     /// An adult hid the word from the card: it is saved as hidden for this sound, skipped now and not shown again.
     func hideCurrentWord() {
         guard let p = prompt, let id = p.item.itemId, runner.hideCurrentItem() else { return }
-        if var t = app.repo.targets(profile.id).first(where: { $0.id == p.item.targetId }) {
+        if var t = app.repo.targets(runner.seat.profile.id).first(where: { $0.id == p.item.targetId }) {
             t.hiddenItemIds.insert(id)
             app.repo.saveTarget(t)
         }
@@ -165,15 +196,29 @@ struct GameScreen: View {
         let targets = app.repo.targets(profileId).filter(\.active)
         let seq = app.engine.sequencer(targets, ageBand: profile.ageBand, custom: app.repo.customItems(profileId))
         if seq.isEmpty { empty = true; return }
+        // Seats: this child first, then anyone chosen on the "Who's playing?" row (other children, or a grown-up joining in).
+        var seats = [Seat(profile: profile, sequencer: seq)]
+        var players = [Player(id: 0, name: profile.nickname, avatar: app.avatar(profile.avatarId), item: reward.equippedItem, guest: false)]
+        for other in app.party(for: profileId) where seats.count < AppState.maxPlayers {
+            if other == AppState.grownUp {
+                seats.append(Seat(profile: profile, sequencer: seq, guest: true))
+                players.append(Player(id: seats.count - 1, name: "Grown-up", avatar: nil, item: nil, guest: true))
+            } else if let p = app.repo.profile(other), !seats.contains(where: { !$0.guest && $0.profile.id == p.id }) {
+                let s = app.engine.sequencer(app.repo.targets(p.id).filter(\.active), ageBand: p.ageBand, custom: app.repo.customItems(p.id))
+                if s.isEmpty { continue }
+                seats.append(Seat(profile: p, sequencer: s))
+                players.append(Player(id: seats.count - 1, name: p.nickname, avatar: app.avatar(p.avatarId), item: app.repo.rewards(p.id).equippedItem, guest: false))
+            }
+        }
         let session = Session(id: app.repo.newId(), gameId: gameId, themeId: "\(gameId)-\(reward.currentWorld % 3)", startedAt: Dates.nowMs(),
                               scored: scored, scoringMode: profile.settings.scoringButtons, appVersion: app.appVersion,
-                              contentVersion: app.pack.version, players: [profileId])
+                              contentVersion: app.pack.version, players: seats.filter { !$0.guest }.map(\.profile.id))
         app.repo.startSession(session)
-        let runner = SessionRunner(session: session, seats: [Seat(profile: profile, sequencer: seq)], sink: app.repo,
+        let runner = SessionRunner(session: session, seats: seats, sink: app.repo,
                                    tzOffsetMin: { [app] in app.tzOffsetMin() }, newId: { [app] in app.repo.newId() })
         let appRef = app
         var hostRef: GameHost?
-        let h = GameHost(app: app, runner: runner, profile: profile, theme: reward.currentWorld % 3) { finished in
+        let h = GameHost(app: app, runner: runner, profile: profile, players: players, theme: reward.currentWorld % 3) { finished in
             if let hr = hostRef { finishGame(appRef, hr, finished) }
         }
         hostRef = h
@@ -186,11 +231,7 @@ func quitToHub(_ app: AppState, _ host: GameHost) {
     app.voice.stop()
     host.endGameSilently()
     app.repo.endSession(host.runner.session.id, reason: "quit")
-    let before = app.repo.rewards(host.profile.id)
-    let today = app.repo.trialsSince(host.profile.id, app.startOfTodayMs())
-    let res = app.rewards.applyGame(before, trialsCompleted: host.runner.countedTrials, finished: false, todayTrials: today,
-                                    dailyGoal: host.profile.settings.dailyGoal, today: app.today())
-    app.repo.saveRewards(res.state)
+    _ = applyRewards(app, host, finished: false)
     app.changed()
     app.back()
 }
@@ -199,17 +240,31 @@ func finishGame(_ app: AppState, _ host: GameHost, _ finishedAllTrials: Bool) {
     app.voice.stop()
     let finished = finishedAllTrials && host.runner.isFinished
     app.repo.endSession(host.runner.session.id, reason: finished ? "finished" : "quit")
-    let before = app.repo.rewards(host.profile.id)
-    let today = app.repo.trialsSince(host.profile.id, app.startOfTodayMs())
-    let res = app.rewards.applyGame(before, trialsCompleted: host.runner.countedTrials, finished: finished, todayTrials: today,
-                                    dailyGoal: host.profile.settings.dailyGoal, today: app.today())
-    app.repo.saveRewards(res.state)
+    let res = applyRewards(app, host, finished: finished)
     app.changed()
     let s = host.runner.session
     app.replace(.reward(host.profile.id, GameFinish(sessionId: s.id, gameId: s.gameId, trials: host.runner.countedTrials, finished: finished,
                                                      scored: s.scored, summary: host.runner.summary(), sticker: res.sticker,
                                                      goalSticker: res.goalSticker, newWorld: res.newWorld, goalReachedToday: res.goalSticker != nil,
                                                      words: host.said)))
+}
+
+/// Stars, stickers and the daily goal for every child who played, each from their own words. Returns the result for the
+/// child whose game it is, for the reward screen.
+func applyRewards(_ app: AppState, _ host: GameHost, finished: Bool) -> RewardRules.GameReward {
+    var mine: RewardRules.GameReward?
+    for id in host.runner.session.players {
+        guard let p = id == host.profile.id ? host.profile : app.repo.profile(id) else { continue }
+        let before = app.repo.rewards(id)
+        let today = app.repo.trialsSince(id, app.startOfTodayMs())
+        let res = app.rewards.applyGame(before, trialsCompleted: host.runner.countedFor(id), finished: finished, todayTrials: today,
+                                        dailyGoal: p.settings.dailyGoal, today: app.today())
+        app.repo.saveRewards(res.state)
+        if id == host.profile.id { mine = res }
+    }
+    if let mine { return mine }
+    let before = app.repo.rewards(host.profile.id)
+    return app.rewards.applyGame(before, trialsCompleted: 0, finished: false, todayTrials: 0, dailyGoal: host.profile.settings.dailyGoal, today: app.today())
 }
 
 extension GameHost {
@@ -333,7 +388,8 @@ struct DockIdle: View {
             Theme.cream
             if host.prompt == nil {
                 VStack(spacing: 6) {
-                    Pip(pose: host.finished ? .cheer : .wave, size: 110, calm: host.calm)
+                    if host.isGroup && !host.finished { TurnBanner(player: host.currentPlayer) }
+                    Pip(pose: host.finished ? .cheer : .wave, size: host.isGroup ? 84 : 110, calm: host.calm)
                     Text(host.finished ? "You did it!" : "Your go!").font(.brand(22, .black)).foregroundColor(Theme.brand)
                 }
             }
@@ -341,6 +397,23 @@ struct DockIdle: View {
         .frame(maxHeight: .infinity)
         .overlay(alignment: .leading) { Rectangle().fill(Theme.line).frame(width: 1) }
         .background(Theme.cream.ignoresSafeArea())
+    }
+}
+
+/// Whose turn it is, when more than one person is playing: their animal friend and name.
+struct TurnBanner: View {
+    let player: Player
+    var body: some View {
+        HStack(spacing: 6) {
+            if let a = player.avatar { AvatarBubble(avatar: a, size: 34, item: nil) } else {
+                Image(systemName: "person.fill").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
+                    .frame(width: 34, height: 34).background(Circle().fill(Theme.inkSoft))
+            }
+            Text(player.name).font(.brand(17, .black)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .padding(.leading, 4).padding(.trailing, 12).padding(.vertical, 4)
+        .background(Capsule().fill(player.guest ? Theme.inkSoft : Theme.grape))
+        .accessibilityElement(children: .ignore).accessibilityLabel("\(player.name)'s turn")
     }
 }
 
@@ -475,7 +548,7 @@ struct PracticePrompt: View {
         GeometryReader { geo in
             let gameW = geo.size.width - dock
             let bigSide = min(geo.size.height * 0.66, gameW * 0.62, 320)
-            let small = min(dock - 28, geo.size.height * (showText ? 0.36 : 0.42))
+            let small = min(dock - 28, geo.size.height * (showText ? 0.36 : 0.42) - (host.isGroup ? 30 : 0))
             ZStack(alignment: .topLeading) {
                 if big {
                     // Zoomed: over the game, lightly dimmed. A tap sends it to the side straight away.
@@ -492,6 +565,7 @@ struct PracticePrompt: View {
                     .transition(.scale(scale: 0.3, anchor: .trailing).combined(with: .opacity))
                 }
                 VStack(spacing: 8) {
+                    if host.isGroup { TurnBanner(player: host.currentPlayer) }
                     if !big {
                         Button { setBig(true); playModel { setBig(false) } } label: { WordPicture(item: item, size: small, calm: host.calm) }
                             .buttonStyle(SquishStyle())
@@ -525,7 +599,7 @@ struct PracticePrompt: View {
                             try? await Task.sleep(nanoseconds: 3_000_000_000)
                             if host.retryOffer && host.prompt?.key == p.key { host.closeStep(p) }
                         }
-                    } else if !scored {
+                    } else if !scored || host.freeTurn {
                         // SCR-04: with adult scoring on, the child's button is hidden and the game waits for the adult.
                         BigButton(p.actionLabel, p.actionEmoji, color: Theme.brand, height: 66, enabled: ready, fill: true, pad: 8) {
                             if ready { host.complete(.unscored, by: .childTap) }
@@ -581,7 +655,7 @@ struct ScoringBar: View {
     @State private var undo = false
 
     var body: some View {
-        let active = host.prompt != nil && !host.retryOffer
+        let active = host.prompt != nil && !host.retryOffer && !host.freeTurn
         let three = host.profile.settings.scoringButtons == .three
         VStack(spacing: 8) {
             Label("Grown-up", systemImage: "person.fill").font(.brand(13, .bold)).foregroundColor(Theme.inkSoft)

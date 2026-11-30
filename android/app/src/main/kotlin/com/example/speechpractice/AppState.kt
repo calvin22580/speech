@@ -52,6 +52,10 @@ data class GameFinish(
     val words: List<String> = emptyList(),
 )
 
+/** A grown-up joining in, in the list of extra players. */
+const val GROWN_UP = "grownup"
+const val MAX_PLAYERS = 4
+
 class AppState(context: Context) {
     private val ctx = context.applicationContext
     val pack: ContentPack = ContentPack.load(context.assets.open("content-pack.en-GB.json").bufferedReader().use { it.readText() })
@@ -99,6 +103,14 @@ class AppState(context: Context) {
     }
 
     fun lockAdult() { adultUnlocked = false }
+
+    // ---- playing together
+    private var partyOwner = ""
+    private var partyOthers: List<String> = emptyList()
+
+    /** Who else is taking turns with this child: other children's ids, or [GROWN_UP]. Kept until another child is chosen. */
+    fun party(profileId: String): List<String> = if (partyOwner == profileId) partyOthers else emptyList()
+    fun setParty(others: List<String>, profileId: String) { partyOwner = profileId; partyOthers = others.take(MAX_PLAYERS - 1) }
 
     // ---- device settings helpers
     var barOnLeft: Boolean

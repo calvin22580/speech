@@ -9,8 +9,11 @@ interface TrialSink {
     fun rescore(trialId: String, result: Result, scoredAt: Long)
 }
 
-/** One player's seat in a session (MP-01: 1–4 seats; v1.0 UI offers one). */
-class Seat(val profile: Profile, val sequencer: ItemSequencer)
+/**
+ * One player's seat in a session (MP-01: 1–4 seats). A guest seat is a grown-up joining in: they take a turn and say
+ * the word as a model for the children, but nothing is logged for them. A guest borrows a child's profile and word list.
+ */
+class Seat(val profile: Profile, val sequencer: ItemSequencer, val guest: Boolean = false)
 
 data class StepOutcome(
     val trial: Trial,
@@ -34,7 +37,7 @@ class SessionRunner(
     private val tzOffsetMin: () -> Int = { 0 },
     private val newId: () -> String,
 ) {
-    private val settings = seats.first().profile.settings
+    private val settings = (seats.firstOrNull { !it.guest } ?: seats.first()).profile.settings
     val trialsTarget: Int = settings.trialsPerGame
     val repetitions: Int = settings.repetitions
     /** Game steps (balloons, mounds, rocket parts…). Each step is one item said [repetitions] times. */
@@ -50,8 +53,31 @@ class SessionRunner(
     private val log = ArrayList<Trial>()
     val trials: List<Trial> get() = log
 
-    val isFinished get() = countedTrials >= trialsTarget
+    /** Words used up by grown-ups joining in. They count towards the length of the game, not towards anyone's practice. */
+    private var guestTrials = 0
+
+    val isFinished get() = countedTrials + guestTrials >= trialsTarget
     val seat get() = seats[currentSeat]
+    val seatIndex get() = currentSeat
+    val seatCount get() = seats.size
+    val isGroup get() = seats.size > 1
+
+    /** Practice trials logged for one child in this game (retries are extra and not counted). */
+    fun countedFor(profileId: String) = log.count { it.profileId == profileId && !it.isRetry }
+
+    /**
+     * False when this turn is not anyone's practice: a grown-up joining in, or a child saying a card that belongs to
+     * another child's sounds (shared boards such as Pairs). The word is still said, but nothing is logged.
+     */
+    val turnIsLogged get() = !seat.guest && (currentItem?.let { seat.sequencer.owns(it.targetId) } ?: true)
+
+    /** Finishes a turn that is not logged (see [turnIsLogged]): the game moves on. */
+    fun completeUnlogged(): Boolean {
+        if (isFinished || currentItem == null || turnIsLogged) return false
+        guestTrials += repsThisStep()
+        finishStep()
+        return true
+    }
 
     /** Repetitions for the current step: the last step may be shorter so the total is exact. */
     private fun repsThisStep() = minOf(repetitions, trialsTarget - stepsDone * repetitions).coerceAtLeast(1)
@@ -67,7 +93,16 @@ class SessionRunner(
     }
 
     /** Pre-draws items for a board (Pairs). They are then presented with [present]. */
-    fun drawBoard(n: Int): List<PracticeItem> = seats[currentSeat].sequencer.take(n)
+    fun drawBoard(n: Int): List<PracticeItem> {
+        // With several children the board is shared out between their word lists, so everyone meets their own sounds.
+        val children = seats.filter { !it.guest }.distinctBy { it.profile.id }
+        if (children.size < 2) return seats[currentSeat].sequencer.take(n)
+        val start = children.indexOfFirst { it.profile.id == seat.profile.id }.coerceAtLeast(0)
+        return (0 until n).flatMap { i -> children[(start + i) % children.size].sequencer.take(1) }
+    }
+
+    /** Words for the player whose turn it is, to choose from (Feed the Monster). */
+    fun drawForTurn(n: Int): List<PracticeItem> = seats[currentSeat].sequencer.take(n)
 
     /** Presents a specific pre-drawn item for the next step. */
     fun present(item: PracticeItem) {
@@ -85,6 +120,7 @@ class SessionRunner(
      */
     fun complete(result: Result, by: CompletedBy, modelPlayed: Boolean, presentedAt: Long): StepOutcome {
         check(!isFinished || retryPending) { "Game already finished" }
+        check(turnIsLogged) { "This turn is completed with completeUnlogged()" }
         val item = currentItem ?: error("No item presented")
         val now = clock()
         val isRetry = retryPending

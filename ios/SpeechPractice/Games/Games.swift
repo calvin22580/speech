@@ -415,15 +415,16 @@ struct FeedTheMonster: View {
             guard fed < c.steps, !c.finished else { return }
             await sleepMs(c.calm ? 0 : 250)
             // A card passed over twice comes back on its own, so every word gets its turn.
-            if let due = hand.first(where: { (skips[$0.identity] ?? 0) >= 2 }) {
+            if !c.isGroup, let due = hand.first(where: { (skips[$0.identity] ?? 0) >= 2 }) {
                 withAnimation(.spring()) { hand = [due] }
                 return
             }
-            var next = hand
+            // When taking turns, each player gets fresh cards from their own sounds.
+            var next = c.isGroup ? [] : hand
             var tries = 0
             while next.count < handSize && tries < 8 {
                 tries += 1
-                guard let item = c.drawBoard(1).first else { break }
+                guard let item = c.drawForTurn(1).first else { break }
                 if !next.contains(where: { $0.identity == item.identity }) { next.append(item) }
             }
             withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) { hand = next }

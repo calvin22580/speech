@@ -471,4 +471,38 @@ class DemoDataTest {
         val late = Stats.counts(scored.drop(half)).pctCorrect()!!
         assertTrue(late > early, "late $late should beat early $early")
     }
+
+    @Test fun groupPlayTakesTurnsAndGrownUpsAreNotLogged() {
+        val a = profile(12)
+        val b = a.copy(id = "p2", nickname = "Ben")
+        val engine = PracticeEngine(pack)
+        val sink = MemorySink()
+        var n = 0
+        val seqA = engine.sequencer(listOf(target("a", "k", Position.INITIAL)), null, emptyList(), Random(1))
+        val seqB = engine.sequencer(listOf(target("b", "s", Position.FINAL).copy(profileId = "p2")), null, emptyList(), Random(2))
+        val session = Session("s1", "ladder", "jungle", 0, scored = false, scoringMode = ScoringMode.THREE, appVersion = "1.0.0", contentVersion = pack.version, players = listOf("p1", "p2"))
+        val r = SessionRunner(session, listOf(Seat(a, seqA), Seat(b, seqB), Seat(a, seqA, guest = true)), sink, newId = { "t${++n}" })
+        val order = ArrayList<Int>()
+        while (!r.isFinished) {
+            order.add(r.seatIndex)
+            r.currentOrNext()
+            if (!r.turnIsLogged) assertTrue(r.completeUnlogged()) else r.complete(Result.UNSCORED, CompletedBy.CHILD_TAP, true, 0)
+        }
+        // Twelve turns, shared in order between two children and a grown-up.
+        assertEquals(List(12) { it % 3 }, order)
+        assertEquals(r.steps, r.stepsDone)
+        assertEquals(4, r.countedFor("p1")); assertEquals(4, r.countedFor("p2"))
+        assertEquals(8, r.trials.size)
+        assertTrue(r.trials.filter { it.profileId == "p2" }.all { it.soundId == "s" && it.seat == 1 })
+        // A shared board mixes both children's words, and a child saying another child's word is not logged.
+        val r2 = SessionRunner(session, listOf(Seat(a, seqA), Seat(b, seqB)), sink, newId = { "u${++n}" })
+        val board = r2.drawBoard(4)
+        assertEquals(listOf("a", "b", "a", "b"), board.map { it.targetId })
+        r2.present(board[1])
+        assertFalse(r2.turnIsLogged)
+        assertTrue(r2.completeUnlogged())
+        assertEquals(1, r2.seatIndex)
+        r2.present(board[1])
+        assertTrue(r2.turnIsLogged)
+    }
 }

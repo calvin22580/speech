@@ -376,14 +376,16 @@ fun FeedTheMonster(c: GameController) {
         if (fed < c.steps && !c.finished) {
             delay(if (c.calm) 0 else 250)
             // A card passed over twice comes back on its own, so every word gets its turn.
-            val due = hand.firstOrNull { (skips[it.identity] ?: 0) >= 2 }
+            val due = if (c.isGroup) null else hand.firstOrNull { (skips[it.identity] ?: 0) >= 2 }
             if (due != null) {
                 hand.clear(); hand.add(due)
             } else {
+                // When taking turns, each player gets fresh cards from their own sounds.
+                if (c.isGroup) hand.clear()
                 var tries = 0
                 while (hand.size < handSize && tries < 8) {
                     tries++
-                    val item = c.drawBoard(1).firstOrNull() ?: break
+                    val item = c.drawForTurn(1).firstOrNull() ?: break
                     if (hand.none { it.identity == item.identity }) hand.add(item)
                 }
             }
