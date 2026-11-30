@@ -29,7 +29,7 @@ struct WelcomeScreen: View {
     @State private var pin = ""
     @State private var recovery: String?
 
-    private func finish() {
+    private func finish(startGame: Bool = false) {
         let p = app.repo.createProfile(nickname: nickname, avatarId: avatar.isEmpty ? app.pack.avatars[0].id : avatar, group: group.isEmpty ? nil : group, ageBand: age)
         if let sid = sound, let s = app.pack.soundById[sid] {
             let ps = s.isCluster ? [Position.initial] : s.positionList.filter { positions.contains($0) }
@@ -38,7 +38,8 @@ struct WelcomeScreen: View {
         app.repo.setSetting(SettingKey.setupDone, "1")
         app.lockAdult()
         app.changed()
-        app.resetTo(.whoIsPlaying)
+        // The first game is one of the two in the free version, so it works on every plan.
+        if startGame { app.resetTo(.whoIsPlaying, .hub(p.id), .play(p.id, "ladder", false)) } else { app.resetTo(.whoIsPlaying) }
     }
 
     var body: some View {
@@ -89,6 +90,18 @@ struct WelcomeScreen: View {
                 }
                 Button("Next") { step = 4 }.buttonStyle(.borderedProminent).padding(.top, 8)
                     .disabled(!(sound.flatMap { app.pack.soundById[$0] }.map { $0.isCluster || !positions.intersection($0.positionList).isEmpty } ?? false))
+            case 5:
+                SectionTitle("Your first game together")
+                HelpText("About five minutes is plenty. Here is all you need to know.")
+                VStack(alignment: .leading, spacing: 12) {
+                    firstTip("1", "Sit together", "Hold the device so you can both see it, with the sound turned up.")
+                    firstTip("2", "Listen, then copy", "Pip says each word. \(nickname.trimmingCharacters(in: .whitespaces)) says it back. Say it yourself too if that helps.")
+                    firstTip("3", "Tap the big button", "After each go, tap it to carry on. Every try counts, so there is nothing to get wrong.")
+                    firstTip("4", "Stop while it is fun", "A few minutes most days works better than one long session.")
+                }
+                .padding(.top, 6)
+                BigButton("Start the first game", "sf:play.fill", height: 64) { finish(startGame: true) }.padding(.top, 18)
+                Button("Not now") { finish() }.buttonStyle(.bordered).padding(.top, 6)
             default:
                 SectionTitle("Adult PIN (optional)")
                 HelpText("A 4-digit PIN keeps curious children out of the adult area. Useful in schools.")
@@ -96,19 +109,30 @@ struct WelcomeScreen: View {
                     Text("Write down this recovery code. It is shown only once:")
                     Text(recovery).font(.system(size: 30, weight: .bold)).textSelection(.enabled)
                     HelpText("If you forget the PIN, you'll need this code. Resetting the PIN never deletes data.")
-                    BigButton("Hand to child", "sf:hand.thumbsup.fill", action: finish).padding(.top, 20)
+                    Button("Next") { step = 5 }.buttonStyle(.borderedProminent).padding(.top, 20)
                 } else {
                     SecureField("PIN", text: $pin).keyboardType(.numberPad).textFieldStyle(.roundedBorder).frame(maxWidth: 200)
                         .onChange(of: pin) { pin = String($0.filter(\.isNumber).prefix(4)) }
                     HStack {
                         Button("Set PIN") { recovery = app.setPin(pin) }.buttonStyle(.borderedProminent).disabled(pin.count != 4)
-                        Button("Skip", action: finish).buttonStyle(.bordered)
+                        Button("Skip") { step = 5 }.buttonStyle(.bordered)
                     }
                 }
             }
         }
         .sheet(isPresented: $gate) {
             AdultGateView(onDismiss: { gate = false }, onPass: { gate = false; step = 1 })
+        }
+    }
+
+    private func firstTip(_ number: String, _ title: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(number).font(.brandScaled(18, .black)).foregroundColor(.white)
+                .frame(width: 34, height: 34).background(Circle().fill(Theme.brand))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.brandScaled(18, .bold)).foregroundColor(Theme.ink)
+                Text(text).font(.brandScaled(16)).foregroundColor(Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }

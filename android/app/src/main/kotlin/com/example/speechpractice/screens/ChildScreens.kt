@@ -66,14 +66,15 @@ fun WelcomeScreen(app: AppState) {
     var pin by remember { mutableStateOf("") }
     var recovery by remember { mutableStateOf<String?>(null) }
 
-    fun finish() {
+    fun finish(startGame: Boolean = false) {
         val p = app.repo.createProfile(nickname, avatar, group.ifBlank { null }, age)
         val s = app.pack.soundById.getValue(sound!!)
         for (pos in positions.filter { it in s.positionList }) app.repo.newTarget(p.id, s.id, pos, level, mode)
         app.repo.setSetting(Settings.SETUP_DONE, "1")
         app.lockAdult()
         app.changed()
-        app.resetTo(Screen.WhoIsPlaying)
+        // The first game is one of the two in the free version, so it works on every plan.
+        if (startGame) app.resetTo(Screen.WhoIsPlaying, Screen.Hub(p.id), Screen.Play(p.id, "ladder", scored = false)) else app.resetTo(Screen.WhoIsPlaying)
     }
 
     AdultScaffold(title = "Set up", onBack = if (step > 1) ({ step-- }) else null) {
@@ -130,6 +131,33 @@ fun WelcomeScreen(app: AppState) {
                     }
                     Button(onClick = { step = 4 }, enabled = sound != null && (app.pack.soundById[sound]?.cluster == true || positions.isNotEmpty())) { Text("Next") }
                 }
+                5 -> {
+                    SectionTitle("Your first game together")
+                    Help("About five minutes is plenty. Here is all you need to know.")
+                    Spacer(Modifier.height(6.dp))
+                    val tips = listOf(
+                        "Sit together" to "Hold the device so you can both see it, with the sound turned up.",
+                        "Listen, then copy" to "Pip says each word. ${nickname.trim()} says it back. Say it yourself too if that helps.",
+                        "Tap the big button" to "After each go, tap it to carry on. Every try counts, so there is nothing to get wrong.",
+                        "Stop while it is fun" to "A few minutes most days works better than one long session.",
+                    )
+                    tips.forEachIndexed { i, (title, text) ->
+                        Row(Modifier.padding(vertical = 6.dp)) {
+                            Box(Modifier.size(34.dp).background(Theme.brand, CircleShape), contentAlignment = Alignment.Center) {
+                                Text("${i + 1}", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color.White)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Theme.ink)
+                                Text(text, fontSize = 16.sp, color = Theme.inkSoft)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    BigButton("Start the first game", "ic:play", { finish(startGame = true) })
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(onClick = { finish() }) { Text("Not now") }
+                }
                 else -> {
                     SectionTitle("Adult PIN (optional)")
                     Help("A 4-digit PIN keeps curious children out of the adult area. Useful in schools.")
@@ -138,7 +166,7 @@ fun WelcomeScreen(app: AppState) {
                         Row {
                             Button(onClick = { recovery = app.setPin(pin) }, enabled = pin.length == 4) { Text("Set PIN") }
                             Spacer(Modifier.width(12.dp))
-                            OutlinedButton(onClick = { finish() }) { Text("Skip") }
+                            OutlinedButton(onClick = { step = 5 }) { Text("Skip") }
                         }
                     } else {
                         Text("Write down this recovery code. It is shown only once:", fontSize = 16.sp)
@@ -146,7 +174,7 @@ fun WelcomeScreen(app: AppState) {
                         Help("If you forget the PIN, you'll need this code. Resetting the PIN never deletes data.")
                     }
                     Spacer(Modifier.height(20.dp))
-                    if (recovery != null) BigButton("Hand to child", "ic:thumb", { finish() })
+                    if (recovery != null) Button(onClick = { step = 5 }) { Text("Next") }
                 }
             }
         }
