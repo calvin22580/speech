@@ -1,0 +1,58 @@
+#!/bin/bash
+# Smoke test for the iOS simulator build, run by CI (.github/workflows/ios.yml).
+# Installs the app on an iPhone and an iPad simulator, opens every main screen (debug builds accept "-smoke <screen>",
+# which jumps straight to a screen with a demo child), saves a screenshot of each, and fails if the app crashes.
+# Usage: tools/smoke_ios.sh path/to/SpeechPractice.app output-folder
+set -uo pipefail
+APP=$1; OUT=$2; BUNDLE=uk.speechpractice.app
+SCREENS="who hub game-ladder game-balloon game-monster game-dig game-rocket game-pairs scored stickers adult profile target progress words group settings about bulk"
+mkdir -p "$OUT"
+fail=0
+
+# The newest available simulator whose name starts with $1, from the newest iOS runtime that has one.
+pick() {
+  xcrun simctl list devices available -j | python3 -c '
+import json, sys
+prefix = sys.argv[1]
+devices = json.load(sys.stdin)["devices"]
+def version(key): return [int(p) for p in key.rsplit("iOS-", 1)[-1].split("-") if p.isdigit()]
+for runtime in sorted((k for k in devices if "iOS" in k), key=version, reverse=True):
+    found = [d for d in devices[runtime] if d["name"].startswith(prefix)]
+    if found:
+        print(found[-1]["udid"]); break
+' "$1"
+}
+
+running() { xcrun simctl spawn "$1" launchctl list | grep "UIKitApplication:$BUNDLE" | awk '{print $1}' | grep -qE '^[0-9]+$'; }
+
+crash_reports() { ls ~/Library/Logs/DiagnosticReports/SpeechPractice* 2>/dev/null; }
+
+check() {
+  local udid=$1 label=$2
+  sleep 7
+  xcrun simctl io "$udid" screenshot "$OUT/$label.png" > /dev/null 2>&1
+  if ! running "$udid" || [ -n "$(crash_reports)" ]; then
+    echo "::error::App crashed or stopped on screen '$label'"
+    for f in $(crash_reports); do head -80 "$f"; rm -f "$f"; done
+    fail=1
+  else
+    echo "ok  $label"
+  fi
+}
+
+for kind in iPhone iPad; do
+  udid=$(pick "$kind")
+  if [ -z "$udid" ]; then echo "::error::No $kind simulator available"; fail=1; continue; fi
+  echo "== $kind ($udid)"
+  xcrun simctl boot "$udid" 2>/dev/null || true
+  xcrun simctl bootstatus "$udid" -b > /dev/null
+  xcrun simctl install "$udid" "$APP" || { fail=1; continue; }
+  xcrun simctl launch "$udid" "$BUNDLE" > /dev/null; check "$udid" "$kind-welcome"   # fresh install: first-run setup
+  for s in $SCREENS; do
+    xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE" -smoke "$s" > /dev/null
+    check "$udid" "$kind-$s"
+  done
+  xcrun simctl shutdown "$udid" || true
+done
+
+exit $fail

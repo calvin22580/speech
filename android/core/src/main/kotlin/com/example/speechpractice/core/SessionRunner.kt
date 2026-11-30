@@ -1,0 +1,243 @@
+package com.example.speechpractice.core
+
+import kotlin.math.ceil
+import kotlin.random.Random
+
+/** Where trials go the moment they complete (ENG-10). Implemented by the data layer. */
+interface TrialSink {
+    fun write(trial: Trial)
+    fun rescore(trialId: String, result: Result, scoredAt: Long)
+}
+
+/** One player's seat in a session (MP-01: 1–4 seats; v1.0 UI offers one). */
+class Seat(val profile: Profile, val sequencer: ItemSequencer)
+
+data class StepOutcome(
+    val trial: Trial,
+    /** True when this item needs another repetition ("Say it 3 times", ENG-05). */
+    val repeatSameItem: Boolean,
+    /** True when the step (one game action) is complete. */
+    val stepDone: Boolean,
+    val gameDone: Boolean,
+)
+
+/**
+ * Game framework rules that are the same in every game (GAM-01, GAM-02, ENG-04/05/10, SCR-04/05/07).
+ * Games only decide what happens between items; this class decides what an item is, when the
+ * game ends and what is logged.
+ */
+class SessionRunner(
+    val session: Session,
+    private val seats: List<Seat>,
+    private val sink: TrialSink,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val tzOffsetMin: () -> Int = { 0 },
+    private val newId: () -> String,
+) {
+    private val settings = seats.first().profile.settings
+    val trialsTarget: Int = settings.trialsPerGame
+    val repetitions: Int = settings.repetitions
+    /** Game steps (balloons, mounds, rocket parts…). Each step is one item said [repetitions] times. */
+    val steps: Int = ceil(trialsTarget / repetitions.toDouble()).toInt()
+
+    var countedTrials = 0; private set
+    var stepsDone = 0; private set
+    private var currentSeat = 0
+    private var currentItem: PracticeItem? = null
+    private var repIndex = 1
+    private var retryPending = false
+    private var retryUsedForItem = false
+    private val log = ArrayList<Trial>()
+    val trials: List<Trial> get() = log
+
+    val isFinished get() = countedTrials >= trialsTarget
+    val seat get() = seats[currentSeat]
+
+    /** Repetitions for the current step: the last step may be shorter so the total is exact. */
+    private fun repsThisStep() = minOf(repetitions, trialsTarget - stepsDone * repetitions).coerceAtLeast(1)
+
+    /** The item for the next step (or the same item again for a repetition or retry). */
+    fun currentOrNext(): PracticeItem {
+        currentItem?.let { return it }
+        val item = seats[currentSeat].sequencer.next()
+        currentItem = item
+        repIndex = 1
+        retryUsedForItem = false
+        return item
+    }
+
+    /** Pre-draws items for a board (Pairs). They are then presented with [present]. */
+    fun drawBoard(n: Int): List<PracticeItem> = seats[currentSeat].sequencer.take(n)
+
+    /** Presents a specific pre-drawn item for the next step. */
+    fun present(item: PracticeItem) {
+        currentItem = item
+        repIndex = 1
+        retryUsedForItem = false
+    }
+
+    val repetitionLabel get() = if (repsThisStep() > 1) "$repIndex/${repsThisStep()}" else null
+    val canRetry get() = retryPending
+
+    /**
+     * Completes the current attempt. In independent play [result] is UNSCORED and [by] CHILD_TAP;
+     * in scored play the adult's tap completes the trial (SCR-04).
+     */
+    fun complete(result: Result, by: CompletedBy, modelPlayed: Boolean, presentedAt: Long): StepOutcome {
+        check(!isFinished || retryPending) { "Game already finished" }
+        val item = currentItem ?: error("No item presented")
+        val now = clock()
+        val isRetry = retryPending
+        retryPending = false
+        val trial = Trial(
+            id = newId(), sessionId = session.id, profileId = seats[currentSeat].profile.id, targetId = item.targetId,
+            itemId = item.itemId, customItemId = item.customItemId, itemText = item.display,
+            soundId = item.soundId, position = item.position, level = item.level, promptMode = item.promptMode,
+            modelPlayed = modelPlayed, repetitionIndex = repIndex, isRetry = isRetry, result = result, completedBy = by,
+            presentedAt = presentedAt, completedAt = now, scoredAt = if (result.isScored || result == Result.SKIPPED) now else null,
+            tzOffsetMin = tzOffsetMin(), gameId = session.gameId, seat = currentSeat,
+        )
+        sink.write(trial) // ENG-10: written immediately
+        log.add(trial)
+        if (isRetry) {
+            // A retry is an extra trial, flagged, outside the practice amount (SCR-07).
+            return StepOutcome(trial, repeatSameItem = false, stepDone = true, gameDone = isFinished).also { finishStep() }
+        }
+        countedTrials++
+        val more = repIndex < repsThisStep() && !isFinished
+        if (!more && result == Result.NOT_YET && session.scored && !retryUsedForItem) retryPending = true
+        return if (more) {
+            repIndex++
+            StepOutcome(trial, repeatSameItem = true, stepDone = false, gameDone = false)
+        } else {
+            val out = StepOutcome(trial, repeatSameItem = false, stepDone = true, gameDone = isFinished)
+            if (!retryPending) finishStep()
+            out
+        }
+    }
+
+    /** SCR-07: bring the same item back once, straight away. */
+    fun requestRetry(): PracticeItem? {
+        if (!retryPending) return null
+        retryUsedForItem = true
+        return currentItem
+    }
+
+    /** Declines a pending retry (the adult moved on). */
+    fun dismissRetry() {
+        if (retryPending) {
+            retryPending = false
+            finishStep()
+        }
+    }
+
+    private fun finishStep() {
+        stepsDone++
+        currentItem = null
+        if (seats.size > 1) currentSeat = (currentSeat + 1) % seats.size
+    }
+
+    /** SCR-05: re-mark the last scored trial. */
+    fun undoLast(newResult: Result): Trial? {
+        val idx = log.indexOfLast { it.completedBy == CompletedBy.ADULT_SCORE }
+        if (idx < 0) return null
+        val now = clock()
+        val updated = log[idx].copy(result = newResult, scoredAt = now, scoreEdited = true)
+        log[idx] = updated
+        sink.rescore(updated.id, newResult, now)
+        return updated
+    }
+
+    val lastScored get() = log.lastOrNull { it.completedBy == CompletedBy.ADULT_SCORE }
+
+    /** SCR-08 adult summary: counts by target. */
+    fun summary(): Map<String, Stats.Counts> = log.groupBy { it.targetId }.mapValues { (_, t) -> Stats.counts(t) }
+}
+
+/** GAM-02 for Ladder Climb: natural dice values that land the token on the top square on the last step. */
+class LadderPlan(val squares: Int, val ladders: Map<Int, Int>, val slides: Map<Int, Int>, val rolls: List<Int>, val path: List<Int>) {
+    companion object {
+        /** About 30 squares at the default practice amount; scales with the number of rolls (7.3). */
+        fun boardSize(steps: Int) = if (steps <= 4) steps * 5 else (((steps * 2.2) / 10).toInt() * 10).coerceIn(20, 100)
+
+        fun create(steps: Int, random: Random = Random.Default): LadderPlan {
+            // Shrink the board until the plan needs at most one slide (slides are gentle and rare, GAM-03).
+            var size = boardSize(steps)
+            while (true) {
+                tryCreate(steps, size, random, maxSlides = 1)?.let { return it }
+                size -= 1
+                if (size < steps) return tryCreate(steps, steps, random, maxSlides = steps) ?: error("No ladder plan for $steps steps")
+            }
+        }
+
+        private fun tryCreate(steps: Int, n: Int, random: Random, maxSlides: Int): LadderPlan? {
+            // Three ladders and two slides, spaced along the board (scaled from a 30-square board).
+            fun at(f: Double) = (n * f).toInt().coerceIn(2, n - 2)
+            val ladders = mapOf(at(0.10) to at(0.37), at(0.43) to at(0.63), at(0.70) to at(0.90)).filter { (a, b) -> b > a }
+            val slides = mapOf(at(0.53) to at(0.33), at(0.83) to at(0.60)).filter { (a, b) -> b < a && a !in ladders }
+            fun land(p: Int) = ladders[p] ?: slides[p] ?: p
+            fun cost(p: Int, d: Int) = if (slides.containsKey(p + d)) 1 else 0
+            val inf = Int.MAX_VALUE / 2
+            // best[r][p]: fewest slides on a path landing exactly on n from p in exactly r rolls.
+            val best = Array(steps + 1) { IntArray(n + 1) { inf } }
+            best[0][n] = 0
+            for (r in 1..steps) for (p in 0 until n) for (d in 1..6) {
+                if (p + d > n) continue
+                val q = land(p + d)
+                if ((q == n) != (r == 1)) continue
+                val c = cost(p, d) + best[r - 1][q]
+                if (c < best[r][p]) best[r][p] = c
+            }
+            if (best[steps][0] > maxSlides) return null
+            var budget = best[steps][0]
+            val rolls = ArrayList<Int>()
+            val path = ArrayList<Int>()
+            var p = 0
+            for (r in steps downTo 1) {
+                val options = (1..6).filter { d ->
+                    p + d <= n && land(p + d).let { q -> (q == n) == (r == 1) && cost(p, d) + best[r - 1][q] <= budget }
+                }
+                val pick = options.random(random)
+                budget -= cost(p, pick)
+                rolls.add(pick)
+                p = land(p + pick)
+                path.add(p)
+            }
+            return LadderPlan(n, ladders, slides, rolls, path)
+        }
+    }
+}
+
+/** Treasure Dig layout (7.3): 10 = 2×5, 20 = 4×5, 30 = 5×6; more continue on another beach. */
+object DigLayout {
+    fun beaches(steps: Int): List<Pair<Int, Int>> {
+        val out = ArrayList<Pair<Int, Int>>()
+        var left = steps
+        while (left > 0) {
+            val take = minOf(left, 30)
+            out.add(grid(take))
+            left -= take
+        }
+        return out
+    }
+
+    fun grid(mounds: Int): Pair<Int, Int> = when {
+        mounds <= 5 -> 1 to mounds
+        mounds <= 10 -> 2 to 5
+        mounds <= 15 -> 3 to 5
+        mounds <= 20 -> 4 to 5
+        mounds <= 25 -> 5 to 5
+        else -> 5 to 6
+    }
+}
+
+/** Pairs (7.3): 4 pairs for age 4–5 or unset, 6 pairs for 6–8. */
+object PairsRules {
+    fun pairsFor(ageBand: AgeBand?) = if (ageBand == AgeBand.OLDER) 6 else 4
+}
+
+/** Rocket Builder (7.3): one launch per 10 parts. */
+object RocketRules {
+    const val PARTS_PER_ROCKET = 10
+    fun rockets(steps: Int) = ceil(steps / PARTS_PER_ROCKET.toDouble()).toInt()
+}

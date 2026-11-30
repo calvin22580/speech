@@ -1,0 +1,271 @@
+package com.example.speechpractice.screens
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.speechpractice.AppState
+import com.example.speechpractice.R
+import com.example.speechpractice.core.*
+import com.example.speechpractice.core.Result
+import com.example.speechpractice.core.Target
+import com.example.speechpractice.export.Exporter
+import com.example.speechpractice.ui.*
+
+private enum class Range(val label: String, val days: Int?) {
+    WEEK("7 days", 7), MONTH("30 days", 30), TERM("13 weeks", 91), ALL("All", null), CUSTOM("Choose dates", null)
+}
+
+private val dayPattern = Regex("""\d{4}-\d{2}-\d{2}""")
+
+/** RPT-01..08 and EXP-01..05: progress for one child, with filters, charts and exports. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ProgressScreen(app: AppState, profileId: String) {
+    val v = app.version
+    val context = LocalContext.current
+    val profile = remember(v) { app.repo.profile(profileId) } ?: run { LaunchedEffect(Unit) { app.back() }; return }
+    val allTrials = remember(v) { app.repo.trials(profileId) }
+    val allSessions = remember(v) { app.repo.sessionsFor(profileId) }
+    val targets = remember(v) { app.repo.targets(profileId) }
+    val today = app.today()
+
+    var range by remember { mutableStateOf(Range.MONTH) }
+    var customFrom by remember { mutableStateOf(Dates.addDays(today, -29)) }
+    var customTo by remember { mutableStateOf(today) }
+    var targetFilter by remember { mutableStateOf<String?>(null) }
+    var gameFilter by remember { mutableStateOf<String?>(null) }
+    var scoredOnly by remember { mutableStateOf(false) }
+    var nameMode by remember { mutableStateOf(NameMode.NICKNAME) }
+    var wordHighlights by remember { mutableStateOf(true) }
+    var sessionNotes by remember { mutableStateOf(true) }
+    var noteFor by remember { mutableStateOf<Session?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    val earliest = allTrials.minOfOrNull { it.localDay } ?: today
+    val (from, to) = when (range) {
+        Range.ALL -> earliest to today
+        Range.CUSTOM -> (if (dayPattern.matches(customFrom)) customFrom else earliest) to (if (dayPattern.matches(customTo)) customTo else today)
+        else -> Dates.addDays(today, -(range.days!! - 1)) to today
+    }
+    val filter = Stats.Filter(from, to, targetFilter?.let { setOf(it) }, gameFilter, scoredOnly)
+    val trials = remember(allTrials, filter) { Stats.filter(allTrials, filter) }
+    val shownTargets = targets.filter { t -> (targetFilter == null || t.id == targetFilter) && (t.active || trials.any { it.targetId == t.id }) }
+    val sessionIds = trials.map { it.sessionId }.toSet()
+    val sessions = allSessions.filter { it.id in sessionIds }
+    val weekStart = Dates.weekStart(today)
+    val child = displayName(profile, nameMode)
+    val fileBase = Exporter.safeName(child) + "-" + from + "-to-" + to
+
+    fun reportHtml() = ReportHtml.build(
+        context.getString(R.string.app_name), child, from, to, today, app.pack, shownTargets, trials, sessions,
+        ReportHtml.Options(wordHighlights = wordHighlights, sessionNotes = sessionNotes),
+    )
+
+    AdultScaffold("Progress: ${profile.nickname}", onBack = { app.back() }) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 48.dp)) {
+            SectionTitle("Show")
+            FlowRow { for (r in Range.entries) Chip(r.label, r == range) { range = r } }
+            if (range == Range.CUSTOM) Row {
+                OutlinedTextField(customFrom, { customFrom = it.take(10) }, label = { Text("From (yyyy-mm-dd)") }, singleLine = true, modifier = Modifier.weight(1f).padding(end = 6.dp), isError = !dayPattern.matches(customFrom))
+                OutlinedTextField(customTo, { customTo = it.take(10) }, label = { Text("To") }, singleLine = true, modifier = Modifier.weight(1f), isError = !dayPattern.matches(customTo))
+            }
+            if (targets.size > 1) FlowRow(Modifier.padding(top = 4.dp)) {
+                Chip("All sounds", targetFilter == null) { targetFilter = null }
+                for (t in targets) Chip(ReportHtml.targetLabel(app.pack, t) + if (t.active) "" else " (ended)", targetFilter == t.id) { targetFilter = t.id }
+            }
+            FlowRow(Modifier.padding(top = 4.dp)) {
+                Chip("All games", gameFilter == null) { gameFilter = null }
+                for ((id, name) in Games.names) Chip(name, gameFilter == id) { gameFilter = id }
+            }
+            SwitchRow("Scored sessions only", scoredOnly, { scoredOnly = it })
+            MetaText("$from to $to · ${trials.size} words practised · ${Stats.sessions(trials)} sessions · ${Stats.practiceDays(trials)} practice days")
+
+            // RPT-02: practice volume against the daily goal (last 7 days)
+            SectionTitle("Practice this week")
+            val volume = Stats.volumeByDay(allTrials, Dates.addDays(today, -6), today)
+            VolumeChart(volume, profile.settings.dailyGoal)
+            Help("Bars show words practised each day (darker = scored). The dashed line is the daily goal of ${profile.settings.dailyGoal}.")
+
+            // RPT-01, RPT-03..06 per target
+            for (t in shownTargets) {
+                val tt = trials.filter { it.targetId == t.id }
+                val c = Stats.counts(tt)
+                CardBox {
+                    Text(ReportHtml.targetLabel(app.pack, t), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    MetaText(ReportHtml.levelName(t.level) + " · " + modeName(t.promptMode) + if (!t.active) " · ended" else "")
+                    if (c.total == 0) Help("No practice in this period.")
+                    else {
+                        Row(Modifier.padding(vertical = 6.dp)) {
+                            Stat("% Correct", Stats.whole(c.pctCorrect()), Palette.correct, Modifier.weight(1f))
+                            Stat("% With help", Stats.whole(c.pctWithHelp()), Palette.help, Modifier.weight(1f))
+                            Stat("% Not yet", Stats.whole(c.pctNotYet()), Palette.notYet, Modifier.weight(1f))
+                        }
+                        MetaText("${c.scored} scored · ${c.unscored + c.skipped} unscored or skipped · ${Stats.practiceDays(allTrials.filter { it.targetId == t.id && it.localDay >= weekStart })} practice days this week")
+                        tt.maxByOrNull { it.completedAt }?.let { MetaText("Last practised ${it.localDay}") }
+                        val series = Stats.series(tt, bySession = true)
+                        if (series.isNotEmpty()) AccuracyChart(series) else Help("The chart appears after a scored session.")
+                        if (Stats.readyForReview(allTrials.filter { it.targetId == t.id }, profile.settings.reviewThreshold)) {
+                            Text("⭐ Ready for review: 3 scored sessions in a row at ${profile.settings.reviewThreshold}% or more. You might check with the therapist about moving on.", color = Palette.correct, fontSize = 15.sp)
+                        }
+                    }
+                }
+            }
+            if (shownTargets.isEmpty()) Help("No sounds to show.")
+
+            // RPT-04: word-level breakdown
+            val words = Stats.wordLevel(trials)
+            if (words.isNotEmpty()) {
+                SectionTitle("Words to watch")
+                Help("Words with 3 or more scored tries, lowest % Correct first.")
+                for (w in words.take(10)) Row(Modifier.padding(vertical = 3.dp)) {
+                    Text(w.item, Modifier.weight(2f), fontSize = 16.sp)
+                    Text("${w.counts.scored} tries", Modifier.weight(1f), color = Palette.muted)
+                    Text(Stats.whole(w.counts.pctCorrect()), Modifier.weight(1f), textAlign = TextAlign.End, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            // Session notes (RPT-05)
+            if (sessions.isNotEmpty()) {
+                SectionTitle("Sessions")
+                for (s in sessions.sortedByDescending { it.startedAt }.take(15)) {
+                    val n = trials.count { it.sessionId == s.id }
+                    Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("${Dates.localDay(s.startedAt, app.tzOffsetMin(s.startedAt))} · ${Games.name(s.gameId)} · $n words${if (s.scored) " · scored" else ""}", fontSize = 15.sp)
+                            if (s.note.isNotBlank()) MetaText("📝 " + s.note)
+                        }
+                        TextButton(onClick = { noteFor = s }) { Text(if (s.note.isBlank()) "Add note" else "Edit note") }
+                    }
+                }
+            }
+
+            // EXP-01..05
+            SectionTitle("Share or print")
+            Text(S.exportReminder, color = Palette.help, fontSize = 15.sp)
+            Text("Name on the report", fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
+            Row {
+                Chip(profile.nickname, nameMode == NameMode.NICKNAME) { nameMode = NameMode.NICKNAME }
+                Chip("Initials (${displayName(profile, NameMode.INITIALS)})", nameMode == NameMode.INITIALS) { nameMode = NameMode.INITIALS }
+                Chip("Code (${displayName(profile, NameMode.CODE)})", nameMode == NameMode.CODE) { nameMode = NameMode.CODE }
+            }
+            SwitchRow("Include words to watch", wordHighlights, { wordHighlights = it })
+            SwitchRow("Include session notes", sessionNotes, { sessionNotes = it })
+            FlowRow(Modifier.padding(top = 6.dp)) {
+                Button(onClick = {
+                    busy = true
+                    Exporter.sharePdf(context, reportHtml(), "$fileBase.pdf") { ok -> busy = false; if (!ok) error = "The PDF couldn't be made. Try Print and choose \"Save as PDF\"." }
+                }, enabled = !busy, modifier = Modifier.padding(end = 8.dp)) { Text("PDF report") }
+                Button(onClick = {
+                    val map = allSessions.associateBy { it.id }
+                    Exporter.shareCsv(context, listOf(
+                        "$fileBase-trials.csv" to Csv.trials(child, trials, map, app.appVersion),
+                        "$fileBase-summary.csv" to Csv.summary(child, from, to, shownTargets, trials),
+                    ))
+                }, enabled = !busy, modifier = Modifier.padding(end = 8.dp)) { Text("Spreadsheet (CSV)") }
+                OutlinedButton(onClick = { Exporter.print(context, reportHtml(), "Speech practice report") }, enabled = !busy) { Text("Print") }
+            }
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+            Help("Own words are never included. Results are adult judgements recorded during practice, not an assessment.")
+        }
+    }
+
+    noteFor?.let { s ->
+        var text by remember(s.id) { mutableStateOf(s.note) }
+        AlertDialog(
+            onDismissRequest = { noteFor = null },
+            title = { Text("Session note") },
+            text = { OutlinedTextField(text, { text = it.take(500) }, modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp)) },
+            confirmButton = { Button(onClick = { app.repo.setSessionNote(s.id, text.trim()); noteFor = null; app.changed() }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { noteFor = null }) { Text("Cancel") } },
+        )
+    }
+    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }) }
+}
+
+@Composable
+private fun Stat(label: String, value: String, color: Color, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = color)
+        Text(label, fontSize = 13.sp, color = Palette.muted)
+    }
+}
+
+/** RPT-01: % Correct as a solid line with circles, % With help dashed with squares (not colour alone, UX-20). */
+@Composable
+fun AccuracyChart(points: List<Stats.Point>) {
+    val last = points.last().counts
+    Column(Modifier.padding(top = 8.dp)) {
+        Row(Modifier.fillMaxWidth().height(150.dp)) {
+            Column(Modifier.fillMaxHeight().width(36.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                for (l in listOf("100%", "50%", "0%")) Text(l, fontSize = 11.sp, color = Palette.muted)
+            }
+            Canvas(Modifier.weight(1f).fillMaxHeight().semantics {
+                contentDescription = "Chart of ${points.size} sessions. Latest: ${Stats.whole(last.pctCorrect())} correct, ${Stats.whole(last.pctWithHelp())} with help."
+            }) {
+                val w = size.width; val h = size.height
+                for (f in listOf(0f, 0.5f, 1f)) drawLine(Color(0xFFDDDDDD), Offset(0f, h * f), Offset(w, h * f), 1.5f)
+                fun x(i: Int) = if (points.size == 1) w / 2 else i * w / (points.size - 1)
+                fun y(p: Double?) = (h - (p ?: 0.0) / 100.0 * h).toFloat()
+                val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 8f))
+                for (i in 1 until points.size) {
+                    drawLine(Palette.correct, Offset(x(i - 1), y(points[i - 1].counts.pctCorrect())), Offset(x(i), y(points[i].counts.pctCorrect())), 5f)
+                    drawLine(Palette.help, Offset(x(i - 1), y(points[i - 1].counts.pctWithHelp())), Offset(x(i), y(points[i].counts.pctWithHelp())), 4f, pathEffect = dash)
+                }
+                points.forEachIndexed { i, p ->
+                    drawCircle(Palette.correct, 8f, Offset(x(i), y(p.counts.pctCorrect())))
+                    drawRect(Palette.help, Offset(x(i) - 7f, y(p.counts.pctWithHelp()) - 7f), Size(14f, 14f), style = Stroke(3f))
+                }
+            }
+        }
+        Row(Modifier.padding(start = 36.dp, top = 4.dp)) {
+            Text("● % Correct", color = Palette.correct, fontSize = 13.sp, modifier = Modifier.padding(end = 16.dp))
+            Text("□ - - % With help", color = Palette.help, fontSize = 13.sp)
+        }
+        Text("${points.first().label} to ${points.last().label} · one point per scored session", fontSize = 12.sp, color = Palette.muted, modifier = Modifier.padding(start = 36.dp))
+    }
+}
+
+@Composable
+fun VolumeChart(days: List<Stats.Volume>, goal: Int) {
+    val max = maxOf(goal, days.maxOfOrNull { it.total } ?: 0).coerceAtLeast(1) * 1.15f
+    Column {
+        Canvas(Modifier.fillMaxWidth().height(120.dp).semantics {
+            contentDescription = "Words practised in the last 7 days: " + days.joinToString(", ") { "${it.total}" } + ". Daily goal $goal."
+        }) {
+            val slot = size.width / days.size
+            val bw = slot * 0.6f
+            days.forEachIndexed { i, d ->
+                val left = i * slot + (slot - bw) / 2
+                val hScored = d.scored / max * size.height
+                val hInd = d.independent / max * size.height
+                drawRect(Palette.primary, Offset(left, size.height - hScored), Size(bw, hScored))
+                drawRect(Palette.primary.copy(alpha = 0.35f), Offset(left, size.height - hScored - hInd), Size(bw, hInd))
+            }
+            val gy = size.height - goal / max * size.height
+            drawLine(Palette.accent, Offset(0f, gy), Offset(size.width, gy), 4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f)))
+        }
+        Row(Modifier.fillMaxWidth()) {
+            for (d in days) Text("${weekday(d.day)}\n${d.total}", Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 12.sp, color = Palette.muted)
+        }
+    }
+}
+
+private fun weekday(day: String) = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[Math.floorMod(Dates.dayNumber(day) + 3, 7).toInt()]

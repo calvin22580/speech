@@ -1,0 +1,185 @@
+package com.example.speechpractice.core
+
+// CSV exports (EXP-03, Appendix B) and the HTML used for the PDF report (EXP-01, Appendix B.3).
+
+object Games {
+    val names = linkedMapOf(
+        "ladder" to "Ladder Climb",
+        "balloon" to "Balloon Pop",
+        "monster" to "Feed the Monster",
+        "dig" to "Treasure Dig",
+        "rocket" to "Rocket Builder",
+        "pairs" to "Pairs",
+    )
+
+    fun name(id: String) = names[id] ?: id
+}
+
+/** EXP-07: replace a nickname with initials or a code for sharing outside the family or school. */
+enum class NameMode { NICKNAME, INITIALS, CODE }
+
+fun displayName(profile: Profile, mode: NameMode): String = when (mode) {
+    NameMode.NICKNAME -> profile.nickname
+    NameMode.INITIALS -> profile.nickname.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString("") { it.first().uppercase() }
+    NameMode.CODE -> "C-" + profile.id.filter { it.isLetterOrDigit() }.take(6).uppercase()
+}
+
+object Csv {
+    private const val BOM = "﻿" // helps Excel open UTF-8 correctly
+
+    fun esc(v: String): String = if (v.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + v.replace("\"", "\"\"") + "\"" else v
+
+    private fun row(vararg v: Any?) = v.joinToString(",") { esc(it?.toString() ?: "") }
+
+    private fun yn(b: Boolean) = if (b) "yes" else "no"
+
+    /** B.1 trial-level file. Custom items' text is exported; their pictures and recordings never are. */
+    fun trials(child: String, trials: List<Trial>, sessions: Map<String, Session>, appVersion: String): String {
+        val sb = StringBuilder(BOM)
+        sb.append("trial_id,session_id,child,date_local,time_local,timestamp_utc,game,target_sound,position,level,item,prompt_mode,model_played,repetition,retry,result,scored,players,app_version\n")
+        for (t in trials.sortedBy { it.completedAt }) {
+            val s = sessions[t.sessionId]
+            sb.append(
+                row(
+                    t.id, t.sessionId, child, t.localDay, Dates.localTime(t.completedAt, t.tzOffsetMin), Dates.isoUtc(t.completedAt),
+                    Games.name(t.gameId), t.soundId, t.position.code, t.level.code, t.itemText, t.promptMode.code,
+                    yn(t.modelPlayed), t.repetitionIndex, yn(t.isRetry), t.result.code, yn(s?.scored ?: t.result.isScored),
+                    s?.players?.size ?: 1, s?.appVersion ?: appVersion,
+                ),
+            ).append('\n')
+        }
+        return sb.toString()
+    }
+
+    /** B.2 summary file: one row per child and target for the chosen dates. */
+    fun summary(child: String, fromDay: String, toDay: String, targets: List<Target>, trials: List<Trial>): String {
+        val sb = StringBuilder(BOM)
+        sb.append("child,date_from,date_to,target_sound,position,level,trials_total,trials_scored,correct,with_help,not_yet,skipped,pct_correct,pct_with_help,pct_not_yet,sessions,practice_days\n")
+        val byTarget = trials.groupBy { it.targetId }
+        for (tg in targets) {
+            val t = byTarget[tg.id] ?: continue
+            val c = Stats.counts(t)
+            sb.append(
+                row(
+                    child, fromDay, toDay, tg.soundId, tg.position.code, tg.level.code, c.total, c.scored, c.correct, c.withHelp,
+                    c.notYet, c.skipped, Stats.oneDp(c.pctCorrect()), Stats.oneDp(c.pctWithHelp()), Stats.oneDp(c.pctNotYet()),
+                    Stats.sessions(t), Stats.practiceDays(t),
+                ),
+            ).append('\n')
+        }
+        return sb.toString()
+    }
+}
+
+/** Builds the printable report as HTML; each platform turns it into a PDF or sends it to print. */
+object ReportHtml {
+    const val DISCLAIMER = "Results are adult judgements recorded during practice. This is not an assessment."
+
+    data class Options(val wordHighlights: Boolean = true, val sessionNotes: Boolean = true)
+
+    private fun h(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+
+    fun targetLabel(pack: ContentPack, t: Target): String {
+        val s = pack.soundById[t.soundId]
+        val pos = if (s?.cluster == true) "" else ", ${t.position.code}"
+        return "${s?.label ?: t.soundId} /${s?.ipa ?: t.soundId}/$pos, ${levelName(t.level)}"
+    }
+
+    fun levelName(l: Level) = when (l) {
+        Level.ISOLATION -> "sound on its own"
+        Level.WORDS -> "single words"
+        Level.TWO_WORD -> "two-word phrases"
+        Level.CARRIER -> "carrier phrases"
+        Level.SENTENCE -> "sentences"
+    }
+
+    fun build(
+        appName: String, child: String, fromDay: String, toDay: String, createdDay: String,
+        pack: ContentPack, targets: List<Target>, trials: List<Trial>, sessions: List<Session>, options: Options = Options(),
+    ): String {
+        val byTarget = trials.groupBy { it.targetId }
+        val shown = targets.filter { byTarget.containsKey(it.id) || it.active }
+        val sb = StringBuilder()
+        sb.append(
+            """<!doctype html><html><head><meta charset="utf-8"><style>
+            @page { margin: 16mm 14mm 20mm 14mm; }
+            body { font-family: -apple-system, Roboto, Helvetica, Arial, sans-serif; font-size: 11pt; color: #000; }
+            h1 { font-size: 18pt; margin: 0 0 4pt; } h2 { font-size: 13pt; margin: 16pt 0 6pt; border-bottom: 1px solid #000; }
+            table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #444; padding: 3pt 5pt; text-align: left; font-size: 11pt; }
+            th { background: #eee; } .meta { margin: 2pt 0; } .chart { page-break-inside: avoid; margin-bottom: 10pt; }
+            .note { margin: 4pt 0; } .foot { position: fixed; bottom: 0; left: 0; right: 0; font-size: 9.5pt; border-top: 1px solid #000; padding-top: 3pt; }
+            </style></head><body>""",
+        )
+        sb.append("<h1>${h(appName)}: practice report</h1>")
+        sb.append("<p class=meta><b>Child:</b> ${h(child)}</p>")
+        sb.append("<p class=meta><b>Dates:</b> $fromDay to $toDay &nbsp; <b>Created:</b> $createdDay</p>")
+        sb.append("<p class=meta><b>Active targets:</b> ${h(targets.filter { it.active }.joinToString("; ") { targetLabel(pack, it) }.ifEmpty { "none" })}</p>")
+
+        sb.append("<h2>Summary</h2><table><tr><th>Target</th><th>Trials</th><th>Scored</th><th>% Correct</th><th>% With help</th><th>% Not yet</th><th>Sessions</th><th>Practice days</th></tr>")
+        for (tg in shown) {
+            val t = byTarget[tg.id].orEmpty()
+            val c = Stats.counts(t)
+            sb.append("<tr><td>${h(targetLabel(pack, tg))}</td><td>${c.total}</td><td>${c.scored}</td><td>${Stats.whole(c.pctCorrect())}</td><td>${Stats.whole(c.pctWithHelp())}</td><td>${Stats.whole(c.pctNotYet())}</td><td>${Stats.sessions(t)}</td><td>${Stats.practiceDays(t)}</td></tr>")
+        }
+        sb.append("</table><p style='font-size:10pt'>Percentages use scored trials only (Correct + With help + Not yet). Skipped and unscored trials count towards practice but not accuracy.</p>")
+
+        sb.append("<h2>Accuracy over time</h2>")
+        for (tg in shown) {
+            val series = Stats.series(byTarget[tg.id].orEmpty(), bySession = true)
+            sb.append("<div class=chart><p><b>${h(targetLabel(pack, tg))}</b></p>")
+            if (series.isEmpty()) sb.append("<p>No scored sessions in this period.</p>") else sb.append(lineChart(series))
+            sb.append("</div>")
+        }
+
+        sb.append("<h2>Practice volume (trials per week)</h2>")
+        val weeks = Stats.volumeByWeek(trials)
+        if (weeks.isEmpty()) sb.append("<p>No practice in this period.</p>") else {
+            sb.append("<table><tr><th>Week starting</th><th>Unscored</th><th>Scored</th><th>Total</th></tr>")
+            for (w in weeks) sb.append("<tr><td>${w.day}</td><td>${w.independent}</td><td>${w.scored}</td><td>${w.total}</td></tr>")
+            sb.append("</table>")
+        }
+
+        if (options.wordHighlights) {
+            val words = Stats.wordLevel(trials).take(5)
+            if (words.isNotEmpty()) {
+                sb.append("<h2>Word highlights (lowest % Correct, 3+ scored trials)</h2><table><tr><th>Item</th><th>Scored</th><th>% Correct</th><th>% With help</th><th>% Not yet</th></tr>")
+                for (w in words) sb.append("<tr><td>${h(w.item)}</td><td>${w.counts.scored}</td><td>${Stats.whole(w.counts.pctCorrect())}</td><td>${Stats.whole(w.counts.pctWithHelp())}</td><td>${Stats.whole(w.counts.pctNotYet())}</td></tr>")
+                sb.append("</table>")
+            }
+        }
+        if (options.sessionNotes) {
+            val notes = sessions.filter { it.note.isNotBlank() }.sortedByDescending { it.startedAt }
+            if (notes.isNotEmpty()) {
+                sb.append("<h2>Session notes</h2>")
+                for (s in notes) sb.append("<p class=note><b>${Dates.localDay(s.startedAt, 0)} · ${h(Games.name(s.gameId))}:</b> ${h(s.note)}</p>")
+            }
+        }
+        sb.append("<div class=foot>$DISCLAIMER</div></body></html>")
+        return sb.toString()
+    }
+
+    /** Black-and-white friendly: % Correct solid line with circles, % With help dashed with squares (EXP-02). */
+    fun lineChart(points: List<Stats.Point>): String {
+        val w = 640; val hgt = 200; val left = 40; val bottom = 30; val top = 10; val right = 10
+        val pw = w - left - right; val ph = hgt - top - bottom
+        fun x(i: Int) = left + if (points.size == 1) pw / 2.0 else i * pw / (points.size - 1.0)
+        fun y(p: Double) = top + ph - p / 100.0 * ph
+        val sb = StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='100%' viewBox='0 0 $w $hgt'>")
+        for (g in listOf(0, 25, 50, 75, 100)) {
+            sb.append("<line x1='$left' x2='${w - right}' y1='${y(g.toDouble())}' y2='${y(g.toDouble())}' stroke='#bbb' stroke-width='0.5'/>")
+            sb.append("<text x='${left - 4}' y='${y(g.toDouble()) + 4}' font-size='10' text-anchor='end'>$g%</text>")
+        }
+        val c = points.mapIndexed { i, p -> x(i) to y(p.counts.pctCorrect() ?: 0.0) }
+        val hp = points.mapIndexed { i, p -> x(i) to y(p.counts.pctWithHelp() ?: 0.0) }
+        sb.append("<polyline fill='none' stroke='#000' stroke-width='2' points='${c.joinToString(" ") { "${it.first},${it.second}" }}'/>")
+        sb.append("<polyline fill='none' stroke='#000' stroke-width='1.5' stroke-dasharray='6,4' points='${hp.joinToString(" ") { "${it.first},${it.second}" }}'/>")
+        c.forEach { sb.append("<circle cx='${it.first}' cy='${it.second}' r='3.5' fill='#000'/>") }
+        hp.forEach { sb.append("<rect x='${it.first - 3}' y='${it.second - 3}' width='6' height='6' fill='#fff' stroke='#000'/>") }
+        val every = maxOf(1, points.size / 8)
+        points.forEachIndexed { i, p -> if (i % every == 0) sb.append("<text x='${x(i)}' y='${hgt - 10}' font-size='9' text-anchor='middle'>${p.label.substring(5)}</text>") }
+        sb.append("<circle cx='${left + 10}' cy='${top + 6}' r='3.5'/><text x='${left + 18}' y='${top + 10}' font-size='10'>% Correct (solid)</text>")
+        sb.append("<rect x='${left + 127}' y='${top + 3}' width='6' height='6' fill='#fff' stroke='#000'/><text x='${left + 138}' y='${top + 10}' font-size='10'>% With help (dashed)</text>")
+        sb.append("</svg>")
+        return sb.toString()
+    }
+}

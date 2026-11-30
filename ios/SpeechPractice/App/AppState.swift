@@ -1,0 +1,171 @@
+import CryptoKit
+import Foundation
+import SpeechCore
+import SwiftUI
+import UIKit
+
+struct GameFinish: Hashable {
+    let sessionId: String
+    let gameId: String
+    let trials: Int
+    let finished: Bool
+    let scored: Bool
+    let summary: [String: Stats.Counts]
+    let sticker: String?
+    let goalSticker: String?
+    let newWorld: Bool
+    let goalReachedToday: Bool
+
+    static func == (a: GameFinish, b: GameFinish) -> Bool { a.sessionId == b.sessionId }
+    func hash(into h: inout Hasher) { h.combine(sessionId) }
+}
+
+/// Every screen in the app. Adult screens (child == false) can rotate; the child area is landscape (UX-04).
+enum Screen: Hashable {
+    case welcome, whoIsPlaying
+    case hub(String)
+    case play(String, String, Bool) // profile, game, scored
+    case reward(String, GameFinish)
+    case stickers(String)
+    case adultHome
+    case profileDetail(String)
+    case targetEditor(String, String?)
+    case progress(String)
+    case bulkAdd, groupOverview, deviceSettings, about
+    case customWords(String)
+
+    var child: Bool {
+        switch self {
+        case .whoIsPlaying, .hub, .play, .reward, .stickers: return true
+        default: return false
+        }
+    }
+}
+
+/// App-wide state: content, data, navigation and the adult lock.
+final class AppState: ObservableObject {
+    let pack: ContentPack
+    let flags: FeatureFlags
+    let repo: Repo
+    let engine: PracticeEngine
+    let rewards: RewardRules
+    let voice = Voice()
+    let gate = AdultGate()
+    let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+
+    @Published private(set) var stack: [Screen] = []
+    /// Bumped whenever data changes so screens reload.
+    @Published private(set) var version = 0
+    // ADL-04: the adult area locks after 5 minutes without input or when the app goes to the background.
+    @Published private(set) var adultUnlocked = false
+    private var lastAdultInput: Date = .distantPast
+
+    var screen: Screen { stack.last ?? .whoIsPlaying }
+
+    init() {
+        guard let url = Bundle.main.url(forResource: "content-pack.en-GB", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { fatalError("Content pack missing from the app bundle") }
+        do {
+            pack = try ContentPack.load(data)
+        } catch {
+            fatalError("Content pack refused: \(error)") // TEC-19: never run with a bad pack
+        }
+        flags = FeatureFlags(allowDraftContent: !pack.release)
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let db = Db(url: dir.appendingPathComponent("speech-practice.sqlite"))
+        repo = Repo(db: db)
+        engine = PracticeEngine(pack: pack, flags: flags)
+        rewards = RewardRules(pack: pack)
+        repo.recordContentPack(pack)
+        db.setExcludedFromBackup(repo.setting(SettingKey.backups) == "off")
+        stack = [repo.setting(SettingKey.setupDone) == nil ? .welcome : .whoIsPlaying]
+        #if DEBUG
+        if let name = UserDefaults.standard.string(forKey: "smoke") { openForSmokeTest(name) }
+        #endif
+    }
+
+    func changed() { version += 1 }
+
+    func go(_ s: Screen) { stack.append(s) }
+    func replace(_ s: Screen) { if !stack.isEmpty { stack.removeLast() }; stack.append(s) }
+    func back() { if stack.count > 1 { stack.removeLast() } }
+    func home() { stack = [.whoIsPlaying] }
+    func resetTo(_ s: Screen...) { stack = s }
+    func resetTo(_ s: [Screen]) { stack = s }
+
+    func unlockAdult() { adultUnlocked = true; lastAdultInput = Date() }
+    func adultInput() { if adultUnlocked { lastAdultInput = Date() } }
+
+    /// Called on a timer and when the app goes to the background.
+    func checkAdultLock(background: Bool = false) {
+        guard adultUnlocked else { return }
+        if background || Date().timeIntervalSince(lastAdultInput) > 5 * 60 {
+            adultUnlocked = false
+            if !screen.child && repo.setting(SettingKey.setupDone) != nil { home() }
+        }
+    }
+
+    func lockAdult() { adultUnlocked = false }
+
+    // MARK: device settings helpers
+
+    var barOnLeft: Bool {
+        get { repo.setting(SettingKey.barSide) == "left" }
+        set { repo.setSetting(SettingKey.barSide, newValue ? "left" : "right"); changed() }
+    }
+
+    var adultsSwitch: Bool { repo.setting(SettingKey.switching) == "adults" }
+    var lockedProfileId: String? { repo.setting(SettingKey.lockedProfile) }
+    var hasPin: Bool { repo.setting(SettingKey.pin) != nil }
+
+    func hash(_ s: String) -> String {
+        SHA256.hash(data: Data(("speech-practice:" + s).utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    func checkPin(_ pin: String) -> Bool { repo.setting(SettingKey.pin) == hash(pin) }
+    func checkRecovery(_ code: String) -> Bool {
+        repo.setting(SettingKey.pinRecovery) == hash(code.replacingOccurrences(of: "-", with: "").trimmingCharacters(in: .whitespaces).uppercased())
+    }
+
+    /// ADL-05: sets a PIN and returns the one-time recovery code to show the adult.
+    func setPin(_ pin: String) -> String {
+        let letters = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+        let code = String((0..<8).map { _ in letters.randomElement()! })
+        repo.setSetting(SettingKey.pin, hash(pin))
+        repo.setSetting(SettingKey.pinRecovery, hash(code))
+        changed()
+        return String(code.prefix(4)) + "-" + String(code.suffix(4))
+    }
+
+    func clearPin() { repo.setSetting(SettingKey.pin, nil); repo.setSetting(SettingKey.pinRecovery, nil); changed() }
+
+    func tzOffsetMin(_ at: Date = Date()) -> Int { TimeZone.current.secondsFromGMT(for: at) / 60 }
+    func tzOffsetMin(ms: Int64) -> Int { tzOffsetMin(Date(timeIntervalSince1970: Double(ms) / 1000)) }
+
+    func today() -> String { Dates.localDay(Dates.nowMs(), tzOffsetMin()) }
+
+    func startOfTodayMs() -> Int64 {
+        let now = Dates.nowMs()
+        let off = Int64(tzOffsetMin()) * 60_000
+        let dayMs: Int64 = 86_400_000
+        let shifted = now + off
+        let start = (shifted >= 0 ? shifted / dayMs : (shifted - dayMs + 1) / dayMs) * dayMs
+        return start - off
+    }
+
+    /// SET-06 / UX-08: calm mode is on when the profile asks for it or the device has Reduce Motion on.
+    func calm(_ p: Profile?) -> Bool { (p?.settings.calmMode ?? false) || UIAccessibility.isReduceMotionEnabled }
+
+    func applyVolumes(_ p: Profile) { voice.voiceVolume = p.settings.voiceVolume; voice.effectsVolume = p.settings.effectsVolume }
+
+    func avatar(_ id: String) -> Avatar { pack.avatarById[id] ?? pack.avatars[0] }
+
+    func entitlements() -> Entitlements { Entitlements(flags: flags, owned: repo.entitlements()) }
+
+    func setBackups(_ on: Bool) {
+        repo.setSetting(SettingKey.backups, on ? nil : "off")
+        repo.db.setExcludedFromBackup(!on)
+        changed()
+    }
+}

@@ -1,0 +1,180 @@
+package com.example.speechpractice.core
+
+
+// Content pack loader (TEC-19): reads packs written by tools/validate_content.py and refuses invalid ones.
+
+data class SoundCard(val emoji: String, val name: String, val say: String)
+
+data class SoundDef(
+    val id: String,
+    val ipa: String,
+    val label: String,
+    val emoji: String,
+    val positions: List<String>,
+    val phase: String,
+    val cluster: Boolean = false,
+    val card: SoundCard? = null,
+) {
+    val positionList get() = positions.map(Position::parse)
+    val targetable get() = phase == "P1"
+}
+
+data class CarrierStem(val id: String, val text: String, val sounds: List<String>, val usesArticle: Boolean)
+
+data class DescribingWord(val text: String, val sounds: List<String>)
+
+data class Avatar(val id: String, val emoji: String, val name: String, val color: String)
+
+data class StickerPack(val id: String, val stickers: List<String>)
+
+data class AvatarItem(val id: String, val emoji: String, val stars: Int)
+
+data class PackItem(
+    val id: String,
+    val text: String,
+    val article: String,
+    val ipa: String,
+    val targets: List<String>,
+    val sounds: List<String>,
+    val syllables: Int,
+    val ageBand: String,
+    val category: String,
+    val image: String,
+    val sentence: String? = null,
+    val accentFlag: String? = null,
+    val status: String,
+) {
+    val targetSet: Set<SoundTarget> by lazy { targets.map(SoundTarget::parse).toSet() }
+}
+
+data class ContentPack(
+    val schema: Int,
+    val id: String,
+    val locale: String,
+    val version: String,
+    val checksum: String,
+    val release: Boolean,
+    val sounds: List<SoundDef>,
+    val carrierStems: List<CarrierStem>,
+    val describingWords: List<DescribingWord>,
+    val avatars: List<Avatar>,
+    val stickerPacks: List<StickerPack>,
+    val goalStickers: List<String>,
+    val avatarItems: List<AvatarItem>,
+    val items: List<PackItem>,
+) {
+    val soundById by lazy { sounds.associateBy { it.id } }
+    val itemById by lazy { items.associateBy { it.id } }
+    val avatarById by lazy { avatars.associateBy { it.id } }
+    val targetableSounds get() = sounds.filter { it.targetable }
+
+    companion object {
+        const val SUPPORTED_SCHEMA = 1
+
+        /** Parses and validates a pack. Throws [InvalidContentPack] when it should be refused. */
+        fun load(text: String): ContentPack {
+            val pack = try {
+                fromJson(J(MiniJson.parse(text) as Map<String, Any?>))
+            } catch (e: Exception) {
+                throw InvalidContentPack("Unreadable content pack: ${e.message}")
+            }
+            pack.validate()
+            return pack
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        private fun fromJson(j: J) = ContentPack(
+            schema = j.int("schema"), id = j.str("id"), locale = j.str("locale"), version = j.str("version"),
+            checksum = j.str("checksum"), release = j.bool("release"),
+            sounds = j.objs("sounds").map { s ->
+                SoundDef(
+                    s.str("id"), s.str("ipa"), s.str("label"), s.str("emoji"), s.strs("positions"), s.str("phase"), s.bool("cluster"),
+                    s.obj("card")?.let { SoundCard(it.str("emoji"), it.str("name"), it.str("say")) },
+                )
+            },
+            carrierStems = j.objs("carrierStems").map { CarrierStem(it.str("id"), it.str("text"), it.strs("sounds"), it.bool("usesArticle")) },
+            describingWords = j.objs("describingWords").map { DescribingWord(it.str("text"), it.strs("sounds")) },
+            avatars = j.objs("avatars").map { Avatar(it.str("id"), it.str("emoji"), it.str("name"), it.str("color")) },
+            stickerPacks = j.objs("stickerPacks").map { StickerPack(it.str("id"), it.strs("stickers")) },
+            goalStickers = j.strs("goalStickers"),
+            avatarItems = j.objs("avatarItems").map { AvatarItem(it.str("id"), it.str("emoji"), it.int("stars")) },
+            items = j.objs("items").map {
+                PackItem(
+                    it.str("id"), it.str("text"), it.str("article"), it.str("ipa"), it.strs("targets"), it.strs("sounds"),
+                    it.int("syllables"), it.str("ageBand"), it.str("category"), it.str("image"), it.strOrNull("sentence"),
+                    it.strOrNull("accentFlag"), it.str("status"),
+                )
+            },
+        )
+    }
+
+    fun validate() {
+        fun fail(msg: String): Nothing = throw InvalidContentPack(msg)
+        if (schema != SUPPORTED_SCHEMA) fail("Unsupported pack schema $schema")
+        if (locale.isBlank()) fail("Pack has no locale")
+        if (items.isEmpty()) fail("Pack has no items")
+        val ids = HashSet<String>()
+        for (i in items) {
+            if (!ids.add(i.id)) fail("Duplicate item ${i.id}")
+            if (i.text.isBlank() || i.image.isBlank()) fail("Item ${i.id} is missing text or picture")
+            if (i.status !in setOf("draft", "approved", "retired")) fail("Item ${i.id} has bad status")
+            if (release && i.status != "approved") fail("Release pack contains unapproved item ${i.id}")
+            val derived = try { Ipa.deriveTargets(i.ipa).toSet() } catch (e: IllegalArgumentException) { fail("Item ${i.id}: ${e.message}") }
+            if (derived != i.targetSet) fail("Item ${i.id} targets do not match its transcription")
+            for (t in i.targetSet) if (soundById[t.sound] == null) fail("Item ${i.id} uses unknown sound ${t.sound}")
+        }
+        if (checksum.length != 64) fail("Bad checksum")
+    }
+}
+
+class InvalidContentPack(msg: String) : Exception(msg)
+
+/** Reads broad SSBE transcriptions. Mirrors tools/validate_content.py exactly. */
+object Ipa {
+    private val toSound = mapOf(
+        "tʃ" to "ch", "dʒ" to "j", "k" to "k", "ɡ" to "g", "g" to "g", "t" to "t", "d" to "d", "f" to "f",
+        "s" to "s", "ʃ" to "sh", "l" to "l", "r" to "r", "ɹ" to "r", "θ" to "th", "p" to "p", "b" to "b",
+        "m" to "m", "n" to "n", "ŋ" to "ng", "h" to "h", "w" to "w", "j" to "y", "v" to "v", "z" to "z",
+        "ð" to "dh", "ʒ" to "zh",
+    )
+    private const val VOWELS = "aeiouæɑɒɔəɜɪʊʌɛɐː"
+    private const val IGNORED = "ˈˌ. "
+    private val sClusterSeconds = setOf("p", "t", "k", "m", "n", "l", "w")
+
+    private data class Seg(val consonant: Boolean, val sym: String)
+
+    private fun segment(ipa: String): List<Seg> {
+        val out = ArrayList<Seg>()
+        var i = 0
+        while (i < ipa.length) {
+            if (i + 1 < ipa.length) {
+                val two = ipa.substring(i, i + 2)
+                if (two == "tʃ" || two == "dʒ") { out.add(Seg(true, two)); i += 2; continue }
+            }
+            val c = ipa[i].toString()
+            when {
+                IGNORED.contains(c) -> {}
+                toSound.containsKey(c) -> out.add(Seg(true, c))
+                VOWELS.contains(c) -> out.add(Seg(false, c))
+                else -> throw IllegalArgumentException("unknown IPA symbol \"$c\" in \"$ipa\"")
+            }
+            i++
+        }
+        return out
+    }
+
+    fun deriveTargets(ipa: String): List<SoundTarget> {
+        val s = segment(ipa)
+        val n = s.size
+        var ic = 0
+        while (ic < n && s[ic].consonant) ic++
+        var fc = 0
+        while (fc < n && s[n - 1 - fc].consonant) fc++
+        val out = LinkedHashSet<SoundTarget>()
+        if (ic == 1) out.add(SoundTarget(toSound.getValue(s[0].sym), Position.INITIAL))
+        if (ic == 2 && s[0].sym == "s" && s[1].sym in sClusterSeconds) out.add(SoundTarget("sclusters", Position.INITIAL))
+        if (fc == 1 && n > 1) out.add(SoundTarget(toSound.getValue(s[n - 1].sym), Position.FINAL))
+        for (i in ic until n - fc) if (s[i].consonant) out.add(SoundTarget(toSound.getValue(s[i].sym), Position.MEDIAL))
+        return out.toList()
+    }
+}

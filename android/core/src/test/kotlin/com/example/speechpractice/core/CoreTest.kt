@@ -1,0 +1,375 @@
+package com.example.speechpractice.core
+
+import java.io.File
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+private val pack: ContentPack by lazy { ContentPack.load(File(System.getProperty("contentPack")).readText()) }
+
+private fun profile(trials: Int = 20, reps: Int = 1, age: AgeBand? = null) =
+    Profile("p1", "Amira", "fox", ageBand = age, settings = ProfileSettings(trialsPerGame = trials, repetitions = reps), createdAt = 0, updatedAt = 0)
+
+private fun target(id: String, sound: String, pos: Position, level: Level = Level.WORDS, excluded: Set<String> = emptySet(), weight: Int = 1) =
+    Target(id, "p1", sound, pos, level, excludedSounds = excluded, weight = weight, startedAt = 0)
+
+private class MemorySink : TrialSink {
+    val trials = LinkedHashMap<String, Trial>()
+    override fun write(trial: Trial) { trials[trial.id] = trial }
+    override fun rescore(trialId: String, result: Result, scoredAt: Long) {
+        trials[trialId] = trials.getValue(trialId).copy(result = result, scoredAt = scoredAt, scoreEdited = true)
+    }
+}
+
+private fun runner(p: Profile, targets: List<Target>, scored: Boolean, sink: TrialSink = MemorySink(), seed: Int = 1): SessionRunner {
+    var n = 0
+    val engine = PracticeEngine(pack)
+    val session = Session("s1", "ladder", "jungle", 0, scored = scored, scoringMode = ScoringMode.THREE, appVersion = "1.0.0", contentVersion = pack.version, players = listOf(p.id))
+    return SessionRunner(session, listOf(Seat(p, engine.sequencer(targets, p.ageBand, emptyList(), Random(seed)))), sink, newId = { "t${++n}" })
+}
+
+class ContentTest {
+    @Test fun packLoadsAndValidates() {
+        assertTrue(pack.items.size > 250)
+        assertEquals("en-GB", pack.locale)
+        assertTrue(pack.avatars.size >= 24, "PRF-01 needs at least 24 avatars")
+    }
+
+    @Test fun derivesPositionsFromTranscription() {
+        assertEquals(listOf(SoundTarget("b", Position.INITIAL), SoundTarget("t", Position.FINAL), SoundTarget("k", Position.MEDIAL)), Ipa.deriveTargets("ˈbʌkɪt"))
+        // Initial clusters are not singleton targets: "truck" is not a /t/ word, but is /k/ final.
+        assertEquals(listOf(SoundTarget("k", Position.FINAL)), Ipa.deriveTargets("trʌk"))
+        assertTrue(SoundTarget("sclusters", Position.INITIAL) in Ipa.deriveTargets("spuːn"))
+        assertTrue(Ipa.deriveTargets("tʃeə").contains(SoundTarget("ch", Position.INITIAL)))
+        assertFailsWith<IllegalArgumentException> { Ipa.deriveTargets("kæɣ") }
+    }
+
+    @Test fun refusesTamperedPack() {
+        val bad = File(System.getProperty("contentPack")).readText().replace("\"k:initial\"", "\"k:final\"")
+        assertFailsWith<InvalidContentPack> { ContentPack.load(bad) }
+        assertFailsWith<InvalidContentPack> { ContentPack.load("{not json") }
+    }
+
+    @Test fun ukPositionsOnly() {
+        // TGT-02: no final /r/ anywhere in the UK English bank.
+        assertTrue(pack.items.none { SoundTarget("r", Position.FINAL) in it.targetSet })
+    }
+}
+
+class EngineTest {
+    private val engine = PracticeEngine(pack)
+
+    @Test fun ac02_initialKWithSExcluded() {
+        val t = target("t1", "k", Position.INITIAL, excluded = setOf("s"))
+        val items = engine.itemsFor(t, null)
+        assertTrue(items.size >= 5)
+        for (i in items) {
+            assertTrue(SoundTarget("k", Position.INITIAL) in i.targetSet, i.text)
+            assertFalse("s" in i.sounds, i.text)
+        }
+        val seq = engine.sequencer(listOf(t), null, emptyList(), Random(3))
+        repeat(60) { assertTrue(seq.next().itemId in items.map { it.id }) }
+    }
+
+    @Test fun hiddenItemsAndAgeBand() {
+        val t = target("t1", "k", Position.INITIAL)
+        val all = engine.itemsFor(t, null)
+        val hidden = t.copy(hiddenItemIds = setOf(all.first().id))
+        assertEquals(all.size - 1, engine.itemsFor(hidden, null).size)
+        assertTrue(engine.itemsFor(t, AgeBand.YOUNG).all { it.syllables <= 2 })
+    }
+
+    @Test fun eng02_noRepeatsUntilUsedUpAndNeverTwiceInARow() {
+        val t = target("t1", "g", Position.FINAL)
+        val n = engine.itemsFor(t, null).size
+        val seq = engine.sequencer(listOf(t), null, emptyList(), Random(9))
+        val first = List(n) { seq.next().identity }
+        assertEquals(n, first.toSet().size)
+        var last = first.last()
+        repeat(500) {
+            val id = seq.next().identity
+            assertNotEquals(last, id)
+            last = id
+        }
+    }
+
+    @Test fun ac14_twoTargetsInterleaveEvenly() {
+        repeat(20) { seed ->
+            val r = runner(profile(20), listOf(target("a", "k", Position.INITIAL), target("b", "s", Position.FINAL)), scored = false, seed = seed)
+            val counts = HashMap<String, Int>()
+            while (!r.isFinished) {
+                val item = r.currentOrNext()
+                counts.merge(item.targetId, 1, Int::plus)
+                r.complete(Result.UNSCORED, CompletedBy.CHILD_TAP, true, 0)
+            }
+            assertTrue(counts.values.all { it in 8..12 }, counts.toString())
+        }
+    }
+
+    @Test fun extraWeightGivesMore() {
+        val r = runner(profile(30), listOf(target("a", "k", Position.INITIAL, weight = 2), target("b", "s", Position.FINAL)), scored = false)
+        val counts = HashMap<String, Int>()
+        while (!r.isFinished) { counts.merge(r.currentOrNext().targetId, 1, Int::plus); r.complete(Result.UNSCORED, CompletedBy.CHILD_TAP, true, 0) }
+        assertEquals(20, counts["a"]); assertEquals(10, counts["b"])
+    }
+
+    @Test fun levelsBuildTheRightText() {
+        val carrier = target("c", "k", Position.INITIAL, Level.CARRIER)
+        // TGT-09: default stem avoids the target sound: "My ___" contains only /m/.
+        assertEquals("my", engine.defaultCarrierStem(carrier).id)
+        assertEquals("its", engine.defaultCarrierStem(carrier.copy(excludedSounds = setOf("m"))).id)
+        assertEquals("I’ve got an apple", engine.phrase(carrier.copy(carrierStemId = "ivegot"), "apple", "an", null, 0))
+        assertEquals("Look, some milk", engine.phrase(carrier.copy(carrierStemId = "look"), "milk", "some", null, 0))
+        val two = target("w", "k", Position.INITIAL, Level.TWO_WORD)
+        val phrase = engine.phrase(two, "car", "a", null, 0)
+        assertTrue(phrase.endsWith(" car") && !phrase.startsWith("pink"))
+        val sentence = engine.sequencer(listOf(target("s", "k", Position.INITIAL, Level.SENTENCE)), null, emptyList()).next()
+        assertTrue(sentence.display.endsWith(".") || sentence.display.endsWith("?") || sentence.display.endsWith("!"))
+        val iso = engine.sequencer(listOf(target("i", "s", Position.INITIAL, Level.ISOLATION)), null, emptyList()).next()
+        assertTrue(iso.isSoundCard)
+    }
+
+    @Test fun ac03_levelNeverChangesOnItsOwn() {
+        val r = runner(profile(20), listOf(target("c", "k", Position.INITIAL, Level.CARRIER)), scored = true)
+        while (!r.isFinished) { r.currentOrNext(); r.complete(Result.CORRECT, CompletedBy.ADULT_SCORE, true, 0) }
+        assertTrue(r.trials.all { it.level == Level.CARRIER })
+    }
+
+    @Test fun poolSizeWarnsUnderFive() {
+        // Leaving out every other sound leaves almost no "th" words: the ENG-09 warning case.
+        val t = target("t", "th", Position.MEDIAL, excluded = pack.sounds.map { it.id }.filter { it != "th" }.toSet())
+        assertTrue(engine.poolSize(t, null, emptyList()) < 5)
+    }
+}
+
+class SessionTest {
+    private val two = listOf(target("a", "k", Position.INITIAL))
+
+    @Test fun ac04_exactlyTheSetNumberOfTrials() {
+        for (n in listOf(10, 15, 20, 35, 50)) for (reps in 1..5) {
+            val sink = MemorySink()
+            val r = runner(profile(n, reps), two, scored = false, sink = sink)
+            var steps = 0
+            while (!r.isFinished) {
+                r.currentOrNext()
+                val o = r.complete(Result.UNSCORED, CompletedBy.CHILD_TAP, true, 0)
+                if (o.stepDone) steps++
+            }
+            assertEquals(n, sink.trials.size, "n=$n reps=$reps")
+            assertEquals(r.steps, steps)
+            assertTrue(sink.trials.values.all { it.result == Result.UNSCORED }) // AC-05
+        }
+    }
+
+    @Test fun repetitionsRepeatTheSameItem() {
+        val r = runner(profile(20, 3), two, scored = false)
+        val a = r.currentOrNext()
+        assertEquals("1/3", r.repetitionLabel)
+        assertTrue(r.complete(Result.UNSCORED, CompletedBy.CHILD_TAP, true, 0).repeatSameItem)
+        assertEquals(a, r.currentOrNext())
+        r.complete(Result.UNSCORED, CompletedBy.CHILD_TAP, true, 0)
+        assertTrue(r.complete(Result.UNSCORED, CompletedBy.CHILD_TAP, true, 0).stepDone)
+        assertEquals(listOf(1, 2, 3), r.trials.map { it.repetitionIndex })
+    }
+
+    @Test fun ac06_scoreUndoSkipMatchSummary() {
+        val sink = MemorySink()
+        val r = runner(profile(10), two, scored = true, sink = sink)
+        val script = listOf(Result.CORRECT, Result.WITH_HELP, Result.NOT_YET, Result.SKIPPED, Result.CORRECT, Result.CORRECT, Result.NOT_YET, Result.CORRECT, Result.WITH_HELP, Result.CORRECT)
+        for (res in script) {
+            r.currentOrNext()
+            r.complete(res, CompletedBy.ADULT_SCORE, true, 0)
+            r.dismissRetry()
+        }
+        r.undoLast(Result.NOT_YET) // last CORRECT re-marked
+        val logged = Stats.counts(sink.trials.values)
+        val summary = r.summary().values.single()
+        assertEquals(logged, summary)
+        assertEquals(Stats.Counts(10, 4, 2, 3, 1, 0), logged)
+        assertTrue(sink.trials.values.last().scoreEdited)
+    }
+
+    @Test fun scr07_retryIsAnExtraFlaggedTrial() {
+        val sink = MemorySink()
+        val r = runner(profile(10), two, scored = true, sink = sink)
+        val item = r.currentOrNext()
+        r.complete(Result.NOT_YET, CompletedBy.ADULT_SCORE, true, 0)
+        assertTrue(r.canRetry)
+        assertEquals(item, r.requestRetry())
+        r.complete(Result.CORRECT, CompletedBy.ADULT_SCORE, true, 0)
+        assertFalse(r.canRetry)
+        assertEquals(1, r.countedTrials)
+        assertTrue(sink.trials.values.last().isRetry)
+        while (!r.isFinished) { r.currentOrNext(); r.complete(Result.CORRECT, CompletedBy.ADULT_SCORE, true, 0) }
+        assertEquals(11, sink.trials.size)
+    }
+}
+
+class StatsTest {
+    private fun t(id: String, session: String, day: Long, r: Result, item: String = "car", target: String = "a") = Trial(
+        id, session, "p1", target, item, null, item, "k", Position.INITIAL, Level.WORDS, PromptMode.LISTEN_AND_COPY, true,
+        result = r, completedBy = CompletedBy.ADULT_SCORE, presentedAt = day, completedAt = day, tzOffsetMin = 0, gameId = "ladder",
+    )
+
+    // AC-09 fixed dataset, hand-checked: 117 correct, 36 with help, 27 not yet, 4 skipped, 456 unscored.
+    private val dataset: List<Trial> = buildList {
+        var i = 0
+        fun add(r: Result, n: Int) = repeat(n) { add(t("t${i++}", "s${i % 32}", 1_800_000_000_000L + (i % 18) * 86_400_000L, r)) }
+        add(Result.CORRECT, 117); add(Result.WITH_HELP, 36); add(Result.NOT_YET, 27); add(Result.SKIPPED, 4); add(Result.UNSCORED, 456)
+    }
+
+    @Test fun ac09_percentagesMatchHandChecked() {
+        val c = Stats.counts(dataset)
+        assertEquals(640, c.total); assertEquals(180, c.scored)
+        assertEquals("65%", Stats.whole(c.pctCorrect())); assertEquals("20%", Stats.whole(c.pctWithHelp())); assertEquals("15%", Stats.whole(c.pctNotYet()))
+        assertEquals("65.0", Stats.oneDp(c.pctCorrect())); assertEquals("20.0", Stats.oneDp(c.pctWithHelp())); assertEquals("15.0", Stats.oneDp(c.pctNotYet()))
+        assertEquals(18, Stats.practiceDays(dataset)); assertEquals(32, Stats.sessions(dataset))
+    }
+
+    @Test fun roundingHalfUpAndNothingScored() {
+        assertEquals("67%", Stats.whole(Stats.pct(2, 3)))
+        assertEquals("33.3", Stats.oneDp(Stats.pct(1, 3)))
+        assertNull(Stats.pct(0, 0)); assertEquals("–", Stats.whole(null))
+    }
+
+    @Test fun reviewFlag() {
+        val good = (0 until 3).flatMap { s -> List(10) { i -> t("g$s$i", "s$s", s * 100L + i, if (i < 8) Result.CORRECT else Result.NOT_YET) } }
+        assertTrue(Stats.readyForReview(good))
+        val short = good.drop(1)
+        assertFalse(Stats.readyForReview(short))
+    }
+
+    @Test fun wordLevelNeedsThreeScored() {
+        val rows = Stats.wordLevel(listOf(t("1", "s", 0, Result.CORRECT, "car"), t("2", "s", 0, Result.NOT_YET, "car"), t("3", "s", 0, Result.NOT_YET, "car"), t("4", "s", 0, Result.CORRECT, "cat")))
+        assertEquals(listOf("car"), rows.map { it.item })
+    }
+
+    @Test fun datesAndWeeks() {
+        assertEquals("2027-02-03", Dates.localDay(1_801_669_330_000L, 0))
+        assertEquals("15:42:10", Dates.localTime(1_801_669_330_000L, 0))
+        assertEquals("2027-02-01", Dates.weekStart("2027-02-03"))
+        assertEquals("2024-03-01", Dates.addDays("2024-02-28", 2))
+        // Practice day uses local time (TEC-15): 23:30 UTC is the next day at UTC+1.
+        assertEquals("2027-02-04", Dates.localDay(1_801_697_400_000L, 60))
+    }
+}
+
+class ExportTest {
+    @Test fun csvMatchesAppendixB() {
+        val tr = Trial("t-000101", "s-000017", "p1", "a", "W0001", null, "car, red", "k", Position.INITIAL, Level.WORDS, PromptMode.LISTEN_AND_COPY, true,
+            result = Result.CORRECT, completedBy = CompletedBy.ADULT_SCORE, presentedAt = 1_801_669_330_000L, completedAt = 1_801_669_330_000L, tzOffsetMin = 0, gameId = "ladder")
+        val s = Session("s-000017", "ladder", "jungle", 0, scored = true, scoringMode = ScoringMode.THREE, appVersion = "1.0.0", contentVersion = "x", players = listOf("p1"))
+        val csv = Csv.trials("Amira", listOf(tr), mapOf(s.id to s), "1.0.0").removePrefix("﻿").lines()
+        assertEquals("trial_id,session_id,child,date_local,time_local,timestamp_utc,game,target_sound,position,level,item,prompt_mode,model_played,repetition,retry,result,scored,players,app_version", csv[0])
+        assertEquals("t-000101,s-000017,Amira,2027-02-03,15:42:10,2027-02-03T15:42:10Z,Ladder Climb,k,initial,words,\"car, red\",listen_and_copy,yes,1,no,correct,yes,1,1.0.0", csv[1])
+        val sum = Csv.summary("Amira", "2027-01-01", "2027-01-31", listOf(target("a", "k", Position.INITIAL)), listOf(tr)).removePrefix("﻿").lines()
+        assertEquals("Amira,2027-01-01,2027-01-31,k,initial,words,1,1,1,0,0,0,100.0,0.0,0.0,1,1", sum[1])
+    }
+
+    @Test fun namesCanBeHidden() {
+        val p = profile().copy(nickname = "Amira Khan")
+        assertEquals("AK", displayName(p, NameMode.INITIALS))
+        assertTrue(displayName(p, NameMode.CODE).startsWith("C-"))
+    }
+
+    @Test fun reportHasDisclaimer() {
+        val html = ReportHtml.build("Speech Practice", "Amira", "2027-01-01", "2027-01-31", "2027-02-01", pack, listOf(target("a", "k", Position.INITIAL)), emptyList(), emptyList())
+        assertTrue(ReportHtml.DISCLAIMER in html)
+    }
+}
+
+class GamesTest {
+    @Test fun gam02_ladderLandsOnTopOnTheLastRoll() {
+        for (steps in 2..50) repeat(5) { seed ->
+            val plan = LadderPlan.create(steps, Random(seed))
+            assertEquals(steps, plan.rolls.size)
+            assertTrue(plan.rolls.all { it in 1..6 })
+            assertEquals(plan.squares, plan.path.last())
+            assertTrue(plan.path.dropLast(1).all { it < plan.squares }, "reached the top early: $steps")
+            assertTrue(plan.path.zipWithNext().count { (a, b) -> b < a } <= 1, "slides should be rare: $steps")
+        }
+    }
+
+    @Test fun digLayout() {
+        assertEquals(listOf(2 to 5), DigLayout.beaches(10))
+        assertEquals(listOf(4 to 5), DigLayout.beaches(20))
+        assertEquals(listOf(5 to 6), DigLayout.beaches(30))
+        assertEquals(listOf(5 to 6, 4 to 5), DigLayout.beaches(50))
+        assertEquals(2, RocketRules.rockets(20))
+    }
+
+    @Test fun rewardsForEffort() {
+        val rules = RewardRules(pack)
+        var s = RewardState("p1")
+        val r1 = rules.applyGame(s, 20, finished = true, todayTrials = 20, dailyGoal = 60, today = "2027-01-01")
+        assertEquals(20, r1.state.stars); assertEquals(1, r1.state.stickers.size); assertNull(r1.goalSticker)
+        s = r1.state
+        repeat(4) { s = rules.applyGame(s, 20, true, 60, 60, "2027-01-01").state }
+        assertEquals(2, rules.worldsUnlocked(s)) // RWD-03: new world after 5 games
+        assertEquals(1, s.goalDays.size) // goal sticker once per day
+        val stickers = s.stickers.filter { it !in pack.goalStickers }
+        assertEquals(stickers.size, stickers.toSet().size) // no duplicates until the pack is complete
+        val quit = rules.applyGame(s, 7, finished = false, 0, 60, "2027-01-02")
+        assertEquals(s.stars + 7, quit.state.stars); assertNull(quit.sticker)
+    }
+
+    @Test fun gateLocksAfterThreeFailures() {
+        var now = 0L
+        val gate = AdultGate(Random(1)) { now }
+        val q = gate.newQuestion()
+        assertTrue(q.text.startsWith("Type the answer:"))
+        assertNotEquals(q, gate.newQuestion())
+        repeat(3) { assertFalse(gate.check(q, "999")) }
+        assertFalse(gate.check(q, q.answer.toString())) // locked
+        now += 30_001
+        assertTrue(gate.check(q, q.answer.toString()))
+    }
+
+    @Test fun entitlements() {
+        val trial = Entitlements(FeatureFlags(enforceTrial = true), emptyList())
+        assertFalse(trial.canAddProfile(1)); assertFalse(trial.canPlay("pairs"))
+        val full = Entitlements(FeatureFlags(enforceTrial = true), listOf(Entitlement("full", "store")))
+        assertTrue(full.canAddProfile(100) && full.canPlay("pairs") && full.canTarget("th"))
+    }
+}
+
+class DemoDataTest {
+    private fun make(seed: Int): Pair<List<Target>, DemoData.History> {
+        var n = 0
+        val now = 1_767_225_600_000L // 2026-01-01T00:00Z
+        val targets = DemoData.targets(pack, "demo", now - 40 * 86_400_000L) { "id${++n}" }
+        val h = DemoData.history("demo", targets, PracticeEngine(pack), null, now, 60, "1.0.0", pack.version, { "id${++n}" }, random = Random(seed))
+        return targets to h
+    }
+
+    @Test fun demoHistoryLooksLikeRealPractice() {
+        val (targets, h) = make(7)
+        assertEquals(2, targets.size)
+        assertTrue(targets.all { it.level == Level.WORDS && it.position == Position.INITIAL })
+        assertTrue(h.sessions.size >= 15, "about four weeks of games")
+        assertTrue(h.trials.all { t -> h.sessions.any { it.id == t.sessionId } })
+        assertTrue(h.trials.all { t -> targets.any { it.id == t.targetId } })
+        // Every trial is in the past, before "today" in the given time zone.
+        assertTrue(h.trials.all { it.localDay < "2026-01-01" })
+        assertEquals(h.trials.size, h.trials.map { it.id }.toSet().size)
+        // Scored sessions have adult scores; the others are unscored child taps.
+        val scored = h.sessions.filter { it.scored }.map { it.id }.toSet()
+        assertTrue(scored.isNotEmpty())
+        assertTrue(h.trials.filter { it.sessionId in scored }.all { it.result.isScored && it.completedBy == CompletedBy.ADULT_SCORE })
+        assertTrue(h.trials.filter { it.sessionId !in scored }.all { it.result == Result.UNSCORED })
+    }
+
+    @Test fun demoAccuracyImprovesOverTime() {
+        val (_, h) = make(11)
+        val scored = h.trials.filter { it.result.isScored }.sortedBy { it.completedAt }
+        val half = scored.size / 2
+        val early = Stats.counts(scored.take(half)).pctCorrect()!!
+        val late = Stats.counts(scored.drop(half)).pctCorrect()!!
+        assertTrue(late > early, "late $late should beat early $early")
+    }
+}

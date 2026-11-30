@@ -1,0 +1,86 @@
+package com.example.speechpractice.export
+
+import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.print.PdfFileWriter
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.core.content.FileProvider
+import java.io.File
+
+/**
+ * EXP-01..05: PDF, CSV, print and share. Files are written to the app's cache (exports/) and shared through
+ * the system share sheet with a FileProvider; nothing leaves the device unless the adult chooses where to send it.
+ */
+object Exporter {
+    private var busyView: WebView? = null // keeps the off-screen WebView alive until it has finished
+
+    private fun dir(context: Context) = File(context.cacheDir, "exports").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+
+    fun safeName(s: String) = s.replace(Regex("[^A-Za-z0-9-]+"), "-").trim('-').ifEmpty { "child" }
+
+    private fun uri(context: Context, f: File): Uri = FileProvider.getUriForFile(context, context.packageName + ".files", f)
+
+    private val a4 = PrintAttributes.Builder()
+        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+        .setResolution(PrintAttributes.Resolution("pdf", "pdf", 600, 600))
+        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+        .build()
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun render(context: Context, html: String, onReady: (WebView) -> Unit) {
+        val wv = WebView(context)
+        wv.settings.javaScriptEnabled = false
+        wv.settings.allowFileAccess = false
+        wv.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) { onReady(view) }
+        }
+        busyView = wv
+        wv.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+    }
+
+    /** Builds the PDF and opens the share sheet. [onDone] gets false if the PDF could not be made. */
+    fun sharePdf(context: Context, html: String, fileName: String, onDone: (Boolean) -> Unit) {
+        val file = File(dir(context), fileName)
+        render(context, html) { wv ->
+            PdfFileWriter(a4).write(wv.createPrintDocumentAdapter(fileName), file) { ok ->
+                busyView = null
+                if (ok) share(context, listOf(file), "application/pdf")
+                onDone(ok)
+            }
+        }
+    }
+
+    fun shareCsv(context: Context, files: List<Pair<String, String>>) {
+        val d = dir(context)
+        val out = files.map { (name, text) -> File(d, name).apply { writeText(text, Charsets.UTF_8) } }
+        share(context, out, "text/csv")
+    }
+
+    /** EXP-04: system print dialog (AirPrint's Android equivalent). Needs an Activity context. */
+    fun print(context: Context, html: String, jobName: String) {
+        render(context, html) { wv ->
+            val pm = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+            pm.print(jobName, wv.createPrintDocumentAdapter(jobName), PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build())
+            busyView = null
+        }
+    }
+
+    private fun share(context: Context, files: List<File>, mime: String) {
+        val uris = files.map { uri(context, it) }
+        val intent = if (uris.size == 1) {
+            Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+        } else {
+            Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+        }
+        intent.type = mime
+        intent.clipData = ClipData.newRawUri(files[0].name, uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        context.startActivity(Intent.createChooser(intent, "Share report").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    }
+}

@@ -1,0 +1,143 @@
+package com.example.speechpractice
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.example.speechpractice.audio.Voice
+import com.example.speechpractice.core.*
+import com.example.speechpractice.core.Result
+import com.example.speechpractice.core.Target
+import com.example.speechpractice.data.Db
+import com.example.speechpractice.data.Repo
+import com.example.speechpractice.data.Settings
+import java.security.MessageDigest
+import java.util.TimeZone
+
+/** Every screen the app can show. Child screens are landscape; adult screens rotate freely (UX-04). */
+sealed interface Screen {
+    val child: Boolean get() = true
+    data object Welcome : Screen { override val child = false }
+    data object WhoIsPlaying : Screen
+    data class Hub(val profileId: String) : Screen
+    data class Play(val profileId: String, val gameId: String, val scored: Boolean) : Screen
+    data class Reward(val profileId: String, val result: GameFinish) : Screen
+    data class Stickers(val profileId: String) : Screen
+    data object AdultHome : Screen { override val child = false }
+    data class ProfileDetail(val profileId: String) : Screen { override val child = false }
+    data class TargetEditor(val profileId: String, val targetId: String?) : Screen { override val child = false }
+    data class Progress(val profileId: String) : Screen { override val child = false }
+    data object BulkAdd : Screen { override val child = false }
+    data object GroupOverview : Screen { override val child = false }
+    data object DeviceSettings : Screen { override val child = false }
+    data object About : Screen { override val child = false }
+    data class CustomWords(val profileId: String) : Screen { override val child = false }
+}
+
+/** What a finished or quit game hands the reward screen. */
+data class GameFinish(
+    val sessionId: String,
+    val gameId: String,
+    val trials: Int,
+    val finished: Boolean,
+    val scored: Boolean,
+    val summary: Map<String, Stats.Counts>,
+    val sticker: String?,
+    val goalSticker: String?,
+    val newWorld: Boolean,
+    val goalReachedToday: Boolean,
+)
+
+class AppState(context: Context) {
+    private val ctx = context.applicationContext
+    val pack: ContentPack = ContentPack.load(context.assets.open("content-pack.en-GB.json").bufferedReader().use { it.readText() })
+    val flags = FeatureFlags(allowDraftContent = !pack.release)
+    val repo = Repo(Db(context))
+    val engine = PracticeEngine(pack, flags)
+    val rewards = RewardRules(pack)
+    val voice = Voice(context)
+    val appVersion: String = BuildConfig.VERSION_NAME
+    val gate = AdultGate()
+
+    private val stack = mutableStateListOf<Screen>()
+    val screen: Screen get() = stack.lastOrNull() ?: Screen.WhoIsPlaying
+
+    /** Bumped whenever data changes so screens reload. */
+    var version by mutableIntStateOf(0); private set
+
+    // ADL-04: the adult area locks after 5 minutes without input or when the app goes to the background.
+    var adultUnlocked by mutableStateOf(false); private set
+    private var lastAdultInput = 0L
+
+    init {
+        repo.recordContentPack(pack)
+        stack.add(if (repo.setting(Settings.SETUP_DONE) == null) Screen.Welcome else Screen.WhoIsPlaying)
+    }
+
+    fun changed() { version++ }
+
+    fun go(s: Screen) { stack.add(s) }
+    fun replace(s: Screen) { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex); stack.add(s) }
+    fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun home() { stack.clear(); stack.add(Screen.WhoIsPlaying) }
+    fun resetTo(vararg s: Screen) { stack.clear(); stack.addAll(s) }
+
+    fun unlockAdult() { adultUnlocked = true; lastAdultInput = System.currentTimeMillis() }
+    fun adultInput() { lastAdultInput = System.currentTimeMillis() }
+
+    /** Called on a timer and when the app goes to the background. */
+    fun checkAdultLock(background: Boolean = false) {
+        if (!adultUnlocked) return
+        if (background || System.currentTimeMillis() - lastAdultInput > 5 * 60_000) {
+            adultUnlocked = false
+            if (!screen.child && repo.setting(Settings.SETUP_DONE) != null) home()
+        }
+    }
+
+    fun lockAdult() { adultUnlocked = false }
+
+    // ---- device settings helpers
+    var barOnLeft: Boolean
+        get() = repo.setting(Settings.BAR_SIDE) == "left"
+        set(v) { repo.setSetting(Settings.BAR_SIDE, if (v) "left" else "right"); changed() }
+
+    val adultsSwitch get() = repo.setting(Settings.SWITCHING) == "adults"
+    val lockedProfileId get() = repo.setting(Settings.LOCKED_PROFILE)
+    val hasPin get() = repo.setting(Settings.PIN) != null
+
+    fun hash(s: String) = MessageDigest.getInstance("SHA-256").digest(("speech-practice:" + s).toByteArray()).joinToString("") { "%02x".format(it) }
+    fun checkPin(pin: String) = repo.setting(Settings.PIN) == hash(pin)
+    fun checkRecovery(code: String) = repo.setting(Settings.PIN_RECOVERY) == hash(code.trim().uppercase())
+
+    /** ADL-05: sets a PIN and returns the one-time recovery code to show the adult. */
+    fun setPin(pin: String): String {
+        val code = (1..8).map { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".random() }.joinToString("")
+        repo.setSetting(Settings.PIN, hash(pin))
+        repo.setSetting(Settings.PIN_RECOVERY, hash(code))
+        changed()
+        return code.chunked(4).joinToString("-")
+    }
+
+    fun clearPin() { repo.setSetting(Settings.PIN, null); repo.setSetting(Settings.PIN_RECOVERY, null); changed() }
+
+    fun tzOffsetMin(now: Long = System.currentTimeMillis()) = TimeZone.getDefault().getOffset(now) / 60_000
+
+    fun today(now: Long = System.currentTimeMillis()) = Dates.localDay(now, tzOffsetMin(now))
+
+    fun startOfTodayMs(now: Long = System.currentTimeMillis()): Long {
+        val off = tzOffsetMin(now) * 60_000L
+        return Math.floorDiv(now + off, 86_400_000L) * 86_400_000L - off
+    }
+
+    /** SET-06 / UX-08: calm mode is on when the profile asks for it or the device reduces motion. */
+    fun calm(p: Profile?) = (p?.settings?.calmMode ?: false) ||
+        android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+    fun applyVolumes(p: Profile) { voice.voiceVolume = p.settings.voiceVolume; voice.effectsVolume = p.settings.effectsVolume }
+
+    fun avatar(id: String) = pack.avatarById[id] ?: pack.avatars.first()
+
+    fun entitlements() = Entitlements(flags, repo.entitlements())
+}

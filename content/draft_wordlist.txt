@@ -1,0 +1,295 @@
+car|🚗|kɑː|a|vehicles|My car goes fast.|
+cake|🎂|keɪk|a|food|I ate a big cake.|
+key|🔑|kiː|a|home|The key opens the door.|
+cat|🐱|kæt|a|animals|The cat is asleep.|
+cow|🐮|kaʊ|a|animals|The cow says moo.|
+coat|🧥|kəʊt|a|clothes|Put your coat on.|
+kite|🪁|kaɪt|a|toys|My kite flies high.|
+carrot|🥕|ˈkærət|a|food|The rabbit eats a carrot.|
+comb|🪮|kəʊm|a|home|I use a comb on my hair.|
+corn|🌽|kɔːn|some|food|Corn is yellow.|
+camel|🐫|ˈkæməl|a|animals|The camel has a hump.|
+koala|🐨|kəʊˈɑːlə|a|animals|The koala is in a tree.|
+candle|🕯️|ˈkændəl|a|home|Blow out the candle.|
+castle|🏰|ˈkɑːsəl|a|places|We built a big castle.|
+cap|🧢|kæp|a|clothes|He has a blue cap.|
+kangaroo|🦘|ˌkæŋɡəˈruː|a|animals|The kangaroo can jump.|
+coconut|🥥|ˈkəʊkənʌt|a|food|A coconut is hard.|
+cupcake|🧁|ˈkʌpkeɪk|a|food|I want a pink cupcake.|
+cup|🥤|kʌp|a|home|Drink from your cup.|
+camera|📷|ˈkæmrə|a|things|Smile at the camera.|
+bucket|🪣|ˈbʌkɪt|a|toys|Fill the bucket with sand.|final t may be a glottal stop
+monkey|🐒|ˈmʌŋki|a|animals|The monkey eats a banana.|
+rocket|🚀|ˈrɒkɪt|a|vehicles|The rocket goes up.|final t may be a glottal stop
+chicken|🐔|ˈtʃɪkɪn|a|animals|The chicken lays eggs.|
+biscuit|🍪|ˈbɪskɪt|a|food|Can I have a biscuit?|
+pancake|🥞|ˈpænkeɪk|a|food|I love a pancake.|
+octopus|🐙|ˈɒktəpʊs|an|animals|The octopus has eight legs.|
+ticket|🎟️|ˈtɪkɪt|a|things|Here is your ticket.|
+turkey|🦃|ˈtɜːki|a|animals|The turkey is brown.|
+donkey|🫏|ˈdɒŋki|a|animals|The donkey has long ears.|
+broccoli|🥦|ˈbrɒkəli|some|food|Broccoli is green.|
+raccoon|🦝|rəˈkuːn|a|animals|The raccoon has a stripy tail.|
+hockey|🏑|ˈhɒki|none|sport|We play hockey at school.|
+book|📖|bʊk|a|school|Read me a book.|
+duck|🦆|dʌk|a|animals|The duck can swim.|
+sock|🧦|sɒk|a|clothes|I lost my sock.|
+clock|🕰️|klɒk|a|home|The clock says tick tock.|
+fork|🍴|fɔːk|a|home|Eat with a fork.|
+lock|🔒|lɒk|a|home|The door has a lock.|
+truck|🚚|trʌk|a|vehicles|The truck is big.|
+rock|🪨|rɒk|a|nature|I sat on a rock.|
+bike|🚲|baɪk|a|vehicles|I ride my bike.|
+snake|🐍|sneɪk|a|animals|The snake is long.|
+shark|🦈|ʃɑːk|a|animals|The shark swims fast.|
+brick|🧱|brɪk|a|things|I found a red brick.|
+milk|🥛|mɪlk|some|food|I drink milk.|
+goat|🐐|ɡəʊt|a|animals|The goat eats grass.|
+girl|👧|ɡɜːl|a|people|The girl is happy.|
+game|🎮|ɡeɪm|a|toys|Let’s play a game.|
+gift|🎁|ɡɪft|a|things|I got a gift.|
+guitar|🎸|ɡɪˈtɑː|a|music|Dad plays the guitar.|
+goose|🪿|ɡuːs|a|animals|The goose is white.|
+gorilla|🦍|ɡəˈrɪlə|a|animals|The gorilla is strong.|
+golf|⛳|ɡɒlf|none|sport|Grandpa plays golf.|
+goal|🥅|ɡəʊl|a|sport|She scored a goal.|
+tiger|🐯|ˈtaɪɡə|a|animals|The tiger has stripes.|
+burger|🍔|ˈbɜːɡə|a|food|I ate a burger.|
+bagel|🥯|ˈbeɪɡəl|a|food|A bagel has a hole.|
+penguin|🐧|ˈpeŋɡwɪn|a|animals|The penguin is cold.|
+magnet|🧲|ˈmæɡnət|a|things|The magnet is stuck.|
+yoga|🧘|ˈjəʊɡə|none|sport|Mum does yoga.|
+spaghetti|🍝|spəˈɡeti|some|food|I like spaghetti.|
+dragon|🐉|ˈdræɡən|a|fantasy|The dragon can fly.|
+finger|👆|ˈfɪŋɡə|a|body|Point your finger.|
+bag|👜|bæɡ|a|things|My bag is red.|
+egg|🥚|eɡ|an|food|I had an egg.|
+pig|🐷|pɪɡ|a|animals|The pig is pink.|
+dog|🐶|dɒɡ|a|animals|The dog can run.|
+frog|🐸|frɒɡ|a|animals|The frog can hop.|
+bug|🐛|bʌɡ|a|animals|A bug is on the leaf.|
+hug|🤗|hʌɡ|a|people|Give me a hug.|
+flag|🚩|flæɡ|a|things|Wave the flag.|
+log|🪵|lɒɡ|a|nature|Sit on the log.|
+leg|🦵|leɡ|a|body|Lift up your leg.|
+teeth|🦷|tiːθ|some|body|Brush your teeth.|
+tea|🍵|tiː|some|food|Gran drinks tea.|
+tent|⛺|tent|a|places|We slept in a tent.|
+turtle|🐢|ˈtɜːtəl|a|animals|The turtle is slow.|
+taxi|🚕|ˈtæksi|a|vehicles|We went in a taxi.|
+tomato|🍅|təˈmɑːtəʊ|a|food|A tomato is red.|
+tap|🚰|tæp|a|home|Turn off the tap.|
+tennis|🎾|ˈtenɪs|none|sport|Let’s play tennis.|
+torch|🔦|tɔːtʃ|a|things|Turn on the torch.|
+toilet|🚽|ˈtɔɪlət|a|home|Flush the toilet.|
+teddy|🧸|ˈtedi|a|toys|I hug my teddy.|
+butter|🧈|ˈbʌtə|some|food|Put butter on the bread.|medial t may be a glottal stop
+water|💧|ˈwɔːtə|some|food|I drink water.|medial t may be a glottal stop
+potato|🥔|pəˈteɪtəʊ|a|food|I ate a potato.|
+computer|💻|kəmˈpjuːtə|a|things|Mum has a computer.|medial t may be a glottal stop
+letter|✉️|ˈletə|a|things|I got a letter.|medial t may be a glottal stop
+kitten|🐈|ˈkɪtən|a|animals|The kitten is small.|medial t may be a glottal stop
+lettuce|🥬|ˈletɪs|some|food|Rabbits like lettuce.|medial t may be a glottal stop
+motorbike|🏍️|ˈməʊtəbaɪk|a|vehicles|The motorbike is loud.|medial t may be a glottal stop
+skating|⛸️|ˈskeɪtɪŋ|none|sport|We went skating.|medial t may be a glottal stop
+football|⚽|ˈfʊtbɔːl|a|sport|Kick the football.|medial t may be a glottal stop
+hat|🎩|hæt|a|clothes|I wear a hat.|
+boat|⛵|bəʊt|a|vehicles|The boat is on the sea.|
+foot|🦶|fʊt|a|body|Stamp your foot.|
+bat|🦇|bæt|a|animals|The bat flies at night.|
+rabbit|🐰|ˈræbɪt|a|animals|The rabbit can hop.|final t may be a glottal stop
+nut|🥜|nʌt|a|food|The squirrel has a nut.|
+boot|👢|buːt|a|clothes|Put on your boot.|
+light|💡|laɪt|a|home|Turn on the light.|
+parrot|🦜|ˈpærət|a|animals|The parrot can talk.|
+robot|🤖|ˈrəʊbɒt|a|toys|My robot can walk.|
+heart|❤️|hɑːt|a|shapes|I drew a heart.|
+night|🌃|naɪt|none|nature|It is dark at night.|
+meat|🍖|miːt|some|food|The dog wants meat.|
+door|🚪|dɔː|a|home|Shut the door.|
+doll|🪆|dɒl|a|toys|My doll has a hat.|
+dinosaur|🦕|ˈdaɪnəsɔː|a|animals|The dinosaur is big.|
+deer|🦌|dɪə|a|animals|The deer runs fast.|
+dice|🎲|daɪs|a|toys|Roll the dice.|
+doctor|🧑‍⚕️|ˈdɒktə|a|people|The doctor is kind.|
+dolphin|🐬|ˈdɒlfɪn|a|animals|The dolphin can jump.|
+doughnut|🍩|ˈdəʊnʌt|a|food|I ate a doughnut.|
+daisy|🌼|ˈdeɪzi|a|nature|I picked a daisy.|
+dart|🎯|dɑːt|a|toys|Throw the dart.|
+ladder|🪜|ˈlædə|a|things|Climb up the ladder.|
+spider|🕷️|ˈspaɪdə|a|animals|The spider made a web.|
+panda|🐼|ˈpændə|a|animals|The panda eats bamboo.|
+radio|📻|ˈreɪdiəʊ|a|things|Turn on the radio.|
+noodles|🍜|ˈnuːdəlz|some|food|I like noodles.|
+pudding|🍮|ˈpʊdɪŋ|a|food|Pudding is yummy.|
+medal|🏅|ˈmedəl|a|sport|I won a medal.|
+poodle|🐩|ˈpuːdəl|a|animals|The poodle is fluffy.|
+window|🪟|ˈwɪndəʊ|a|home|Look out of the window.|
+bed|🛏️|bed|a|home|Time for bed.|
+bird|🐦|bɜːd|a|animals|The bird can sing.|
+bread|🍞|bred|some|food|I like bread.|
+slide|🛝|slaɪd|a|toys|Go down the slide.|
+seed|🌱|siːd|a|nature|Plant the seed.|
+salad|🥗|ˈsæləd|a|food|I made a salad.|
+card|🃏|kɑːd|a|toys|Pick a card.|
+road|🛣️|rəʊd|a|places|Cars drive on the road.|
+cloud|☁️|klaʊd|a|nature|The cloud is white.|
+fish|🐟|fɪʃ|a|animals|The fish can swim.|
+fox|🦊|fɒks|a|animals|The fox is orange.|
+fire|🔥|faɪə|a|nature|The fire is hot.|
+feather|🪶|ˈfeðə|a|nature|The bird lost a feather.|
+fan|🪭|fæn|a|things|Wave the fan.|
+phone|📱|fəʊn|a|things|Mum is on the phone.|
+face|🙂|feɪs|a|body|Wash your face.|
+fairy|🧚|ˈfeəri|a|fantasy|The fairy has wings.|
+firework|🎆|ˈfaɪəwɜːk|a|things|Look at the firework.|
+elephant|🐘|ˈelɪfənt|an|animals|The elephant is grey.|
+coffee|☕|ˈkɒfi|some|food|Dad drinks coffee.|
+sofa|🛋️|ˈsəʊfə|a|home|Sit on the sofa.|
+waffle|🧇|ˈwɒfəl|a|food|I ate a waffle.|
+laughing|😂|ˈlɑːfɪŋ|none|people|He is laughing.|
+telephone|☎️|ˈtelɪfəʊn|a|things|The telephone is ringing.|
+trophy|🏆|ˈtrəʊfi|a|sport|She won a trophy.|
+leaf|🍃|liːf|a|nature|The leaf is green.|
+giraffe|🦒|dʒəˈrɑːf|a|animals|The giraffe is tall.|
+scarf|🧣|skɑːf|a|clothes|Wear your scarf.|
+chef|🧑‍🍳|ʃef|a|people|The chef is cooking.|
+surf|🏄|sɜːf|none|sport|We like to surf.|
+calf|🐄|kɑːf|a|animals|The calf drinks milk.|
+sun|☀️|sʌn|a|nature|The sun is hot.|
+sandwich|🥪|ˈsænwɪtʃ|a|food|I made a sandwich.|
+seal|🦭|siːl|a|animals|The seal can clap.|
+saw|🪚|sɔː|a|things|Dad has a saw.|
+soap|🧼|səʊp|some|home|Wash with soap.|
+sea|🌊|siː|none|nature|We swim in the sea.|
+sausage|🌭|ˈsɒsɪdʒ|a|food|I ate a sausage.|
+circle|⭕|ˈsɜːkəl|a|shapes|Draw a circle.|
+sandal|👡|ˈsændəl|a|clothes|I lost my sandal.|
+soup|🥣|suːp|some|food|The soup is hot.|
+salt|🧂|sɔːlt|some|food|Pass the salt.|
+pencil|✏️|ˈpensəl|a|school|Draw with a pencil.|
+glasses|👓|ˈɡlɑːsɪz|some|things|Gran wears glasses.|
+baseball|⚾|ˈbeɪsbɔːl|a|sport|Hit the baseball.|
+ice cream|🍦|ˌaɪsˈkriːm|an|food|I want an ice cream.|
+dancing|💃|ˈdɑːnsɪŋ|none|people|She is dancing.|
+princess|👸|ˈprɪnses|a|people|The princess has a crown.|
+muscle|💪|ˈmʌsəl|a|body|Show me your muscle.|
+parcel|📦|ˈpɑːsəl|a|things|I got a parcel.|
+bus|🚌|bʌs|a|vehicles|We ride the bus.|
+house|🏠|haʊs|a|home|This is my house.|
+horse|🐴|hɔːs|a|animals|The horse can run.|
+mouse|🐭|maʊs|a|animals|The mouse is small.|
+ice|🧊|aɪs|some|nature|The ice is cold.|
+juice|🧃|dʒuːs|some|food|I drink juice.|
+rice|🍚|raɪs|some|food|I like rice.|
+kiss|💋|kɪs|a|people|Give Mum a kiss.|
+shoe|👟|ʃuː|a|clothes|Put on your shoe.|
+sheep|🐑|ʃiːp|a|animals|The sheep says baa.|
+shell|🐚|ʃel|a|nature|I found a shell.|
+ship|🚢|ʃɪp|a|vehicles|The ship is big.|
+shirt|👕|ʃɜːt|a|clothes|My shirt is blue.|
+shower|🚿|ˈʃaʊə|a|home|I have a shower.|
+shorts|🩳|ʃɔːts|some|clothes|I wear shorts.|
+shampoo|🧴|ʃæmˈpuː|some|home|Wash with shampoo.|
+fishing|🎣|ˈfɪʃɪŋ|none|sport|We went fishing.|
+mushroom|🍄|ˈmʌʃruːm|a|food|I found a mushroom.|
+station|🚉|ˈsteɪʃən|a|places|The train is at the station.|
+sunshine|🌞|ˈsʌnʃaɪn|none|nature|I like sunshine.|
+washing|🧺|ˈwɒʃɪŋ|some|home|Dad hangs the washing.|
+potion|🧪|ˈpəʊʃən|a|fantasy|The wizard made a potion.|
+brush|🖌️|brʌʃ|a|things|Paint with a brush.|
+splash|💦|splæʃ|a|nature|I made a splash.|
+toothbrush|🪥|ˈtuːθbrʌʃ|a|home|Where is my toothbrush?|
+dish|🥘|dɪʃ|a|home|The dish is hot.|
+chair|🪑|tʃeə|a|home|Sit on the chair.|
+cheese|🧀|tʃiːz|some|food|Mice like cheese.|
+chips|🍟|tʃɪps|some|food|I like chips.|
+cherry|🍒|ˈtʃeri|a|food|The cherry is red.|
+chocolate|🍫|ˈtʃɒklət|some|food|Can I have chocolate?|
+church|⛪|tʃɜːtʃ|a|places|The church has a bell.|
+chick|🐥|tʃɪk|a|animals|The chick is yellow.|
+chestnut|🌰|ˈtʃesnʌt|a|nature|I found a chestnut.|
+teacher|🧑‍🏫|ˈtiːtʃə|a|people|My teacher is kind.|
+picture|🖼️|ˈpɪktʃə|a|things|Look at my picture.|
+statue|🗽|ˈstætʃuː|a|places|The statue is green.|
+ketchup|🥫|ˈketʃʌp|some|food|I like ketchup.|
+kitchen|🍳|ˈkɪtʃɪn|a|home|Mum is in the kitchen.|
+watch|⌚|wɒtʃ|a|things|My watch is new.|
+peach|🍑|piːtʃ|a|food|The peach is soft.|
+beach|🏖️|biːtʃ|a|places|We went to the beach.|
+witch|🧙|wɪtʃ|a|fantasy|The witch has a hat.|
+jeans|👖|dʒiːnz|some|clothes|I wear jeans.|
+jigsaw|🧩|ˈdʒɪɡsɔː|a|toys|Let’s do a jigsaw.|
+gem|💎|dʒem|a|things|I found a gem.|
+jellyfish|🪼|ˈdʒelifɪʃ|a|animals|The jellyfish is in the sea.|
+juggling|🤹|ˈdʒʌɡlɪŋ|none|people|The clown is juggling.|
+joystick|🕹️|ˈdʒɔɪstɪk|a|toys|Move the joystick.|
+jar|🫙|dʒɑː|a|home|The jar is empty.|
+magic|🪄|ˈmædʒɪk|none|fantasy|I can do magic.|
+angel|👼|ˈeɪndʒəl|an|fantasy|The angel has wings.|
+engine|🚂|ˈendʒɪn|an|vehicles|The engine goes choo choo.|
+badger|🦡|ˈbædʒə|a|animals|The badger is black and white.|
+hedgehog|🦔|ˈhedʒhɒɡ|a|animals|The hedgehog is spiky.|
+pigeon|🕊️|ˈpɪdʒɪn|a|animals|The pigeon says coo.|
+bridge|🌉|brɪdʒ|a|places|We walked over the bridge.|
+badge|📛|bædʒ|a|things|I have a badge.|
+page|📄|peɪdʒ|a|school|Turn the page.|
+luggage|🧳|ˈlʌɡɪdʒ|some|things|Pack your luggage.|
+message|💬|ˈmesɪdʒ|a|things|I sent a message.|
+orange|🍊|ˈɒrɪndʒ|an|food|I ate an orange.|
+lion|🦁|ˈlaɪən|a|animals|The lion can roar.|
+lemon|🍋|ˈlemən|a|food|The lemon is sour.|
+lollipop|🍭|ˈlɒlipɒp|a|food|I have a lollipop.|
+ladybird|🐞|ˈleɪdibɜːd|a|animals|The ladybird is red.|
+lizard|🦎|ˈlɪzəd|a|animals|The lizard is green.|
+llama|🦙|ˈlɑːmə|a|animals|The llama is fluffy.|
+balloon|🎈|bəˈluːn|a|toys|My balloon is red.|
+melon|🍈|ˈmelən|a|food|The melon is sweet.|
+tulip|🌷|ˈtjuːlɪp|a|nature|The tulip is pink.|
+olive|🫒|ˈɒlɪv|an|food|I ate an olive.|
+volcano|🌋|vɒlˈkeɪnəʊ|a|nature|The volcano is hot.|
+polar bear|🐻‍❄️|ˈpəʊlə beə|a|animals|The polar bear is white.|
+ball|🏐|bɔːl|a|toys|Throw the ball.|
+bell|🔔|bel|a|things|Ring the bell.|
+owl|🦉|aʊl|an|animals|The owl says hoo.|
+snail|🐌|sneɪl|a|animals|The snail is slow.|
+whale|🐳|weɪl|a|animals|The whale is huge.|
+apple|🍎|ˈæpəl|an|food|I ate an apple.|
+wheel|🛞|wiːl|a|vehicles|The wheel goes round.|
+rain|🌧️|reɪn|some|nature|I like the rain.|
+rainbow|🌈|ˈreɪnbəʊ|a|nature|Look at the rainbow.|
+ring|💍|rɪŋ|a|things|Mum has a ring.|
+rose|🌹|rəʊz|a|nature|The rose is red.|
+ruler|📏|ˈruːlə|a|school|Draw with a ruler.|
+zebra|🦓|ˈzebrə|a|animals|The zebra has stripes.|
+pirate|🏴‍☠️|ˈpaɪrət|a|fantasy|The pirate has a ship.|
+arrow|🏹|ˈærəʊ|an|things|Follow the arrow.|
+parachute|🪂|ˈpærəʃuːt|a|things|The parachute floats down.|
+curry|🍛|ˈkʌri|some|food|Dad made curry.|
+strawberry|🍓|ˈstrɔːbəri|a|food|The strawberry is red.|
+thumb|👍|θʌm|a|body|Show me your thumb.|
+thermometer|🌡️|θəˈmɒmɪtə|a|things|The thermometer is in my mouth.|medial t may be a glottal stop
+think|🤔|θɪŋk|none|people|I think very hard.|
+thunder|⛈️|ˈθʌndə|none|nature|Thunder is loud.|
+thank you|🙏|ˈθæŋk juː|none|people|Say thank you.|
+panther|🐆|ˈpænθə|a|animals|The panther is black.|
+athlete|🏃|ˈæθliːt|an|sport|The athlete runs fast.|
+birthday|🎉|ˈbɜːθdeɪ|a|things|Happy birthday to you.|
+bath|🛁|bɑːθ|a|home|Time for a bath.|
+mouth|👄|maʊθ|a|body|Open your mouth.|
+earth|🌍|ɜːθ|none|nature|We live on Earth.|
+sloth|🦥|sləʊθ|a|animals|The sloth is slow.|
+spoon|🥄|spuːn|a|home|Eat with a spoon.|
+star|⭐|stɑː|a|nature|The star is bright.|
+smile|😊|smaɪl|a|people|Give me a big smile.|
+swan|🦢|swɒn|a|animals|The swan is white.|
+skateboard|🛹|ˈskeɪtbɔːd|a|toys|I ride my skateboard.|
+snowman|⛄|ˈsnəʊmæn|a|nature|We made a snowman.|
+sledge|🛷|sledʒ|a|toys|Ride on the sledge.|
+skunk|🦨|skʌŋk|a|animals|The skunk has a stripe.|
+sponge|🧽|spʌndʒ|a|home|Wash with a sponge.|
+sweet|🍬|swiːt|a|food|Can I have a sweet?|
+school|🏫|skuːl|a|places|I go to school.|
+skis|🎿|skiːz|some|sport|Put on your skis.|
+snowflake|❄️|ˈsnəʊfleɪk|a|nature|A snowflake is cold.|
+stopwatch|⏱️|ˈstɒpwɒtʃ|a|things|Start the stopwatch.|

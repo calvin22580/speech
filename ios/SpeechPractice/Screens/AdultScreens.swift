@@ -1,0 +1,935 @@
+import SpeechCore
+import SwiftUI
+
+// MARK: - Adult home (ADL-01, PRF-01..03)
+
+struct AdultHomeScreen: View {
+    @EnvironmentObject var app: AppState
+    @State private var showArchived = false
+    @State private var search = ""
+    @State private var groupFilter: String?
+    @State private var adding = false
+
+    var body: some View {
+        let _ = app.version
+        let profiles = app.repo.profiles(includeArchived: showArchived)
+        let groups = Array(Set(profiles.compactMap(\.group))).sorted()
+        let ent = app.entitlements()
+        let canAdd = ent.canAddProfile(existing: profiles.count)
+        let q = search.trimmingCharacters(in: .whitespaces)
+        let shown = profiles.filter { p in
+            (groupFilter == nil || p.group == groupFilter) && (q.isEmpty || p.nickname.localizedCaseInsensitiveContains(q))
+        }
+
+        AdultScaffold(title: "Grown-ups", onBack: nil, actions: {
+            Button("Back to games") { app.lockAdult(); app.home() }.buttonStyle(.borderedProminent).frame(minHeight: 48)
+        }) {
+            if !app.pack.release { Text(S.draftContent).font(.scaled(14)).foregroundColor(Palette.help).padding(.top, 8) }
+            HStack {
+                Button("＋ Add a child") { adding = true }.buttonStyle(.borderedProminent).disabled(!canAdd)
+                Button("Add several") { app.go(.bulkAdd) }.buttonStyle(.bordered).disabled(!ent.isFull)
+            }
+            .padding(.top, 8)
+            if !canAdd { HelpText("The free version has one child profile.") }
+            if profiles.count > 4 { TextField("Search", text: $search).textFieldStyle(.roundedBorder).padding(.top, 8) }
+            if !groups.isEmpty {
+                Flow {
+                    Chip("Everyone", groupFilter == nil) { groupFilter = nil }
+                    ForEach(groups, id: \.self) { g in Chip(g, groupFilter == g) { groupFilter = g } }
+                }
+                .padding(.top, 8)
+            }
+            SectionTitle("Children")
+            if shown.isEmpty { HelpText("No children yet. Add one to get started.") }
+            ForEach(shown) { p in profileRow(p) }
+            SwitchRow(label: "Show archived children", isOn: showArchived) { showArchived = $0 }
+            if !groups.isEmpty { Button("Group overview") { app.go(.groupOverview) }.buttonStyle(.bordered).padding(.top, 8) }
+            SectionTitle("This device")
+            HStack {
+                Button("Settings") { app.go(.deviceSettings) }.buttonStyle(.bordered)
+                Button("About and privacy") { app.go(.about) }.buttonStyle(.bordered)
+            }
+        }
+        .sheet(isPresented: $adding) {
+            AddChildView(onDismiss: { adding = false }) { p in
+                adding = false
+                app.go(.profileDetail(p.id))
+            }
+            .environmentObject(app)
+        }
+    }
+
+    private func profileRow(_ p: Profile) -> some View {
+        let targets = app.repo.targets(p.id).filter(\.active)
+        let sounds = targets.isEmpty ? "No sounds chosen" : targets.map { ReportHtml.targetLabel(app.pack, $0) }.joined(separator: ", ")
+        let meta = [p.group, sounds].compactMap { $0 }.joined(separator: " · ")
+        let played = p.lastPlayedAt.map { "Last played " + Dates.localDay($0, app.tzOffsetMin(ms: $0)) } ?? "Not played yet"
+        return CardBox(onTap: { app.go(.profileDetail(p.id)) }) {
+            HStack(spacing: 12) {
+                AvatarBubble(avatar: app.avatar(p.avatarId), size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(p.nickname + (p.archivedAt != nil ? " (archived)" : "")).font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink)
+                    MetaText(meta)
+                    MetaText(played)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundColor(Palette.muted)
+            }
+        }
+    }
+}
+
+struct AddChildView: View {
+    @EnvironmentObject var app: AppState
+    let onDismiss: () -> Void
+    let onAdded: (Profile) -> Void
+    @State private var nickname = ""
+    @State private var avatar = ""
+    @State private var group = ""
+    @State private var age: AgeBand?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age).padding(16)
+            }
+            .background(Palette.bg.ignoresSafeArea())
+            .navigationTitle("Add a child").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onDismiss) }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") {
+                        let g = group.trimmingCharacters(in: .whitespaces)
+                        let p = app.repo.createProfile(nickname: nickname, avatarId: avatar, group: g.isEmpty ? nil : g, ageBand: age)
+                        app.changed()
+                        onAdded(p)
+                    }
+                    .disabled(nickname.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+        .onAppear {
+            // Give each new child a picture nobody else has yet.
+            let used = Set(app.repo.profiles(includeArchived: true).map(\.avatarId))
+            avatar = (app.pack.avatars.first { !used.contains($0.id) } ?? app.pack.avatars[0]).id
+        }
+    }
+}
+
+// MARK: - Profile detail (PRF-04..07, TGT-01..04, SET-01..07)
+
+private enum DetailSheet: String, Identifiable {
+    case delete, clear, copy
+    var id: String { rawValue }
+}
+
+struct ProfileDetailScreen: View {
+    @EnvironmentObject var app: AppState
+    let profileId: String
+    @State private var editing = false
+    @State private var nickname = ""
+    @State private var avatar = ""
+    @State private var group = ""
+    @State private var age: AgeBand?
+    @State private var notes = ""
+    @State private var sheet: DetailSheet?
+    @State private var scoredPicker = false
+    @State private var message: String?
+
+    var body: some View {
+        let _ = app.version
+        if let profile = app.repo.profile(profileId) {
+            detail(profile)
+        } else {
+            Color.clear.onAppear { app.back() }
+        }
+    }
+
+    private func saveSettings(_ p: Profile, _ change: (inout ProfileSettings) -> Void) {
+        var c = p
+        change(&c.settings)
+        app.repo.saveProfile(c)
+        app.changed()
+    }
+
+    @ViewBuilder private func detail(_ profile: Profile) -> some View {
+        let targets = app.repo.targets(profileId)
+        let active = targets.filter(\.active)
+        let others = app.repo.profiles().filter { $0.id != profileId }
+        let lockedHere = app.lockedProfileId == profileId
+        let ent = app.entitlements()
+
+        AdultScaffold(title: profile.nickname, onBack: { app.back() }) {
+            header(profile)
+
+            HStack {
+                Button("📈 Progress") { app.go(.progress(profileId)) }.buttonStyle(.borderedProminent)
+                Button("✅ Scored session") { scoredPicker = true }.buttonStyle(.borderedProminent).disabled(active.isEmpty)
+            }
+            .padding(.top, 12)
+            HelpText("In a scored session you mark each word as Correct, With help or Not yet. Children never see a score.")
+
+            SectionTitle("Sounds (\(active.count) of \(Target.maxActive) active)")
+            if targets.isEmpty { HelpText("No sounds yet. Add one so \(profile.nickname) can play.") }
+            ForEach(targets) { t in targetRow(t, activeCount: active.count) }
+            HStack {
+                Button("＋ Add a sound") { app.go(.targetEditor(profileId, nil)) }.buttonStyle(.borderedProminent).disabled(active.count >= Target.maxActive)
+                if !active.isEmpty && !others.isEmpty { Button("Copy sounds to…") { sheet = .copy }.buttonStyle(.bordered) }
+            }
+            Button("Own words and pictures") { app.go(.customWords(profileId)) }.buttonStyle(.bordered).padding(.top, 8)
+
+            settingsSection(profile)
+
+            SectionTitle("This device")
+            SwitchRow(label: "Only \(profile.nickname) can play on this device", isOn: lockedHere,
+                      help: "Skips \"Who's playing?\". Useful on a child's own iPad or iPhone.") { on in
+                app.repo.setSetting(SettingKey.lockedProfile, on ? profileId : nil)
+                app.changed()
+            }
+
+            SectionTitle("History and profile")
+            HStack {
+                Button("Clear old history") { sheet = .clear }.buttonStyle(.bordered)
+                Button(profile.archivedAt == nil ? "Archive" : "Unarchive") {
+                    var c = profile
+                    let archiving = profile.archivedAt == nil
+                    c.archivedAt = archiving ? Dates.nowMs() : nil
+                    app.repo.saveProfile(c)
+                    app.changed()
+                    if archiving { app.back() }
+                }
+                .buttonStyle(.bordered)
+            }
+            HelpText("Archived children are hidden from \"Who's playing?\" but keep their history.")
+            Button("Delete \(profile.nickname) and all their data", role: .destructive) { sheet = .delete }
+                .buttonStyle(.bordered).tint(Palette.notYet).padding(.top, 8)
+        }
+        .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK") { message = nil }
+        }
+        .confirmationDialog("Scored session: pick a game", isPresented: $scoredPicker, titleVisibility: .visible) {
+            ForEach(Games.ids.filter { ent.canPlay($0) }, id: \.self) { id in
+                Button("\(gameEmoji[id] ?? "") \(Games.name(id))") { app.go(.play(profileId, id, true)) }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .sheet(item: $sheet) { which in
+            Group {
+                switch which {
+                case .delete:
+                    ConfirmTypedView(
+                        title: "Delete \(profile.nickname)?",
+                        message: "This removes the profile, sounds, rewards and all practice history from this device. It can't be undone.",
+                        word: profile.nickname, onCancel: { sheet = nil }
+                    ) {
+                        app.repo.deleteProfile(profileId)
+                        if lockedHere { app.repo.setSetting(SettingKey.lockedProfile, nil) }
+                        sheet = nil
+                        app.changed()
+                        app.back()
+                    }
+                case .clear:
+                    ClearHistoryView(onCancel: { sheet = nil }) { days in
+                        app.repo.clearHistoryBefore(profileId, day: Dates.addDays(app.today(), -days))
+                        sheet = nil
+                        app.changed()
+                    }
+                case .copy:
+                    CopySoundsView(profile: profile, active: active, others: others, onCancel: { sheet = nil }) { skipped in
+                        sheet = nil
+                        app.changed()
+                        message = skipped > 0
+                            ? "Copied. \(skipped) sound(s) were skipped because a child already had \(Target.maxActive) active sounds."
+                            : "Copied."
+                    }
+                }
+            }
+            .environmentObject(app)
+        }
+    }
+
+    @ViewBuilder private func header(_ profile: Profile) -> some View {
+        HStack(spacing: 12) {
+            AvatarBubble(avatar: app.avatar(profile.avatarId), size: 64)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(profile.nickname).font(.scaled(22, weight: .bold)).foregroundColor(Palette.ink)
+                MetaText([profile.group, "Age " + ageLabel(profile.ageBand)].compactMap { $0 }.joined(separator: " · "))
+            }
+            Spacer()
+            Button(editing ? "Close" : "Edit") {
+                if !editing {
+                    nickname = profile.nickname; avatar = profile.avatarId; group = profile.group ?? ""; age = profile.ageBand; notes = profile.notes
+                }
+                editing.toggle()
+            }
+            .buttonStyle(.bordered)
+        }
+        .padding(.top, 12)
+        if editing {
+            ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age)
+            Text("Notes for adults (optional)").font(.scaled(16, weight: .semibold))
+            TextEditor(text: $notes)
+                .frame(minHeight: 100)
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0xCBD2D9)))
+                .onChange(of: notes) { if $0.count > Profile.maxNotes { notes = String($0.prefix(Profile.maxNotes)) } }
+            HelpText("\(notes.count)/\(Profile.maxNotes). Never shown to the child.")
+            Button("Save") {
+                var c = profile
+                let g = group.trimmingCharacters(in: .whitespaces)
+                c.nickname = nickname; c.avatarId = avatar; c.group = g.isEmpty ? nil : g; c.ageBand = age; c.notes = notes
+                app.repo.saveProfile(c)
+                editing = false
+                app.changed()
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(nickname.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+    }
+
+    private func targetRow(_ t: Target, activeCount: Int) -> some View {
+        // The switch sits beside the tappable area, not inside it, so both respond.
+        CardBox {
+            HStack {
+                Button { app.go(.targetEditor(profileId, t.id)) } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(ReportHtml.targetLabel(app.pack, t)).font(.scaled(18, weight: .semibold))
+                                .foregroundColor(t.active ? Palette.ink : Palette.muted)
+                            MetaText(ReportHtml.levelName(t.level) + " · " + modeName(t.promptMode) + (t.weight > 1 ? " · extra practice" : ""))
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundColor(Palette.muted)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Toggle("Active", isOn: Binding(get: { t.active }, set: { on in
+                    if on && activeCount >= Target.maxActive {
+                        message = "A child can have up to \(Target.maxActive) active sounds. Turn one off first."
+                    } else {
+                        app.repo.setTargetActive(t, on)
+                        app.changed()
+                    }
+                }))
+                .labelsHidden()
+            }
+        }
+    }
+
+    @ViewBuilder private func settingsSection(_ profile: Profile) -> some View {
+        let s = profile.settings
+        SectionTitle("Practice settings")
+        StepperRow(label: "Words per game", value: s.trialsPerGame, range: 10...50, step: 5) { v in saveSettings(profile) { $0.trialsPerGame = v } }
+        StepperRow(label: "Say each word", value: s.repetitions, range: 1...5, step: 1, help: "How many times in a row the child says each word.") { v in
+            saveSettings(profile) { $0.repetitions = v }
+        }
+        StepperRow(label: "Daily goal", value: s.dailyGoal, range: 20...200, step: 10, help: "Words per day. When it's reached the app suggests a break.") { v in
+            saveSettings(profile) { $0.dailyGoal = v }
+        }
+        Text("Scoring buttons").font(.scaled(16)).padding(.top, 6)
+        HStack {
+            Chip("Correct / With help / Not yet", s.scoringButtons == .three) { saveSettings(profile) { $0.scoringButtons = .three } }
+            Chip("Correct / Not yet", s.scoringButtons == .two) { saveSettings(profile) { $0.scoringButtons = .two } }
+        }
+        SwitchRow(label: "Show the written word", isOn: s.writtenWord, help: "For children who are reading.") { v in saveSettings(profile) { $0.writtenWord = v } }
+        SwitchRow(label: "Calm mode", isOn: s.calmMode, help: "Less movement and quieter effects.") { v in saveSettings(profile) { $0.calmMode = v } }
+        SliderRow(label: "Voice", value: s.voiceVolume) { v in saveSettings(profile) { $0.voiceVolume = v } }
+        SliderRow(label: "Effects", value: s.effectsVolume) { v in saveSettings(profile) { $0.effectsVolume = v } }
+        SliderRow(label: "Music", value: s.musicVolume) { v in saveSettings(profile) { $0.musicVolume = v } }
+        StepperRow(label: "Review flag at", value: s.reviewThreshold, range: 50...100, step: 5,
+                   help: "Progress shows a \"ready for review\" note after 3 scored sessions in a row at or above this % Correct. It's only a prompt to check with the therapist.") { v in
+            saveSettings(profile) { $0.reviewThreshold = v }
+        }
+    }
+}
+
+struct ClearHistoryView: View {
+    let onCancel: () -> Void
+    let onConfirm: (Int) -> Void
+    @State private var days = 90
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    HStack {
+                        ForEach([30, 90, 365], id: \.self) { d in Chip(d == 365 ? "1 year" : "\(d) days", days == d) { days = d } }
+                    }
+                } header: { Text("Delete practice records older than") } footer: { Text("Rewards and sounds are kept.") }
+                Section { Button("Delete records", role: .destructive) { onConfirm(days) } }
+            }
+            .navigationTitle("Clear old history").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) } }
+        }
+    }
+}
+
+struct CopySoundsView: View {
+    @EnvironmentObject var app: AppState
+    let profile: Profile
+    let active: [Target]
+    let others: [Profile]
+    let onCancel: () -> Void
+    let onDone: (Int) -> Void
+    @State private var chosen: Set<String> = []
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    ForEach(others) { o in
+                        Toggle(o.nickname + (o.group.map { " · \($0)" } ?? ""), isOn: Binding(
+                            get: { chosen.contains(o.id) },
+                            set: { if $0 { chosen.insert(o.id) } else { chosen.remove(o.id) } }
+                        ))
+                    }
+                } header: {
+                    Text("Copy \(profile.nickname)'s active sounds (with their settings) to:")
+                } footer: {
+                    Text("Sounds a child already has are skipped. A child can have up to \(Target.maxActive) active sounds.")
+                }
+            }
+            .navigationTitle("Copy sounds").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
+                ToolbarItem(placement: .confirmationAction) { Button("Copy", action: copy).disabled(chosen.isEmpty) }
+            }
+        }
+    }
+
+    private func copy() {
+        var skipped = 0
+        for id in chosen {
+            let theirs = app.repo.targets(id).filter(\.active)
+            var count = theirs.count
+            for t in active {
+                if theirs.contains(where: { $0.soundId == t.soundId && $0.position == t.position }) { continue }
+                if count >= Target.maxActive { skipped += 1; continue }
+                var c = t
+                c.id = app.repo.newId(); c.profileId = id; c.hiddenItemIds = []; c.startedAt = Dates.nowMs(); c.endedAt = nil
+                app.repo.saveTarget(c)
+                count += 1
+            }
+        }
+        onDone(skipped)
+    }
+}
+
+// MARK: - Target editor (TGT-01..12)
+
+struct TargetEditorScreen: View {
+    @EnvironmentObject var app: AppState
+    let profileId: String
+    let targetId: String?
+
+    var body: some View {
+        let _ = app.version
+        if let profile = app.repo.profile(profileId) {
+            let all = app.repo.targets(profileId)
+            TargetEditorForm(profile: profile, all: all, existing: all.first { $0.id == targetId })
+        } else {
+            Color.clear.onAppear { app.back() }
+        }
+    }
+}
+
+struct TargetEditorForm: View {
+    @EnvironmentObject var app: AppState
+    let profile: Profile
+    let all: [Target]
+    let existing: Target?
+
+    @State private var sound: String?
+    @State private var positions: Set<Position>
+    @State private var level: Level
+    @State private var mode: PromptMode
+    @State private var stem: String?
+    @State private var excluded: Set<String>
+    @State private var weight: Int
+    @State private var hidden: Set<String>
+    @State private var showExcluded: Bool
+    @State private var confirmReplace = false
+
+    init(profile: Profile, all: [Target], existing: Target?) {
+        self.profile = profile
+        self.all = all
+        self.existing = existing
+        _sound = State(initialValue: existing?.soundId)
+        _positions = State(initialValue: existing.map { [$0.position] } ?? [.initial])
+        _level = State(initialValue: existing?.level ?? .words)
+        _mode = State(initialValue: existing?.promptMode ?? .listenAndCopy)
+        _stem = State(initialValue: existing?.carrierStemId)
+        _excluded = State(initialValue: existing?.excludedSounds ?? [])
+        _weight = State(initialValue: existing?.weight ?? 1)
+        _hidden = State(initialValue: existing?.hiddenItemIds ?? [])
+        _showExcluded = State(initialValue: !(existing?.excludedSounds.isEmpty ?? true))
+    }
+
+    private var def: SoundDef? { sound.flatMap { app.pack.soundById[$0] } }
+
+    private var validPositions: [Position] {
+        guard let def else { return [] }
+        if def.isCluster { return [.initial] }
+        return def.positionList.filter { positions.contains($0) }
+    }
+
+    private var previews: [Target] {
+        validPositions.map { p in
+            var t = existing ?? Target(id: "preview", profileId: profile.id, soundId: sound ?? "", position: p, level: level, promptMode: mode, startedAt: 0)
+            t.soundId = sound ?? ""; t.position = p; t.level = level; t.promptMode = mode
+            t.carrierStemId = stem; t.excludedSounds = excluded; t.hiddenItemIds = hidden
+            return t
+        }
+    }
+
+    private var identityChanged: Bool {
+        guard let e = existing else { return false }
+        return e.soundId != sound || e.position != validPositions.first || e.level != level
+    }
+
+    private func save() {
+        if let e = existing {
+            guard let p = validPositions.first, let s = sound else { return }
+            var base = identityChanged ? app.repo.replaceTarget(e, sound: s, position: p, level: level) : e
+            base.promptMode = mode; base.carrierStemId = stem; base.excludedSounds = excluded; base.weight = weight; base.hiddenItemIds = hidden
+            app.repo.saveTarget(base)
+        } else {
+            for t in previews {
+                var c = t
+                c.id = app.repo.newId(); c.weight = weight; c.startedAt = Dates.nowMs()
+                app.repo.saveTarget(c)
+            }
+        }
+        app.changed()
+        app.back()
+    }
+
+    var body: some View {
+        let activeOthers = all.filter { $0.active && $0.id != existing?.id }
+        let duplicates = validPositions.filter { p in activeOthers.contains { $0.soundId == sound && $0.position == p } }
+        let tooMany = activeOthers.count + validPositions.count > Target.maxActive
+
+        AdultScaffold(title: existing == nil ? "Add a sound" : "Edit sound", onBack: { app.back() }) {
+            SectionTitle("Sound")
+            SoundGrid(selected: Set([sound].compactMap { $0 }), targetableOnly: true) { id in
+                sound = id
+                guard let d = app.pack.soundById[id] else { return }
+                if d.isCluster && level == .isolation { level = .words }
+                if !d.isCluster {
+                    let kept = positions.filter { d.positionList.contains($0) }
+                    positions = kept.isEmpty ? Set(d.positionList.prefix(1)) : kept
+                }
+            }
+            if let d = def { soundOptions(d) }
+
+            Spacer(minLength: 16)
+            if !duplicates.isEmpty { Text("\(profile.nickname) already has this sound in that position.").foregroundColor(Palette.help) }
+            if tooMany { Text("A child can have up to \(Target.maxActive) active sounds. Turn one off first.").foregroundColor(Palette.help) }
+            if identityChanged {
+                HelpText("Changing the sound, position or level starts a new target so progress stays accurate. The old one is kept in history.")
+            }
+            Button { if identityChanged { confirmReplace = true } else { save() } } label: {
+                Text(existing == nil ? "Add" : "Save").font(.scaled(18, weight: .semibold)).frame(minWidth: 100, minHeight: 40)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(def == nil || validPositions.isEmpty || !duplicates.isEmpty || tooMany)
+            if let e = existing {
+                Button("Stop practising this sound") {
+                    if e.active { app.repo.setTargetActive(e, false); app.changed() }
+                    app.back()
+                }
+                .buttonStyle(.bordered).padding(.top, 8)
+            }
+        }
+        .alert("Start a new target?", isPresented: $confirmReplace) {
+            Button("Start new target") { save() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The old target ends today and keeps its history. Progress for the new one starts from zero.")
+        }
+    }
+
+    @ViewBuilder private func soundOptions(_ def: SoundDef) -> some View {
+        if !def.isCluster {
+            SectionTitle("Word position")
+            HelpText(S.positionHelp + (existing == nil ? " Pick more than one to add a sound for each." : ""))
+            HStack {
+                ForEach(def.positionList, id: \.self) { p in
+                    Chip(positionShort(p), positions.contains(p)) {
+                        if existing != nil { positions = [p] } else if positions.contains(p) { positions.remove(p) } else { positions.insert(p) }
+                    }
+                }
+            }
+        }
+        LevelPicker(level: $level, cluster: def.isCluster)
+        PromptModePicker(mode: $mode)
+
+        if level == .carrier, let first = previews.first {
+            let auto = app.engine.defaultCarrierStem(first)
+            SectionTitle("Carrier phrase")
+            Flow {
+                Chip("Automatic: \"" + auto.text.replacingOccurrences(of: "___", with: "…") + "\"", stem == nil) { stem = nil }
+                ForEach(app.pack.carrierStems) { c in Chip("\"" + c.text.replacingOccurrences(of: "___", with: "…") + "\"", stem == c.id) { stem = c.id } }
+            }
+            HelpText("Automatic picks a phrase without the target sound, so the child can focus on the word.")
+        }
+
+        SwitchRow(label: "Practise this sound more often", isOn: weight > 1, help: "Comes up about twice as often as the others.") { weight = $0 ? 2 : 1 }
+        SwitchRow(label: "Leave out words with other sounds", isOn: showExcluded,
+                  help: "For example, leave out words with \"r\" if the child can't say it yet.") { on in
+            showExcluded = on
+            if !on { excluded = [] }
+        }
+        if showExcluded {
+            SoundGrid(selected: excluded, targetableOnly: false, disabled: Set([sound].compactMap { $0 })) { id in
+                if excluded.contains(id) { excluded.remove(id) } else { excluded.insert(id) }
+            }
+        }
+
+        ForEach(previews, id: \.position) { t in wordPreview(t, def: def) }
+    }
+
+    @ViewBuilder private func wordPreview(_ t: Target, def: SoundDef) -> some View {
+        let custom = app.repo.customItems(profile.id)
+        let items = app.engine.itemsFor(t, ageBand: profile.ageBand, includeHidden: true)
+        let usable = app.engine.poolSize(t, ageBand: profile.ageBand, custom: custom)
+        SectionTitle("Words: \(ReportHtml.targetLabel(app.pack, t)) (\(usable))")
+        if level == .isolation {
+            HelpText("Uses the sound card: \(def.card?.emoji ?? "") \(def.card?.name ?? def.label).")
+        } else {
+            if usable < 5 {
+                Text("Only \(usable) words fit these choices. Try a different level, fewer left-out sounds, or add your own words.")
+                    .font(.scaled(15)).foregroundColor(Palette.help)
+            }
+            HelpText("Tap a word to hide it (for example, if the child doesn't know it). Tap again to bring it back.")
+            Flow(spacing: 6) {
+                ForEach(items) { item in
+                    let isHidden = hidden.contains(item.id)
+                    Chip(item.image + " " + item.text + (isHidden ? " (hidden)" : ""), !isHidden) {
+                        if isHidden { hidden.remove(item.id) } else { hidden.insert(item.id) }
+                    }
+                }
+            }
+            if let f = items.first {
+                MetaText("Example: " + app.engine.phrase(t, word: f.text, article: f.article, sentence: f.sentence, variant: 0))
+            }
+        }
+    }
+}
+
+// MARK: - Bulk add (PRF-08)
+
+struct BulkAddScreen: View {
+    @EnvironmentObject var app: AppState
+    @State private var text = ""
+    @State private var group = ""
+    @State private var age: AgeBand?
+
+    private var names: [String] {
+        var seen = Set<String>()
+        return text.split(whereSeparator: \.isNewline)
+            .map { String($0.trimmingCharacters(in: .whitespaces).prefix(Profile.maxNickname)) }
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
+    var body: some View {
+        AdultScaffold(title: "Add several children", onBack: { app.back() }) {
+            HelpText("One first name or nickname per line. Each child gets a different picture, which you can change later.")
+            Text("Names").font(.scaled(16, weight: .semibold))
+            TextEditor(text: $text).frame(minHeight: 180).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0xCBD2D9)))
+            TextField("Group (optional)", text: $group).textFieldStyle(.roundedBorder).padding(.top, 8)
+                .onChange(of: group) { if $0.count > 30 { group = String($0.prefix(30)) } }
+            SectionTitle("Age")
+            HStack { ForEach([AgeBand.young, AgeBand.older, nil], id: \.self) { a in Chip(ageLabel(a), age == a) { age = a } } }
+            Button("Add \(names.count) children") {
+                var used = Set(app.repo.profiles(includeArchived: true).map(\.avatarId))
+                let g = group.trimmingCharacters(in: .whitespaces)
+                for n in names {
+                    let av = app.pack.avatars.first { !used.contains($0.id) } ?? app.pack.avatars.randomElement()!
+                    used.insert(av.id)
+                    app.repo.createProfile(nickname: n, avatarId: av.id, group: g.isEmpty ? nil : g, ageBand: age)
+                }
+                app.changed()
+                app.back()
+            }
+            .buttonStyle(.borderedProminent).disabled(names.isEmpty).padding(.top, 16)
+            HelpText("Then open each child to choose their sounds, or set one child up and use \"Copy sounds to…\".")
+        }
+    }
+}
+
+// MARK: - Group overview (RPT-07)
+
+struct GroupOverviewScreen: View {
+    @EnvironmentObject var app: AppState
+    @State private var picked = false
+    @State private var chosen: String?
+
+    var body: some View {
+        let _ = app.version
+        let profiles = app.repo.profiles()
+        let groups = Array(Set(profiles.compactMap(\.group))).sorted()
+        let group = picked ? chosen : groups.first
+        let today = app.today()
+        let weekStart = Dates.weekStart(today)
+
+        AdultScaffold(title: "Group overview", onBack: { app.back() }) {
+            Flow {
+                ForEach(groups, id: \.self) { g in Chip(g, g == group) { picked = true; chosen = g } }
+                Chip("No group", group == nil) { picked = true; chosen = nil }
+            }
+            .padding(.top, 8)
+            HelpText("This week is from Monday \(weekStart). Accuracy uses scored trials in the last 30 days.")
+            HStack {
+                Text("Child").bold().frame(maxWidth: .infinity, alignment: .leading).layoutPriority(2)
+                Text("Words this week").bold().frame(width: 90, alignment: .leading)
+                Text("Days this week").bold().frame(width: 80, alignment: .leading)
+                Text(verbatim: "% Correct").bold().frame(width: 80, alignment: .leading)
+            }
+            .font(.scaled(14))
+            .padding(8)
+            .background(Color(hex: 0xEDE6D8))
+            ForEach(profiles.filter { $0.group == group }) { p in row(p, today: today, weekStart: weekStart) }
+        }
+    }
+
+    private func row(_ p: Profile, today: String, weekStart: String) -> some View {
+        let trials = app.repo.trials(p.id)
+        let week = trials.filter { $0.localDay >= weekStart }
+        let since = Dates.addDays(today, -29)
+        let recent = trials.filter { $0.localDay >= since && $0.result.isScored }
+        let targets = app.repo.targets(p.id).filter(\.active)
+        let review = targets.contains { t in Stats.readyForReview(trials.filter { $0.targetId == t.id }, threshold: p.settings.reviewThreshold) }
+        return CardBox(onTap: { app.go(.progress(p.id)) }) {
+            HStack {
+                HStack(spacing: 8) {
+                    AvatarBubble(avatar: app.avatar(p.avatarId), size: 36)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(p.nickname).font(.scaled(16, weight: .semibold)).foregroundColor(Palette.ink)
+                        if review { MetaText("⭐ Ready for review") }
+                        if targets.isEmpty { MetaText("No sounds chosen") }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).layoutPriority(2)
+                Text("\(week.count)").frame(width: 90, alignment: .leading)
+                Text("\(Stats.practiceDays(week))").frame(width: 80, alignment: .leading)
+                Text(Stats.whole(Stats.counts(recent).pctCorrect)).frame(width: 80, alignment: .leading)
+            }
+            .monospacedDigit()
+        }
+    }
+}
+
+// MARK: - Device settings (SET-08..12, ADL-05)
+
+private enum SettingsSheet: String, Identifiable {
+    case pin, delete
+    var id: String { rawValue }
+}
+
+struct DeviceSettingsScreen: View {
+    @EnvironmentObject var app: AppState
+    @State private var sheet: SettingsSheet?
+    @State private var recovery: String?
+
+    var body: some View {
+        let _ = app.version
+        let backupsOn = app.repo.setting(SettingKey.backups) != "off"
+        let ent = app.entitlements()
+
+        AdultScaffold(title: "Settings", onBack: { app.back() }) {
+            SectionTitle("Scoring buttons")
+            HelpText("Which side of the screen the adult's scoring buttons sit, so they're easy to reach.")
+            HStack {
+                Chip("Left", app.barOnLeft) { app.barOnLeft = true }
+                Chip("Right", !app.barOnLeft) { app.barOnLeft = false }
+            }
+
+            SectionTitle("Switching player")
+            HStack {
+                Chip("Children can switch", !app.adultsSwitch) { app.repo.setSetting(SettingKey.switching, nil); app.changed() }
+                Chip("Only adults can switch", app.adultsSwitch) { app.repo.setSetting(SettingKey.switching, "adults"); app.changed() }
+            }
+            HelpText("In a classroom, \"only adults\" stops children playing as each other.")
+
+            SectionTitle("Adult PIN")
+            if app.hasPin {
+                Text("A PIN is set.").font(.scaled(16))
+                HStack {
+                    Button("Change PIN") { sheet = .pin }.buttonStyle(.bordered)
+                    Button("Remove PIN") { app.clearPin() }.buttonStyle(.bordered)
+                }
+            } else {
+                HelpText("Optional. Adds a 4-digit PIN after the grown-up question.")
+                Button("Set a PIN") { sheet = .pin }.buttonStyle(.borderedProminent)
+            }
+
+            SectionTitle("Backups")
+            SwitchRow(label: "Include in device backups", isOn: backupsOn,
+                      help: "When on, the app's data is included in your own iCloud or computer backup if you use one. Nothing is sent to us.") { app.setBackups($0) }
+
+            SectionTitle("Purchases")
+            Text(ent.isFull ? "Full version" : "Free version").font(.scaled(16))
+            HelpText("Purchasing and restoring purchases will appear here in a later version.")
+
+            if !app.pack.release {
+                SectionTitle("Testing")
+                HelpText("Development builds only. Adds a child called Demo with about four weeks of made-up practice, so you can try progress, the review note and exports straight away. Delete it like any other child.")
+                Button("Add a demo child") { let p = app.addDemoChild(); app.go(.progress(p.id)) }.buttonStyle(.bordered)
+            }
+
+            SectionTitle("Delete all data")
+            HelpText("Removes every child, all history and all settings from this device.")
+            Button("Delete all data", role: .destructive) { sheet = .delete }.buttonStyle(.bordered).tint(Palette.notYet)
+        }
+        .sheet(item: $sheet) { which in
+            switch which {
+            case .pin:
+                NewPinView(onCancel: { sheet = nil }) { pin in
+                    sheet = nil
+                    recovery = app.setPin(pin)
+                }
+            case .delete:
+                ConfirmTypedView(
+                    title: "Delete all data?",
+                    message: "Every child, all practice history, rewards and settings will be removed from this device. This can't be undone.",
+                    word: "DELETE", onCancel: { sheet = nil }
+                ) {
+                    sheet = nil
+                    app.repo.deleteEverything()
+                    app.lockAdult()
+                    app.changed()
+                    app.resetTo(.welcome)
+                }
+            }
+        }
+        .alert("Recovery code", isPresented: Binding(get: { recovery != nil }, set: { _ in })) {
+            Button("I've written it down") { recovery = nil }
+        } message: {
+            Text("Write this down. It's shown only once and lets you reset the PIN if you forget it.\n\n\(recovery ?? "")")
+        }
+    }
+}
+
+struct NewPinView: View {
+    let onCancel: () -> Void
+    let onSet: (String) -> Void
+    @State private var pin = ""
+    @State private var pin2 = ""
+
+    private func digits(_ s: String) -> String { String(s.filter(\.isNumber).prefix(4)) }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    SecureField("4 digits", text: $pin).keyboardType(.numberPad)
+                        .onChange(of: pin) { let d = digits($0); if d != $0 { pin = d } }
+                    SecureField("Type it again", text: $pin2).keyboardType(.numberPad)
+                        .onChange(of: pin2) { let d = digits($0); if d != $0 { pin2 = d } }
+                } footer: {
+                    if pin2.count == 4 && pin != pin2 { Text("The two PINs don't match.") }
+                }
+            }
+            .navigationTitle("New PIN").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
+                ToolbarItem(placement: .confirmationAction) { Button("Set PIN") { onSet(pin) }.disabled(pin.count != 4 || pin != pin2) }
+            }
+        }
+    }
+}
+
+// MARK: - About (ADL-06, TEC-13)
+
+struct AboutScreen: View {
+    @EnvironmentObject var app: AppState
+
+    var body: some View {
+        AdultScaffold(title: "About", onBack: { app.back() }) {
+            SectionTitle("Privacy")
+            Text(S.privacy).font(.scaled(16))
+            HelpText("The app never connects to the internet. Reports leave the device only when you share or print them.")
+            SectionTitle("What this app is for")
+            Text(S.intendedPurpose).font(.scaled(16))
+            SectionTitle("Version")
+            Text("App \(app.appVersion) · Word list \(app.pack.version)\(app.pack.release ? "" : " (draft)")").font(.scaled(16))
+            if !app.pack.release { Text(S.draftContent).font(.scaled(14)).foregroundColor(Palette.help) }
+            SectionTitle("Licences")
+            Text("Built with Apple's SwiftUI and SQLite (public domain). Pictures use your device's emoji font. Spoken words use your device's text-to-speech voice.")
+                .font(.scaled(14))
+            SectionTitle("Help and contact")
+            Text("Support contact: to be added before release.").font(.scaled(14)).foregroundColor(Palette.muted)
+        }
+    }
+}
+
+// MARK: - Own words (TGT-10)
+
+struct CustomWordsScreen: View {
+    @EnvironmentObject var app: AppState
+    let profileId: String
+    @State private var text = ""
+    @State private var emoji = ""
+    @State private var sound: String?
+    @State private var position: Position = .initial
+    @State private var everyone = false
+
+    var body: some View {
+        let _ = app.version
+        if let profile = app.repo.profile(profileId) {
+            content(profile)
+        } else {
+            Color.clear.onAppear { app.back() }
+        }
+    }
+
+    @ViewBuilder private func content(_ profile: Profile) -> some View {
+        let items = app.repo.customItems(profileId)
+        let def = sound.flatMap { app.pack.soundById[$0] }
+        AdultScaffold(title: "Own words", onBack: { app.back() }) {
+            HelpText("Add words that matter to \(profile.nickname), like a pet's name. Own words stay on this device and are never included in reports or exports.")
+            ForEach(items) { c in
+                CardBox {
+                    HStack {
+                        Text(c.image).font(.scaled(30))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(c.text).font(.scaled(18, weight: .semibold))
+                            MetaText((app.pack.soundById[c.soundId]?.label ?? c.soundId) + ", " + positionShort(c.position).lowercased()
+                                     + (c.profileId == nil ? " · all children" : ""))
+                        }
+                        .padding(.leading, 10)
+                        Spacer()
+                        Button("Remove") { app.repo.deleteCustomItem(c.id); app.changed() }
+                    }
+                }
+            }
+            SectionTitle("Add a word")
+            TextField("Word", text: $text).textFieldStyle(.roundedBorder)
+                .onChange(of: text) { if $0.count > 30 { text = String($0.prefix(30)) } }
+            TextField("Picture (an emoji, optional)", text: $emoji).textFieldStyle(.roundedBorder).padding(.top, 6)
+                .onChange(of: emoji) { if $0.count > 8 { emoji = String($0.prefix(8)) } }
+            SectionTitle("Which sound does it practise?")
+            SoundGrid(selected: Set([sound].compactMap { $0 }), targetableOnly: true) { id in
+                sound = id
+                position = app.pack.soundById[id]?.positionList.first ?? .initial
+            }
+            if let def, !def.isCluster {
+                HStack { ForEach(def.positionList, id: \.self) { p in Chip(positionShort(p), p == position) { position = p } } }.padding(.top, 6)
+            }
+            SwitchRow(label: "Use for all children on this device", isOn: everyone) { everyone = $0 }
+            Button("Add word") {
+                guard let def else { return }
+                let e = emoji.trimmingCharacters(in: .whitespaces)
+                app.repo.saveCustomItem(CustomItem(id: app.repo.newId(), profileId: everyone ? nil : profileId, text: text.trimmingCharacters(in: .whitespaces),
+                                                   soundId: def.id, position: def.isCluster ? .initial : position, image: e.isEmpty ? "⭐" : e))
+                text = ""
+                emoji = ""
+                app.changed()
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || def == nil)
+            HelpText("Own words show up when the child practises that sound at word level or above.")
+        }
+    }
+}

@@ -1,0 +1,418 @@
+import Foundation
+import XCTest
+@testable import SpeechCore
+
+// Same checks as android/core's CoreTest.kt, so both apps are held to the same acceptance criteria.
+
+let packURL = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    .appendingPathComponent("SpeechPractice/Resources/content-pack.en-GB.json")
+
+let packData: Data = try! Data(contentsOf: packURL)
+let pack: ContentPack = try! ContentPack.load(packData)
+
+func profile(_ trials: Int = 20, reps: Int = 1, age: AgeBand? = nil) -> Profile {
+    var s = ProfileSettings()
+    s.trialsPerGame = trials
+    s.repetitions = reps
+    return Profile(id: "p1", nickname: "Amira", avatarId: "fox", ageBand: age, settings: s, createdAt: 0, updatedAt: 0)
+}
+
+func target(_ id: String, _ sound: String, _ pos: Position, _ level: Level = .words, excluded: Set<String> = [], weight: Int = 1) -> Target {
+    Target(id: id, profileId: "p1", soundId: sound, position: pos, level: level, weight: weight, excludedSounds: excluded, startedAt: 0)
+}
+
+final class MemorySink: TrialSink {
+    var order: [String] = []
+    var trials: [String: Trial] = [:]
+    var all: [Trial] { order.compactMap { trials[$0] } }
+    func write(_ trial: Trial) { if trials[trial.id] == nil { order.append(trial.id) }; trials[trial.id] = trial }
+    func rescore(trialId: String, result: TrialResult, scoredAt: Int64) {
+        trials[trialId]?.result = result
+        trials[trialId]?.scoredAt = scoredAt
+        trials[trialId]?.scoreEdited = true
+    }
+}
+
+func runner(_ p: Profile, _ targets: [Target], scored: Bool, sink: MemorySink = MemorySink(), seed: UInt64 = 1) -> SessionRunner {
+    var n = 0
+    let engine = PracticeEngine(pack: pack)
+    let session = Session(id: "s1", gameId: "ladder", themeId: "jungle", startedAt: 0, scored: scored, scoringMode: .three,
+                          appVersion: "1.0.0", contentVersion: pack.version, players: [p.id])
+    let seat = Seat(profile: p, sequencer: engine.sequencer(targets, ageBand: p.ageBand, custom: [], rng: Rng(seed: seed)))
+    return SessionRunner(session: session, seats: [seat], sink: sink, newId: { n += 1; return "t\(n)" })
+}
+
+final class ContentTests: XCTestCase {
+    func testPackLoadsAndValidates() {
+        XCTAssertGreaterThan(pack.items.count, 250)
+        XCTAssertEqual(pack.locale, "en-GB")
+        XCTAssertGreaterThanOrEqual(pack.avatars.count, 24, "PRF-01 needs at least 24 avatars")
+    }
+
+    func testDerivesPositionsFromTranscription() throws {
+        XCTAssertEqual(try Ipa.deriveTargets("ˈbʌkɪt"), [SoundTarget("b", .initial), SoundTarget("t", .final), SoundTarget("k", .medial)])
+        XCTAssertEqual(try Ipa.deriveTargets("trʌk"), [SoundTarget("k", .final)])
+        XCTAssertTrue(try Ipa.deriveTargets("spuːn").contains(SoundTarget("sclusters", .initial)))
+        XCTAssertTrue(try Ipa.deriveTargets("tʃeə").contains(SoundTarget("ch", .initial)))
+        XCTAssertThrowsError(try Ipa.deriveTargets("kæɣ"))
+    }
+
+    func testRefusesTamperedPack() {
+        let text = String(decoding: packData, as: UTF8.self).replacingOccurrences(of: "\"k:initial\"", with: "\"k:final\"")
+        XCTAssertThrowsError(try ContentPack.load(Data(text.utf8)))
+        XCTAssertThrowsError(try ContentPack.load(Data("{not json".utf8)))
+    }
+
+    func testUkPositionsOnly() {
+        XCTAssertFalse(pack.items.contains { $0.targetSet.contains(SoundTarget("r", .final)) })
+    }
+}
+
+final class EngineTests: XCTestCase {
+    let engine = PracticeEngine(pack: pack)
+
+    func testAC02_initialKWithSExcluded() {
+        let t = target("t1", "k", .initial, excluded: ["s"])
+        let items = engine.itemsFor(t, ageBand: nil)
+        XCTAssertGreaterThanOrEqual(items.count, 5)
+        for i in items {
+            XCTAssertTrue(i.targetSet.contains(SoundTarget("k", .initial)), i.text)
+            XCTAssertFalse(i.sounds.contains("s"), i.text)
+        }
+        let ids = Set(items.map(\.id))
+        let seq = engine.sequencer([t], ageBand: nil, custom: [], rng: Rng(seed: 3))
+        for _ in 0..<60 { XCTAssertTrue(ids.contains(seq.next().itemId ?? "")) }
+    }
+
+    func testHiddenItemsAndAgeBand() {
+        let t = target("t1", "k", .initial)
+        let all = engine.itemsFor(t, ageBand: nil)
+        var hidden = t
+        hidden.hiddenItemIds = [all[0].id]
+        XCTAssertEqual(engine.itemsFor(hidden, ageBand: nil).count, all.count - 1)
+        XCTAssertTrue(engine.itemsFor(t, ageBand: .young).allSatisfy { $0.syllables <= 2 })
+    }
+
+    func testENG02_noRepeatsUntilUsedUpAndNeverTwiceInARow() {
+        let t = target("t1", "g", .final)
+        let n = engine.itemsFor(t, ageBand: nil).count
+        let seq = engine.sequencer([t], ageBand: nil, custom: [], rng: Rng(seed: 9))
+        let first = (0..<n).map { _ in seq.next().identity }
+        XCTAssertEqual(Set(first).count, n)
+        var last = first.last!
+        for _ in 0..<500 {
+            let id = seq.next().identity
+            XCTAssertNotEqual(id, last)
+            last = id
+        }
+    }
+
+    func testAC14_twoTargetsInterleaveEvenly() {
+        for seed in 0..<20 {
+            let r = runner(profile(20), [target("a", "k", .initial), target("b", "s", .final)], scored: false, seed: UInt64(seed))
+            var counts: [String: Int] = [:]
+            while !r.isFinished {
+                counts[r.currentOrNext().targetId, default: 0] += 1
+                r.complete(.unscored, by: .childTap, modelPlayed: true, presentedAt: 0)
+            }
+            XCTAssertTrue(counts.values.allSatisfy { (8...12).contains($0) }, "\(counts)")
+        }
+    }
+
+    func testExtraWeightGivesMore() {
+        let r = runner(profile(30), [target("a", "k", .initial, weight: 2), target("b", "s", .final)], scored: false)
+        var counts: [String: Int] = [:]
+        while !r.isFinished {
+            counts[r.currentOrNext().targetId, default: 0] += 1
+            r.complete(.unscored, by: .childTap, modelPlayed: true, presentedAt: 0)
+        }
+        XCTAssertEqual(counts["a"], 20)
+        XCTAssertEqual(counts["b"], 10)
+    }
+
+    func testLevelsBuildTheRightText() {
+        var carrier = target("c", "k", .initial, .carrier)
+        XCTAssertEqual(engine.defaultCarrierStem(carrier).id, "my")
+        carrier.excludedSounds = ["m"]
+        XCTAssertEqual(engine.defaultCarrierStem(carrier).id, "its")
+        carrier.excludedSounds = []
+        carrier.carrierStemId = "ivegot"
+        XCTAssertEqual(engine.phrase(carrier, word: "apple", article: "an", sentence: nil, variant: 0), "I’ve got an apple")
+        carrier.carrierStemId = "look"
+        XCTAssertEqual(engine.phrase(carrier, word: "milk", article: "some", sentence: nil, variant: 0), "Look, some milk")
+        let phrase = engine.phrase(target("w", "k", .initial, .twoWord), word: "car", article: "a", sentence: nil, variant: 0)
+        XCTAssertTrue(phrase.hasSuffix(" car") && !phrase.hasPrefix("pink"))
+        let sentence = engine.sequencer([target("s", "k", .initial, .sentence)], ageBand: nil, custom: []).next()
+        XCTAssertTrue([".", "?", "!"].contains(String(sentence.display.suffix(1))))
+        XCTAssertTrue(engine.sequencer([target("i", "s", .initial, .isolation)], ageBand: nil, custom: []).next().isSoundCard)
+    }
+
+    func testAC03_levelNeverChangesOnItsOwn() {
+        let r = runner(profile(20), [target("c", "k", .initial, .carrier)], scored: true)
+        while !r.isFinished { _ = r.currentOrNext(); r.complete(.correct, by: .adultScore, modelPlayed: true, presentedAt: 0) }
+        XCTAssertTrue(r.trials.allSatisfy { $0.level == .carrier })
+    }
+
+    func testPoolSizeWarnsUnderFive() {
+        // Leaving out every other sound leaves almost no "th" words: the ENG-09 warning case.
+        let others = Set(pack.sounds.map(\.id).filter { $0 != "th" })
+        XCTAssertLessThan(engine.poolSize(target("t", "th", .medial, excluded: others), ageBand: nil, custom: []), 5)
+    }
+}
+
+final class SessionTests: XCTestCase {
+    let one = [target("a", "k", .initial)]
+
+    func testAC04_exactlyTheSetNumberOfTrials() {
+        for n in [10, 15, 20, 35, 50] {
+            for reps in 1...5 {
+                let sink = MemorySink()
+                let r = runner(profile(n, reps: reps), one, scored: false, sink: sink)
+                var steps = 0
+                while !r.isFinished {
+                    _ = r.currentOrNext()
+                    if r.complete(.unscored, by: .childTap, modelPlayed: true, presentedAt: 0)?.stepDone == true { steps += 1 }
+                }
+                XCTAssertEqual(sink.all.count, n, "n=\(n) reps=\(reps)")
+                XCTAssertEqual(steps, r.steps)
+                XCTAssertTrue(sink.all.allSatisfy { $0.result == .unscored }) // AC-05
+            }
+        }
+    }
+
+    func testRepetitionsRepeatTheSameItem() {
+        let r = runner(profile(20, reps: 3), one, scored: false)
+        let a = r.currentOrNext()
+        XCTAssertEqual(r.repetitionLabel, "1/3")
+        XCTAssertEqual(r.complete(.unscored, by: .childTap, modelPlayed: true, presentedAt: 0)?.repeatSameItem, true)
+        XCTAssertEqual(r.currentOrNext(), a)
+        r.complete(.unscored, by: .childTap, modelPlayed: true, presentedAt: 0)
+        XCTAssertEqual(r.complete(.unscored, by: .childTap, modelPlayed: true, presentedAt: 0)?.stepDone, true)
+        XCTAssertEqual(r.trials.map(\.repetitionIndex), [1, 2, 3])
+    }
+
+    func testAC06_scoreUndoSkipMatchSummary() {
+        let sink = MemorySink()
+        let r = runner(profile(10), one, scored: true, sink: sink)
+        let script: [TrialResult] = [.correct, .withHelp, .notYet, .skipped, .correct, .correct, .notYet, .correct, .withHelp, .correct]
+        for res in script {
+            _ = r.currentOrNext()
+            r.complete(res, by: .adultScore, modelPlayed: true, presentedAt: 0)
+            r.dismissRetry()
+        }
+        r.undoLast(.notYet)
+        let logged = Stats.counts(sink.all)
+        XCTAssertEqual(r.summary().values.first, logged)
+        var expected = Stats.Counts()
+        expected.total = 10; expected.correct = 4; expected.withHelp = 2; expected.notYet = 3; expected.skipped = 1
+        XCTAssertEqual(logged, expected)
+        XCTAssertTrue(sink.all.last!.scoreEdited)
+    }
+
+    func testSCR07_retryIsAnExtraFlaggedTrial() {
+        let sink = MemorySink()
+        let r = runner(profile(10), one, scored: true, sink: sink)
+        let item = r.currentOrNext()
+        r.complete(.notYet, by: .adultScore, modelPlayed: true, presentedAt: 0)
+        XCTAssertTrue(r.canRetry)
+        XCTAssertEqual(r.requestRetry(), item)
+        r.complete(.correct, by: .adultScore, modelPlayed: true, presentedAt: 0)
+        XCTAssertFalse(r.canRetry)
+        XCTAssertEqual(r.countedTrials, 1)
+        XCTAssertTrue(sink.all.last!.isRetry)
+        while !r.isFinished { _ = r.currentOrNext(); r.complete(.correct, by: .adultScore, modelPlayed: true, presentedAt: 0) }
+        XCTAssertEqual(sink.all.count, 11)
+    }
+}
+
+func trial(_ id: String, _ session: String, _ day: Int64, _ r: TrialResult, item: String = "car", target: String = "a") -> Trial {
+    Trial(id: id, sessionId: session, profileId: "p1", targetId: target, itemId: item, customItemId: nil, itemText: item, soundId: "k",
+          position: .initial, level: .words, promptMode: .listenAndCopy, modelPlayed: true, result: r, completedBy: .adultScore,
+          presentedAt: day, completedAt: day, tzOffsetMin: 0, gameId: "ladder")
+}
+
+
+final class StatsTests: XCTestCase {
+    // AC-09 fixed dataset, hand-checked: 117 correct, 36 with help, 27 not yet, 4 skipped, 456 unscored.
+    lazy var dataset: [Trial] = {
+        var out: [Trial] = []
+        var i = 0
+        func add(_ r: TrialResult, _ n: Int) {
+            for _ in 0..<n {
+                let idx = i
+                i += 1
+                out.append(trial("t\(idx)", "s\(i % 32)", 1_800_000_000_000 + Int64(i % 18) * 86_400_000, r))
+            }
+        }
+        add(.correct, 117); add(.withHelp, 36); add(.notYet, 27); add(.skipped, 4); add(.unscored, 456)
+        return out
+    }()
+
+    func testAC09_percentagesMatchHandChecked() {
+        let c = Stats.counts(dataset)
+        XCTAssertEqual(c.total, 640)
+        XCTAssertEqual(c.scored, 180)
+        XCTAssertEqual(Stats.whole(c.pctCorrect), "65%")
+        XCTAssertEqual(Stats.whole(c.pctWithHelp), "20%")
+        XCTAssertEqual(Stats.whole(c.pctNotYet), "15%")
+        XCTAssertEqual(Stats.oneDp(c.pctCorrect), "65.0")
+        XCTAssertEqual(Stats.oneDp(c.pctWithHelp), "20.0")
+        XCTAssertEqual(Stats.oneDp(c.pctNotYet), "15.0")
+        XCTAssertEqual(Stats.practiceDays(dataset), 18)
+        XCTAssertEqual(Stats.sessions(dataset), 32)
+    }
+
+    func testRoundingHalfUpAndNothingScored() {
+        XCTAssertEqual(Stats.whole(Stats.pct(2, 3)), "67%")
+        XCTAssertEqual(Stats.oneDp(Stats.pct(1, 3)), "33.3")
+        XCTAssertEqual(Stats.whole(12.5), "13%")
+        XCTAssertNil(Stats.pct(0, 0))
+        XCTAssertEqual(Stats.whole(nil), "–")
+    }
+
+    func testReviewFlag() {
+        var good: [Trial] = []
+        for s in 0..<3 { for i in 0..<10 { good.append(trial("g\(s)\(i)", "s\(s)", Int64(s * 100 + i), i < 8 ? .correct : .notYet)) } }
+        XCTAssertTrue(Stats.readyForReview(good))
+        XCTAssertFalse(Stats.readyForReview(Array(good.dropFirst())))
+    }
+
+    func testWordLevelNeedsThreeScored() {
+        let rows = Stats.wordLevel([trial("1", "s", 0, .correct, item: "car"), trial("2", "s", 0, .notYet, item: "car"), trial("3", "s", 0, .notYet, item: "car"), trial("4", "s", 0, .correct, item: "cat")])
+        XCTAssertEqual(rows.map(\.item), ["car"])
+    }
+
+    func testDatesAndWeeks() {
+        XCTAssertEqual(Dates.localDay(1_801_669_330_000, 0), "2027-02-03")
+        XCTAssertEqual(Dates.localTime(1_801_669_330_000, 0), "15:42:10")
+        XCTAssertEqual(Dates.weekStart("2027-02-03"), "2027-02-01")
+        XCTAssertEqual(Dates.addDays("2024-02-28", 2), "2024-03-01")
+        XCTAssertEqual(Dates.localDay(1_801_697_400_000, 60), "2027-02-04")
+    }
+}
+
+final class ExportTests: XCTestCase {
+    func testCsvMatchesAppendixB() {
+        let tr = Trial(id: "t-000101", sessionId: "s-000017", profileId: "p1", targetId: "a", itemId: "W0001", customItemId: nil, itemText: "car, red",
+                       soundId: "k", position: .initial, level: .words, promptMode: .listenAndCopy, modelPlayed: true, result: .correct,
+                       completedBy: .adultScore, presentedAt: 1_801_669_330_000, completedAt: 1_801_669_330_000, tzOffsetMin: 0, gameId: "ladder")
+        let s = Session(id: "s-000017", gameId: "ladder", themeId: "jungle", startedAt: 0, scored: true, scoringMode: .three, appVersion: "1.0.0", contentVersion: "x", players: ["p1"])
+        let csv = String(Csv.trials(child: "Amira", trials: [tr], sessions: [s.id: s], appVersion: "1.0.0").dropFirst()).components(separatedBy: "\n")
+        XCTAssertEqual(csv[0], "trial_id,session_id,child,date_local,time_local,timestamp_utc,game,target_sound,position,level,item,prompt_mode,model_played,repetition,retry,result,scored,players,app_version")
+        XCTAssertEqual(csv[1], "t-000101,s-000017,Amira,2027-02-03,15:42:10,2027-02-03T15:42:10Z,Ladder Climb,k,initial,words,\"car, red\",listen_and_copy,yes,1,no,correct,yes,1,1.0.0")
+        let sum = String(Csv.summary(child: "Amira", from: "2027-01-01", to: "2027-01-31", targets: [target("a", "k", .initial)], trials: [tr]).dropFirst()).components(separatedBy: "\n")
+        XCTAssertEqual(sum[1], "Amira,2027-01-01,2027-01-31,k,initial,words,1,1,1,0,0,0,100.0,0.0,0.0,1,1")
+    }
+
+    func testNamesCanBeHidden() {
+        var p = profile()
+        p.nickname = "Amira Khan"
+        XCTAssertEqual(displayName(p, .initials), "AK")
+        XCTAssertTrue(displayName(p, .code).hasPrefix("C-"))
+    }
+
+    func testReportHasDisclaimer() {
+        let html = ReportHtml.build(appName: "Speech Practice", child: "Amira", from: "2027-01-01", to: "2027-01-31", created: "2027-02-01",
+                                    pack: pack, targets: [target("a", "k", .initial)], trials: [], sessions: [])
+        XCTAssertTrue(html.contains(ReportHtml.disclaimer))
+    }
+}
+
+final class GamesTests: XCTestCase {
+    func testGAM02_ladderLandsOnTopOnTheLastRoll() {
+        for steps in 2...50 {
+            for seed in 0..<5 {
+                var rng = Rng(seed: UInt64(seed))
+                let plan = LadderPlan.create(steps, rng: &rng)
+                XCTAssertEqual(plan.rolls.count, steps)
+                XCTAssertTrue(plan.rolls.allSatisfy { (1...6).contains($0) })
+                XCTAssertEqual(plan.path.last, plan.squares)
+                XCTAssertTrue(plan.path.dropLast().allSatisfy { $0 < plan.squares }, "reached the top early: \(steps)")
+                XCTAssertLessThanOrEqual(zip(plan.path, plan.path.dropFirst()).filter { $1 < $0 }.count, 1, "slides should be rare: \(steps)")
+            }
+        }
+    }
+
+    func testDigLayout() {
+        XCTAssertEqual(DigLayout.beaches(10).map { [$0.rows, $0.cols] }, [[2, 5]])
+        XCTAssertEqual(DigLayout.beaches(20).map { [$0.rows, $0.cols] }, [[4, 5]])
+        XCTAssertEqual(DigLayout.beaches(30).map { [$0.rows, $0.cols] }, [[5, 6]])
+        XCTAssertEqual(DigLayout.beaches(50).map { [$0.rows, $0.cols] }, [[5, 6], [4, 5]])
+        XCTAssertEqual(RocketRules.rockets(20), 2)
+    }
+
+    func testRewardsForEffort() {
+        let rules = RewardRules(pack: pack)
+        var s = RewardState(profileId: "p1")
+        let r1 = rules.applyGame(s, trialsCompleted: 20, finished: true, todayTrials: 20, dailyGoal: 60, today: "2027-01-01")
+        XCTAssertEqual(r1.state.stars, 20)
+        XCTAssertEqual(r1.state.stickers.count, 1)
+        XCTAssertNil(r1.goalSticker)
+        s = r1.state
+        for _ in 0..<4 { s = rules.applyGame(s, trialsCompleted: 20, finished: true, todayTrials: 60, dailyGoal: 60, today: "2027-01-01").state }
+        XCTAssertEqual(rules.worldsUnlocked(s), 2)
+        XCTAssertEqual(s.goalDays.count, 1)
+        let stickers = s.stickers.filter { !pack.goalStickers.contains($0) }
+        XCTAssertEqual(stickers.count, Set(stickers).count)
+        let quit = rules.applyGame(s, trialsCompleted: 7, finished: false, todayTrials: 0, dailyGoal: 60, today: "2027-01-02")
+        XCTAssertEqual(quit.state.stars, s.stars + 7)
+        XCTAssertNil(quit.sticker)
+    }
+
+    func testGateLocksAfterThreeFailures() {
+        var now: Int64 = 0
+        let gate = AdultGate(rng: Rng(seed: 1), clock: { now })
+        let q = gate.newQuestion()
+        XCTAssertTrue(q.text.hasPrefix("Type the answer:"))
+        XCTAssertNotEqual(gate.newQuestion(), q)
+        for _ in 0..<3 { XCTAssertFalse(gate.check(q, "999")) }
+        XCTAssertFalse(gate.check(q, "\(q.answer)"))
+        now += 30_001
+        XCTAssertTrue(gate.check(q, "\(q.answer)"))
+    }
+
+    func testEntitlements() {
+        let trial = Entitlements(flags: FeatureFlags(enforceTrial: true), owned: [])
+        XCTAssertFalse(trial.canAddProfile(existing: 1))
+        XCTAssertFalse(trial.canPlay("pairs"))
+        let full = Entitlements(flags: FeatureFlags(enforceTrial: true), owned: [Entitlement(type: "full", source: "store")])
+        XCTAssertTrue(full.canAddProfile(existing: 100) && full.canPlay("pairs") && full.canTarget("th"))
+    }
+}
+
+final class DemoDataTests: XCTestCase {
+    private func make(_ seed: UInt64) -> ([Target], DemoData.History) {
+        var n = 0
+        func id() -> String { n += 1; return "id\(n)" }
+        let now: Int64 = 1_767_225_600_000 // 2026-01-01T00:00Z
+        let targets = DemoData.targets(pack, profileId: "demo", startedAt: now - 40 * 86_400_000, newId: id)
+        let h = DemoData.history(profileId: "demo", targets: targets, engine: PracticeEngine(pack: pack), ageBand: nil, nowMs: now, tzOffsetMin: 60,
+                                 appVersion: "1.0.0", contentVersion: pack.version, newId: id, rng: Rng(seed: seed))
+        return (targets, h)
+    }
+
+    func testDemoHistoryLooksLikeRealPractice() {
+        let (targets, h) = make(7)
+        XCTAssertEqual(targets.count, 2)
+        XCTAssertTrue(targets.allSatisfy { $0.level == .words && $0.position == .initial })
+        XCTAssertGreaterThanOrEqual(h.sessions.count, 15, "about four weeks of games")
+        let sessionIds = Set(h.sessions.map(\.id)), targetIds = Set(targets.map(\.id))
+        XCTAssertTrue(h.trials.allSatisfy { sessionIds.contains($0.sessionId) && targetIds.contains($0.targetId) })
+        XCTAssertTrue(h.trials.allSatisfy { $0.localDay < "2026-01-01" })
+        XCTAssertEqual(h.trials.count, Set(h.trials.map(\.id)).count)
+        let scored = Set(h.sessions.filter(\.scored).map(\.id))
+        XCTAssertFalse(scored.isEmpty)
+        XCTAssertTrue(h.trials.filter { scored.contains($0.sessionId) }.allSatisfy { $0.result.isScored && $0.completedBy == .adultScore })
+        XCTAssertTrue(h.trials.filter { !scored.contains($0.sessionId) }.allSatisfy { $0.result == .unscored })
+    }
+
+    func testDemoAccuracyImprovesOverTime() {
+        let (_, h) = make(11)
+        let scored = h.trials.filter { $0.result.isScored }.sorted { $0.completedAt < $1.completedAt }
+        let half = scored.count / 2
+        let early = Stats.counts(scored.prefix(half)).pctCorrect!
+        let late = Stats.counts(scored.dropFirst(half)).pctCorrect!
+        XCTAssertGreaterThan(late, early)
+    }
+}
