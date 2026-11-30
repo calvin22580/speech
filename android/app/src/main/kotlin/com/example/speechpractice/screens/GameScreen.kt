@@ -1,6 +1,28 @@
 package com.example.speechpractice.screens
 
 import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -70,12 +92,18 @@ class GameController(
     fun say(text: String) = host.app.voice.speak(text)
 }
 
-data class PromptRequest(val item: PracticeItem, val actionLabel: String, val actionEmoji: String, val onStep: (PracticeItem) -> Unit, val shownAt: Long, val key: Int)
+data class PromptRequest(
+    val item: PracticeItem, val actionLabel: String, val actionEmoji: String, val onStep: (PracticeItem) -> Unit, val shownAt: Long, val key: Int,
+    /** A new word zooms in first; repeats and retries stay docked at the side. */
+    val intro: Boolean = true,
+)
 
 class GameHostState(val app: AppState, val runner: SessionRunner, val profile: Profile, private val onEnd: (Boolean) -> Unit) {
     var prompt by mutableStateOf<PromptRequest?>(null)
     var stepsDone by mutableIntStateOf(0)
     var retryOffer by mutableStateOf(false)
+    /** Pictures of the words said so far, in order, for the end screen ("Look at all the words you said!"). */
+    val said = ArrayList<String>()
     var modelPlayed = false
     private var keys = 0
     private var ending = false
@@ -93,7 +121,7 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
         app.voice.effect(Effect.POP) // SCR-06: the same positive reaction whatever the score
         if (out.repeatSameItem) {
             modelPlayed = false
-            prompt = p.copy(shownAt = System.currentTimeMillis(), key = ++keys)
+            prompt = p.copy(shownAt = System.currentTimeMillis(), key = ++keys, intro = false)
             return
         }
         if (runner.canRetry) { retryOffer = true; return }
@@ -105,6 +133,7 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
         runner.dismissRetry()
         prompt = null
         stepsDone = runner.stepsDone
+        if (p.item.image !in said) said.add(p.item.image)
         p.onStep(p.item)
         if (runner.isFinished) ending = true
     }
@@ -114,7 +143,21 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
         runner.requestRetry() ?: return
         retryOffer = false
         modelPlayed = false
-        prompt = p.copy(shownAt = System.currentTimeMillis(), key = ++keys)
+        prompt = p.copy(shownAt = System.currentTimeMillis(), key = ++keys, intro = false)
+    }
+
+    /** True when the word on the card is a built-in word an adult could hide (not a sound card or one of their own words). */
+    val canHideWord: Boolean get() = prompt?.item?.itemId != null && runner.seat.sequencer.poolSize > 1
+
+    /** An adult hid the word from the card: it is saved as hidden for this sound, skipped now and not shown again. */
+    fun hideCurrentWord() {
+        val p = prompt ?: return
+        val id = p.item.itemId ?: return
+        if (!runner.hideCurrentItem()) return
+        app.repo.targets(profile.id).firstOrNull { it.id == p.item.targetId }?.let { app.repo.saveTarget(it.copy(hiddenItemIds = it.hiddenItemIds + id)) }
+        var out = runner.complete(Result.SKIPPED, CompletedBy.ADULT_SCORE, modelPlayed, p.shownAt)
+        while (out.repeatSameItem) out = runner.complete(Result.SKIPPED, CompletedBy.ADULT_SCORE, modelPlayed, p.shownAt)
+        closeStep(p)
     }
 
     var ended = false; private set
@@ -170,35 +213,44 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
             app.repo.setSetting(Settings.seenGame(profileId, gameId), "1")
         }
     }
-    // Fallback in case a game's ending animation never reports back.
+    // Safety net in case a game's ending never reports back. Long, because the child may still be taking their last turn.
     LaunchedEffect(host.stepsDone) {
-        if (host.runner.isFinished) { delay(if (calm) 1500 else 5000); host.endGame(finished = true) }
+        if (host.runner.isFinished) { delay(45_000); host.endGame(finished = true) }
     }
+    val gated = rememberGated(app)
 
     val barLeft = app.barOnLeft
     Row(Modifier.fillMaxSize().background(Theme.cream)) {
         if (scored && barLeft) ScoringBar(app, host, profile.settings.scoringButtons)
-        Box(Modifier.weight(1f).fillMaxHeight()) {
-            GAMES.getValue(gameId).invoke(controller)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+            // The word card lives in a panel at the side, so the game and its progress stay in view while a word is up.
+            val dock = (maxWidth * 0.27f).coerceIn(172.dp, 230.dp)
+            val gameW = maxWidth - dock
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) { GAMES.getValue(gameId).invoke(controller) }
+                DockIdle(host, calm, Modifier.width(dock).fillMaxHeight())
+            }
+            host.prompt?.let { p -> key(p.key) { PracticePrompt(app, host, p, profile, scored, calm, dock, gated) } }
             // GAM-04 shell: pause in a corner and progress as a row of stars, never numbers.
-            Row(Modifier.align(Alignment.TopStart).systemBarsPadding().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Drawn above the word card so pausing and going home always work, even while a word is showing.
+            Row(Modifier.width(gameW).systemBarsPadding().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RoundButton("pause", "Pause", { paused = true })
                 RoundButton("help", "How to play", { help = true })
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { StarProgress(host.stepsDone, host.runner.steps) }
             }
-            StarProgress(host.stepsDone, host.runner.steps, Modifier.align(Alignment.TopCenter).systemBarsPadding().padding(top = 20.dp))
-            host.prompt?.let { p -> PracticePrompt(app, host, p, profile, scored, calm) }
             if (help) HelpOverlay(gameId, calm) { help = false; app.voice.stop() }
             if (paused) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { paused = false }, contentAlignment = Alignment.Center) {
                 Column(Modifier.width(360.dp).card(32.dp).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Paused", fontSize = 30.sp, fontWeight = FontWeight.Black, color = Theme.ink)
                     BigButton("Keep playing", "ic:play", { paused = false }, Modifier.fillMaxWidth(), color = Theme.brand, height = 60.dp)
-                    BigButton("Change game", "ic:grid", { paused = false; scope.launch { quitToHub(app, host) } }, Modifier.fillMaxWidth(), color = Theme.sky, height = 60.dp)
+                    BigButton("Home", "ic:home", { paused = false; scope.launch { quitToHub(app, host) } }, Modifier.fillMaxWidth(), color = Theme.sky, height = 60.dp)
                     BigButton("Finish now", "ic:flag", { paused = false; host.endGame(finished = false) }, Modifier.fillMaxWidth(), height = 60.dp)
                 }
             }
         }
         if (scored && !barLeft) ScoringBar(app, host, profile.settings.scoringButtons)
     }
+    gated.Host()
 }
 
 /** Quitting keeps the trials already done (GAM-04). */
@@ -227,7 +279,7 @@ private fun finishGame(app: AppState, host: GameHostState, finishedAllTrials: Bo
             host.profile.id,
             GameFinish(
                 host.runner.session.id, host.runner.session.gameId, host.runner.countedTrials, finished, host.runner.session.scored,
-                host.runner.summary(), res.sticker, res.goalSticker, res.newWorld, res.goalSticker != null,
+                host.runner.summary(), res.sticker, res.goalSticker, res.newWorld, res.goalSticker != null, host.said.toList(),
             ),
         ),
     )
@@ -235,80 +287,195 @@ private fun finishGame(app: AppState, host: GameHostState, finishedAllTrials: Bo
 
 @Composable
 fun StarProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
-    // Up to 20 stars shown; with more steps each star stands for several.
-    val shown = total.coerceIn(1, 20)
+    // Up to 12 stars shown; with more steps each star stands for several.
+    val shown = total.coerceIn(1, 12)
     val filled = if (total == 0) 0 else (done * shown) / total
     Row(
-        modifier.shadow(4.dp, CircleShape).background(Color.White.copy(alpha = 0.92f), CircleShape).padding(horizontal = 14.dp, vertical = 10.dp)
+        modifier.shadow(4.dp, CircleShape).background(Color.White.copy(alpha = 0.92f), CircleShape).padding(horizontal = 12.dp, vertical = 10.dp)
             .clearAndSetSemantics { contentDescription = "Game progress: $done of $total" },
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        repeat(shown) { i -> Star(18.dp, filled = i < filled) }
+        repeat(shown) { i -> Star(17.dp, filled = i < filled) }
     }
 }
 
-/** ENG-06/07: the same practice prompt in every game. Picture on the left, "Say it!" and the buttons on the right. */
+/** The side panel between words: Pip waits there, so the panel never jumps in and out. */
 @Composable
-fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile: Profile, scored: Boolean, calm: Boolean) {
-    var ready by remember(p.key) { mutableStateOf(false) }
-    var speaking by remember(p.key) { mutableStateOf(false) }
-    val zoom = remember(p.key) { Animatable(if (calm) 1f else 0.2f) }
+fun DockIdle(host: GameHostState, calm: Boolean, modifier: Modifier = Modifier) {
+    Box(modifier.background(Theme.cream).drawBehind { drawRect(Theme.line, size = Size(1.dp.toPx(), size.height)) }.systemBarsPadding(), contentAlignment = Alignment.Center) {
+        if (host.prompt == null) {
+            val done = host.runner.isFinished
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Pip(if (done) "cheer" else "wave", 110.dp, calm)
+                Text(if (done) "You did it!" else "Your go!", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Theme.brand)
+            }
+        }
+    }
+}
+
+/**
+ * A word picture that acts out its two-word phrase: recoloured for "red", bigger or smaller for "big" and "little",
+ * moving for "jumping" or "spinning". Plain words are drawn as they are.
+ */
+@Composable
+fun WordPicture(item: PracticeItem, size: Dp, calm: Boolean, modifier: Modifier = Modifier) {
+    val kind = item.effect?.substringBefore(':') ?: ""
+    val value = item.effect?.substringAfter(':', "") ?: ""
+    val shape = RoundedCornerShape(size * 0.2f)
+    val inner = size * 0.86f
+    val t = rememberInfiniteTransition(label = "word")
+    val swing by t.animateFloat(-1f, 1f, infiniteRepeatable(tween(450, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "swing")
+    val turn by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "turn")
+    val grown = remember(item) { Animatable(if (calm) 1f else 0f) }
+    LaunchedEffect(item) { if (!calm) { delay(250); grown.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow)) } }
+    val s = if (calm) 0f else swing
+    Box(modifier.size(size).shadow(size * 0.04f, shape).background(Color.White, shape).border(1.dp, Theme.line, shape).clip(shape), contentAlignment = Alignment.Center) {
+        when (kind) {
+            "color" -> {
+                // Greyscale picture with the colour screened over it: white stays white, everything else takes the colour.
+                val tint = remember(value) { runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(Theme.coral) }
+                val img = remember(item.image) { Media.assetName(item.image)?.let { Media.image(it) } }
+                if (img != null) {
+                    val grey = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
+                    Image(
+                        bitmap = img, contentDescription = null, contentScale = ContentScale.Fit, colorFilter = grey,
+                        modifier = Modifier.size(inner).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent { drawContent(); drawRect(Color.Black.copy(alpha = 0.08f), blendMode = BlendMode.Multiply); drawRect(tint, blendMode = BlendMode.Screen) },
+                    )
+                } else Picture(item.image, inner)
+            }
+            "scale" -> {
+                val k = value.toFloatOrNull() ?: 1f
+                val now = 1f + (k - 1f) * grown.value
+                Picture(item.image, inner, Modifier.graphicsLayer { scaleX = now; scaleY = now; transformOrigin = TransformOrigin(0.5f, if (k < 1f) 1f else 0.5f) })
+            }
+            "anim" -> {
+                val px = with(LocalDensity.current) { inner.toPx() }
+                val pic = inner * 0.8f
+                when (value) {
+                    "jump" -> Picture(item.image, pic, Modifier.graphicsLayer { translationY = -px * 0.11f * (s + 0.45f) })
+                    "bounce" -> Picture(item.image, pic, Modifier.graphicsLayer { translationY = -px * 0.07f * (s + 0.4f); scaleX = 1f - 0.06f * s; scaleY = 1f + 0.09f * s; transformOrigin = TransformOrigin(0.5f, 1f) })
+                    "spin" -> Picture(item.image, pic, Modifier.graphicsLayer { rotationZ = if (calm) 30f else 360f * turn })
+                    "wobble" -> Picture(item.image, pic, Modifier.graphicsLayer { rotationZ = 12f * s; transformOrigin = TransformOrigin(0.5f, 1f) })
+                    "dance" -> Picture(item.image, pic, Modifier.graphicsLayer { rotationZ = 10f * s; translationX = px * 0.08f * s })
+                    "run" -> Picture(item.image, pic, Modifier.graphicsLayer { rotationZ = 8f; translationX = px * 0.2f * s })
+                    "fly" -> Picture(item.image, pic, Modifier.graphicsLayer { translationX = px * 0.08f * s; translationY = -px * (0.1f + 0.08f * s) })
+                    "fall" -> Picture(item.image, pic, Modifier.graphicsLayer { rotationZ = if (calm) 70f else 100f * turn; translationY = if (calm) 0f else px * (0.4f * turn - 0.2f) })
+                    "hide" -> Box(Modifier.size(inner), contentAlignment = Alignment.BottomCenter) {
+                        // Peeps out from behind a bush drawn in front of it.
+                        Picture(item.image, pic, Modifier.align(Alignment.Center).graphicsLayer { translationY = if (calm) px * 0.3f else px * 0.17f * (s + 1f) })
+                        Box(Modifier.offset(y = inner * 0.2f).size(inner, inner * 0.42f)) {
+                            repeat(3) { i -> Box(Modifier.offset(x = inner * (0.05f + 0.24f * i)).size(inner * 0.42f).background(Theme.brand, CircleShape)) }
+                        }
+                    }
+                    "sleep" -> Box(Modifier.size(inner), contentAlignment = Alignment.Center) {
+                        Picture(item.image, pic, Modifier.graphicsLayer { rotationZ = 80f * grown.value; translationY = px * 0.08f })
+                        Text("z z z", fontSize = (size.value * 0.13f).sp, fontWeight = FontWeight.Black, color = Theme.sky,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(end = inner * 0.08f).graphicsLayer { translationY = -px * 0.03f * s; alpha = 0.7f + 0.3f * s })
+                    }
+                    else -> Picture(item.image, pic)
+                }
+            }
+            else -> Picture(item.image, inner)
+        }
+        if (kind == "sparkle") {
+            val spots = listOf(-0.3f to -0.28f, 0.28f to -0.3f, -0.12f to 0.3f, 0.32f to 0.18f, 0.02f to -0.36f)
+            spots.forEachIndexed { i, (x, y) ->
+                val k = if (calm) 1f else 0.65f + 0.35f * (if (i % 2 == 0) s else -s)
+                Box(Modifier.offset(x = size * x, y = size * y).graphicsLayer { scaleX = k; scaleY = k; alpha = 0.5f + 0.5f * k }) { Star(size * (if (i % 2 == 0) 0.16f else 0.11f)) }
+            }
+        }
+        // A small symbol for the carrier phrase ("I can see a…" shows an eye), so the child has a cue for the opener.
+        item.stemIcon?.let { icon ->
+            Box(Modifier.align(Alignment.TopStart).padding(size * 0.04f).size(size * 0.22f).background(Theme.sky, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(iconFor(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.14f))
+            }
+        }
+    }
+}
+
+/**
+ * ENG-06/07: the same practice prompt in every game. A new word zooms up in the middle while it is said, then docks in the
+ * side panel with "Say it!" and the child's button, leaving the game in view. Tapping the docked picture zooms it again.
+ */
+@Composable
+fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile: Profile, scored: Boolean, calm: Boolean, dock: Dp, gated: Gated) {
+    var ready by remember { mutableStateOf(false) }
+    var big by remember { mutableStateOf(p.intro) }
     val item = p.item
     val listen = item.promptMode == PromptMode.LISTEN_AND_COPY
+    val showText = profile.settings.writtenWord || item.level == Level.SENTENCE
     fun playModel(then: (() -> Unit)? = null) {
         host.modelPlayed = true
-        speaking = true
-        app.voice.speak(item.display) { speaking = false; then?.invoke() }
+        app.voice.speak(item.display) { then?.invoke() }
     }
-    LaunchedEffect(p.key) {
-        if (!calm) zoom.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow))
+    LaunchedEffect(Unit) {
         if (listen) {
             var done = false
             playModel { done = true }
             var waited = 0
             while (!done && waited < 8000) { delay(100); waited += 100 }
-            delay(1000) // ENG-07: active 1 s after the model ends
+            if (big) { delay(350); big = false }
+            delay(800) // ENG-07: active about 1 s after the model ends
         } else {
             delay(1500) // or 1.5 s after the picture appears in "Say it yourself"
+            big = false
         }
         ready = true
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}, contentAlignment = Alignment.Center) {
-        val side = minOf(maxHeight * 0.58f, maxWidth * 0.34f, 300.dp)
-        Row(
-            Modifier.scale(zoom.value).card(36.dp, Theme.cream).padding(22.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                PictureCard(item.image, side, Modifier.squish { playModel() }.semantics { contentDescription = item.word })
-                if (profile.settings.writtenWord || item.level == Level.SENTENCE) {
-                    Text(item.display, fontSize = if (item.level == Level.SENTENCE) 20.sp else 28.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center, color = Theme.ink, maxLines = 2, modifier = Modifier.widthIn(max = side + 60.dp).padding(top = 6.dp))
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val gameW = maxWidth - dock
+        val bigSide = minOf(maxHeight * 0.66f, gameW * 0.62f, 320.dp)
+        val small = minOf(dock - 28.dp, maxHeight * (if (showText) 0.36f else 0.42f))
+        // Zoomed: over the game, lightly dimmed. A tap sends it to the side straight away.
+        AnimatedVisibility(big, Modifier.width(gameW).fillMaxHeight(), enter = if (calm) EnterTransition.None else fadeIn() + scaleIn(initialScale = 0.3f),
+            exit = if (calm) ExitTransition.None else fadeOut() + scaleOut(targetScale = 0.3f, transformOrigin = TransformOrigin(1f, 0.5f))) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { big = false },
+                contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WordPicture(item, bigSide, calm)
+                    if (showText) Text(item.display, fontSize = if (item.level == Level.SENTENCE) 22.sp else 32.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center, color = Theme.ink, maxLines = 2,
+                        modifier = Modifier.widthIn(max = gameW * 0.8f).background(Color.White.copy(alpha = 0.92f), CircleShape).padding(horizontal = 14.dp, vertical = 2.dp))
                 }
             }
-            Column(Modifier.widthIn(min = 250.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Pip(if (speaking) "wave" else "listen", 72.dp, calm)
-                    Text(S.sayIt, fontSize = 32.sp, fontWeight = FontWeight.Black, color = Theme.brand, modifier = Modifier.bounce(calm))
-                    RoundButton("speaker", "Hear it again", { playModel() }, color = Theme.sky, tint = Color.White)
+        }
+        Column(
+            Modifier.align(Alignment.TopEnd).width(dock).fillMaxHeight().systemBarsPadding().padding(start = 10.dp, end = 10.dp, top = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (!big) {
+                WordPicture(item, small, calm, Modifier.squish { big = true; playModel { big = false } }.semantics { contentDescription = item.word })
+                if (showText) Text(item.display, fontSize = if (item.level == Level.SENTENCE) 14.sp else 20.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center, color = Theme.ink, maxLines = 2)
+            } else {
+                Pip("listen", minOf(small, 120.dp), calm)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (big && listen) "Listen!" else S.sayIt, fontSize = 23.sp, fontWeight = FontWeight.Black, color = Theme.brand, maxLines = 1)
+                RoundButton("speaker", "Hear it again", { playModel() }, color = Theme.sky, tint = Color.White, size = 46.dp)
+            }
+            host.runner.repetitionLabel?.let { label ->
+                val (n, of) = label.split('/').map(String::toInt)
+                Row(Modifier.clearAndSetSemantics { contentDescription = "Say it $n of $of" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    repeat(of) { i -> Box(Modifier.size(16.dp).background(if (i < n - 1) Theme.brand else if (i == n - 1) Theme.sun else Theme.line, CircleShape)) }
                 }
-                host.runner.repetitionLabel?.let { label ->
-                    val (n, of) = label.split('/').map(String::toInt)
-                    Row(Modifier.clearAndSetSemantics { contentDescription = "Say it $n of $of" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        repeat(of) { i -> Box(Modifier.size(20.dp).background(if (i < n - 1) Theme.brand else if (i == n - 1) Theme.sun else Theme.line, CircleShape)) }
-                    }
-                }
-                if (!scored) {
-                    // SCR-04: with adult scoring on, the child's button is hidden and the game waits for the adult.
-                    BigButton(p.actionLabel, p.actionEmoji, { if (ready) host.complete(Result.UNSCORED, CompletedBy.CHILD_TAP) }, enabled = ready, color = Theme.brand, height = 80.dp)
-                }
-                if (host.retryOffer) {
-                    LaunchedEffect(p.key, host.retryOffer) { delay(3000); if (host.retryOffer) host.closeStep(p) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BigButton("Again", "ic:again", { host.retry() }, color = Theme.sky, height = 54.dp)
-                        BigButton("Next", "ic:next", { host.closeStep(p) }, height = 54.dp)
-                    }
-                }
+            }
+            if (host.retryOffer) {
+                LaunchedEffect(host.retryOffer) { delay(3000); if (host.retryOffer) host.closeStep(p) }
+                BigButton("Again", "ic:again", { host.retry() }, Modifier.fillMaxWidth(), color = Theme.sky, height = 44.dp, pad = 8.dp)
+                BigButton("Next", "ic:next", { host.closeStep(p) }, Modifier.fillMaxWidth(), height = 44.dp, pad = 8.dp)
+            } else if (!scored) {
+                // SCR-04: with adult scoring on, the child's button is hidden and the game waits for the adult.
+                BigButton(p.actionLabel, p.actionEmoji, { if (ready) host.complete(Result.UNSCORED, CompletedBy.CHILD_TAP) }, Modifier.fillMaxWidth(),
+                    enabled = ready, color = Theme.brand, height = 62.dp, pad = 8.dp)
+            }
+        }
+        if (host.canHideWord) {
+            // For the grown-up: hide a word the child doesn't know, straight from the card (behind the adult gate).
+            Box(Modifier.align(Alignment.BottomEnd).systemBarsPadding().size(48.dp).clip(CircleShape).clickable { gated.run { host.hideCurrentWord() } }
+                .semantics { contentDescription = "Grown-ups: hide this word" }, contentAlignment = Alignment.Center) {
+                Icon(iconFor("hide"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(20.dp))
             }
         }
     }

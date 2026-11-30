@@ -15,17 +15,19 @@ object S {
     const val greatTrying = "Great trying!"
     const val goalReached = "Wow! You did lots of practice today. Time for a break!"
     const val grownUpCanSee = "Your grown-up can see how many words you've practised."
+    const val askGrownUp = "Ask a grown-up to help."
+    const val allTheWords = "Look at all the words you said!"
     const val sticker = "You got a sticker!"
     const val newWorld = "A new world is open on your map!"
     val praise = listOf("Great trying!", "Well done!", "Brilliant!", "Nice one!", "Super!", "Fantastic!")
 
     // Game rules: one spoken sentence each (GAM-05)
     val rules = mapOf(
-        "ladder" to "Say the word, then roll the dice and climb to the top.",
+        "ladder" to "Say the word, roll the dice, then tap your friend to hop up the board.",
         "balloon" to "Tap a balloon, say the word, and pop it!",
-        "monster" to "Say the word, then feed it to the monster.",
+        "monster" to "Pick a card, say the word, then feed it to the monster.",
         "dig" to "Tap a sand hill to dig up a picture, say it, and find the treasure.",
-        "rocket" to "Every word you say adds a piece to the rocket.",
+        "rocket" to "Say the word, then choose the next piece for your rocket.",
         "pairs" to "Turn over two cards and say both words.",
     )
 

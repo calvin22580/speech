@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -261,12 +262,12 @@ fun HubScreen(app: AppState, profileId: String) {
                     Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable {
                         val go = { app.resetTo(Screen.WhoIsPlaying) }
                         if (app.adultsSwitch || app.lockedProfileId != null) gated.run(go) else go()
-                    }.padding(horizontal = 12.dp).semantics { contentDescription = "Switch player" },
+                    }.padding(horizontal = 12.dp).semantics { contentDescription = "Change player" },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(iconFor("switch"), contentDescription = null, tint = Theme.inkSoft)
+                    Icon(iconFor("people"), contentDescription = null, tint = Theme.inkSoft)
                     Spacer(Modifier.width(6.dp))
-                    Text("Switch", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft)
+                    Text("Change player", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft)
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -381,7 +382,7 @@ fun RewardScreen(app: AppState, profileId: String, r: GameFinish) {
     val scale by animateFloatAsState(if (shown) 1f else 0.3f, if (calm) snap<Float>() else spring<Float>(dampingRatio = 0.5f, stiffness = Spring.StiffnessLow), label = "reward")
     LaunchedEffect(Unit) {
         app.voice.effect(Effect.CHEER)
-        app.voice.speak(listOfNotNull(S.praise.random(), r.sticker?.let { S.sticker }, if (r.newWorld) S.newWorld else null,
+        app.voice.speak(listOfNotNull(S.praise.random(), if (r.words.isEmpty()) null else S.allTheWords, r.sticker?.let { S.sticker }, if (r.newWorld) S.newWorld else null,
             if (r.goalReachedToday) S.goalReached else null, S.grownUpCanSee))
         shown = true
         burst = 1
@@ -397,18 +398,25 @@ fun RewardScreen(app: AppState, profileId: String, r: GameFinish) {
                 repeat(starCount) { Star(34.dp, modifier = Modifier.padding(horizontal = 2.dp)) }
                 if (r.trials > 10) Text("+", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Theme.sunDark)
             }
-            Spacer(Modifier.height(10.dp))
+            if (r.words.isNotEmpty()) {
+                // The words come back as big pictures here, where there is room to look at them properly.
+                Text(S.allTheWords, fontSize = 18.sp, fontWeight = FontWeight.Black, color = Theme.ink,
+                    modifier = Modifier.padding(top = 6.dp).panel(16.dp).padding(horizontal = 14.dp, vertical = 2.dp))
+                LazyRow(Modifier.widthIn(max = 520.dp).padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(r.words) { w -> PictureCard(w, 66.dp) }
+                }
+            } else Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Pip("cheer", 130.dp, calm)
-                r.sticker?.let { StickerView(it, 120.dp, Modifier.scale(scale)) }
-                r.goalSticker?.let { StickerView(it, 120.dp, Modifier.scale(scale)) }
+                Pip("cheer", if (r.words.isEmpty()) 130.dp else 92.dp, calm)
+                r.sticker?.let { StickerView(it, if (r.words.isEmpty()) 120.dp else 84.dp, Modifier.scale(scale)) }
+                r.goalSticker?.let { StickerView(it, if (r.words.isEmpty()) 120.dp else 84.dp, Modifier.scale(scale)) }
                 Box(Modifier.size(150.dp, 84.dp).panel(20.dp).padding(6.dp)) { RainbowGoal(today / profile.settings.dailyGoal.toFloat(), Modifier.size(138.dp)) }
             }
             if (r.newWorld) Text("New world!", fontSize = 28.sp, fontWeight = FontWeight.Black, color = Theme.ink, modifier = Modifier.padding(top = 6.dp).panel(18.dp).padding(horizontal = 16.dp, vertical = 4.dp))
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                BigButton("Play again", "ic:again", { app.replace(Screen.Play(profileId, r.gameId, r.scored)) }, color = Theme.brand)
-                BigButton("Games", "ic:grid", { app.back() })
+                BigButton("Again", "ic:again", { app.replace(Screen.Play(profileId, r.gameId, r.scored)) }, color = Theme.sky, height = 60.dp)
+                BigButton("Home", "ic:home", { app.back() }, height = 60.dp)
             }
         }
         if (r.scored) AdultsButton({ gated.run { summary = true } }, Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(12.dp))
@@ -450,50 +458,105 @@ fun StickerBookScreen(app: AppState, profileId: String) {
     val reward = remember(v) { app.repo.rewards(profileId) }
     var page by remember { mutableIntStateOf(0) }
     var holding by remember { mutableStateOf<String?>(null) }
+    // Earlier layouts of the book, so "Undo" can step back.
+    val history = remember { mutableStateListOf<List<StickerPlacement>>() }
     var size by remember { mutableStateOf(IntSize(1, 1)) }
     val items = app.rewards.unlockedItems(reward.stars)
+    val open = StickerBook.pagesOpen(reward)
+    val tray = StickerBook.tray(reward)
+    val full = StickerBook.isFull(reward, page)
+    val calm = app.calm(app.repo.profile(profileId))
     val density = androidx.compose.ui.platform.LocalDensity.current
+    val t = rememberInfiniteTransition(label = "alive")
+    val bob by t.animateFloat(-1f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "bob")
+
+    fun save(placements: List<StickerPlacement>) {
+        history.add(reward.placements)
+        if (history.size > 30) history.removeAt(0)
+        app.repo.saveRewards(reward.copy(placements = placements))
+        app.changed()
+    }
 
     Row(Modifier.fillMaxSize().background(Theme.cream).systemBarsPadding().padding(12.dp)) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                RoundButton("back", "Back to games", { app.back() })
-                for (i in 0..2) {
+                RoundButton("home", "Home", { app.back() }, size = 56.dp)
+                Text("My sticker book", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1, modifier = Modifier.weight(1f))
+                if (history.isNotEmpty()) RoundButton("undo", "Undo", {
+                    val last = history.removeAt(history.lastIndex)
+                    app.repo.saveRewards(reward.copy(placements = last))
+                    holding = null
+                    app.voice.effect(Effect.FLIP)
+                    app.changed()
+                }, size = 48.dp)
+                for (i in 0 until StickerBook.PAGES) {
+                    val unlocked = i < open
                     Box(
-                        Modifier.size(56.dp).border(4.dp, if (page == i) Theme.sun else Color.White, CircleShape).padding(4.dp).clip(CircleShape)
-                            .clickable { page = i; app.voice.effect(Effect.TAP) }.semantics { contentDescription = "Page ${i + 1}" },
-                    ) { Art(Theme.worldArt[i], Modifier.fillMaxSize(), androidx.compose.ui.layout.ContentScale.Crop) }
+                        Modifier.size(46.dp).squish {
+                            if (unlocked) { page = i; holding = null; app.voice.effect(Effect.FLIP) } else app.voice.speak("Fill this page to open the next one.")
+                        }.background(if (unlocked) Theme.worldDeep[i % 3] else Color(0xFF9AA5B1), CircleShape)
+                            .border(3.dp, if (page == i) Theme.ink else Color.Transparent, CircleShape)
+                            .semantics { contentDescription = if (unlocked) "Page ${i + 1}" else "Page ${i + 1}, locked" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (unlocked) Text("${i + 1}", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color.White)
+                        else Icon(iconFor("lock"), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
-            // RWD-02: children place stickers on scene pages: tap a sticker, then tap the page.
+            // RWD-02: tap a sticker in the tray, then tap the page to stick it. Tap a sticker on the page to pick it up again.
             Box(
                 Modifier.fillMaxSize().padding(top = 8.dp).clip(RoundedCornerShape(28.dp))
                     .onSizeChanged { size = it }
-                    .pointerInput(holding, page) {
+                    .pointerInput(holding, page, full, reward) {
                         detectTapGestures { o ->
                             val s = holding ?: return@detectTapGestures
-                            app.repo.saveRewards(reward.copy(placements = reward.placements + StickerPlacement(s, o.x / size.width, o.y / size.height, page)))
+                            if (full) return@detectTapGestures
+                            val x = (o.x / size.width).coerceIn(0.06f, 0.94f)
+                            val y = (o.y / size.height).coerceIn(0.1f, 0.9f)
+                            save(reward.placements + StickerPlacement(s, x, y, page))
                             holding = null
                             app.voice.effect(Effect.STICKER)
-                            app.changed()
                         }
                     },
             ) {
-                WorldBackground(page)
-                for (pl in reward.placements.filter { it.page == page }) {
-                    StickerView(pl.sticker, 64.dp, Modifier.offset(
-                        x = with(density) { (pl.x * size.width).toDp() } - 32.dp,
-                        y = with(density) { (pl.y * size.height).toDp() } - 32.dp,
-                    ))
+                WorldBackground(page % 3, dim = if (page >= 3) 0.35f else 0.1f)
+                reward.placements.forEachIndexed { idx, pl ->
+                    if (pl.page == page) {
+                        // A full page "comes alive": its stickers gently bob.
+                        val move = if (full && !calm) bob * (if (idx % 2 == 0) 1f else -1f) else 0f
+                        StickerView(pl.sticker, 62.dp, Modifier.offset(
+                            x = with(density) { (pl.x * size.width).toDp() } - 31.dp,
+                            y = with(density) { (pl.y * size.height).toDp() } - 31.dp + (move * 5).dp,
+                        ).rotate(move * 4).squish {
+                            // Picking a sticker up takes it off the page and puts it back in the child's hand.
+                            save(reward.placements.filterIndexed { i, _ -> i != idx })
+                            holding = pl.sticker
+                            app.voice.effect(Effect.POP)
+                        }.semantics { contentDescription = "Sticker on the page. Tap to pick it up" })
+                    }
                 }
+                if (holding != null || full) Text(
+                    if (full) (if (page + 1 < StickerBook.PAGES) "Page full! A new page is open." else "Page full!") else "Tap the page to stick it",
+                    fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Theme.ink,
+                    modifier = Modifier.padding(10.dp).background(Color.White.copy(alpha = 0.9f), CircleShape).padding(horizontal = 14.dp, vertical = 6.dp),
+                )
             }
         }
         Column(Modifier.width(232.dp).fillMaxHeight().padding(start = 12.dp).card(28.dp).padding(10.dp)) {
             Text("My stickers", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Theme.ink)
+            if (reward.stickers.isEmpty()) Text("Play a game to win your first sticker!", fontSize = 15.sp, color = Theme.inkSoft)
+            else if (tray.isEmpty() && holding == null) Text("All stuck in! Play again tomorrow to win more.", fontSize = 15.sp, color = Theme.inkSoft)
+            // A sticker just picked up from the page waits at the front until it is stuck down again.
+            val picked = holding?.takeIf { it !in tray }
+            val cells = listOfNotNull(picked) + tray
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f)) {
-                items(reward.stickers.withIndex().toList()) { (_, s) ->
-                    Box(Modifier.padding(3.dp).border(3.dp, if (holding == s) Theme.sun else Color.Transparent, CircleShape)
-                        .tapTarget { holding = s; app.voice.effect(Effect.TAP) }, contentAlignment = Alignment.Center) {
+                items(cells.withIndex().toList()) { (i, s) ->
+                    val fromPage = picked != null && i == 0
+                    val held = fromPage || (holding == s && cells.indexOf(s) == i)
+                    Box(Modifier.padding(3.dp).border(4.dp, if (held) Theme.sun else Color.Transparent, CircleShape)
+                        .tapTarget { if (!fromPage) { holding = if (held) null else s; app.voice.effect(Effect.TAP) } }
+                        .semantics { contentDescription = "Sticker" }, contentAlignment = Alignment.Center) {
                         StickerView(s, 58.dp)
                     }
                 }
@@ -516,4 +579,5 @@ fun StickerBookScreen(app: AppState, profileId: String) {
             }
         }
     }
+    LaunchedEffect(open) { if (page > open - 1) page = open - 1 }
 }

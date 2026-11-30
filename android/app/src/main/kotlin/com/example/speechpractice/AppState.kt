@@ -48,6 +48,8 @@ data class GameFinish(
     val goalSticker: String?,
     val newWorld: Boolean,
     val goalReachedToday: Boolean,
+    /** Pictures of the words said in the game, for "Look at all the words you said!". */
+    val words: List<String> = emptyList(),
 )
 
 class AppState(context: Context) {

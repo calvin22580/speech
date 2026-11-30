@@ -120,6 +120,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
         id = str("id"), profileId = str("profile_id"), soundId = str("sound_id"), position = Position.parse(str("position")),
         level = Level.parse(str("level")), promptMode = PromptMode.parse(str("prompt_mode")), carrierStemId = strN("carrier_stem_id"),
         weight = int("weight"), excludedSounds = str("excluded_sounds").set(), hiddenItemIds = str("hidden_item_ids").set(),
+        syllables = str("syllables").set().mapNotNull { it.toIntOrNull() }.toSet(),
         active = bool("active"), startedAt = long("started_at"), endedAt = longN("ended_at"),
     )
 
@@ -132,6 +133,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
             put("id", t.id); put("profile_id", t.profileId); put("sound_id", t.soundId); put("position", t.position.code)
             put("level", t.level.code); put("prompt_mode", t.promptMode.code); put("carrier_stem_id", t.carrierStemId)
             put("weight", t.weight); put("excluded_sounds", t.excludedSounds.joined()); put("hidden_item_ids", t.hiddenItemIds.joined())
+            put("syllables", t.syllables.map { it.toString() }.toSet().joined())
             put("active", t.active.i()); put("started_at", t.startedAt); put("ended_at", t.endedAt)
             put("created_at", t.startedAt); put("updated_at", now); put("deleted", 0)
         }
@@ -249,6 +251,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
                 val p = it as Map<String, Any?>
                 StickerPlacement(p["s"] as String, (p["x"] as Number).toFloat(), (p["y"] as Number).toFloat(), (p["p"] as Number).toInt())
             } ?: emptyList(),
+            stickerDay = m["stickerDay"] as? String, stickersToday = (m["stickersToday"] as? Number)?.toInt() ?: 0,
         )
     }
 
@@ -258,6 +261,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
                 "stars" to r.stars, "stickers" to r.stickers, "completedGames" to r.completedGames, "currentWorld" to r.currentWorld,
                 "equippedItem" to r.equippedItem, "goalDays" to r.goalDays.toList(),
                 "placements" to r.placements.map { mapOf("s" to it.sticker, "x" to it.x.toDouble(), "y" to it.y.toDouble(), "p" to it.page) },
+                "stickerDay" to r.stickerDay, "stickersToday" to r.stickersToday,
             ),
         )
         db.insertWithOnConflict("reward_state", null, ContentValues().apply {

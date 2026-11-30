@@ -46,6 +46,10 @@ class Db(context: Context, name: String? = NAME) : SQLiteOpenHelper(context, nam
                 "CREATE TABLE content_packs (id TEXT PRIMARY KEY, locale TEXT NOT NULL, version TEXT NOT NULL, installed_at INTEGER NOT NULL)",
                 """CREATE TABLE entitlements (id TEXT PRIMARY KEY, type TEXT NOT NULL, source TEXT NOT NULL, valid_until INTEGER, $COMMON)""",
             ),
+            listOf(
+                // Word lengths ticked for a target ("1,2"); empty = the starting ticks for the child's age.
+                "ALTER TABLE targets ADD COLUMN syllables TEXT NOT NULL DEFAULT ''",
+            ),
         )
     }
 

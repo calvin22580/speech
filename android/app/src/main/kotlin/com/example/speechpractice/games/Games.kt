@@ -39,7 +39,15 @@ import com.example.speechpractice.core.Target
 import com.example.speechpractice.screens.GameController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.Icon
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** Game modules (GAM-01). Adding a game = adding an entry here; the engine, data and reports don't change. */
@@ -90,74 +98,175 @@ private fun Finale(c: GameController, art: String, modifier: Modifier = Modifier
 
 // ------------------------------------------------------------------ 1. Ladder Climb
 
+private enum class LadderPhase { WORD, ROLL, ROLLING, HOP, MOVING, DONE }
+
 @Composable
 fun LadderClimb(c: GameController) {
     val plan = remember { LadderPlan.create(c.steps) }
+    // A few surprise squares that sparkle when landed on (never on a ladder, a slide or the last square).
+    val surprises = remember {
+        val taken = plan.ladders.keys + plan.ladders.values + plan.slides.keys + plan.slides.values
+        (2 until maxOf(plan.squares, 3)).filter { it !in taken }.shuffled().take(maxOf(2, plan.squares / 8)).toSet()
+    }
     var pos by remember { mutableIntStateOf(0) }
     var turn by remember { mutableIntStateOf(0) }
     var die by remember { mutableIntStateOf(0) }
+    var hopsLeft by remember { mutableIntStateOf(0) }
+    var phase by remember { mutableStateOf(LadderPhase.WORD) }
+    var idle by remember { mutableIntStateOf(0) }
+    var riding by remember { mutableStateOf(false) }
+    var confetti by remember { mutableIntStateOf(0) }
     var celebrate by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val beat = rememberInfiniteTransition(label = "pulse")
+    val pulse by beat.animateFloat(1f, if (c.calm) 1f else 1.13f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "p")
 
-    LaunchedEffect(turn) {
-        if (turn < c.steps) {
-            pause(c, 400)
-            c.prompt(actionLabel = "Roll!", actionEmoji = "ic:dice") {
-                scope.launch {
-                    val roll = plan.rolls[turn]
-                    if (!c.calm) repeat(6) { die = Random.nextInt(1, 7); delay(80) }
-                    die = roll
-                    c.effect(Effect.TAP)
-                    val target = pos + roll
-                    while (pos < target) { pos++; c.effect(Effect.STEP); delay(if (c.calm) 40 else 170) }
-                    val landed = plan.path[turn]
-                    if (landed != pos) { delay(250); c.effect(if (landed > pos) Effect.CLIMB else Effect.SLIDE); pos = landed }
-                    if (turn == c.steps - 1) {
-                        celebrate = true
-                        c.effect(Effect.CHEER)
-                        c.say("You made it to the top!")
-                        pause(c, 2600)
-                        c.ended()
-                    } else turn++
-                }
+    fun land() {
+        scope.launch {
+            val landed = plan.path[turn]
+            if (landed != pos) {
+                delay(350)
+                c.effect(if (landed > pos) Effect.CLIMB else Effect.SLIDE)
+                riding = true
+                pos = landed
+                delay(if (c.calm) 200 else 900)
+                riding = false
+            } else if (pos in surprises) {
+                confetti++
+                c.effect(Effect.SPARKLE)
+                pause(c, 700)
             }
+            if (turn == c.steps - 1) {
+                phase = LadderPhase.DONE
+                celebrate = true
+                c.effect(Effect.CHEER)
+                c.say("You made it to the top!")
+                pause(c, 2600)
+                c.ended()
+            } else turn++
         }
     }
 
-    val cols = 10
-    val rows = (plan.squares + cols - 1) / cols
+    fun hop() {
+        if (phase != LadderPhase.HOP || hopsLeft <= 0) return
+        hopsLeft--
+        pos = minOf(pos + 1, plan.squares)
+        c.effect(Effect.STEP)
+        if (hopsLeft > 0) { idle++; return }
+        phase = LadderPhase.MOVING
+        land()
+    }
+
+    fun roll() {
+        if (phase != LadderPhase.ROLL) return
+        phase = LadderPhase.ROLLING
+        scope.launch {
+            if (!c.calm) repeat(6) { die = Random.nextInt(1, 7); c.effect(Effect.TAP); delay(80) }
+            die = plan.rolls[turn] // the dice are quietly steered so the game ends at the top on the last word
+            hopsLeft = die
+            c.effect(Effect.DING)
+            phase = LadderPhase.HOP
+            idle++
+        }
+    }
+
+    LaunchedEffect(turn) {
+        if (turn < c.steps) {
+            phase = LadderPhase.WORD
+            pause(c, 400)
+            c.prompt { phase = LadderPhase.ROLL; idle++ }
+        }
+    }
+    // If nobody taps for a while the game takes the next step itself, so it can never get stuck.
+    LaunchedEffect(idle) {
+        if (phase == LadderPhase.ROLL || phase == LadderPhase.HOP) {
+            delay(7000)
+            if (phase == LadderPhase.ROLL) roll() else if (phase == LadderPhase.HOP) hop()
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         WorldBackground(c.theme, dim = 0.15f)
-        Row(Modifier.fillMaxSize().systemBarsPadding().padding(top = TOP_BAR, start = 12.dp, end = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(Theme.worldDeep[c.theme % 3].copy(alpha = 0.55f)).padding(6.dp)) {
-                for (r in rows - 1 downTo 0) {
-                    Row(Modifier.weight(1f)) {
-                        val order = (0 until cols).map { k -> if (r % 2 == 0) k else cols - 1 - k } // winding path
-                        for (k in order) {
-                            val sq = r * cols + k + 1
-                            if (sq > plan.squares) { Spacer(Modifier.weight(1f)); continue }
-                            BoxWithConstraints(
-                                Modifier.weight(1f).fillMaxHeight().padding(2.dp).clip(RoundedCornerShape(10.dp))
-                                    .background(if (sq == plan.squares) Theme.sun else if ((sq + r) % 2 == 0) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.72f)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                val side = minOf(maxWidth, maxHeight)
-                                when {
-                                    sq == plan.squares -> Star(side * 0.6f)
-                                    plan.ladders.containsKey(sq) -> Art("sp_ladder", Modifier.size(side * 0.86f))
-                                    plan.slides.containsKey(sq) -> Art("sp_slide", Modifier.size(side * 0.86f))
-                                }
-                                if (sq == pos) Token(c, side * 0.9f, Modifier.scale(if (celebrate) 1.3f else 1f))
-                            }
-                        }
+        BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+            val side = 96.dp
+            val cols = if (plan.squares <= 30) 6 else if (plan.squares <= 64) 8 else 10
+            val rows = (plan.squares + cols - 1) / cols
+            val cell = minOf((maxWidth - side - 16.dp) / cols, (maxHeight - TOP_BAR - 12.dp) / rows)
+            val ox = side + (maxWidth - side - cell * cols) / 2
+            val oy = TOP_BAR + (maxHeight - TOP_BAR - 8.dp - cell * rows) / 2
+            fun centre(sq: Int): Pair<Dp, Dp> {
+                if (sq <= 0) return (side / 2 + 4.dp) to (oy + cell * (rows - 0.5f))
+                val i = sq - 1
+                val r = i / cols
+                val k = i % cols
+                val col = if (r % 2 == 0) k else cols - 1 - k // the path winds up the board
+                return (ox + cell * (col + 0.5f)) to (oy + cell * (rows - 1 - r + 0.5f))
+            }
+            Box(Modifier.offset(ox - 5.dp, oy - 5.dp).size(cell * cols + 10.dp, cell * rows + 10.dp).background(Theme.worldDeep[c.theme % 3].copy(alpha = 0.5f), RoundedCornerShape(22.dp)))
+            for (sq in 1..plan.squares) {
+                val (x, y) = centre(sq)
+                Box(
+                    Modifier.offset(x - cell / 2 + 2.dp, y - cell / 2 + 2.dp).size(cell - 4.dp)
+                        .background(if (sq == plan.squares) Theme.sun else Color.White.copy(alpha = if (sq % 2 == 0) 0.94f else 0.76f), RoundedCornerShape(cell * 0.22f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (sq == plan.squares) Star(cell * 0.62f)
+                    else if (sq in surprises) Icon(iconFor("gift"), contentDescription = null, tint = Theme.grape, modifier = Modifier.size(cell * 0.46f))
+                }
+            }
+            // Slides and ladders join the two squares they link, so the child can see where they lead.
+            Canvas(Modifier.fillMaxSize()) {
+                fun pt(sq: Int): Offset { val (x, y) = centre(sq); return Offset(x.toPx(), y.toPx()) }
+                val cp = cell.toPx()
+                for ((a, b) in plan.slides) {
+                    val from = pt(a)
+                    val to = pt(b)
+                    val path = Path().apply {
+                        moveTo(from.x, from.y)
+                        quadraticTo(from.x + (to.x - from.x) * 0.15f, to.y - (to.y - from.y) * 0.1f, to.x, to.y)
+                    }
+                    drawPath(path, Theme.coral, style = Stroke(width = cp * 0.3f, cap = StrokeCap.Round))
+                    drawPath(path, Color.White.copy(alpha = 0.55f), style = Stroke(width = cp * 0.1f, cap = StrokeCap.Round))
+                }
+                val wood = Color(0xFF9A5A1E)
+                for ((a, b) in plan.ladders) {
+                    val from = pt(a)
+                    val to = pt(b)
+                    val dx = to.x - from.x
+                    val dy = to.y - from.y
+                    val len = maxOf(sqrt(dx * dx + dy * dy), 1f)
+                    val width = cp * 0.34f
+                    val n = Offset(-dy / len * width / 2, dx / len * width / 2)
+                    val stroke = cp * 0.085f
+                    drawLine(wood, from + n, to + n, stroke, StrokeCap.Round)
+                    drawLine(wood, from - n, to - n, stroke, StrokeCap.Round)
+                    val rungs = maxOf((len / (width * 0.9f)).toInt(), 2)
+                    for (i in 1 until rungs) {
+                        val mid = Offset(from.x + dx * i / rungs, from.y + dy * i / rungs)
+                        drawLine(wood, mid + n, mid - n, stroke, StrokeCap.Round)
                     }
                 }
             }
-            Column(Modifier.width(124.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (pos == 0) Token(c, 64.dp)
-                Die(die)
-            }
+            val (px, py) = centre(pos)
+            val move: AnimationSpec<Dp> = if (riding) tween(if (c.calm) 200 else 900) else spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium)
+            val tx by animateDpAsState(px, move, label = "tx")
+            val ty by animateDpAsState(py, move, label = "ty")
+            val tokenSize = cell * 0.92f
+            Token(c, tokenSize, Modifier.offset(tx - tokenSize / 2, ty - tokenSize / 2).scale(if (celebrate) 1.35f else if (phase == LadderPhase.HOP) pulse else 1f))
+            // The whole board is the tap target for hopping, so small fingers don't have to hit the counter exactly.
+            Box(
+                Modifier.offset(side, TOP_BAR).size(maxWidth - side, maxHeight - TOP_BAR)
+                    .clickable(enabled = phase == LadderPhase.HOP, interactionSource = remember { MutableInteractionSource() }, indication = null) { hop() }
+                    .semantics { contentDescription = "Tap to hop to the next square" },
+            )
+            Box(
+                Modifier.offset(side / 2 + 4.dp - 39.dp, TOP_BAR + 11.dp)
+                    .scale(if (phase == LadderPhase.ROLL) pulse else 1f)
+                    .alpha(if (phase == LadderPhase.ROLL || phase == LadderPhase.HOP || phase == LadderPhase.ROLLING) 1f else 0.55f)
+                    .squish(enabled = phase == LadderPhase.ROLL) { roll() },
+            ) { Die(if (phase == LadderPhase.HOP) hopsLeft else die, 78.dp) }
         }
+        ConfettiBurst(confetti, c.calm, 22)
         if (celebrate) Finale(c, "game_ladder")
     }
 }
@@ -188,7 +297,6 @@ fun BalloonPop(c: GameController) {
     val waveSize = minOf(15, c.steps)
     var wave by remember { mutableStateOf(List(waveSize) { Balloon(it, colors[it % colors.size], Random.nextFloat() * 6f) }) }
     val gone = remember { mutableStateListOf<Int>() }
-    val strip = remember { mutableStateListOf<String>() }
     var confetti by remember { mutableIntStateOf(0) }
     var ending by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -212,10 +320,9 @@ fun BalloonPop(c: GameController) {
                                         b.color,
                                         Modifier.size(bw, bh).squish(enabled = !c.busy && !ending) {
                                             c.effect(Effect.TAP)
-                                            c.prompt(actionLabel = "Pop!", actionEmoji = "ic:tap") { item ->
+                                            c.prompt(actionLabel = "Pop!", actionEmoji = "ic:tap") {
                                                 gone.add(b.id)
                                                 c.effect(Effect.POP)
-                                                strip.add(item.image)
                                                 confetti++
                                                 popped++
                                                 scope.launch {
@@ -239,11 +346,6 @@ fun BalloonPop(c: GameController) {
                 ConfettiBurst(confetti, c.calm, 24)
                 if (ending) Finale(c, "game_balloon")
             }
-            // What has been popped so far, as pictures (no numbers).
-            Row(Modifier.fillMaxWidth().height(60.dp).background(Color.White.copy(alpha = 0.55f)).padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                strip.takeLast(12).forEach { PictureCard(it, 46.dp) }
-            }
         }
     }
 }
@@ -253,64 +355,101 @@ fun BalloonPop(c: GameController) {
 @Composable
 fun FeedTheMonster(c: GameController) {
     var fed by remember { mutableIntStateOf(0) }
-    var card by remember { mutableStateOf<String?>(null) }
+    // The cards on the table. The child chooses which one the monster eats next.
+    val hand = remember { mutableStateListOf<PracticeItem>() }
+    val skips = remember { HashMap<String, Int>() }
+    var picked by remember { mutableStateOf<PracticeItem?>(null) }
+    var flying by remember { mutableStateOf<String?>(null) }
     var munch by remember { mutableStateOf(false) }
     var dancing by remember { mutableStateOf(false) }
     var hearts by remember { mutableIntStateOf(0) }
-    val arrive = remember { Animatable(1f) }
+    var deal by remember { mutableIntStateOf(0) }
     val fly = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val t = rememberInfiniteTransition(label = "dance")
     val wiggle by t.animateFloat(-7f, 7f, infiniteRepeatable(tween(300), RepeatMode.Reverse), label = "w")
     val squash by animateFloatAsState(if (munch) 0.9f else 1f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium), label = "munch")
+    val handSize = if (c.ageBand == AgeBand.OLDER) 3 else 2
 
-    LaunchedEffect(fed) {
-        if (fed < c.steps) {
-            fly.snapTo(0f)
-            card = ""
-            arrive.snapTo(1f)
-            arrive.animateTo(0f, tween(if (c.calm) 0 else 700))
-            c.prompt(actionLabel = "Feed!", actionEmoji = "ic:food") { item ->
-                scope.launch {
-                    card = item.image
-                    c.effect(Effect.WHOOSH)
-                    fly.animateTo(1f, tween(if (c.calm) 100 else 500))
-                    card = null
-                    munch = true
-                    hearts++
-                    c.effect(Effect.MUNCH)
-                    pause(c, 600)
-                    munch = false
-                    if (fed + 1 >= c.steps) {
-                        dancing = true; c.effect(Effect.CHEER); c.say("Yum yum!"); pause(c, 2600); c.ended()
-                    } else fed++
+    LaunchedEffect(deal) {
+        if (fed < c.steps && !c.finished) {
+            delay(if (c.calm) 0 else 250)
+            // A card passed over twice comes back on its own, so every word gets its turn.
+            val due = hand.firstOrNull { (skips[it.identity] ?: 0) >= 2 }
+            if (due != null) {
+                hand.clear(); hand.add(due)
+            } else {
+                var tries = 0
+                while (hand.size < handSize && tries < 8) {
+                    tries++
+                    val item = c.drawBoard(1).firstOrNull() ?: break
+                    if (hand.none { it.identity == item.identity }) hand.add(item)
                 }
             }
         }
     }
+
+    fun pick(item: PracticeItem) {
+        if (picked != null) return
+        picked = item
+        c.effect(Effect.TAP)
+        c.prompt(item, actionLabel = "Feed!", actionEmoji = "ic:food") {
+            scope.launch {
+                fly.snapTo(0f)
+                flying = item.image
+                c.effect(Effect.WHOOSH)
+                fly.animateTo(1f, tween(if (c.calm) 100 else 500))
+                flying = null
+                for (other in hand) if (other.identity != item.identity) skips[other.identity] = (skips[other.identity] ?: 0) + 1
+                skips.remove(item.identity)
+                hand.removeAll { it.identity == item.identity }
+                picked = null
+                munch = true
+                hearts++
+                c.effect(Effect.MUNCH)
+                pause(c, 600)
+                munch = false
+                fed++
+                if (fed >= c.steps || c.finished) {
+                    dancing = true; c.effect(Effect.CHEER); c.say("Yum yum!"); pause(c, 2600); c.ended()
+                } else deal++
+            }
+        }
+    }
+
     val grow = 0.8f + 0.35f * fed / c.steps.coerceAtLeast(1)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = maxWidth
         val h = maxHeight
-        val base = minOf(h * 0.62f, 260.dp)
+        val base = minOf(h * 0.6f, w * 0.42f, 250.dp)
+        val cardSide = minOf((h - TOP_BAR - 30.dp) / maxOf(hand.size, 2) - 10.dp, w * 0.3f, 132.dp).coerceAtLeast(56.dp)
+        val tableX = w * 0.74f
         WorldBackground(c.theme, dim = 0.1f)
         // The monster sits on the left and grows a little with every word.
-        Box(Modifier.offset(x = w * 0.27f - base / 2, y = h - base - 24.dp).size(base), contentAlignment = Alignment.Center) {
+        Box(Modifier.offset(x = w * 0.26f - base / 2, y = h - base - 20.dp).size(base), contentAlignment = Alignment.Center) {
             Art("sp_monster", Modifier.fillMaxSize().rotate(if (dancing && !c.calm) wiggle else 0f).scale(grow * (2f - squash), grow * squash)
                 .semantics { contentDescription = "Monster" })
             ConfettiBurst(hearts, c.calm, 14)
         }
-        card?.let { ref ->
-            val startX = w * 0.72f + w * 0.4f * arrive.value
-            val endX = w * 0.27f
-            val y0 = h * 0.56f
-            val y1 = h - base * 0.55f
-            val x = startX + (endX - startX) * fly.value
-            val y = y0 + (y1 - y0) * fly.value
-            Box(Modifier.offset(x = x - 60.dp, y = y - 60.dp).scale(1f - 0.75f * fly.value)) {
-                if (ref.isEmpty()) Box(Modifier.size(120.dp).card(24.dp, Theme.grape), contentAlignment = Alignment.Center) { Star(54.dp) }
-                else PictureCard(ref, 120.dp)
+        if (!dancing) Column(
+            Modifier.offset(x = tableX - cardSide / 2).fillMaxHeight().padding(top = TOP_BAR, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+        ) {
+            for (item in hand) key(item.identity) {
+                val chosen = picked?.identity == item.identity
+                Box(
+                    Modifier.size(cardSide)
+                        .alpha(if (picked != null && !chosen) 0.45f else if (flying == item.image && chosen) 0f else 1f)
+                        .squish(enabled = !c.busy && picked == null) { pick(item) }
+                        .then(if (chosen) Modifier.border(6.dp, Theme.sun, RoundedCornerShape(cardSide * 0.2f)) else Modifier)
+                        .semantics { contentDescription = item.word + ". Tap to choose this one for the monster" },
+                ) { PictureCard(item.image, cardSide) }
             }
+        }
+        flying?.let { ref ->
+            val x = tableX + (w * 0.26f - tableX) * fly.value
+            val y = h * 0.5f + (h - base * 0.55f - h * 0.5f) * fly.value
+            Box(Modifier.offset(x = x - cardSide / 2, y = y - cardSide / 2).scale(1f - 0.75f * fly.value)) { PictureCard(ref, cardSide) }
         }
         if (dancing) Finale(c, "game_monster")
     }
@@ -391,60 +530,139 @@ fun TreasureDig(c: GameController) {
 
 // ------------------------------------------------------------------ 5. Rocket Builder
 
-@Composable
-fun RocketBuilder(c: GameController) {
-    var built by remember { mutableIntStateOf(0) }
-    var countdown by remember { mutableStateOf<String?>(null) }
-    var sparkle by remember { mutableIntStateOf(0) }
-    val lift = remember { Animatable(0f) }
-    var turn by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
-    val shown by animateFloatAsState(built.toFloat() / RocketRules.PARTS_PER_ROCKET, spring(dampingRatio = 0.6f), label = "built")
+/** The rocket is drawn from ten parts so the child can choose the colour of each one as they build it. */
+private val ROCKET_PALETTE = listOf(Theme.coral, Theme.sky, Theme.sun, Theme.brand, Theme.grape, Color(0xFFFF8FB1), Color(0xFFF5821F), Color(0xFF21B8B0))
 
-    LaunchedEffect(turn) {
-        if (turn < c.steps) c.prompt(actionLabel = "Build!", actionEmoji = "ic:build") {
-            scope.launch {
-                built++
-                sparkle++
-                c.effect(Effect.SPARKLE)
-                val lastStep = turn == c.steps - 1
-                if (built == RocketRules.PARTS_PER_ROCKET || lastStep) {
-                    pause(c, 500)
-                    for ((n, line) in listOf("3" to "Three.", "2" to "Two.", "1" to "One.")) { countdown = n; c.say(line); c.effect(Effect.DING); pause(c, 800) }
-                    countdown = "Blast off!"
-                    c.say("Blast off!")
-                    c.effect(Effect.WHOOSH)
-                    lift.animateTo(1f, tween(if (c.calm) 200 else 1600, easing = FastOutLinearInEasing))
-                    c.effect(Effect.CHEER)
-                    countdown = null
-                    if (lastStep) { c.ended(); return@launch }
-                    built = 0
-                    lift.snapTo(0f)
-                }
-                turn++
+/** Part [i] in a box of [s] (built from the bottom up: engine, fins, body, window, stripe, nose, star). */
+private fun rocketPart(i: Int, s: Size): Path {
+    val w = s.width
+    val h = s.height
+    val p = Path()
+    fun box(x0: Float, y0: Float, x1: Float, y1: Float) { p.moveTo(x0 * w, y0 * h); p.lineTo(x1 * w, y0 * h); p.lineTo(x1 * w, y1 * h); p.lineTo(x0 * w, y1 * h); p.close() }
+    when (i) {
+        0 -> { p.moveTo(0.34f * w, 0.84f * h); p.lineTo(0.66f * w, 0.84f * h); p.lineTo(0.6f * w, 0.93f * h); p.lineTo(0.4f * w, 0.93f * h); p.close() } // engine
+        1 -> { p.moveTo(0.29f * w, 0.6f * h); p.quadraticTo(0.08f * w, 0.66f * h, 0.05f * w, 0.9f * h); p.lineTo(0.29f * w, 0.83f * h); p.close() } // left fin
+        2 -> { p.moveTo(0.71f * w, 0.6f * h); p.quadraticTo(0.92f * w, 0.66f * h, 0.95f * w, 0.9f * h); p.lineTo(0.71f * w, 0.83f * h); p.close() } // right fin
+        3 -> box(0.28f, 0.64f, 0.72f, 0.84f) // lower body
+        4 -> box(0.28f, 0.44f, 0.72f, 0.64f) // middle body
+        5 -> { val d = 0.26f * w; p.addOval(Rect(w / 2 - d / 2, 0.54f * h - d / 2, w / 2 + d / 2, 0.54f * h + d / 2)) } // window
+        6 -> box(0.28f, 0.24f, 0.72f, 0.44f) // upper body
+        7 -> box(0.28f, 0.3f, 0.72f, 0.36f) // stripe
+        8 -> { p.moveTo(0.28f * w, 0.24f * h); p.quadraticTo(0.3f * w, 0.1f * h, 0.5f * w, 0.03f * h); p.quadraticTo(0.7f * w, 0.1f * h, 0.72f * w, 0.24f * h); p.close() } // nose cone
+        else -> { // star on top
+            val big = 0.12f * w
+            val small = big * 0.48f
+            for (k in 0 until 10) {
+                val a = -PI / 2 + k * PI / 5
+                val rad = if (k % 2 == 0) big else small
+                val x = w / 2 + (cos(a) * rad).toFloat()
+                val y = big + (sin(a) * rad).toFloat()
+                if (k == 0) p.moveTo(x, y) else p.lineTo(x, y)
+            }
+            p.close()
+        }
+    }
+    return p
+}
+
+/** The rocket so far: chosen parts in their colours, the rest as a faint outline to show what is still to come. */
+@Composable
+private fun RocketView(colors: Map<Int, Color>, modifier: Modifier = Modifier, preview: Pair<Int, Color>? = null) {
+    Canvas(modifier) {
+        // Draw order keeps the window and stripe on top of the body.
+        for (i in listOf(1, 2, 0, 3, 4, 6, 8, 7, 5, 9)) {
+            val path = rocketPart(i, size)
+            val col = if (preview != null && preview.first == i) preview.second else colors[i]
+            if (col != null) {
+                drawPath(path, col)
+                drawPath(path, Color.Black.copy(alpha = 0.18f), style = Stroke(width = 1.5.dp.toPx()))
+                if (i == 5) drawCircle(Color.White.copy(alpha = 0.75f), radius = 0.13f * size.width * 0.62f, center = Offset(size.width / 2, 0.54f * size.height))
+            } else {
+                drawPath(path, Color.White.copy(alpha = 0.16f))
+                drawPath(path, Color.White.copy(alpha = 0.45f), style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
             }
         }
     }
+}
+
+@Composable
+fun RocketBuilder(c: GameController) {
+    val colors = remember { mutableStateMapOf<Int, Color>() }
+    var options by remember { mutableStateOf<List<Color>>(emptyList()) }
+    var countdown by remember { mutableStateOf<String?>(null) }
+    var sparkle by remember { mutableIntStateOf(0) }
+    var choosing by remember { mutableIntStateOf(0) }
+    val lift = remember { Animatable(0f) }
+    var turn by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+
+    fun choose(col: Color) {
+        if (options.isEmpty()) return
+        colors[colors.size] = col
+        options = emptyList()
+        sparkle++
+        c.effect(Effect.SPARKLE)
+        scope.launch {
+            val lastStep = turn == c.steps - 1
+            if (colors.size == RocketRules.PARTS_PER_ROCKET || lastStep) {
+                pause(c, 500)
+                for ((n, line) in listOf("3" to "Three.", "2" to "Two.", "1" to "One.")) { countdown = n; c.say(line); c.effect(Effect.DING); pause(c, 800) }
+                countdown = "Blast off!"
+                c.say("Blast off!")
+                c.effect(Effect.WHOOSH)
+                lift.animateTo(1f, tween(if (c.calm) 200 else 1600, easing = FastOutLinearInEasing))
+                c.effect(Effect.CHEER)
+                countdown = null
+                if (lastStep) { c.ended(); return@launch }
+                colors.clear()
+                lift.snapTo(0f)
+            }
+            turn++
+        }
+    }
+
+    LaunchedEffect(turn) {
+        if (turn < c.steps) c.prompt {
+            options = ROCKET_PALETTE.shuffled().take(2)
+            choosing++
+        }
+    }
+    // The child's turn: if they wait, a part is picked for them so the game keeps moving.
+    LaunchedEffect(choosing) {
+        if (options.isNotEmpty()) {
+            delay(5000)
+            options.firstOrNull()?.let { choose(it) }
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val h = minOf(maxHeight - TOP_BAR - 20.dp, 330.dp)
+        val h = minOf(maxHeight - TOP_BAR - 24.dp, 320.dp)
+        val w = h * 0.56f
         val full = maxHeight
+        val rocketX by animateDpAsState(maxWidth * (if (options.isEmpty()) 0.5f else 0.34f), spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "rx")
         WorldBackground(2)
-        // The rocket appears from the bottom up, one slice for every word; the faint outline shows the goal.
-        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp).offset(y = -(full + h) * lift.value).size(h), contentAlignment = Alignment.Center) {
-            Art("sp_rocket", Modifier.fillMaxSize().alpha(0.22f))
-            Art("sp_rocket", Modifier.fillMaxSize().drawWithContent {
-                clipRect(top = size.height * (1f - shown.coerceIn(0f, 1f))) { this@drawWithContent.drawContent() }
-            })
+        // Launch pad
+        Box(Modifier.offset(x = rocketX - w * 0.75f, y = full - 26.dp).size(w * 1.5f, 24.dp).background(Color.White.copy(alpha = 0.25f), CircleShape))
+        Box(Modifier.offset(x = rocketX - w / 2, y = full - h - 16.dp - (full + h) * lift.value).size(w, h), contentAlignment = Alignment.Center) {
+            if (lift.value > 0f) Box(Modifier.align(Alignment.BottomCenter).offset(y = h * 0.12f).size(w * 0.3f, h * 0.22f).background(Theme.sun, CircleShape))
+            RocketView(colors, Modifier.fillMaxSize())
             ConfettiBurst(sparkle, c.calm, 12)
         }
-        // Build meter: one light per part.
-        Column(Modifier.align(Alignment.CenterEnd).padding(end = 28.dp).clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.3f)).padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            for (i in RocketRules.PARTS_PER_ROCKET - 1 downTo 0) Box(Modifier.size(34.dp, 12.dp).background(if (i < built) Theme.sun else Color.White.copy(alpha = 0.3f), CircleShape))
+        if (options.isNotEmpty()) {
+            // Two big choices for the next part.
+            Column(
+                Modifier.offset(x = maxWidth * 0.74f - 61.dp).fillMaxHeight().padding(top = TOP_BAR, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            ) {
+                for (col in options) Box(
+                    Modifier.squish { choose(col) }
+                        .background(Color(0x8C1B2A3A), RoundedCornerShape(26.dp)).border(5.dp, col, RoundedCornerShape(26.dp))
+                        .padding(horizontal = 30.dp, vertical = 10.dp)
+                        .semantics { contentDescription = "Rocket part. Tap to add this one" },
+                ) { RocketView(colors, Modifier.size(62.dp, 110.dp), preview = colors.size to col) }
+            }
         }
-        Token(c, 76.dp, Modifier.align(Alignment.BottomStart).padding(start = 28.dp, bottom = 24.dp))
         countdown?.let {
-            Text(it, fontSize = if (it.length > 1) 60.sp else 104.sp, fontWeight = FontWeight.Black, color = Theme.sun, modifier = Modifier.align(Alignment.Center))
+            Text(it, fontSize = if (it.length > 1) 56.sp else 104.sp, fontWeight = FontWeight.Black, color = Theme.sun, modifier = Modifier.align(Alignment.Center))
         }
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -190,7 +191,11 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
 
             SectionTitle("Practice settings")
             StepperRow("Words per game", s.trialsPerGame, 10..50, 5, { saveSettings(s.copy(trialsPerGame = it)) })
-            StepperRow("Say each word", s.repetitions, 1..5, 1, { saveSettings(s.copy(repetitions = it)) }, help = "How many times in a row the child says each word.")
+            Text("Say each word", fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
+            Row {
+                for (n in listOf(1, 3, 5)) Chip(if (n == 1) "Once" else "$n times", s.repetitions == n || (n == 3 && (s.repetitions == 2 || s.repetitions == 4))) { saveSettings(s.copy(repetitions = n)) }
+            }
+            Help("How many times the child says a word before their turn in the game.")
             StepperRow("Daily goal", s.dailyGoal, 20..200, 10, { saveSettings(s.copy(dailyGoal = it)) }, help = "Words per day. When it's reached the app suggests a break.")
             Text("Scoring buttons", fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
             Row {
@@ -330,6 +335,8 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
     var excluded by remember { mutableStateOf(existing?.excludedSounds ?: emptySet()) }
     var weight by remember { mutableIntStateOf(existing?.weight ?: 1) }
     var hidden by remember { mutableStateOf(existing?.hiddenItemIds ?: emptySet()) }
+    // Start from what was saved, or from the ticks for the child's age (4–5: one and two syllables).
+    var lengths by remember { mutableStateOf(existing?.syllables?.ifEmpty { null } ?: if (profile.ageBand == AgeBand.YOUNG) setOf(1, 2) else setOf(1, 2, 3, 4)) }
     var confirmReplace by remember { mutableStateOf(false) }
     var showExcluded by remember { mutableStateOf(existing?.excludedSounds?.isNotEmpty() == true) }
 
@@ -340,7 +347,7 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
     val tooMany = activeOthers + validPositions.size > Target.MAX_ACTIVE
     val previews = validPositions.map { p ->
         val base = existing ?: Target("preview", profileId, sound ?: "", p, level, mode, startedAt = 0)
-        base.copy(soundId = sound ?: "", position = p, level = level, promptMode = mode, carrierStemId = stem, excludedSounds = excluded, hiddenItemIds = hidden)
+        base.copy(soundId = sound ?: "", position = p, level = level, promptMode = mode, carrierStemId = stem, excludedSounds = excluded, hiddenItemIds = hidden, syllables = lengths)
     }
     val identityChanged = existing != null && (existing.soundId != sound || existing.position != validPositions.firstOrNull() || existing.level != level)
 
@@ -350,7 +357,7 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
         } else {
             val p = validPositions.first()
             val base = if (identityChanged) app.repo.replaceTarget(existing, sound!!, p, level) else existing
-            app.repo.saveTarget(base.copy(promptMode = mode, carrierStemId = stem, excludedSounds = excluded, weight = weight, hiddenItemIds = hidden))
+            app.repo.saveTarget(base.copy(promptMode = mode, carrierStemId = stem, excludedSounds = excluded, weight = weight, hiddenItemIds = hidden, syllables = lengths))
         }
         app.changed(); app.back()
     }
@@ -377,14 +384,43 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
                 LevelPicker(level, def.cluster) { level = it }
                 PromptModePicker(mode) { mode = it }
 
+                if (level != Level.ISOLATION && previews.isNotEmpty()) {
+                    val counts = app.engine.syllableCounts(previews.first())
+                    SectionTitle("Word length")
+                    Row {
+                        for (n in PracticeEngine.SYLLABLE_BUCKETS) {
+                            val have = counts[n] ?: 0
+                            Box(Modifier.alpha(if (have == 0) 0.4f else 1f)) {
+                                Chip(if (n == 1) "1 syllable" else if (n == 4) "4+ syllables" else "$n syllables", n in lengths && have > 0) {
+                                    if (have > 0) lengths = if (n in lengths) (if (lengths.size > 1) lengths - n else lengths) else lengths + n
+                                }
+                            }
+                        }
+                    }
+                    val total = previews.sumOf { app.engine.poolSize(it, profile.ageBand, custom) }
+                    Text(if (total == 1) "1 word matches" else "$total words match", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (total < 5) Palette.help else Palette.primary)
+                    Help("Tick the word lengths to practise. Greyed-out lengths have no words for this sound and position.")
+                }
+
                 if (level == Level.CARRIER && previews.isNotEmpty()) {
                     SectionTitle("Carrier phrase")
-                    val auto = app.engine.defaultCarrierStem(previews.first())
+                    val suitable = app.engine.carrierStems(previews.first())
                     FlowRow {
-                        Chip("Automatic: \"${auto.text.replace("___", "…")}\"", stem == null) { stem = null }
+                        Chip("Mixed", stem == null) { stem = null }
                         for (c in app.pack.carrierStems) Chip("\"${c.text.replace("___", "…")}\"", stem == c.id) { stem = c.id }
                     }
-                    Help("Automatic picks a phrase without the target sound, so the child can focus on the word.")
+                    Help(
+                        if (stem != null) "The same phrase every time."
+                        else "Mixed changes the phrase every time and never uses one twice in a row: " + suitable.joinToString(", ") { "\"" + it.text.replace("___", "…") + "\"" } +
+                            ". Phrases with the target sound, its partner sound (like k and g) or a left-out sound are not used.",
+                    )
+                }
+                if (level == Level.TWO_WORD && previews.isNotEmpty()) {
+                    val mods = app.engine.modifiers(previews.first())
+                    val before = mods.firstOrNull { !it.after }?.text ?: "big"
+                    val after = mods.firstOrNull { it.after }?.text ?: "jumping"
+                    SectionTitle("Two-word phrases")
+                    Help("A describing word before (\"$before …\") or an action word after (\"… $after\"), changing every time. The picture acts the phrase out. Words used: " + mods.joinToString(", ") { it.text } + ".")
                 }
 
                 SwitchRow("Practise this sound more often", weight > 1, { weight = if (it) 2 else 1 }, help = "Comes up about twice as often as the others.")

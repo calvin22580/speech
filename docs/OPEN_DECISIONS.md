@@ -34,6 +34,43 @@ What still has to be decided or supplied before the apps can go to the stores. E
 - **Where pictures and recordings live:** in this repository under `content/assets`. The repository is public, so move them to private storage before launch if they should not be freely copied.
 - **Plans and prices:** not built yet. Suggested: Free, Family about £39.99 a year, Therapist about £79.99 a year.
 
+## Tester feedback, round one (30 November 2026)
+
+The person the app is for tried the first build and sent a list of changes. What was done with each:
+
+**Built in this round**
+
+- **Word length:** each sound has tick boxes for 1, 2, 3 and 4+ syllables. The child's age sets the starting ticks (ages 4 to 5 start with one and two syllables). A live "14 words match" count sits underneath, and lengths with no words are greyed out.
+- **Pictures that did not match:** the "t" sound card showed a tooth for "toes" because the example word had no picture of its own. Example words now get their own picture. 19 word pictures were redrawn after an automatic check. Still worth a second look by eye: seed, beach, thigh.
+- **Grown-ups' gate:** once a PIN is set, the PIN pad is shown straight away. The sum stays for first use and for "Forgot PIN". Three wrong tries then a wait, shared across both. The app says "Ask a grown-up to help" when a child taps the Adults button.
+- **Carrier phrases:** ten phrases now, including "This is my", "There's a" and "I have a". "Mixed" rotates them and never uses one twice in a row; one fixed phrase can still be chosen. Phrases containing the target sound, its partner sound (k/g, t/d, s/z, f/v, the two "th" sounds, p/b, ch/j, sh/zh) or a left-out sound are skipped. Phrases carry a small symbol and a category so "I'm holding a" is not used with things you cannot hold. Plural words are left out at phrase levels.
+- **Two-word phrases:** a describing word before (15 of them, no numbers) or an action word after (10 "-ing" words). The picture acts the phrase out: it is recoloured, resized or animated. The same sound filter applies.
+- **Voice:** already a female British voice (`en-gb-tutor-13`).
+- **More for the child to do:** Ladder Climb: tap the dice to roll, tap to hop square by square, ladders and slides now visibly join two squares, surprise squares sparkle. Rocket: two big choices for each part, picked for the child after 5 seconds. Monster: two or three cards on the table (by age), the child chooses, the rest stay, and a card passed over twice comes next. If nobody taps for a few seconds the game moves on by itself.
+- **Say each word:** once, 3 times or 5 times.
+- **Practised words:** the strip of small pictures during play is gone (stars only). The end screen shows the words as large pictures with "Look at all the words you said!".
+- **Word card:** a new word zooms in, then docks in a side panel so the game stays visible. Tap the docked card to make it big again.
+- **Pause and Home:** pause sits above everything, including the word card. Home is in the pause menu inside games and in the same corner elsewhere. "Change player" stays a separate button on the hub.
+- **Hide a word:** a small button on the word card, behind the grown-ups' gate.
+- **Stickers:** tap a placed sticker to pick it up again; Undo steps back. Each sticker can be stuck once. Ten stickers fill a page; a full page comes alive and opens the next (four pages). At most three game stickers a day, plus one for reaching the daily goal.
+
+**Decisions made on Calvin's behalf (easy to change)**
+
+- The partner-sound filter is always on rather than a setting.
+- Sticker limits: 3 a day, 10 a page, 4 pages.
+- Monster hand: 2 cards for ages 4 to 5, 3 for ages 6 to 8.
+- The describing and action words, their picture effects and the phrase categories are in `content/config.json`.
+
+**Left for a later round**
+
+- Interactive map with a walking character, and finished rockets parked on it.
+- Adults joining in and group play (turns, "whose turn" banner, team mode).
+- Portrait layout with an orientation lock. The child area is landscape only for now.
+- Voice trigger (moving on when the child speaks).
+- Therapist caseload and home programmes.
+- Recording the child and playing it back on the device.
+- The suggestions about Flutter and a hired illustrator were noted as ideas only.
+
 ## Later (built as switches, off for now)
 
 - **Two players on one device** (`FeatureFlags.multiplayer`). The data model already records seats per session.

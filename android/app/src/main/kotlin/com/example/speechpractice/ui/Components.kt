@@ -62,15 +62,15 @@ fun ButtonIcon(ref: String, size: Dp, tint: Color = Color.White) {
 @Composable
 fun BigButton(
     label: String, emoji: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Theme.sun,
-    enabled: Boolean = true, height: Dp = 72.dp,
+    enabled: Boolean = true, height: Dp = 72.dp, pad: Dp = 26.dp,
 ) {
     val face = if (color == Palette.correct) Theme.brand else color
     val text = if (face == Theme.sun) Theme.ink else Color.White
     ChunkyBox(onClick, modifier.heightIn(min = height + 6.dp).semantics { contentDescription = label }, color = face, radius = height * 0.36f, enabled = enabled) {
-        Row(Modifier.padding(horizontal = 26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            ButtonIcon(emoji, height * 0.46f, text)
-            if (emoji.isNotEmpty()) Spacer(Modifier.width(10.dp))
-            Text(label, fontSize = (height.value * 0.34f).sp, fontWeight = FontWeight.Black, color = text, maxLines = 1)
+        Row(Modifier.padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            ButtonIcon(emoji, height * (if (pad < 20.dp) 0.36f else 0.46f), text)
+            if (emoji.isNotEmpty()) Spacer(Modifier.width(if (pad < 20.dp) 6.dp else 10.dp))
+            Text(label, fontSize = (height.value * (if (pad < 20.dp) 0.28f else 0.34f)).sp, fontWeight = FontWeight.Black, color = text, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -155,7 +155,9 @@ fun Modifier.bounce(calm: Boolean): Modifier {
 fun AdultGateDialog(app: AppState, onDismiss: () -> Unit, onPass: () -> Unit, forPinRecovery: Boolean = false) {
     val question = remember { app.gate.newQuestion() }
     var answer by remember { mutableStateOf("") }
-    var stage by remember { mutableIntStateOf(0) } // 0 gate, 1 pin, 2 recovery
+    // Once a PIN is set it is the only thing asked; the question is kept for first use and for "Forgot PIN".
+    var stage by remember { mutableIntStateOf(if (app.hasPin && !forPinRecovery) 1 else 0) } // 0 gate, 1 pin, 2 recovery
+    var recovering by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var wait by remember { mutableLongStateOf(0L) }
@@ -189,20 +191,25 @@ fun AdultGateDialog(app: AppState, onDismiss: () -> Unit, onPass: () -> Unit, fo
                 when (stage) {
                     0 -> if (app.gate.check(question, answer)) {
                         error = null
-                        if (forPinRecovery) stage = 2 else if (app.hasPin) stage = 1 else { app.unlockAdult(); onPass() }
+                        if (forPinRecovery || recovering) stage = 2 else { app.unlockAdult(); onPass() }
                     } else {
                         answer = ""
                         wait = app.gate.secondsLocked
                         error = if (wait > 0) null else "That's not it. Try again."
                     }
-                    1 -> if (app.checkPin(pin)) { app.unlockAdult(); onPass() } else { pin = ""; error = "That PIN doesn't match." }
+                    // The PIN shares the three-tries-then-wait rule with the question.
+                    1 -> if (app.gate.attempt(app.checkPin(pin))) { app.unlockAdult(); onPass() } else {
+                        pin = ""
+                        wait = app.gate.secondsLocked
+                        error = if (wait > 0) null else "That PIN doesn't match."
+                    }
                     else -> if (app.checkRecovery(pin.replace("-", ""))) { app.clearPin(); app.unlockAdult(); onPass() } else error = "That code doesn't match."
                 }
             }) { Text("Continue") }
         },
         dismissButton = {
             Row {
-                if (stage == 1) TextButton(onClick = { stage = 2; pin = ""; error = null }) { Text("Forgot PIN") }
+                if (stage == 1) TextButton(onClick = { recovering = true; stage = 0; pin = ""; answer = ""; error = null }) { Text("Forgot PIN") }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
         },
@@ -212,7 +219,13 @@ fun AdultGateDialog(app: AppState, onDismiss: () -> Unit, onPass: () -> Unit, fo
 /** Wraps an action in the adult gate unless the adult area is already unlocked. */
 class Gated(private val app: AppState) {
     var pending by mutableStateOf<(() -> Unit)?>(null)
-    fun run(action: () -> Unit) { if (app.adultUnlocked) { app.adultInput(); action() } else pending = action }
+    fun run(action: () -> Unit) {
+        if (app.adultUnlocked) { app.adultInput(); action() } else {
+            // A child who taps a grown-up button hears what to do instead of meeting a silent keypad.
+            app.voice.speak(S.askGrownUp)
+            pending = action
+        }
+    }
 
     @Composable
     fun Host() {
