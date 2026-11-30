@@ -27,10 +27,13 @@ struct AdultHomeScreen: View {
             if !app.pack.release { Text(S.draftContent).font(.scaled(14)).foregroundColor(Palette.help).padding(.top, 8) }
             HStack {
                 Button("Add a child") { adding = true }.buttonStyle(.borderedProminent).disabled(!canAdd)
-                Button("Add several") { app.go(.bulkAdd) }.buttonStyle(.bordered).disabled(!ent.isFull)
+                Button("Add several") { app.go(.bulkAdd) }.buttonStyle(.bordered).disabled(!ent.isTherapist)
             }
             .padding(.top, 8)
-            if !canAdd { HelpText("The free version has one child profile.") }
+            if !canAdd {
+                HelpText(ent.plan == .family ? "The Family plan has up to \(Plans.familyMaxProfiles) children. The Therapist plan has no limit. See Settings, Purchases."
+                         : "The free version has one child. See Settings, Purchases for the full version.")
+            }
             if profiles.count > 4 { TextField("Search", text: $search).textFieldStyle(.roundedBorder).padding(.top, 8) }
             if !groups.isEmpty {
                 Flow {
@@ -791,12 +794,13 @@ struct GroupOverviewScreen: View {
 // MARK: - Device settings (SET-08..12, ADL-05)
 
 private enum SettingsSheet: String, Identifiable {
-    case pin, delete
+    case pin, delete, plans
     var id: String { rawValue }
 }
 
 struct DeviceSettingsScreen: View {
     @EnvironmentObject var app: AppState
+    @EnvironmentObject var store: Store
     @State private var sheet: SettingsSheet?
     @State private var recovery: String?
 
@@ -837,8 +841,18 @@ struct DeviceSettingsScreen: View {
                       help: "When on, the app's data is included in your own iCloud or computer backup if you use one. Nothing is sent to us.") { app.setBackups($0) }
 
             SectionTitle("Purchases")
-            Text(ent.isFull ? "Full version" : "Free version").font(.scaled(16))
-            HelpText("Purchasing and restoring purchases will appear here in a later version.")
+            if ent.selling {
+                Text("\(Plans.name(ent.plan)) plan").font(.scaled(16))
+                HStack {
+                    Button(ent.isFull ? "See plans" : "See plans and start a free week") { sheet = .plans }.buttonStyle(.borderedProminent)
+                    if ent.isFull, let manage = URL(string: "https://apps.apple.com/account/subscriptions") {
+                        Link("Manage or cancel", destination: manage).buttonStyle(.bordered)
+                    }
+                }
+            } else {
+                Text("Everything is unlocked in this test version.").font(.scaled(16))
+                Button("See the plans that will be on sale") { sheet = .plans }.buttonStyle(.bordered)
+            }
 
             if !app.pack.release {
                 SectionTitle("Testing")
@@ -857,6 +871,8 @@ struct DeviceSettingsScreen: View {
                     sheet = nil
                     recovery = app.setPin(pin)
                 }
+            case .plans:
+                PlansView(onClose: { sheet = nil }).environmentObject(app).environmentObject(store)
             case .delete:
                 ConfirmTypedView(
                     title: "Delete all data?",
@@ -871,6 +887,7 @@ struct DeviceSettingsScreen: View {
                 }
             }
         }
+        .onAppear { if app.showPlansOnOpen { app.showPlansOnOpen = false; sheet = .plans } }
         .alert("Recovery code", isPresented: Binding(get: { recovery != nil }, set: { _ in })) {
             Button("I've written it down") { recovery = nil }
         } message: {
@@ -999,5 +1016,91 @@ struct CustomWordsScreen: View {
             .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || def == nil)
             HelpText("Own words show up when the child practises that sound at word level or above.")
         }
+    }
+}
+
+// MARK: - Plans and purchases (LIC-01..03). Always behind the grown-ups' gate, never shown to a child.
+
+struct PlansView: View {
+    @EnvironmentObject var app: AppState
+    @EnvironmentObject var store: Store
+    let onClose: () -> Void
+
+    var body: some View {
+        let _ = app.version
+        let ent = app.entitlements()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("Choose a plan").font(.scaled(26, weight: .bold)).foregroundColor(Theme.ink)
+                    Spacer()
+                    Button("Close", action: onClose).buttonStyle(.bordered)
+                }
+                Text("Try everything free for \(Plans.trialDays) days. Cancel any time in that week and you pay nothing.")
+                    .font(.scaled(16)).foregroundColor(Theme.inkSoft)
+                if !ent.selling { HelpText("This is a test version, so everything is already unlocked and buying is switched off.") }
+
+                planCard(.family, title: "Family", owned: ent.selling && ent.plan == .family, canBuy: ent.selling && ent.plan == .free, points: [
+                    "Every sound and all six games",
+                    "Up to \(Plans.familyMaxProfiles) children, each with their own progress",
+                    "Playing together, sticker book and rewards",
+                    "Progress charts and a note to share with your therapist",
+                ])
+                planCard(.therapist, title: "Therapist", owned: ent.selling && ent.plan == .therapist, canBuy: ent.selling && ent.plan != .therapist, points: [
+                    "Everything in Family",
+                    "As many children as you need, in groups",
+                    "Add several children at once",
+                    "Scored sessions, reports and exports for your records",
+                ])
+                planCard(.free, title: "Free", owned: ent.selling && ent.plan == .free, canBuy: false, points: [
+                    "One child", "Two games: Ladder Climb and Balloon Pop", "Two sounds: k and s",
+                ])
+
+                HStack {
+                    Button("Restore purchases") { Task { await store.restore() } }.buttonStyle(.bordered).disabled(store.busy)
+                    if store.busy { ProgressView() }
+                }
+                HelpText("Plans renew each year until cancelled. After the free week the yearly price is charged to your Apple account. Cancel at least a day before it renews, in your Apple account's Subscriptions page. Buying is for grown-ups only and nothing is ever sold inside the children's games.")
+                HStack(spacing: 18) {
+                    if let u = URL(string: S.privacyUrl) { Link("Privacy policy", destination: u) }
+                    if let u = URL(string: S.termsUrl) { Link("Terms of use", destination: u) }
+                }
+                .font(.scaled(15))
+            }
+            .padding(22)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Theme.paper.ignoresSafeArea())
+        .task { await store.load() }
+        .alert("Purchases", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
+            Button("OK") { store.message = nil }
+        } message: { Text(store.message ?? "") }
+    }
+
+    private func planCard(_ plan: Plan, title: String, owned: Bool, canBuy: Bool, points: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.scaled(21, weight: .bold)).foregroundColor(Theme.ink)
+                Spacer()
+                Text(plan == .free ? "No charge" : store.price(plan)).font(.scaled(17, weight: .semibold)).foregroundColor(Theme.brandDark)
+            }
+            ForEach(points, id: \.self) { p in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill").foregroundColor(Theme.brand)
+                    Text(p).font(.scaled(16)).foregroundColor(Theme.ink)
+                }
+            }
+            if owned {
+                Text("This is your plan").font(.scaled(15, weight: .semibold)).foregroundColor(Theme.brandDark).padding(.top, 2)
+            } else if plan != .free {
+                Button("Start \(Plans.trialDays) days free") { Task { await store.buy(plan) } }
+                    .buttonStyle(.borderedProminent).disabled(!canBuy || store.busy).padding(.top, 2)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color.white))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(owned ? Theme.brand : Theme.line, lineWidth: owned ? 2 : 1))
     }
 }

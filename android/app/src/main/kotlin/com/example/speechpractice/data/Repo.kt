@@ -275,6 +275,17 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
     fun entitlements(): List<Entitlement> =
         query("SELECT * FROM entitlements WHERE deleted = 0") { Entitlement(str("type"), str("source"), longN("valid_until")) }
 
+    /** What the store says is owned replaces whatever was recorded from the store before. */
+    fun setStoreEntitlement(type: String?, validUntil: Long? = null) {
+        val now = clock()
+        db.execSQL("UPDATE entitlements SET deleted = 1, updated_at = ? WHERE source = 'store' AND deleted = 0", arrayOf<Any>(now))
+        if (type.isNullOrEmpty()) return
+        db.insert("entitlements", null, ContentValues().apply {
+            put("id", newId()); put("type", type); put("source", "store"); if (validUntil != null) put("valid_until", validUntil)
+            put("created_at", now); put("updated_at", now); put("deleted", 0)
+        })
+    }
+
     fun recordContentPack(pack: ContentPack) = db.insertWithOnConflict("content_packs", null, ContentValues().apply {
         put("id", pack.id); put("locale", pack.locale); put("version", pack.version); put("installed_at", clock())
     }, SQLiteDatabase.CONFLICT_IGNORE)

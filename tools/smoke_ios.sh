@@ -5,7 +5,7 @@
 # Usage: tools/smoke_ios.sh path/to/SpeechPractice.app output-folder
 set -uo pipefail
 APP=$1; OUT=$2; BUNDLE=uk.speechpractice.app
-SCREENS="who hub game-ladder game-balloon game-monster game-dig game-rocket game-pairs scored stickers adult profile target progress words group settings about bulk"
+SCREENS="who hub game-ladder game-balloon game-monster game-dig game-rocket game-pairs together scored stickers adult profile target progress words group settings plans about bulk"
 mkdir -p "$OUT"
 fail=0
 

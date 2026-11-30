@@ -175,6 +175,16 @@ final class AppState: ObservableObject {
 
     func avatar(_ id: String) -> Avatar { pack.avatarById[id] ?? pack.avatars[0] }
 
+    /// Set by the smoke test so the plans page can be photographed without the store.
+    var showPlansOnOpen = false
+
+    /// Called by the store whenever it has checked what is owned.
+    func setStorePlan(_ plan: Plan, validUntil: Int64?) {
+        let before = repo.entitlements()
+        repo.setStoreEntitlement(type: plan == .free ? nil : Plans.entitlementType(plan), validUntil: validUntil)
+        if repo.entitlements() != before { changed() }
+    }
+
     func entitlements() -> Entitlements { Entitlements(flags: flags, owned: repo.entitlements()) }
 
     func setBackups(_ on: Bool) {

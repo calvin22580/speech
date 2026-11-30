@@ -119,16 +119,41 @@ object StickerBook {
 }
 
 /** LIC-01: one place decides what is unlocked, so pricing can change without touching games or data. */
-data class Entitlement(val type: String, val source: String, val validUntil: Long? = null) // type: trial|full|school
+data class Entitlement(val type: String, val source: String, val validUntil: Long? = null) // type: family|therapist (older: full|school)
+
+enum class Plan { FREE, FAMILY, THERAPIST }
+
+/** The plans on sale. Prices shown in the app come from the store; the ones here are only the fallback wording. */
+object Plans {
+    const val FAMILY_PRODUCT = "uk.speechpractice.app.family.yearly"
+    const val THERAPIST_PRODUCT = "uk.speechpractice.app.therapist.yearly"
+    const val TRIAL_DAYS = 7
+    const val FAMILY_MAX_PROFILES = 4
+    const val FAMILY_PRICE = "£39.99 a year"
+    const val THERAPIST_PRICE = "£79.99 a year"
+    val products = listOf(FAMILY_PRODUCT, THERAPIST_PRODUCT)
+    fun planFor(productId: String) = when (productId) { FAMILY_PRODUCT -> Plan.FAMILY; THERAPIST_PRODUCT -> Plan.THERAPIST; else -> Plan.FREE }
+    fun entitlementType(plan: Plan) = when (plan) { Plan.FAMILY -> "family"; Plan.THERAPIST -> "therapist"; Plan.FREE -> "" }
+    fun name(plan: Plan) = when (plan) { Plan.FAMILY -> "Family"; Plan.THERAPIST -> "Therapist"; Plan.FREE -> "Free" }
+}
 
 class Entitlements(private val flags: FeatureFlags, private val owned: List<Entitlement>, private val clock: () -> Long = System::currentTimeMillis) {
-    // Trial limits are an open product decision (D2); the spec's example is used until it is made.
     private val trialMaxProfiles = 1
     private val trialGames = setOf("ladder", "balloon")
     private val trialSounds = setOf("k", "s")
 
-    val isFull get() = !flags.enforceTrial || owned.any { (it.type == "full" || it.type == "school") && (it.validUntil == null || it.validUntil > clock()) }
-    fun canAddProfile(existing: Int) = isFull || existing < trialMaxProfiles
+    private fun has(vararg types: String) = owned.any { it.type in types && (it.validUntil == null || it.validUntil > clock()) }
+    /** With the free/full split switched off (testing builds) everyone has everything. */
+    val plan: Plan get() = when {
+        !flags.enforceTrial || has("therapist", "school") -> Plan.THERAPIST
+        has("family", "full") -> Plan.FAMILY
+        else -> Plan.FREE
+    }
+    /** True when the free/full split is switched on, so the app should show plans and prices. */
+    val selling get() = flags.enforceTrial
+    val isFull get() = plan != Plan.FREE
+    val isTherapist get() = plan == Plan.THERAPIST
+    fun canAddProfile(existing: Int) = when (plan) { Plan.THERAPIST -> true; Plan.FAMILY -> existing < Plans.FAMILY_MAX_PROFILES; Plan.FREE -> existing < trialMaxProfiles }
     fun canPlay(gameId: String) = isFull || gameId in trialGames
     fun canTarget(soundId: String) = isFull || soundId in trialSounds
 }

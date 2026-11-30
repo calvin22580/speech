@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 struct SpeechPracticeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @StateObject private var app = AppState()
+    @StateObject private var store = Store()
     @Environment(\.scenePhase) private var scenePhase
 
     init() { Theme.registerFonts() }
@@ -22,6 +23,8 @@ struct SpeechPracticeApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(app)
+                .environmentObject(store)
+                .onAppear { store.start(app) }
                 .preferredColorScheme(.light)
                 .tint(Theme.brand)
         }

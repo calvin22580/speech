@@ -17,6 +17,7 @@ extension AppState {
         switch name {
         case "hub": stack = [who, hub]
         case "scored": stack = [who, adult, detail, .play(demo.id, "ladder", true)]
+        case "together": setParty([AppState.grownUp], for: demo.id); stack = [who, hub, .play(demo.id, "monster", false)]
         case let n where n.hasPrefix("game-"): stack = [who, hub, .play(demo.id, String(n.dropFirst(5)), false)]
         case "stickers": stack = [who, hub, .stickers(demo.id)]
         case "adult": stack = [who, adult]
@@ -25,6 +26,7 @@ extension AppState {
         case "progress": stack = [who, adult, detail, .progress(demo.id)]
         case "words": stack = [who, adult, detail, .customWords(demo.id)]
         case "group": stack = [who, adult, .groupOverview]
+        case "plans": showPlansOnOpen = true; stack = [who, adult, .deviceSettings]
         case "settings": stack = [who, adult, .deviceSettings]
         case "about": stack = [who, adult, .about]
         case "bulk": stack = [who, adult, .bulkAdd]

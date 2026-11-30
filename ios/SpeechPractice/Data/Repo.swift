@@ -266,6 +266,15 @@ final class Repo: TrialSink {
         db.query("SELECT * FROM entitlements WHERE deleted = 0") { Entitlement(type: $0.str("type"), source: $0.str("source"), validUntil: $0.longN("valid_until")) }
     }
 
+    /// What the store says is owned replaces whatever was recorded from the store before.
+    func setStoreEntitlement(type: String?, validUntil: Int64?) {
+        let now = clock()
+        db.exec("UPDATE entitlements SET deleted = 1, updated_at = ? WHERE source = 'store' AND deleted = 0", [now])
+        guard let type, !type.isEmpty else { return }
+        db.exec("INSERT INTO entitlements (id, type, source, valid_until, created_at, updated_at, deleted) VALUES (?, ?, 'store', ?, ?, ?, 0)",
+                [newId(), type, validUntil, now, now])
+    }
+
     func recordContentPack(_ pack: ContentPack) {
         db.exec("INSERT OR IGNORE INTO content_packs (id, locale, version, installed_at) VALUES (?, ?, ?, ?)", [pack.id, pack.locale, pack.version, clock()])
     }

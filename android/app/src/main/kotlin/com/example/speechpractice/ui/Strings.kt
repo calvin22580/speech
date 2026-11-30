@@ -6,6 +6,9 @@ package com.example.speechpractice.ui
  * (UX-01) and should be recorded by the voice actor (spec 9.4).
  */
 object S {
+    /** Web pages kept in this project's docs folder. Change both here and in the store listings if they move. */
+    const val privacyUrl = "https://calvin22580.github.io/speech/privacy.html"
+    const val termsUrl = "https://calvin22580.github.io/speech/terms.html"
     // Spoken to the child
     const val whoIsPlaying = "Who's playing? Tap your picture."
     const val hubHello = "Hello %s! Pick a game."

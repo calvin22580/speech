@@ -25,9 +25,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         app = (application as? SpeechApp)?.state ?: AppState(applicationContext)
         if (savedInstanceState == null) intent?.getStringExtra("smoke")?.let { app.openForSmokeTest(it) } // debug builds only
+        val store = com.example.speechpractice.data.Store(applicationContext, app)
+        store.refresh()
         setContent {
             AppTheme {
-              CompositionLocalProvider(LocalAppState provides app) {
+              CompositionLocalProvider(LocalAppState provides app, com.example.speechpractice.ui.LocalStore provides store) {
                 val screen = app.screen
                 // UX-04: landscape for the child area on phones and tablets; the adult area also works in portrait.
                 LaunchedEffect(screen.child) {

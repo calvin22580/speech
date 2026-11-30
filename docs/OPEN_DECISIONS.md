@@ -90,3 +90,11 @@ The person the app is for tried the first build and sent a list of changes. What
 ## Not yet done
 
 - The iOS app has been compiled and its shared logic tested on GitHub's Macs, but it has not yet been run on a real iPhone or iPad. The Android app has been built but not yet tested across a range of devices. Both need hands-on testing (see the release checklist in [build and release](BUILD_AND_RELEASE.md)).
+
+## Purchases (decided on Calvin's behalf, 30 November 2026)
+
+- **Plans:** Free (one child, Ladder Climb and Balloon Pop, sounds k and s), Family at about £39.99 a year (everything, up to four children), Therapist at about £79.99 a year (no limit on children, add several at once). Each paid plan starts with a 7 day free trial. Prices shown in the app come from the store.
+- **Product ids (same on both stores):** `uk.speechpractice.app.family.yearly` and `uk.speechpractice.app.therapist.yearly`, both yearly auto-renewing subscriptions in one subscription group, Therapist ranked above Family, each with a one week free introductory offer.
+- **Still switched off:** `FeatureFlags.enforceTrial` stays false until the two products exist in App Store Connect and Play Console, so testers keep everything unlocked. Settings, Purchases shows the plans page either way.
+- **Where buying lives:** only in the grown-ups' area (Settings, Purchases), never in the children's games. Restore purchases and a link to manage or cancel are on the same page.
+- **Not done yet:** privacy policy and terms pages at the addresses in `Strings` (store readiness step), and the products themselves in the two stores.

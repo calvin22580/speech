@@ -480,7 +480,14 @@ final class GamesTests: XCTestCase {
         XCTAssertFalse(trial.canAddProfile(existing: 1))
         XCTAssertFalse(trial.canPlay("pairs"))
         let full = Entitlements(flags: FeatureFlags(enforceTrial: true), owned: [Entitlement(type: "full", source: "store")])
-        XCTAssertTrue(full.canAddProfile(existing: 100) && full.canPlay("pairs") && full.canTarget("th"))
+        XCTAssertTrue(full.canAddProfile(existing: 3) && full.canPlay("pairs") && full.canTarget("th"))
+        XCTAssertFalse(full.canAddProfile(existing: 4))
+        XCTAssertEqual(full.plan, .family)
+        let therapist = Entitlements(flags: FeatureFlags(enforceTrial: true), owned: [Entitlement(type: Plans.entitlementType(Plans.planFor(Plans.therapistProduct)), source: "store")])
+        XCTAssertTrue(therapist.canAddProfile(existing: 100) && therapist.isTherapist)
+        let lapsed = Entitlements(flags: FeatureFlags(enforceTrial: true), owned: [Entitlement(type: "family", source: "store", validUntil: 10)], clock: { 20 })
+        XCTAssertEqual(lapsed.plan, .free)
+        XCTAssertTrue(Entitlements(flags: FeatureFlags(), owned: []).isTherapist)
     }
 }
 

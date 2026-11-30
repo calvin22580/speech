@@ -433,7 +433,14 @@ class GamesTest {
         val trial = Entitlements(FeatureFlags(enforceTrial = true), emptyList())
         assertFalse(trial.canAddProfile(1)); assertFalse(trial.canPlay("pairs"))
         val full = Entitlements(FeatureFlags(enforceTrial = true), listOf(Entitlement("full", "store")))
-        assertTrue(full.canAddProfile(100) && full.canPlay("pairs") && full.canTarget("th"))
+        assertTrue(full.canAddProfile(3) && full.canPlay("pairs") && full.canTarget("th"))
+        assertFalse(full.canAddProfile(4))
+        assertEquals(Plan.FAMILY, full.plan)
+        val therapist = Entitlements(FeatureFlags(enforceTrial = true), listOf(Entitlement(Plans.entitlementType(Plans.planFor(Plans.THERAPIST_PRODUCT)), "store")))
+        assertTrue(therapist.canAddProfile(100) && therapist.isTherapist)
+        val lapsed = Entitlements(FeatureFlags(enforceTrial = true), listOf(Entitlement("family", "store", 10)), clock = { 20 })
+        assertEquals(Plan.FREE, lapsed.plan)
+        assertTrue(Entitlements(FeatureFlags(), emptyList()).isTherapist)
     }
 }
 

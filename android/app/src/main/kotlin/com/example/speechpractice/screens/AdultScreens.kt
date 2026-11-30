@@ -12,6 +12,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import android.app.Activity
 import com.example.speechpractice.audio.Mic
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
@@ -51,9 +57,10 @@ fun AdultHomeScreen(app: AppState) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = { adding = true }, enabled = ent.canAddProfile(profiles.size)) { Text("Add a child") }
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { app.go(Screen.BulkAdd) }, enabled = ent.isFull) { Text("Add several") }
+                OutlinedButton(onClick = { app.go(Screen.BulkAdd) }, enabled = ent.isTherapist) { Text("Add several") }
             }
-            if (!ent.canAddProfile(profiles.size)) Help("The free version has one child profile.")
+            if (!ent.canAddProfile(profiles.size)) Help(if (ent.plan == Plan.FAMILY) "The Family plan has up to ${Plans.FAMILY_MAX_PROFILES} children. The Therapist plan has no limit. See Settings, Purchases."
+                else "The free version has one child. See Settings, Purchases for the full version.")
             if (profiles.size > 4) OutlinedTextField(search, { search = it }, label = { Text("Search") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
             if (groups.isNotEmpty()) FlowRow(Modifier.padding(top = 8.dp)) {
                 Chip("Everyone", groupFilter == null) { groupFilter = null }
@@ -587,6 +594,7 @@ fun DeviceSettingsScreen(app: AppState) {
     var pinDialog by remember { mutableStateOf(false) }
     var recovery by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf(false) }
+    var plans by remember { mutableStateOf(app.showPlansOnOpen.also { app.showPlansOnOpen = false }) }
     val backupsOn = remember(v) { app.repo.setting(Settings.BACKUPS) != "off" }
     val ent = remember(v) { app.entitlements() }
 
@@ -624,8 +632,19 @@ fun DeviceSettingsScreen(app: AppState) {
                 help = "When on, the app's data is included in your own Android backup (to your Google account) if you use it. Nothing is sent to us.")
 
             SectionTitle("Purchases")
-            Text(if (ent.isFull) "Full version" else "Free version", fontSize = 16.sp)
-            Help("Purchasing and restoring purchases will appear here in a later version.")
+            if (ent.selling) {
+                Text("${Plans.name(ent.plan)} plan", fontSize = 16.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { plans = true }) { Text(if (ent.isFull) "See plans" else "See plans and start a free week") }
+                    if (ent.isFull) {
+                        val uri = LocalUriHandler.current
+                        OutlinedButton(onClick = { runCatching { uri.openUri("https://play.google.com/store/account/subscriptions") } }) { Text("Manage or cancel") }
+                    }
+                }
+            } else {
+                Text("Everything is unlocked in this test version.", fontSize = 16.sp)
+                OutlinedButton(onClick = { plans = true }) { Text("See the plans that will be on sale") }
+            }
 
             if (!app.pack.release) {
                 SectionTitle("Testing")
@@ -639,6 +658,7 @@ fun DeviceSettingsScreen(app: AppState) {
         }
     }
 
+    if (plans) PlansDialog(app, ent, onClose = { plans = false })
     if (pinDialog) {
         var pin by remember { mutableStateOf("") }
         var pin2 by remember { mutableStateOf("") }
@@ -741,3 +761,67 @@ fun CustomWordsScreen(app: AppState, profileId: String) {
     }
 }
 
+
+// ---- Plans and purchases (LIC-01..03). Always behind the grown-ups' gate, never shown to a child.
+
+@Composable
+fun PlansDialog(app: AppState, ent: Entitlements, onClose: () -> Unit) {
+    val store = LocalStore.current
+    val activity = LocalContext.current as? Activity
+    val uri = LocalUriHandler.current
+    LaunchedEffect(Unit) { store?.load() }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = Theme.paper) {
+            Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Choose a plan", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Theme.ink, modifier = Modifier.weight(1f))
+                        OutlinedButton(onClick = onClose) { Text("Close") }
+                    }
+                    Text("Try everything free for ${Plans.TRIAL_DAYS} days. Cancel any time in that week and you pay nothing.", fontSize = 16.sp, color = Theme.inkSoft)
+                    if (!ent.selling) Help("This is a test version, so everything is already unlocked and buying is switched off.")
+
+                    @Composable
+                    fun card(plan: Plan, owned: Boolean, canBuy: Boolean, points: List<String>) {
+                        Surface(shape = RoundedCornerShape(18.dp), color = androidx.compose.ui.graphics.Color.White,
+                            border = BorderStroke(if (owned) 2.dp else 1.dp, if (owned) Theme.brand else Theme.line), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(Plans.name(plan), fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Theme.ink, modifier = Modifier.weight(1f))
+                                    Text(if (plan == Plan.FREE) "No charge" else store?.price(plan) ?: "", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Theme.brandDark)
+                                }
+                                for (p in points) Text("✓  $p", fontSize = 16.sp, color = Theme.ink)
+                                if (owned) Text("This is your plan", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Theme.brandDark)
+                                else if (plan != Plan.FREE) Button(onClick = { if (activity != null) store?.buy(activity, plan) },
+                                    enabled = canBuy && store?.busy == false) { Text("Start ${Plans.TRIAL_DAYS} days free") }
+                            }
+                        }
+                    }
+                    card(Plan.FAMILY, ent.selling && ent.plan == Plan.FAMILY, ent.selling && ent.plan == Plan.FREE, listOf(
+                        "Every sound and all six games",
+                        "Up to ${Plans.FAMILY_MAX_PROFILES} children, each with their own progress",
+                        "Playing together, sticker book and rewards",
+                        "Progress charts and a note to share with your therapist",
+                    ))
+                    card(Plan.THERAPIST, ent.selling && ent.plan == Plan.THERAPIST, ent.selling && ent.plan != Plan.THERAPIST, listOf(
+                        "Everything in Family",
+                        "As many children as you need, in groups",
+                        "Add several children at once",
+                        "Scored sessions, reports and exports for your records",
+                    ))
+                    card(Plan.FREE, ent.selling && ent.plan == Plan.FREE, false, listOf("One child", "Two games: Ladder Climb and Balloon Pop", "Two sounds: k and s"))
+
+                    OutlinedButton(onClick = { store?.restore() }, enabled = store?.busy == false) { Text("Restore purchases") }
+                    Help("Plans renew each year until cancelled. After the free week the yearly price is charged to your Google account. Cancel at least a day before it renews, in Google Play under Payments and subscriptions. Buying is for grown-ups only and nothing is ever sold inside the children's games.")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { runCatching { uri.openUri(S.privacyUrl) } }) { Text("Privacy policy") }
+                        TextButton(onClick = { runCatching { uri.openUri(S.termsUrl) } }) { Text("Terms of use") }
+                    }
+                }
+            }
+        }
+    }
+    store?.message?.let { m ->
+        AlertDialog(onDismissRequest = { store?.message = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { store?.message = null }) { Text("OK") } })
+    }
+}

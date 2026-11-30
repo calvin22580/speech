@@ -25,6 +25,7 @@ fun AppState.openForSmokeTest(name: String) {
     val stack: List<Screen> = when {
         name == "hub" -> listOf(who, hub)
         name == "scored" -> listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true))
+        name == "together" -> { setParty(listOf(com.example.speechpractice.GROWN_UP), demo.id); listOf(who, hub, Screen.Play(demo.id, "monster", scored = false)) }
         name.startsWith("game-") -> listOf(who, hub, Screen.Play(demo.id, name.removePrefix("game-"), scored = false))
         name == "stickers" -> listOf(who, hub, Screen.Stickers(demo.id))
         name == "adult" -> listOf(who, adult)
@@ -33,6 +34,7 @@ fun AppState.openForSmokeTest(name: String) {
         name == "progress" -> listOf(who, adult, detail, Screen.Progress(demo.id))
         name == "words" -> listOf(who, adult, detail, Screen.CustomWords(demo.id))
         name == "group" -> listOf(who, adult, Screen.GroupOverview)
+        name == "plans" -> { showPlansOnOpen = true; listOf(who, adult, Screen.DeviceSettings) }
         name == "settings" -> listOf(who, adult, Screen.DeviceSettings)
         name == "about" -> listOf(who, adult, Screen.About)
         name == "bulk" -> listOf(who, adult, Screen.BulkAdd)

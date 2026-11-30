@@ -141,14 +141,29 @@ public enum StickerBook {
 
 /// LIC-01: one place decides what is unlocked, so pricing can change without touching games or data.
 public struct Entitlement: Equatable, Sendable {
-    public let type: String // trial | full | school
+    public let type: String // family | therapist (older: full | school)
     public let source: String
     public let validUntil: Int64?
     public init(type: String, source: String, validUntil: Int64? = nil) { self.type = type; self.source = source; self.validUntil = validUntil }
 }
 
+public enum Plan: Sendable { case free, family, therapist }
+
+/// The plans on sale. Prices shown in the app come from the store; the ones here are only the fallback wording.
+public enum Plans {
+    public static let familyProduct = "uk.speechpractice.app.family.yearly"
+    public static let therapistProduct = "uk.speechpractice.app.therapist.yearly"
+    public static let trialDays = 7
+    public static let familyMaxProfiles = 4
+    public static let familyPrice = "£39.99 a year"
+    public static let therapistPrice = "£79.99 a year"
+    public static let products = [familyProduct, therapistProduct]
+    public static func planFor(_ productId: String) -> Plan { productId == familyProduct ? .family : productId == therapistProduct ? .therapist : .free }
+    public static func entitlementType(_ plan: Plan) -> String { switch plan { case .family: return "family"; case .therapist: return "therapist"; case .free: return "" } }
+    public static func name(_ plan: Plan) -> String { switch plan { case .family: return "Family"; case .therapist: return "Therapist"; case .free: return "Free" } }
+}
+
 public struct Entitlements {
-    // Trial limits are an open product decision (D2); the spec's example is used until it is made.
     private let trialMaxProfiles = 1
     private let trialGames: Set<String> = ["ladder", "balloon"]
     private let trialSounds: Set<String> = ["k", "s"]
@@ -160,12 +175,26 @@ public struct Entitlements {
         self.flags = flags; self.owned = owned; self.clock = clock
     }
 
-    public var isFull: Bool {
-        !flags.enforceTrial || owned.contains { ($0.type == "full" || $0.type == "school") && ($0.validUntil.map { $0 > clock() } ?? true) }
+    private func has(_ types: Set<String>) -> Bool {
+        let now = clock()
+        return owned.contains { types.contains($0.type) && ($0.validUntil.map { $0 > now } ?? true) }
     }
-    public func canAddProfile(existing: Int) -> Bool { isFull || existing < trialMaxProfiles }
+    /// With the free/full split switched off (testing builds) everyone has everything.
+    public var plan: Plan {
+        if !flags.enforceTrial || has(["therapist", "school"]) { return .therapist }
+        if has(["family", "full"]) { return .family }
+        return .free
+    }
+    /// True when the free/full split is switched on, so the app should show plans and prices.
+    public var selling: Bool { flags.enforceTrial }
+    public var isFull: Bool { plan != .free }
+    public var isTherapist: Bool { plan == .therapist }
+    public func canAddProfile(existing: Int) -> Bool {
+        switch plan { case .therapist: return true; case .family: return existing < Plans.familyMaxProfiles; case .free: return existing < trialMaxProfiles }
+    }
     public func canPlay(_ gameId: String) -> Bool { isFull || trialGames.contains(gameId) }
     public func canTarget(_ soundId: String) -> Bool { isFull || trialSounds.contains(soundId) }
+}
 }
 
 /// Voice trigger: decides from loudness alone when someone has said something and then stopped. It never looks at what was

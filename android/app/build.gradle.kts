@@ -63,7 +63,7 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
-    // Approved third-party packages (TEC-13): AndroidX and Jetpack Compose only. No analytics, ads or tracking.
+    // Approved third-party packages (TEC-13): AndroidX, Jetpack Compose and Google Play Billing only. No analytics, ads or tracking.
     implementation(project(":core"))
     implementation(platform("androidx.compose:compose-bom:2025.09.00"))
     implementation("androidx.compose.ui:ui")
@@ -73,6 +73,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-ktx:1.16.0")
+    implementation("com.android.billingclient:billing:7.1.1") // purchases; talks to Google Play only
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation(kotlin("test"))
 }

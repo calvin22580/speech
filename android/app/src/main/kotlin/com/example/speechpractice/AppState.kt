@@ -153,5 +153,15 @@ class AppState(context: Context) {
 
     fun avatar(id: String) = pack.avatarById[id] ?: pack.avatars.first()
 
+    /** Set by the smoke test so the plans page can be photographed without the store. */
+    var showPlansOnOpen = false
+
+    /** Called by the store whenever it has checked what is owned. */
+    fun setStorePlan(plan: Plan) {
+        val before = repo.entitlements()
+        repo.setStoreEntitlement(if (plan == Plan.FREE) null else Plans.entitlementType(plan))
+        if (repo.entitlements() != before) changed()
+    }
+
     fun entitlements() = Entitlements(flags, repo.entitlements())
 }

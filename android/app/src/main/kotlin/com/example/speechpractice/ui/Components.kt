@@ -121,6 +121,7 @@ fun WearableItem(emoji: String, size: Dp, modifier: Modifier = Modifier) {
 
 /** The app state for small shared pieces that need the content pack (set once in MainActivity). */
 val LocalAppState = staticCompositionLocalOf<AppState?> { null }
+val LocalStore = staticCompositionLocalOf<com.example.speechpractice.data.Store?> { null }
 
 /** RWD-05: a rainbow that fills towards today's goal. Shows a picture, not numbers. */
 @Composable

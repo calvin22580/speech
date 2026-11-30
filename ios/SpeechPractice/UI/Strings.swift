@@ -3,6 +3,9 @@ import Foundation
 /// Interface strings and spoken lines (en-GB), kept in one place for translation (TEC-12).
 /// Lines in the first group are read aloud to the child (UX-01) and should be recorded by the voice actor (spec 9.4).
 enum S {
+    /// Web pages kept in this project's docs folder. Change both here and in the store listings if they move.
+    static let privacyUrl = "https://calvin22580.github.io/speech/privacy.html"
+    static let termsUrl = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
     static let whoIsPlaying = "Who's playing? Tap your picture."
     static let hubHello = "Hello %@! Pick a game."
     static let noTargets = "Ask your grown-up to choose your sounds."
