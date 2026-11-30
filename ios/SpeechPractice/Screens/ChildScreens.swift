@@ -538,7 +538,11 @@ struct StickerBookScreen: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
                     RoundButton(symbol: "house.fill", label: "Home", size: 56) { app.back() }
-                    Text("My sticker book").font(.brand(22, .black)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    // The title is dropped on small phones rather than cut short.
+                    ViewThatFits(in: .horizontal) {
+                        Text("My sticker book").font(.brand(22, .black)).foregroundColor(Theme.ink).lineLimit(1).fixedSize()
+                        Color.clear.frame(width: 1, height: 1)
+                    }
                     Spacer()
                     if !history.isEmpty {
                         RoundButton(symbol: "arrow.uturn.backward", label: "Undo", size: 48) {

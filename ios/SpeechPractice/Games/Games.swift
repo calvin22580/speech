@@ -99,7 +99,7 @@ struct LadderClimb: View {
     @State private var surprises: Set<Int> = []
     @State private var pos = 0
     @State private var turn = 0
-    @State private var die = 0
+    @State private var die = 6
     @State private var hopsLeft = 0
     @State private var phase = Phase.word
     @State private var idle = 0
@@ -113,7 +113,7 @@ struct LadderClimb: View {
             GeometryReader { g in
                 if let plan {
                     let side: CGFloat = 96
-                    let cols = plan.squares <= 30 ? 6 : (plan.squares <= 64 ? 8 : 10)
+                    let cols = LadderPlan.columns(plan.squares)
                     let rows = (plan.squares + cols - 1) / cols
                     let cell = min((g.size.width - side - 16) / CGFloat(cols), (g.size.height - topBar - 12) / CGFloat(rows))
                     let ox = side + (g.size.width - side - cell * CGFloat(cols)) / 2

@@ -110,7 +110,7 @@ fun LadderClimb(c: GameController) {
     }
     var pos by remember { mutableIntStateOf(0) }
     var turn by remember { mutableIntStateOf(0) }
-    var die by remember { mutableIntStateOf(0) }
+    var die by remember { mutableIntStateOf(6) }
     var hopsLeft by remember { mutableIntStateOf(0) }
     var phase by remember { mutableStateOf(LadderPhase.WORD) }
     var idle by remember { mutableIntStateOf(0) }
@@ -189,7 +189,7 @@ fun LadderClimb(c: GameController) {
         WorldBackground(c.theme, dim = 0.15f)
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
             val side = 96.dp
-            val cols = if (plan.squares <= 30) 6 else if (plan.squares <= 64) 8 else 10
+            val cols = LadderPlan.columns(plan.squares)
             val rows = (plan.squares + cols - 1) / cols
             // Never below a few points, so a very narrow moment (such as mid-rotation) can't produce a negative size.
             val cell = minOf((maxWidth - side - 16.dp) / cols, (maxHeight - TOP_BAR - 12.dp) / rows).coerceAtLeast(6.dp)

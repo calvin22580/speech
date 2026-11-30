@@ -183,6 +183,27 @@ public struct LadderPlan {
         steps <= 4 ? steps * 5 : min(max(Int(Double(steps) * 2.2 / 10) * 10, 20), 100)
     }
 
+    /// Columns on the board for a given size (the game draws the board with the same number).
+    public static func columns(_ squares: Int) -> Int { squares <= 30 ? 6 : (squares <= 64 ? 8 : 10) }
+
+    /// Moves the far end of a ladder or slide so it sits above or below its start on the winding board.
+    /// A ladder standing up reads far more clearly than one lying across the whole board.
+    private static func straighten(_ a: Int, _ b: Int, _ n: Int) -> Int {
+        let cols = columns(n)
+        func row(_ s: Int) -> Int { (s - 1) / cols }
+        func col(_ s: Int) -> Int { let k = (s - 1) % cols; return row(s) % 2 == 0 ? k : cols - 1 - k }
+        func square(_ r: Int, _ c: Int) -> Int { r * cols + (r % 2 == 0 ? c : cols - 1 - c) + 1 }
+        let up = b > a
+        var r = row(b)
+        if r == row(a) { r += up ? 1 : -1 }
+        if r < 0 { return b }
+        // Slides lean one square sideways so they curve.
+        let ca = col(a)
+        let c = up ? ca : (ca + 1 < cols ? ca + 1 : ca - 1)
+        let s = square(r, c)
+        return (s >= 2 && s <= n - 2 && s != a && (s > a) == up) ? s : b
+    }
+
     public static func create(_ steps: Int, rng: inout Rng) -> LadderPlan {
         // Shrink the board until the plan needs at most one slide (slides are gentle and rare, GAM-03).
         var size = boardSize(steps)
@@ -200,9 +221,10 @@ public struct LadderPlan {
         guard n >= 4 else { return nil }
         func at(_ f: Double) -> Int { min(max(Int(Double(n) * f), 2), n - 2) }
         var ladders: [Int: Int] = [:]
-        for (a, b) in [(at(0.10), at(0.37)), (at(0.43), at(0.63)), (at(0.70), at(0.90))] where b > a && ladders[a] == nil { ladders[a] = b }
+        func link(_ from: Double, _ to: Double) -> (Int, Int) { let a = at(from); return (a, straighten(a, at(to), n)) }
+        for (a, b) in [link(0.10, 0.37), link(0.43, 0.63), link(0.70, 0.90)] where b > a && ladders[a] == nil { ladders[a] = b }
         var slides: [Int: Int] = [:]
-        for (a, b) in [(at(0.53), at(0.33)), (at(0.83), at(0.60))] where b < a && ladders[a] == nil && slides[a] == nil { slides[a] = b }
+        for (a, b) in [link(0.53, 0.33), link(0.83, 0.60)] where b < a && ladders[a] == nil && slides[a] == nil { slides[a] = b }
         func land(_ p: Int) -> Int { ladders[p] ?? slides[p] ?? p }
         func cost(_ p: Int, _ d: Int) -> Int { slides[p + d] != nil ? 1 : 0 }
         let inf = Int.max / 2

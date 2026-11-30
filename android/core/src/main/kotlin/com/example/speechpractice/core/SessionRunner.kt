@@ -167,6 +167,28 @@ class LadderPlan(val squares: Int, val ladders: Map<Int, Int>, val slides: Map<I
         /** About 30 squares at the default practice amount; scales with the number of rolls (7.3). */
         fun boardSize(steps: Int) = if (steps <= 4) steps * 5 else (((steps * 2.2) / 10).toInt() * 10).coerceIn(20, 100)
 
+        /** Columns on the board for a given size (the game draws the board with the same number). */
+        fun columns(squares: Int) = if (squares <= 30) 6 else if (squares <= 64) 8 else 10
+
+        /**
+         * Moves the far end of a ladder or slide so it sits above or below its start on the winding board.
+         * A ladder standing up reads far more clearly than one lying across the whole board.
+         */
+        private fun straighten(a: Int, b: Int, n: Int): Int {
+            val cols = columns(n)
+            fun row(s: Int) = (s - 1) / cols
+            fun col(s: Int) = ((s - 1) % cols).let { if (row(s) % 2 == 0) it else cols - 1 - it }
+            fun square(r: Int, c: Int) = r * cols + (if (r % 2 == 0) c else cols - 1 - c) + 1
+            val up = b > a
+            var r = row(b)
+            if (r == row(a)) r += if (up) 1 else -1
+            if (r < 0) return b
+            // Slides lean one square sideways so they curve.
+            val c = if (up) col(a) else if (col(a) + 1 < cols) col(a) + 1 else col(a) - 1
+            val s = square(r, c)
+            return if (s in 2..n - 2 && s != a && (s > a) == up) s else b
+        }
+
         fun create(steps: Int, random: Random = Random.Default): LadderPlan {
             // Shrink the board until the plan needs at most one slide (slides are gentle and rare, GAM-03).
             var size = boardSize(steps)
@@ -180,8 +202,9 @@ class LadderPlan(val squares: Int, val ladders: Map<Int, Int>, val slides: Map<I
         private fun tryCreate(steps: Int, n: Int, random: Random, maxSlides: Int): LadderPlan? {
             // Three ladders and two slides, spaced along the board (scaled from a 30-square board).
             fun at(f: Double) = (n * f).toInt().coerceIn(2, n - 2)
-            val ladders = mapOf(at(0.10) to at(0.37), at(0.43) to at(0.63), at(0.70) to at(0.90)).filter { (a, b) -> b > a }
-            val slides = mapOf(at(0.53) to at(0.33), at(0.83) to at(0.60)).filter { (a, b) -> b < a && a !in ladders }
+            fun link(from: Double, to: Double) = at(from).let { a -> a to straighten(a, at(to), n) }
+            val ladders = mapOf(link(0.10, 0.37), link(0.43, 0.63), link(0.70, 0.90)).filter { (a, b) -> b > a }
+            val slides = mapOf(link(0.53, 0.33), link(0.83, 0.60)).filter { (a, b) -> b < a && a !in ladders }
             fun land(p: Int) = ladders[p] ?: slides[p] ?: p
             fun cost(p: Int, d: Int) = if (slides.containsKey(p + d)) 1 else 0
             val inf = Int.MAX_VALUE / 2
