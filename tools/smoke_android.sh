@@ -4,7 +4,7 @@
 # saves a screenshot of each, first at phone size and then at tablet size, and fails if the app crashes.
 # Usage: tools/smoke_android.sh path/to/app-debug.apk output-folder
 set -uo pipefail
-APK=$1; OUT=$2; PKG=com.example.speechpractice
+APK=$1; OUT=$2; PKG=uk.speechpractice.app  # applicationId; Kotlin classes stay in com.example.speechpractice
 SCREENS="who hub game-ladder game-balloon game-monster game-dig game-rocket game-pairs scored stickers adult profile target progress words group settings about bulk"
 mkdir -p "$OUT"
 adb install -r "$APK" || exit 1
@@ -13,7 +13,7 @@ fail=0
 run() {
   local label=$1; shift
   adb logcat -c
-  adb shell am start -S -W -n "$PKG/.MainActivity" "$@" > /dev/null
+  adb shell am start -S -W -n "$PKG/com.example.speechpractice.MainActivity" "$@" > /dev/null
   sleep 6
   adb exec-out screencap -p > "$OUT/$label.png"
   if ! adb shell pidof "$PKG" > /dev/null || adb logcat -d | grep -q "FATAL EXCEPTION"; then
