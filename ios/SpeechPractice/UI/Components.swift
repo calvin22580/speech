@@ -112,7 +112,7 @@ struct AdultsButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Label("Grown-ups", systemImage: "lock.fill").font(.brand(15, .bold)).padding(.horizontal, 16).frame(minHeight: 44)
+            Label("Grown-ups", systemImage: "lock.fill").font(.brand(15, .bold)).lineLimit(1).fixedSize().padding(.horizontal, 16).frame(minHeight: 44)
                 .background(Capsule().fill(Color.white.opacity(0.92)).shadow(color: Theme.shadow, radius: 4, y: 2))
         }
         .buttonStyle(.plain)

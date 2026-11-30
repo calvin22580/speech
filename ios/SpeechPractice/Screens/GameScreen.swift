@@ -214,10 +214,9 @@ struct GamePlayView: View {
                 HStack(alignment: .top, spacing: 10) {
                     RoundButton(symbol: "pause.fill", label: "Pause") { paused = true }
                     RoundButton(symbol: "questionmark", label: "How to play") { help = true }
-                    Spacer()
+                    Spacer(minLength: 4)
                     StarProgress(done: host.stepsDone, total: host.steps)
-                    Spacer()
-                    Color.clear.frame(width: 138, height: 1)
+                    Spacer(minLength: 4)
                 }
                 .padding(10)
                 if let p = host.prompt { PracticePrompt(host: host, p: p, scored: scored).id(p.key) }
@@ -248,7 +247,7 @@ struct GamePlayView: View {
 
     private var pauseCard: some View {
         ZStack {
-            Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { paused = false }
+            Color.clear.contentShape(Rectangle()).background(Color.black.opacity(0.45).ignoresSafeArea()).onTapGesture { paused = false }
             VStack(spacing: 12) {
                 Text("Paused").font(.brand(30, .black)).foregroundColor(Theme.ink)
                 BigButton("Keep playing", "sf:play.fill", color: Theme.brand, height: 64, fill: true) { paused = false }
@@ -281,7 +280,7 @@ struct StarProgress: View {
     let total: Int
     var body: some View {
         // Up to 20 stars shown; with more steps each star stands for several.
-        let shown = max(1, min(total, 20))
+        let shown = max(1, min(total, 15))
         let filled = total == 0 ? 0 : done * shown / total
         HStack(spacing: 2) {
             ForEach(0..<shown, id: \.self) { i in Star(size: 18, filled: i < filled) }
@@ -314,7 +313,7 @@ struct PracticePrompt: View {
         GeometryReader { geo in
             let side = min(geo.size.height * 0.62, geo.size.width * 0.34, 300)
             ZStack {
-                Color.black.opacity(0.4).ignoresSafeArea()
+                Color.clear.contentShape(Rectangle()).background(Color.black.opacity(0.4).ignoresSafeArea())
                 HStack(spacing: 24) {
                     VStack(spacing: 8) {
                         Button { playModel() } label: { PictureCard(ref: item.image, size: side) }
@@ -473,7 +472,7 @@ struct HelpOverlay: View {
     @State private var down = false
     var body: some View {
         ZStack {
-            Color.black.opacity(0.45).ignoresSafeArea()
+            Color.clear.contentShape(Rectangle()).background(Color.black.opacity(0.45).ignoresSafeArea())
             HStack(spacing: 20) {
                 ZStack(alignment: .bottomTrailing) {
                     Art(name: "game_" + gameId).frame(width: 190, height: 190).clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))

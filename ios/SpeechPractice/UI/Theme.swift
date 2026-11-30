@@ -94,17 +94,21 @@ struct WorldBackground: View {
     let world: Int
     var dim: Double = 0.0
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                Theme.worldTint[world % 3]
-                if let img = Media.shared.image(named: Theme.worldArt[world % 3]) {
-                    Image(uiImage: img).resizable().scaledToFill().frame(width: geo.size.width, height: geo.size.height).clipped()
+        // Drawn as a background of a clear layer so that filling the safe areas never changes the layout of whatever sits on top.
+        Color.clear
+            .background(
+                GeometryReader { geo in
+                    ZStack {
+                        Theme.worldTint[world % 3]
+                        if let img = Media.shared.image(named: Theme.worldArt[world % 3]) {
+                            Image(uiImage: img).resizable().scaledToFill().frame(width: geo.size.width, height: geo.size.height).clipped()
+                        }
+                        if dim > 0 { (world % 3 == 2 ? Color.black : Color.white).opacity(dim) }
+                    }
                 }
-                if dim > 0 { (world % 3 == 2 ? Color.black : Color.white).opacity(dim) }
-            }
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+                .ignoresSafeArea()
+            )
+            .accessibilityHidden(true)
     }
 }
 

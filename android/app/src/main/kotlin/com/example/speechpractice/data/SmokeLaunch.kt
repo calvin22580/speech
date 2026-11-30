@@ -4,6 +4,7 @@ import com.example.speechpractice.AppState
 import com.example.speechpractice.BuildConfig
 import com.example.speechpractice.Screen
 import com.example.speechpractice.core.DemoData
+import com.example.speechpractice.core.Games
 
 /**
  * Debug builds only: opens one screen straight away, with a demo child, so the smoke test on CI can launch every
@@ -14,6 +15,8 @@ fun AppState.openForSmokeTest(name: String) {
     repo.setSetting(Settings.SETUP_DONE, "1")
     val demo = repo.profiles().firstOrNull { it.nickname == DemoData.NICKNAME } ?: addDemoChild()
     val target = repo.targets(demo.id).firstOrNull()
+    // Screenshots should show the games themselves, not the first-time "how to play" card.
+    for (g in Games.names.keys) repo.setSetting(Settings.seenGame(demo.id, g), "1")
     unlockAdult()
     val who = Screen.WhoIsPlaying
     val hub = Screen.Hub(demo.id)

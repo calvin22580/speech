@@ -12,7 +12,7 @@ for f in "$DIR"/*.png; do
   if command -v sips > /dev/null; then
     sips -Z 760 -s format jpeg -s formatOptions 45 "$f" --out "$out" > /dev/null 2>&1 || continue
   else
-    convert "$f" -resize 760x760 -quality 45 "$out" 2> /dev/null || continue
+    python3 -c 'import sys; from PIL import Image; im = Image.open(sys.argv[1]).convert("RGB"); im.thumbnail((760, 760)); im.save(sys.argv[2], quality=45)' "$f" "$out" || continue
   fi
   echo "=====SHOT-BEGIN $name"
   base64 < "$out" | tr -d '\n' | fold -w 4000

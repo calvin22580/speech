@@ -9,6 +9,8 @@ extension AppState {
         repo.setSetting(SettingKey.setupDone, "1")
         let demo = repo.profiles().first { $0.nickname == DemoData.nickname } ?? addDemoChild()
         let target = repo.targets(demo.id).first
+        // Screenshots should show the games themselves, not the first-time "how to play" card.
+        for g in Games.ids { repo.setSetting(SettingKey.seenGame(demo.id, g), "1") }
         unlockAdult()
         let who = Screen.whoIsPlaying, hub = Screen.hub(demo.id), adult = Screen.adultHome, detail = Screen.profileDetail(demo.id)
         let stack: [Screen]

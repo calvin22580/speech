@@ -23,6 +23,7 @@ struct SpeechPracticeApp: App {
             RootView()
                 .environmentObject(app)
                 .preferredColorScheme(.light)
+                .tint(Theme.brand)
         }
         .onChange(of: scenePhase) { phase in
             if phase == .background {
