@@ -3,14 +3,14 @@
  "id": "core-en-GB",
  "locale": "en-GB",
  "version": "0.1.0-draft",
- "checksum": "4f8c0dc303b9483ae3b1cbbcb65f23eaf71145651d3076b3618a6c033417651b",
+ "checksum": "4c74734bf3181edee5010293e439f48a95a2c291bbe8b96f120d06eba0bc28a1",
  "release": false,
  "sounds": [
   {
    "id": "k",
    "ipa": "k",
    "label": "“k” as in car",
-   "emoji": "🚗",
+   "emoji": "img:W0001",
    "positions": [
     "initial",
     "medial",
@@ -18,7 +18,7 @@
    ],
    "phase": "P1",
    "card": {
-    "emoji": "📷",
+    "emoji": "img:cue_k",
     "name": "Clicking camera",
     "say": "k. k. k."
    }
@@ -27,7 +27,7 @@
    "id": "g",
    "ipa": "ɡ",
    "label": "“g” as in goat",
-   "emoji": "🐐",
+   "emoji": "img:W0047",
    "positions": [
     "initial",
     "medial",
@@ -35,7 +35,7 @@
    ],
    "phase": "P1",
    "card": {
-    "emoji": "🐸",
+    "emoji": "img:cue_g",
     "name": "Gulping frog",
     "say": "g. g. g."
    }
@@ -52,7 +52,7 @@
    ],
    "phase": "P1",
    "card": {
-    "emoji": "⏰",
+    "emoji": "img:cue_t",
     "name": "Ticking clock",
     "say": "t. t. t."
    }
@@ -61,7 +61,7 @@
    "id": "d",
    "ipa": "d",
    "label": "“d” as in dog",
-   "emoji": "🐶",
+   "emoji": "img:W0068",
    "positions": [
     "initial",
     "medial",
@@ -69,7 +69,7 @@
    ],
    "phase": "P1",
    "card": {
-    "emoji": "🥁",
+    "emoji": "img:cue_d",
     "name": "Drum",
     "say": "d. d. d."
    }
@@ -78,7 +78,7 @@
    "id": "f",
    "ipa": "f",
    "label": "“f” as in fish",
-   "emoji": "🐟",
+   "emoji": "img:W0137",
    "positions": [
     "initial",
     "medial",
@@ -86,7 +86,7 @@
    ],
    "phase": "P1",
    "card": {
-    "emoji": "🐱",
+    "emoji": "img:cue_f",
     "name": "Cross cat",
     "say": "ffffff"
    }
@@ -95,7 +95,7 @@
    "id": "s",
    "ipa": "s",
    "label": "“s” as in sun",
-   "emoji": "☀️",
+   "emoji": "img:W0159",
    "positions": [
     "initial",
     "medial",
@@ -103,7 +103,7 @@
    ],
    "phase": "P1",
    "card": {
-    "emoji": "🐍",
+    "emoji": "img:cue_s",
     "name": "Hissing snake",
     "say": "sssssss"
    }
@@ -112,7 +112,7 @@
    "id": "sh",
    "ipa": "ʃ",
    "label": "“sh” as in shoe",
-   "emoji": "👟",
+   "emoji": "img:W0186",
    "positions": [
     "initial",
     "medial",
@@ -120,7 +120,7 @@
    ],
    "phase": "P1",
    "card": {
-    "emoji": "🤫",
+    "emoji": "img:cue_sh",
     "name": "Quiet finger",
     "say": "shhhhhh"
    }
@@ -129,7 +129,7 @@
    "id": "ch",
    "ipa": "tʃ",
    "label": "“ch” as in chair",
-   "emoji": "🪑",
+   "emoji": "img:W0204",
    "positions": [
     "initial",
     "medial",
@@ -137,7 +137,7 @@
    ],
    "phase": "P1",
    "card": {
-    "emoji": "🚂",
+    "emoji": "img:cue_ch",
     "name": "Steam train",
     "say": "ch. ch. ch."
    }
@@ -146,7 +146,7 @@
    "id": "j",
    "ipa": "dʒ",
    "label": "“j” as in jam",
-   "emoji": "🫙",
+   "emoji": "img:W0367",
    "positions": [
     "initial",
     "medial",
@@ -154,7 +154,7 @@
    ],
    "phase": "P1",
    "card": {
-    "emoji": "🦘",
+    "emoji": "img:cue_j",
     "name": "Jumping kangaroo",
     "say": "j. j. j."
    }
@@ -163,7 +163,7 @@
    "id": "l",
    "ipa": "l",
    "label": "“l” as in leaf",
-   "emoji": "🍃",
+   "emoji": "img:W0153",
    "positions": [
     "initial",
     "medial",
@@ -171,7 +171,7 @@
    ],
    "phase": "P1",
    "card": {
-    "emoji": "🎵",
+    "emoji": "img:cue_l",
     "name": "Singing",
     "say": "lllll"
    }
@@ -180,14 +180,14 @@
    "id": "r",
    "ipa": "r",
    "label": "“r” as in rabbit",
-   "emoji": "🐰",
+   "emoji": "img:W0100",
    "positions": [
     "initial",
     "medial"
    ],
    "phase": "P1",
    "card": {
-    "emoji": "🐯",
+    "emoji": "img:cue_r",
     "name": "Growly tiger",
     "say": "rrrrr"
    }
@@ -196,7 +196,7 @@
    "id": "th",
    "ipa": "θ",
    "label": "“th” as in thumb",
-   "emoji": "👍",
+   "emoji": "img:W0270",
    "positions": [
     "initial",
     "medial",
@@ -204,7 +204,7 @@
    ],
    "phase": "P1",
    "card": {
-    "emoji": "👅",
+    "emoji": "img:cue_th",
     "name": "Tongue out",
     "say": "thhhhh"
    }
@@ -224,7 +224,7 @@
    "id": "p",
    "ipa": "p",
    "label": "“p” as in pig",
-   "emoji": "🐷",
+   "emoji": "img:W0067",
    "positions": [
     "initial",
     "medial",
@@ -236,7 +236,7 @@
    "id": "b",
    "ipa": "b",
    "label": "“b” as in bed",
-   "emoji": "🛏️",
+   "emoji": "img:W0128",
    "positions": [
     "initial",
     "medial",
@@ -272,7 +272,7 @@
    "id": "ng",
    "ipa": "ŋ",
    "label": "“ng” as in ring",
-   "emoji": "💍",
+   "emoji": "img:W0261",
    "positions": [
     "medial",
     "final"
@@ -283,7 +283,7 @@
    "id": "h",
    "ipa": "h",
    "label": "“h” as in hat",
-   "emoji": "🎩",
+   "emoji": "img:W0096",
    "positions": [
     "initial",
     "medial"
@@ -294,7 +294,7 @@
    "id": "w",
    "ipa": "w",
    "label": "“w” as in window",
-   "emoji": "🪟",
+   "emoji": "img:W0127",
    "positions": [
     "initial",
     "medial"
@@ -340,7 +340,7 @@
    "id": "dh",
    "ipa": "ð",
    "label": "voiced “th” as in feather",
-   "emoji": "🪶",
+   "emoji": "img:W0140",
    "positions": [
     "medial"
    ],
@@ -761,7 +761,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "vehicles",
-   "image": "🚗",
+   "image": "img:W0001",
    "sentence": "My car goes fast.",
    "accentFlag": null,
    "status": "draft"
@@ -781,7 +781,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🎂",
+   "image": "img:W0002",
    "sentence": "I ate a big cake.",
    "accentFlag": null,
    "status": "draft"
@@ -800,7 +800,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🔑",
+   "image": "img:W0003",
    "sentence": "The key opens the door.",
    "accentFlag": null,
    "status": "draft"
@@ -821,7 +821,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐱",
+   "image": "img:W0004",
    "sentence": "The cat is asleep.",
    "accentFlag": null,
    "status": "draft"
@@ -840,7 +840,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐮",
+   "image": "img:W0005",
    "sentence": "The cow says moo.",
    "accentFlag": null,
    "status": "draft"
@@ -861,7 +861,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "🧥",
+   "image": "img:W0006",
    "sentence": "Put your coat on.",
    "accentFlag": null,
    "status": "draft"
@@ -882,7 +882,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🪁",
+   "image": "img:W0007",
    "sentence": "My kite flies high.",
    "accentFlag": null,
    "status": "draft"
@@ -905,7 +905,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥕",
+   "image": "img:W0008",
    "sentence": "The rabbit eats a carrot.",
    "accentFlag": null,
    "status": "draft"
@@ -926,7 +926,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🪮",
+   "image": "img:W0009",
    "sentence": "I use a comb on my hair.",
    "accentFlag": null,
    "status": "draft"
@@ -947,7 +947,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🌽",
+   "image": "img:W0010",
    "sentence": "Corn is yellow.",
    "accentFlag": null,
    "status": "draft"
@@ -970,7 +970,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐫",
+   "image": "img:W0011",
    "sentence": "The camel has a hump.",
    "accentFlag": null,
    "status": "draft"
@@ -991,7 +991,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🐨",
+   "image": "img:W0012",
    "sentence": "The koala is in a tree.",
    "accentFlag": null,
    "status": "draft"
@@ -1016,7 +1016,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🕯️",
+   "image": "img:W0013",
    "sentence": "Blow out the candle.",
    "accentFlag": null,
    "status": "draft"
@@ -1039,7 +1039,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "places",
-   "image": "🏰",
+   "image": "img:W0014",
    "sentence": "We built a big castle.",
    "accentFlag": null,
    "status": "draft"
@@ -1060,7 +1060,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "🧢",
+   "image": "img:W0015",
    "sentence": "He has a blue cap.",
    "accentFlag": null,
    "status": "draft"
@@ -1085,7 +1085,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🦘",
+   "image": "img:W0016",
    "sentence": "The kangaroo can jump.",
    "accentFlag": null,
    "status": "draft"
@@ -1109,7 +1109,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🥥",
+   "image": "img:W0017",
    "sentence": "A coconut is hard.",
    "accentFlag": null,
    "status": "draft"
@@ -1132,7 +1132,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🧁",
+   "image": "img:W0018",
    "sentence": "I want a pink cupcake.",
    "accentFlag": null,
    "status": "draft"
@@ -1153,7 +1153,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🥤",
+   "image": "img:W0019",
    "sentence": "Drink from your cup.",
    "accentFlag": null,
    "status": "draft"
@@ -1176,7 +1176,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "📷",
+   "image": "img:W0020",
    "sentence": "Smile at the camera.",
    "accentFlag": null,
    "status": "draft"
@@ -1199,7 +1199,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🪣",
+   "image": "img:W0021",
    "sentence": "Fill the bucket with sand.",
    "accentFlag": "final t may be a glottal stop",
    "status": "draft"
@@ -1222,7 +1222,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐒",
+   "image": "img:W0022",
    "sentence": "The monkey eats a banana.",
    "accentFlag": null,
    "status": "draft"
@@ -1245,7 +1245,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "vehicles",
-   "image": "🚀",
+   "image": "img:W0023",
    "sentence": "The rocket goes up.",
    "accentFlag": "final t may be a glottal stop",
    "status": "draft"
@@ -1268,7 +1268,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐔",
+   "image": "img:W0024",
    "sentence": "The chicken lays eggs.",
    "accentFlag": null,
    "status": "draft"
@@ -1293,7 +1293,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍪",
+   "image": "img:W0025",
    "sentence": "Can I have a biscuit?",
    "accentFlag": null,
    "status": "draft"
@@ -1317,7 +1317,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥞",
+   "image": "img:W0026",
    "sentence": "I love a pancake.",
    "accentFlag": null,
    "status": "draft"
@@ -1342,7 +1342,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🐙",
+   "image": "img:W0027",
    "sentence": "The octopus has eight legs.",
    "accentFlag": null,
    "status": "draft"
@@ -1364,7 +1364,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🎟️",
+   "image": "img:W0028",
    "sentence": "Here is your ticket.",
    "accentFlag": null,
    "status": "draft"
@@ -1385,7 +1385,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦃",
+   "image": "img:W0029",
    "sentence": "The turkey is brown.",
    "accentFlag": null,
    "status": "draft"
@@ -1408,7 +1408,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🫏",
+   "image": "img:W0030",
    "sentence": "The donkey has long ears.",
    "accentFlag": null,
    "status": "draft"
@@ -1431,7 +1431,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🥦",
+   "image": "img:W0031",
    "sentence": "Broccoli is green.",
    "accentFlag": null,
    "status": "draft"
@@ -1454,7 +1454,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦝",
+   "image": "img:W0032",
    "sentence": "The raccoon has a stripy tail.",
    "accentFlag": null,
    "status": "draft"
@@ -1475,7 +1475,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "🏑",
+   "image": "img:W0033",
    "sentence": "We play hockey at school.",
    "accentFlag": null,
    "status": "draft"
@@ -1496,7 +1496,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "school",
-   "image": "📖",
+   "image": "img:W0034",
    "sentence": "Read me a book.",
    "accentFlag": null,
    "status": "draft"
@@ -1517,7 +1517,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦆",
+   "image": "img:W0035",
    "sentence": "The duck can swim.",
    "accentFlag": null,
    "status": "draft"
@@ -1538,7 +1538,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "🧦",
+   "image": "img:W0036",
    "sentence": "I lost my sock.",
    "accentFlag": null,
    "status": "draft"
@@ -1558,7 +1558,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🕰️",
+   "image": "img:W0037",
    "sentence": "The clock says tick tock.",
    "accentFlag": null,
    "status": "draft"
@@ -1579,7 +1579,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🍴",
+   "image": "img:W0038",
    "sentence": "Eat with a fork.",
    "accentFlag": null,
    "status": "draft"
@@ -1600,7 +1600,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🔒",
+   "image": "img:W0039",
    "sentence": "The door has a lock.",
    "accentFlag": null,
    "status": "draft"
@@ -1621,7 +1621,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "vehicles",
-   "image": "🚚",
+   "image": "img:W0040",
    "sentence": "The truck is big.",
    "accentFlag": null,
    "status": "draft"
@@ -1642,7 +1642,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🪨",
+   "image": "img:W0041",
    "sentence": "I sat on a rock.",
    "accentFlag": null,
    "status": "draft"
@@ -1663,7 +1663,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "vehicles",
-   "image": "🚲",
+   "image": "img:W0042",
    "sentence": "I ride my bike.",
    "accentFlag": null,
    "status": "draft"
@@ -1686,7 +1686,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐍",
+   "image": "img:W0043",
    "sentence": "The snake is long.",
    "accentFlag": null,
    "status": "draft"
@@ -1707,7 +1707,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦈",
+   "image": "img:W0044",
    "sentence": "The shark swims fast.",
    "accentFlag": null,
    "status": "draft"
@@ -1728,7 +1728,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🧱",
+   "image": "img:W0045",
    "sentence": "I found a red brick.",
    "accentFlag": null,
    "status": "draft"
@@ -1749,7 +1749,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥛",
+   "image": "img:W0046",
    "sentence": "I drink milk.",
    "accentFlag": null,
    "status": "draft"
@@ -1770,7 +1770,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐐",
+   "image": "img:W0047",
    "sentence": "The goat eats grass.",
    "accentFlag": null,
    "status": "draft"
@@ -1791,7 +1791,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "people",
-   "image": "👧",
+   "image": "img:W0048",
    "sentence": "The girl is happy.",
    "accentFlag": null,
    "status": "draft"
@@ -1812,7 +1812,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🎮",
+   "image": "img:W0049",
    "sentence": "Let’s play a game.",
    "accentFlag": null,
    "status": "draft"
@@ -1833,7 +1833,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🎁",
+   "image": "img:W0050",
    "sentence": "I got a gift.",
    "accentFlag": null,
    "status": "draft"
@@ -1854,7 +1854,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "music",
-   "image": "🎸",
+   "image": "img:W0051",
    "sentence": "Dad plays the guitar.",
    "accentFlag": null,
    "status": "draft"
@@ -1875,7 +1875,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🪿",
+   "image": "img:W0052",
    "sentence": "The goose is white.",
    "accentFlag": null,
    "status": "draft"
@@ -1898,7 +1898,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🦍",
+   "image": "img:W0053",
    "sentence": "The gorilla is strong.",
    "accentFlag": null,
    "status": "draft"
@@ -1919,7 +1919,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "⛳",
+   "image": "img:W0054",
    "sentence": "Grandpa plays golf.",
    "accentFlag": null,
    "status": "draft"
@@ -1940,7 +1940,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "🥅",
+   "image": "img:W0055",
    "sentence": "She scored a goal.",
    "accentFlag": null,
    "status": "draft"
@@ -1961,7 +1961,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐯",
+   "image": "img:W0056",
    "sentence": "The tiger has stripes.",
    "accentFlag": null,
    "status": "draft"
@@ -1982,7 +1982,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍔",
+   "image": "img:W0057",
    "sentence": "I ate a burger.",
    "accentFlag": null,
    "status": "draft"
@@ -2005,7 +2005,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥯",
+   "image": "img:W0058",
    "sentence": "A bagel has a hole.",
    "accentFlag": null,
    "status": "draft"
@@ -2032,7 +2032,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐧",
+   "image": "img:W0059",
    "sentence": "The penguin is cold.",
    "accentFlag": null,
    "status": "draft"
@@ -2057,7 +2057,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🧲",
+   "image": "img:W0060",
    "sentence": "The magnet is stuck.",
    "accentFlag": null,
    "status": "draft"
@@ -2078,7 +2078,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "🧘",
+   "image": "img:W0061",
    "sentence": "Mum does yoga.",
    "accentFlag": null,
    "status": "draft"
@@ -2103,7 +2103,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🍝",
+   "image": "img:W0062",
    "sentence": "I like spaghetti.",
    "accentFlag": null,
    "status": "draft"
@@ -2126,7 +2126,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "fantasy",
-   "image": "🐉",
+   "image": "img:W0063",
    "sentence": "The dragon can fly.",
    "accentFlag": null,
    "status": "draft"
@@ -2149,7 +2149,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "body",
-   "image": "👆",
+   "image": "img:W0064",
    "sentence": "Point your finger.",
    "accentFlag": null,
    "status": "draft"
@@ -2170,7 +2170,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "👜",
+   "image": "img:W0065",
    "sentence": "My bag is red.",
    "accentFlag": null,
    "status": "draft"
@@ -2189,7 +2189,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥚",
+   "image": "img:W0066",
    "sentence": "I had an egg.",
    "accentFlag": null,
    "status": "draft"
@@ -2210,7 +2210,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐷",
+   "image": "img:W0067",
    "sentence": "The pig is pink.",
    "accentFlag": null,
    "status": "draft"
@@ -2231,7 +2231,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐶",
+   "image": "img:W0068",
    "sentence": "The dog can run.",
    "accentFlag": null,
    "status": "draft"
@@ -2252,7 +2252,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐸",
+   "image": "img:W0069",
    "sentence": "The frog can hop.",
    "accentFlag": null,
    "status": "draft"
@@ -2273,7 +2273,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐛",
+   "image": "img:W0070",
    "sentence": "A bug is on the leaf.",
    "accentFlag": null,
    "status": "draft"
@@ -2294,7 +2294,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "people",
-   "image": "🤗",
+   "image": "img:W0071",
    "sentence": "Give me a hug.",
    "accentFlag": null,
    "status": "draft"
@@ -2315,7 +2315,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🚩",
+   "image": "img:W0072",
    "sentence": "Wave the flag.",
    "accentFlag": null,
    "status": "draft"
@@ -2336,7 +2336,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🪵",
+   "image": "img:W0073",
    "sentence": "Sit on the log.",
    "accentFlag": null,
    "status": "draft"
@@ -2357,7 +2357,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "body",
-   "image": "🦵",
+   "image": "img:W0074",
    "sentence": "Lift up your leg.",
    "accentFlag": null,
    "status": "draft"
@@ -2378,7 +2378,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "body",
-   "image": "🦷",
+   "image": "img:W0075",
    "sentence": "Brush your teeth.",
    "accentFlag": null,
    "status": "draft"
@@ -2397,7 +2397,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍵",
+   "image": "img:W0076",
    "sentence": "Gran drinks tea.",
    "accentFlag": null,
    "status": "draft"
@@ -2417,7 +2417,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "places",
-   "image": "⛺",
+   "image": "img:W0077",
    "sentence": "We slept in a tent.",
    "accentFlag": null,
    "status": "draft"
@@ -2439,7 +2439,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐢",
+   "image": "img:W0078",
    "sentence": "The turtle is slow.",
    "accentFlag": null,
    "status": "draft"
@@ -2462,7 +2462,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "vehicles",
-   "image": "🚕",
+   "image": "img:W0079",
    "sentence": "We went in a taxi.",
    "accentFlag": null,
    "status": "draft"
@@ -2484,7 +2484,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🍅",
+   "image": "img:W0080",
    "sentence": "A tomato is red.",
    "accentFlag": null,
    "status": "draft"
@@ -2505,7 +2505,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🚰",
+   "image": "img:W0081",
    "sentence": "Turn off the tap.",
    "accentFlag": null,
    "status": "draft"
@@ -2528,7 +2528,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "🎾",
+   "image": "img:W0082",
    "sentence": "Let’s play tennis.",
    "accentFlag": null,
    "status": "draft"
@@ -2549,7 +2549,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🔦",
+   "image": "img:W0083",
    "sentence": "Turn on the torch.",
    "accentFlag": null,
    "status": "draft"
@@ -2571,7 +2571,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🚽",
+   "image": "img:W0084",
    "sentence": "Flush the toilet.",
    "accentFlag": null,
    "status": "draft"
@@ -2592,7 +2592,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🧸",
+   "image": "img:W0085",
    "sentence": "I hug my teddy.",
    "accentFlag": null,
    "status": "draft"
@@ -2613,7 +2613,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🧈",
+   "image": "img:W0086",
    "sentence": "Put butter on the bread.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -2634,7 +2634,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "💧",
+   "image": "img:W0087",
    "sentence": "I drink water.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -2655,7 +2655,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🥔",
+   "image": "img:W0088",
    "sentence": "I ate a potato.",
    "accentFlag": null,
    "status": "draft"
@@ -2682,7 +2682,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "things",
-   "image": "💻",
+   "image": "img:W0089",
    "sentence": "Mum has a computer.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -2703,7 +2703,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "✉️",
+   "image": "img:W0090",
    "sentence": "I got a letter.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -2726,7 +2726,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐈",
+   "image": "img:W0091",
    "sentence": "The kitten is small.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -2749,7 +2749,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥬",
+   "image": "img:W0092",
    "sentence": "Rabbits like lettuce.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -2774,7 +2774,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "vehicles",
-   "image": "🏍️",
+   "image": "img:W0093",
    "sentence": "The motorbike is loud.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -2799,7 +2799,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "⛸️",
+   "image": "img:W0094",
    "sentence": "We went skating.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -2824,7 +2824,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "⚽",
+   "image": "img:W0095",
    "sentence": "Kick the football.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -2845,7 +2845,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "🎩",
+   "image": "img:W0096",
    "sentence": "I wear a hat.",
    "accentFlag": null,
    "status": "draft"
@@ -2866,7 +2866,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "vehicles",
-   "image": "⛵",
+   "image": "img:W0097",
    "sentence": "The boat is on the sea.",
    "accentFlag": null,
    "status": "draft"
@@ -2887,7 +2887,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "body",
-   "image": "🦶",
+   "image": "img:W0098",
    "sentence": "Stamp your foot.",
    "accentFlag": null,
    "status": "draft"
@@ -2908,7 +2908,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦇",
+   "image": "img:W0099",
    "sentence": "The bat flies at night.",
    "accentFlag": null,
    "status": "draft"
@@ -2931,7 +2931,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐰",
+   "image": "img:W0100",
    "sentence": "The rabbit can hop.",
    "accentFlag": "final t may be a glottal stop",
    "status": "draft"
@@ -2952,7 +2952,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥜",
+   "image": "img:W0101",
    "sentence": "The squirrel has a nut.",
    "accentFlag": null,
    "status": "draft"
@@ -2973,7 +2973,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "👢",
+   "image": "img:W0102",
    "sentence": "Put on your boot.",
    "accentFlag": null,
    "status": "draft"
@@ -2994,7 +2994,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "💡",
+   "image": "img:W0103",
    "sentence": "Turn on the light.",
    "accentFlag": null,
    "status": "draft"
@@ -3017,7 +3017,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦜",
+   "image": "img:W0104",
    "sentence": "The parrot can talk.",
    "accentFlag": null,
    "status": "draft"
@@ -3040,7 +3040,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🤖",
+   "image": "img:W0105",
    "sentence": "My robot can walk.",
    "accentFlag": null,
    "status": "draft"
@@ -3061,7 +3061,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "shapes",
-   "image": "❤️",
+   "image": "img:W0106",
    "sentence": "I drew a heart.",
    "accentFlag": null,
    "status": "draft"
@@ -3082,7 +3082,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌃",
+   "image": "img:W0107",
    "sentence": "It is dark at night.",
    "accentFlag": null,
    "status": "draft"
@@ -3103,7 +3103,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍖",
+   "image": "img:W0108",
    "sentence": "The dog wants meat.",
    "accentFlag": null,
    "status": "draft"
@@ -3122,7 +3122,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🚪",
+   "image": "img:W0109",
    "sentence": "Shut the door.",
    "accentFlag": null,
    "status": "draft"
@@ -3143,7 +3143,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🪆",
+   "image": "img:W0110",
    "sentence": "My doll has a hat.",
    "accentFlag": null,
    "status": "draft"
@@ -3166,7 +3166,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🦕",
+   "image": "img:W0111",
    "sentence": "The dinosaur is big.",
    "accentFlag": null,
    "status": "draft"
@@ -3185,7 +3185,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦌",
+   "image": "img:W0112",
    "sentence": "The deer runs fast.",
    "accentFlag": null,
    "status": "draft"
@@ -3206,7 +3206,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🎲",
+   "image": "img:W0113",
    "sentence": "Roll the dice.",
    "accentFlag": null,
    "status": "draft"
@@ -3229,7 +3229,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "people",
-   "image": "🧑‍⚕️",
+   "image": "img:W0114",
    "sentence": "The doctor is kind.",
    "accentFlag": null,
    "status": "draft"
@@ -3254,7 +3254,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐬",
+   "image": "img:W0115",
    "sentence": "The dolphin can jump.",
    "accentFlag": null,
    "status": "draft"
@@ -3277,7 +3277,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍩",
+   "image": "img:W0116",
    "sentence": "I ate a doughnut.",
    "accentFlag": null,
    "status": "draft"
@@ -3298,7 +3298,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌼",
+   "image": "img:W0117",
    "sentence": "I picked a daisy.",
    "accentFlag": null,
    "status": "draft"
@@ -3319,7 +3319,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🎯",
+   "image": "img:W0118",
    "sentence": "Throw the dart.",
    "accentFlag": null,
    "status": "draft"
@@ -3340,7 +3340,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🪜",
+   "image": "img:W0119",
    "sentence": "Climb up the ladder.",
    "accentFlag": null,
    "status": "draft"
@@ -3363,7 +3363,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🕷️",
+   "image": "img:W0120",
    "sentence": "The spider made a web.",
    "accentFlag": null,
    "status": "draft"
@@ -3386,7 +3386,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐼",
+   "image": "img:W0121",
    "sentence": "The panda eats bamboo.",
    "accentFlag": null,
    "status": "draft"
@@ -3407,7 +3407,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "📻",
+   "image": "img:W0122",
    "sentence": "Turn on the radio.",
    "accentFlag": null,
    "status": "draft"
@@ -3430,7 +3430,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍜",
+   "image": "img:W0123",
    "sentence": "I like noodles.",
    "accentFlag": null,
    "status": "draft"
@@ -3453,7 +3453,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍮",
+   "image": "img:W0124",
    "sentence": "Pudding is yummy.",
    "accentFlag": null,
    "status": "draft"
@@ -3476,7 +3476,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "🏅",
+   "image": "img:W0125",
    "sentence": "I won a medal.",
    "accentFlag": null,
    "status": "draft"
@@ -3499,7 +3499,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐩",
+   "image": "img:W0126",
    "sentence": "The poodle is fluffy.",
    "accentFlag": null,
    "status": "draft"
@@ -3522,7 +3522,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🪟",
+   "image": "img:W0127",
    "sentence": "Look out of the window.",
    "accentFlag": null,
    "status": "draft"
@@ -3543,7 +3543,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🛏️",
+   "image": "img:W0128",
    "sentence": "Time for bed.",
    "accentFlag": null,
    "status": "draft"
@@ -3564,7 +3564,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐦",
+   "image": "img:W0129",
    "sentence": "The bird can sing.",
    "accentFlag": null,
    "status": "draft"
@@ -3585,7 +3585,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍞",
+   "image": "img:W0130",
    "sentence": "I like bread.",
    "accentFlag": null,
    "status": "draft"
@@ -3608,7 +3608,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🛝",
+   "image": "img:W0131",
    "sentence": "Go down the slide.",
    "accentFlag": null,
    "status": "draft"
@@ -3629,7 +3629,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌱",
+   "image": "img:W0132",
    "sentence": "Plant the seed.",
    "accentFlag": null,
    "status": "draft"
@@ -3652,7 +3652,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥗",
+   "image": "img:W0133",
    "sentence": "I made a salad.",
    "accentFlag": null,
    "status": "draft"
@@ -3673,7 +3673,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🃏",
+   "image": "img:W0134",
    "sentence": "Pick a card.",
    "accentFlag": null,
    "status": "draft"
@@ -3694,7 +3694,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "places",
-   "image": "🛣️",
+   "image": "img:W0135",
    "sentence": "Cars drive on the road.",
    "accentFlag": null,
    "status": "draft"
@@ -3715,7 +3715,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "☁️",
+   "image": "img:W0136",
    "sentence": "The cloud is white.",
    "accentFlag": null,
    "status": "draft"
@@ -3736,7 +3736,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐟",
+   "image": "img:W0137",
    "sentence": "The fish can swim.",
    "accentFlag": null,
    "status": "draft"
@@ -3757,7 +3757,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦊",
+   "image": "img:W0138",
    "sentence": "The fox is orange.",
    "accentFlag": null,
    "status": "draft"
@@ -3776,7 +3776,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🔥",
+   "image": "img:W0139",
    "sentence": "The fire is hot.",
    "accentFlag": null,
    "status": "draft"
@@ -3797,7 +3797,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🪶",
+   "image": "img:W0140",
    "sentence": "The bird lost a feather.",
    "accentFlag": null,
    "status": "draft"
@@ -3818,7 +3818,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🪭",
+   "image": "img:W0141",
    "sentence": "Wave the fan.",
    "accentFlag": null,
    "status": "draft"
@@ -3839,7 +3839,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "📱",
+   "image": "img:W0142",
    "sentence": "Mum is on the phone.",
    "accentFlag": null,
    "status": "draft"
@@ -3860,7 +3860,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "body",
-   "image": "🙂",
+   "image": "img:W0143",
    "sentence": "Wash your face.",
    "accentFlag": null,
    "status": "draft"
@@ -3881,7 +3881,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "fantasy",
-   "image": "🧚",
+   "image": "img:W0144",
    "sentence": "The fairy has wings.",
    "accentFlag": null,
    "status": "draft"
@@ -3904,7 +3904,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🎆",
+   "image": "img:W0145",
    "sentence": "Look at the firework.",
    "accentFlag": null,
    "status": "draft"
@@ -3927,7 +3927,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🐘",
+   "image": "img:W0146",
    "sentence": "The elephant is grey.",
    "accentFlag": null,
    "status": "draft"
@@ -3948,7 +3948,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "☕",
+   "image": "img:W0147",
    "sentence": "Dad drinks coffee.",
    "accentFlag": null,
    "status": "draft"
@@ -3969,7 +3969,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🛋️",
+   "image": "img:W0148",
    "sentence": "Sit on the sofa.",
    "accentFlag": null,
    "status": "draft"
@@ -3992,7 +3992,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🧇",
+   "image": "img:W0149",
    "sentence": "I ate a waffle.",
    "accentFlag": null,
    "status": "draft"
@@ -4015,7 +4015,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "people",
-   "image": "😂",
+   "image": "img:W0150",
    "sentence": "He is laughing.",
    "accentFlag": null,
    "status": "draft"
@@ -4040,7 +4040,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "things",
-   "image": "☎️",
+   "image": "img:W0151",
    "sentence": "The telephone is ringing.",
    "accentFlag": null,
    "status": "draft"
@@ -4061,7 +4061,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "🏆",
+   "image": "img:W0152",
    "sentence": "She won a trophy.",
    "accentFlag": null,
    "status": "draft"
@@ -4082,7 +4082,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🍃",
+   "image": "img:W0153",
    "sentence": "The leaf is green.",
    "accentFlag": null,
    "status": "draft"
@@ -4105,7 +4105,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦒",
+   "image": "img:W0154",
    "sentence": "The giraffe is tall.",
    "accentFlag": null,
    "status": "draft"
@@ -4128,7 +4128,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "🧣",
+   "image": "img:W0155",
    "sentence": "Wear your scarf.",
    "accentFlag": null,
    "status": "draft"
@@ -4149,7 +4149,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "people",
-   "image": "🧑‍🍳",
+   "image": "img:W0156",
    "sentence": "The chef is cooking.",
    "accentFlag": null,
    "status": "draft"
@@ -4170,7 +4170,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "🏄",
+   "image": "img:W0157",
    "sentence": "We like to surf.",
    "accentFlag": null,
    "status": "draft"
@@ -4191,7 +4191,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐄",
+   "image": "img:W0158",
    "sentence": "The calf drinks milk.",
    "accentFlag": null,
    "status": "draft"
@@ -4212,7 +4212,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "☀️",
+   "image": "img:W0159",
    "sentence": "The sun is hot.",
    "accentFlag": null,
    "status": "draft"
@@ -4237,7 +4237,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥪",
+   "image": "img:W0160",
    "sentence": "I made a sandwich.",
    "accentFlag": null,
    "status": "draft"
@@ -4258,7 +4258,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦭",
+   "image": "img:W0161",
    "sentence": "The seal can clap.",
    "accentFlag": null,
    "status": "draft"
@@ -4277,7 +4277,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🪚",
+   "image": "img:W0162",
    "sentence": "Dad has a saw.",
    "accentFlag": null,
    "status": "draft"
@@ -4298,7 +4298,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🧼",
+   "image": "img:W0163",
    "sentence": "Wash with soap.",
    "accentFlag": null,
    "status": "draft"
@@ -4317,7 +4317,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌊",
+   "image": "img:W0164",
    "sentence": "We swim in the sea.",
    "accentFlag": null,
    "status": "draft"
@@ -4339,7 +4339,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🌭",
+   "image": "img:W0165",
    "sentence": "I ate a sausage.",
    "accentFlag": null,
    "status": "draft"
@@ -4362,7 +4362,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "shapes",
-   "image": "⭕",
+   "image": "img:W0166",
    "sentence": "Draw a circle.",
    "accentFlag": null,
    "status": "draft"
@@ -4387,7 +4387,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "👡",
+   "image": "img:W0167",
    "sentence": "I lost my sandal.",
    "accentFlag": null,
    "status": "draft"
@@ -4408,7 +4408,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥣",
+   "image": "img:W0168",
    "sentence": "The soup is hot.",
    "accentFlag": null,
    "status": "draft"
@@ -4429,7 +4429,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🧂",
+   "image": "img:W0169",
    "sentence": "Pass the salt.",
    "accentFlag": null,
    "status": "draft"
@@ -4454,7 +4454,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "school",
-   "image": "✏️",
+   "image": "img:W0170",
    "sentence": "Draw with a pencil.",
    "accentFlag": null,
    "status": "draft"
@@ -4477,7 +4477,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "👓",
+   "image": "img:W0171",
    "sentence": "Gran wears glasses.",
    "accentFlag": null,
    "status": "draft"
@@ -4501,7 +4501,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "⚾",
+   "image": "img:W0172",
    "sentence": "Hit the baseball.",
    "accentFlag": null,
    "status": "draft"
@@ -4526,7 +4526,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍦",
+   "image": "img:W0173",
    "sentence": "I want an ice cream.",
    "accentFlag": null,
    "status": "draft"
@@ -4551,7 +4551,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "people",
-   "image": "💃",
+   "image": "img:W0174",
    "sentence": "She is dancing.",
    "accentFlag": null,
    "status": "draft"
@@ -4575,7 +4575,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "people",
-   "image": "👸",
+   "image": "img:W0175",
    "sentence": "The princess has a crown.",
    "accentFlag": null,
    "status": "draft"
@@ -4598,7 +4598,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "body",
-   "image": "💪",
+   "image": "img:W0176",
    "sentence": "Show me your muscle.",
    "accentFlag": null,
    "status": "draft"
@@ -4621,7 +4621,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "📦",
+   "image": "img:W0177",
    "sentence": "I got a parcel.",
    "accentFlag": null,
    "status": "draft"
@@ -4642,7 +4642,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "vehicles",
-   "image": "🚌",
+   "image": "img:W0178",
    "sentence": "We ride the bus.",
    "accentFlag": null,
    "status": "draft"
@@ -4663,7 +4663,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🏠",
+   "image": "img:W0179",
    "sentence": "This is my house.",
    "accentFlag": null,
    "status": "draft"
@@ -4684,7 +4684,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐴",
+   "image": "img:W0180",
    "sentence": "The horse can run.",
    "accentFlag": null,
    "status": "draft"
@@ -4705,7 +4705,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐭",
+   "image": "img:W0181",
    "sentence": "The mouse is small.",
    "accentFlag": null,
    "status": "draft"
@@ -4724,7 +4724,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🧊",
+   "image": "img:W0182",
    "sentence": "The ice is cold.",
    "accentFlag": null,
    "status": "draft"
@@ -4745,7 +4745,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🧃",
+   "image": "img:W0183",
    "sentence": "I drink juice.",
    "accentFlag": null,
    "status": "draft"
@@ -4766,7 +4766,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍚",
+   "image": "img:W0184",
    "sentence": "I like rice.",
    "accentFlag": null,
    "status": "draft"
@@ -4787,7 +4787,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "people",
-   "image": "💋",
+   "image": "img:W0185",
    "sentence": "Give Mum a kiss.",
    "accentFlag": null,
    "status": "draft"
@@ -4806,7 +4806,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "👟",
+   "image": "img:W0186",
    "sentence": "Put on your shoe.",
    "accentFlag": null,
    "status": "draft"
@@ -4827,7 +4827,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐑",
+   "image": "img:W0187",
    "sentence": "The sheep says baa.",
    "accentFlag": null,
    "status": "draft"
@@ -4848,7 +4848,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🐚",
+   "image": "img:W0188",
    "sentence": "I found a shell.",
    "accentFlag": null,
    "status": "draft"
@@ -4869,7 +4869,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "vehicles",
-   "image": "🚢",
+   "image": "img:W0189",
    "sentence": "The ship is big.",
    "accentFlag": null,
    "status": "draft"
@@ -4890,7 +4890,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "👕",
+   "image": "img:W0190",
    "sentence": "My shirt is blue.",
    "accentFlag": null,
    "status": "draft"
@@ -4909,7 +4909,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🚿",
+   "image": "img:W0191",
    "sentence": "I have a shower.",
    "accentFlag": null,
    "status": "draft"
@@ -4930,7 +4930,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "🩳",
+   "image": "img:W0192",
    "sentence": "I wear shorts.",
    "accentFlag": null,
    "status": "draft"
@@ -4953,7 +4953,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🧴",
+   "image": "img:W0193",
    "sentence": "Wash with shampoo.",
    "accentFlag": null,
    "status": "draft"
@@ -4976,7 +4976,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "🎣",
+   "image": "img:W0194",
    "sentence": "We went fishing.",
    "accentFlag": null,
    "status": "draft"
@@ -5000,7 +5000,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍄",
+   "image": "img:W0195",
    "sentence": "I found a mushroom.",
    "accentFlag": null,
    "status": "draft"
@@ -5025,7 +5025,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "places",
-   "image": "🚉",
+   "image": "img:W0196",
    "sentence": "The train is at the station.",
    "accentFlag": null,
    "status": "draft"
@@ -5049,7 +5049,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌞",
+   "image": "img:W0197",
    "sentence": "I like sunshine.",
    "accentFlag": null,
    "status": "draft"
@@ -5072,7 +5072,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🧺",
+   "image": "img:W0198",
    "sentence": "Dad hangs the washing.",
    "accentFlag": null,
    "status": "draft"
@@ -5095,7 +5095,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "fantasy",
-   "image": "🧪",
+   "image": "img:W0199",
    "sentence": "The wizard made a potion.",
    "accentFlag": null,
    "status": "draft"
@@ -5116,7 +5116,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🖌️",
+   "image": "img:W0200",
    "sentence": "Paint with a brush.",
    "accentFlag": null,
    "status": "draft"
@@ -5138,7 +5138,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "💦",
+   "image": "img:W0201",
    "sentence": "I made a splash.",
    "accentFlag": null,
    "status": "draft"
@@ -5165,7 +5165,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🪥",
+   "image": "img:W0202",
    "sentence": "Where is my toothbrush?",
    "accentFlag": null,
    "status": "draft"
@@ -5186,7 +5186,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🥘",
+   "image": "img:W0203",
    "sentence": "The dish is hot.",
    "accentFlag": null,
    "status": "draft"
@@ -5205,7 +5205,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🪑",
+   "image": "img:W0204",
    "sentence": "Sit on the chair.",
    "accentFlag": null,
    "status": "draft"
@@ -5226,7 +5226,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🧀",
+   "image": "img:W0205",
    "sentence": "Mice like cheese.",
    "accentFlag": null,
    "status": "draft"
@@ -5247,7 +5247,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍟",
+   "image": "img:W0206",
    "sentence": "I like chips.",
    "accentFlag": null,
    "status": "draft"
@@ -5268,7 +5268,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍒",
+   "image": "img:W0207",
    "sentence": "The cherry is red.",
    "accentFlag": null,
    "status": "draft"
@@ -5293,7 +5293,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍫",
+   "image": "img:W0208",
    "sentence": "Can I have chocolate?",
    "accentFlag": null,
    "status": "draft"
@@ -5313,7 +5313,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "places",
-   "image": "⛪",
+   "image": "img:W0209",
    "sentence": "The church has a bell.",
    "accentFlag": null,
    "status": "draft"
@@ -5334,7 +5334,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐥",
+   "image": "img:W0210",
    "sentence": "The chick is yellow.",
    "accentFlag": null,
    "status": "draft"
@@ -5359,7 +5359,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌰",
+   "image": "img:W0211",
    "sentence": "I found a chestnut.",
    "accentFlag": null,
    "status": "draft"
@@ -5380,7 +5380,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "people",
-   "image": "🧑‍🏫",
+   "image": "img:W0212",
    "sentence": "My teacher is kind.",
    "accentFlag": null,
    "status": "draft"
@@ -5403,7 +5403,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🖼️",
+   "image": "img:W0213",
    "sentence": "Look at my picture.",
    "accentFlag": null,
    "status": "draft"
@@ -5426,7 +5426,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "places",
-   "image": "🗽",
+   "image": "img:W0214",
    "sentence": "The statue is green.",
    "accentFlag": null,
    "status": "draft"
@@ -5449,7 +5449,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥫",
+   "image": "img:W0215",
    "sentence": "I like ketchup.",
    "accentFlag": null,
    "status": "draft"
@@ -5472,7 +5472,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🍳",
+   "image": "img:W0216",
    "sentence": "Mum is in the kitchen.",
    "accentFlag": null,
    "status": "draft"
@@ -5493,7 +5493,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "⌚",
+   "image": "img:W0217",
    "sentence": "My watch is new.",
    "accentFlag": null,
    "status": "draft"
@@ -5514,7 +5514,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍑",
+   "image": "img:W0218",
    "sentence": "The peach is soft.",
    "accentFlag": null,
    "status": "draft"
@@ -5535,7 +5535,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "places",
-   "image": "🏖️",
+   "image": "img:W0219",
    "sentence": "We went to the beach.",
    "accentFlag": null,
    "status": "draft"
@@ -5556,7 +5556,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "fantasy",
-   "image": "🧙",
+   "image": "img:W0220",
    "sentence": "The witch has a hat.",
    "accentFlag": null,
    "status": "draft"
@@ -5577,7 +5577,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "👖",
+   "image": "img:W0221",
    "sentence": "I wear jeans.",
    "accentFlag": null,
    "status": "draft"
@@ -5600,7 +5600,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🧩",
+   "image": "img:W0222",
    "sentence": "Let’s do a jigsaw.",
    "accentFlag": null,
    "status": "draft"
@@ -5621,7 +5621,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "💎",
+   "image": "img:W0223",
    "sentence": "I found a gem.",
    "accentFlag": null,
    "status": "draft"
@@ -5646,7 +5646,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🪼",
+   "image": "img:W0224",
    "sentence": "The jellyfish is in the sea.",
    "accentFlag": null,
    "status": "draft"
@@ -5671,7 +5671,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "people",
-   "image": "🤹",
+   "image": "img:W0225",
    "sentence": "The clown is juggling.",
    "accentFlag": null,
    "status": "draft"
@@ -5696,7 +5696,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🕹️",
+   "image": "img:W0226",
    "sentence": "Move the joystick.",
    "accentFlag": null,
    "status": "draft"
@@ -5715,7 +5715,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🫙",
+   "image": "img:W0227",
    "sentence": "The jar is empty.",
    "accentFlag": null,
    "status": "draft"
@@ -5738,7 +5738,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "fantasy",
-   "image": "🪄",
+   "image": "img:W0228",
    "sentence": "I can do magic.",
    "accentFlag": null,
    "status": "draft"
@@ -5761,7 +5761,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "fantasy",
-   "image": "👼",
+   "image": "img:W0229",
    "sentence": "The angel has wings.",
    "accentFlag": null,
    "status": "draft"
@@ -5783,7 +5783,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "vehicles",
-   "image": "🚂",
+   "image": "img:W0230",
    "sentence": "The engine goes choo choo.",
    "accentFlag": null,
    "status": "draft"
@@ -5804,7 +5804,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦡",
+   "image": "img:W0231",
    "sentence": "The badger is black and white.",
    "accentFlag": null,
    "status": "draft"
@@ -5828,7 +5828,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦔",
+   "image": "img:W0232",
    "sentence": "The hedgehog is spiky.",
    "accentFlag": null,
    "status": "draft"
@@ -5851,7 +5851,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🕊️",
+   "image": "img:W0233",
    "sentence": "The pigeon says coo.",
    "accentFlag": null,
    "status": "draft"
@@ -5872,7 +5872,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "places",
-   "image": "🌉",
+   "image": "img:W0234",
    "sentence": "We walked over the bridge.",
    "accentFlag": null,
    "status": "draft"
@@ -5893,7 +5893,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "📛",
+   "image": "img:W0235",
    "sentence": "I have a badge.",
    "accentFlag": null,
    "status": "draft"
@@ -5914,7 +5914,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "school",
-   "image": "📄",
+   "image": "img:W0236",
    "sentence": "Turn the page.",
    "accentFlag": null,
    "status": "draft"
@@ -5937,7 +5937,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🧳",
+   "image": "img:W0237",
    "sentence": "Pack your luggage.",
    "accentFlag": null,
    "status": "draft"
@@ -5960,7 +5960,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "💬",
+   "image": "img:W0238",
    "sentence": "I sent a message.",
    "accentFlag": null,
    "status": "draft"
@@ -5981,7 +5981,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍊",
+   "image": "img:W0239",
    "sentence": "I ate an orange.",
    "accentFlag": null,
    "status": "draft"
@@ -6002,7 +6002,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦁",
+   "image": "img:W0240",
    "sentence": "The lion can roar.",
    "accentFlag": null,
    "status": "draft"
@@ -6025,7 +6025,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍋",
+   "image": "img:W0241",
    "sentence": "The lemon is sour.",
    "accentFlag": null,
    "status": "draft"
@@ -6048,7 +6048,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🍭",
+   "image": "img:W0242",
    "sentence": "I have a lollipop.",
    "accentFlag": null,
    "status": "draft"
@@ -6072,7 +6072,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🐞",
+   "image": "img:W0243",
    "sentence": "The ladybird is red.",
    "accentFlag": null,
    "status": "draft"
@@ -6095,7 +6095,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦎",
+   "image": "img:W0244",
    "sentence": "The lizard is green.",
    "accentFlag": null,
    "status": "draft"
@@ -6116,7 +6116,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦙",
+   "image": "img:W0245",
    "sentence": "The llama is fluffy.",
    "accentFlag": null,
    "status": "draft"
@@ -6139,7 +6139,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🎈",
+   "image": "img:W0246",
    "sentence": "My balloon is red.",
    "accentFlag": null,
    "status": "draft"
@@ -6162,7 +6162,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍈",
+   "image": "img:W0247",
    "sentence": "The melon is sweet.",
    "accentFlag": null,
    "status": "draft"
@@ -6185,7 +6185,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌷",
+   "image": "img:W0248",
    "sentence": "The tulip is pink.",
    "accentFlag": null,
    "status": "draft"
@@ -6206,7 +6206,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🫒",
+   "image": "img:W0249",
    "sentence": "I ate an olive.",
    "accentFlag": null,
    "status": "draft"
@@ -6231,7 +6231,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "nature",
-   "image": "🌋",
+   "image": "img:W0250",
    "sentence": "The volcano is hot.",
    "accentFlag": null,
    "status": "draft"
@@ -6254,7 +6254,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🐻‍❄️",
+   "image": "img:W0251",
    "sentence": "The polar bear is white.",
    "accentFlag": null,
    "status": "draft"
@@ -6275,7 +6275,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🏐",
+   "image": "img:W0252",
    "sentence": "Throw the ball.",
    "accentFlag": null,
    "status": "draft"
@@ -6296,7 +6296,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🔔",
+   "image": "img:W0253",
    "sentence": "Ring the bell.",
    "accentFlag": null,
    "status": "draft"
@@ -6315,7 +6315,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦉",
+   "image": "img:W0254",
    "sentence": "The owl says hoo.",
    "accentFlag": null,
    "status": "draft"
@@ -6338,7 +6338,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐌",
+   "image": "img:W0255",
    "sentence": "The snail is slow.",
    "accentFlag": null,
    "status": "draft"
@@ -6359,7 +6359,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐳",
+   "image": "img:W0256",
    "sentence": "The whale is huge.",
    "accentFlag": null,
    "status": "draft"
@@ -6380,7 +6380,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍎",
+   "image": "img:W0257",
    "sentence": "I ate an apple.",
    "accentFlag": null,
    "status": "draft"
@@ -6401,7 +6401,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "vehicles",
-   "image": "🛞",
+   "image": "img:W0258",
    "sentence": "The wheel goes round.",
    "accentFlag": null,
    "status": "draft"
@@ -6422,7 +6422,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌧️",
+   "image": "img:W0259",
    "sentence": "I like the rain.",
    "accentFlag": null,
    "status": "draft"
@@ -6445,7 +6445,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌈",
+   "image": "img:W0260",
    "sentence": "Look at the rainbow.",
    "accentFlag": null,
    "status": "draft"
@@ -6466,7 +6466,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "💍",
+   "image": "img:W0261",
    "sentence": "Mum has a ring.",
    "accentFlag": null,
    "status": "draft"
@@ -6487,7 +6487,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌹",
+   "image": "img:W0262",
    "sentence": "The rose is red.",
    "accentFlag": null,
    "status": "draft"
@@ -6508,7 +6508,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "school",
-   "image": "📏",
+   "image": "img:W0263",
    "sentence": "Draw with a ruler.",
    "accentFlag": null,
    "status": "draft"
@@ -6531,7 +6531,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦓",
+   "image": "img:W0264",
    "sentence": "The zebra has stripes.",
    "accentFlag": null,
    "status": "draft"
@@ -6554,7 +6554,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "fantasy",
-   "image": "🏴‍☠️",
+   "image": "img:W0265",
    "sentence": "The pirate has a ship.",
    "accentFlag": null,
    "status": "draft"
@@ -6573,7 +6573,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🏹",
+   "image": "img:W0266",
    "sentence": "Follow the arrow.",
    "accentFlag": null,
    "status": "draft"
@@ -6598,7 +6598,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "things",
-   "image": "🪂",
+   "image": "img:W0267",
    "sentence": "The parachute floats down.",
    "accentFlag": null,
    "status": "draft"
@@ -6619,7 +6619,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍛",
+   "image": "img:W0268",
    "sentence": "Dad made curry.",
    "accentFlag": null,
    "status": "draft"
@@ -6642,7 +6642,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🍓",
+   "image": "img:W0269",
    "sentence": "The strawberry is red.",
    "accentFlag": null,
    "status": "draft"
@@ -6663,7 +6663,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "body",
-   "image": "👍",
+   "image": "img:W0270",
    "sentence": "Show me your thumb.",
    "accentFlag": null,
    "status": "draft"
@@ -6686,7 +6686,7 @@
    "syllables": 4,
    "ageBand": "6-8",
    "category": "things",
-   "image": "🌡️",
+   "image": "img:W0271",
    "sentence": "The thermometer is in my mouth.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -6707,7 +6707,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "people",
-   "image": "🤔",
+   "image": "img:W0272",
    "sentence": "I think very hard.",
    "accentFlag": null,
    "status": "draft"
@@ -6730,7 +6730,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "⛈️",
+   "image": "img:W0273",
    "sentence": "Thunder is loud.",
    "accentFlag": null,
    "status": "draft"
@@ -6755,7 +6755,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "people",
-   "image": "🙏",
+   "image": "img:W0274",
    "sentence": "Say thank you.",
    "accentFlag": null,
    "status": "draft"
@@ -6778,7 +6778,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐆",
+   "image": "img:W0275",
    "sentence": "The panther is black.",
    "accentFlag": null,
    "status": "draft"
@@ -6801,7 +6801,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "🏃",
+   "image": "img:W0276",
    "sentence": "The athlete runs fast.",
    "accentFlag": null,
    "status": "draft"
@@ -6824,7 +6824,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🎉",
+   "image": "img:W0277",
    "sentence": "Happy birthday to you.",
    "accentFlag": null,
    "status": "draft"
@@ -6845,7 +6845,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🛁",
+   "image": "img:W0278",
    "sentence": "Time for a bath.",
    "accentFlag": null,
    "status": "draft"
@@ -6866,7 +6866,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "body",
-   "image": "👄",
+   "image": "img:W0279",
    "sentence": "Open your mouth.",
    "accentFlag": null,
    "status": "draft"
@@ -6885,7 +6885,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌍",
+   "image": "img:W0280",
    "sentence": "We live on Earth.",
    "accentFlag": null,
    "status": "draft"
@@ -6908,7 +6908,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦥",
+   "image": "img:W0281",
    "sentence": "The sloth is slow.",
    "accentFlag": null,
    "status": "draft"
@@ -6931,7 +6931,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🥄",
+   "image": "img:W0282",
    "sentence": "Eat with a spoon.",
    "accentFlag": null,
    "status": "draft"
@@ -6952,7 +6952,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "⭐",
+   "image": "img:W0283",
    "sentence": "The star is bright.",
    "accentFlag": null,
    "status": "draft"
@@ -6975,7 +6975,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "people",
-   "image": "😊",
+   "image": "img:W0284",
    "sentence": "Give me a big smile.",
    "accentFlag": null,
    "status": "draft"
@@ -6998,7 +6998,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦢",
+   "image": "img:W0285",
    "sentence": "The swan is white.",
    "accentFlag": null,
    "status": "draft"
@@ -7025,7 +7025,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🛹",
+   "image": "img:W0286",
    "sentence": "I ride my skateboard.",
    "accentFlag": null,
    "status": "draft"
@@ -7049,7 +7049,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "⛄",
+   "image": "img:W0287",
    "sentence": "We made a snowman.",
    "accentFlag": null,
    "status": "draft"
@@ -7072,7 +7072,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "toys",
-   "image": "🛷",
+   "image": "img:W0288",
    "sentence": "Ride on the sledge.",
    "accentFlag": null,
    "status": "draft"
@@ -7094,7 +7094,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦨",
+   "image": "img:W0289",
    "sentence": "The skunk has a stripe.",
    "accentFlag": null,
    "status": "draft"
@@ -7117,7 +7117,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🧽",
+   "image": "img:W0290",
    "sentence": "Wash with a sponge.",
    "accentFlag": null,
    "status": "draft"
@@ -7140,7 +7140,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍬",
+   "image": "img:W0291",
    "sentence": "Can I have a sweet?",
    "accentFlag": null,
    "status": "draft"
@@ -7163,7 +7163,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "places",
-   "image": "🏫",
+   "image": "img:W0292",
    "sentence": "I go to school.",
    "accentFlag": null,
    "status": "draft"
@@ -7186,7 +7186,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "🎿",
+   "image": "img:W0293",
    "sentence": "Put on your skis.",
    "accentFlag": null,
    "status": "draft"
@@ -7213,7 +7213,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "❄️",
+   "image": "img:W0294",
    "sentence": "A snowflake is cold.",
    "accentFlag": null,
    "status": "draft"
@@ -7240,7 +7240,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "things",
-   "image": "⏱️",
+   "image": "img:W0295",
    "sentence": "Start the stopwatch.",
    "accentFlag": null,
    "status": "draft"
@@ -7261,7 +7261,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "fantasy",
-   "image": "👻",
+   "image": "img:W0296",
    "sentence": "Look at the ghost.",
    "accentFlag": null,
    "status": "draft"
@@ -7284,7 +7284,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🧄",
+   "image": "img:W0297",
    "sentence": "I can see some garlic.",
    "accentFlag": null,
    "status": "draft"
@@ -7306,7 +7306,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "🥽",
+   "image": "img:W0298",
    "sentence": "I wear goggles when I swim.",
    "accentFlag": null,
    "status": "draft"
@@ -7333,7 +7333,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐠",
+   "image": "img:W0299",
    "sentence": "Can you find the goldfish?",
    "accentFlag": null,
    "status": "draft"
@@ -7356,7 +7356,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "vehicles",
-   "image": "🏎️",
+   "image": "img:W0300",
    "sentence": "Look at the go-kart.",
    "accentFlag": "final t may be a glottal stop",
    "status": "draft"
@@ -7381,7 +7381,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "nature",
-   "image": "🌌",
+   "image": "img:W0301",
    "sentence": "I can see a galaxy.",
    "accentFlag": null,
    "status": "draft"
@@ -7402,7 +7402,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦅",
+   "image": "img:W0302",
    "sentence": "Here is an eagle.",
    "accentFlag": null,
    "status": "draft"
@@ -7425,7 +7425,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🐆",
+   "image": "img:W0303",
    "sentence": "Can you find the jaguar?",
    "accentFlag": null,
    "status": "draft"
@@ -7446,7 +7446,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🫗",
+   "image": "img:W0304",
    "sentence": "Look at the jug.",
    "accentFlag": null,
    "status": "draft"
@@ -7467,7 +7467,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🔌",
+   "image": "img:W0305",
    "sentence": "I can see a plug.",
    "accentFlag": null,
    "status": "draft"
@@ -7492,7 +7492,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🌭",
+   "image": "img:W0306",
    "sentence": "Here is a hot dog.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -7513,7 +7513,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "☕",
+   "image": "img:W0307",
    "sentence": "Can you find the mug?",
    "accentFlag": null,
    "status": "draft"
@@ -7535,7 +7535,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦑",
+   "image": "img:W0308",
    "sentence": "Look at the squid.",
    "accentFlag": null,
    "status": "draft"
@@ -7556,7 +7556,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🪵",
+   "image": "img:W0309",
    "sentence": "I can see some wood.",
    "accentFlag": null,
    "status": "draft"
@@ -7577,7 +7577,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍲",
+   "image": "img:W0310",
    "sentence": "My food is hot.",
    "accentFlag": null,
    "status": "draft"
@@ -7600,7 +7600,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🧁",
+   "image": "img:W0311",
    "sentence": "Can you find the muffin?",
    "accentFlag": null,
    "status": "draft"
@@ -7621,7 +7621,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍬",
+   "image": "img:W0312",
    "sentence": "Look at the toffee.",
    "accentFlag": null,
    "status": "draft"
@@ -7644,7 +7644,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🦬",
+   "image": "img:W0313",
    "sentence": "I can see a buffalo.",
    "accentFlag": null,
    "status": "draft"
@@ -7669,8 +7669,8 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "things",
-   "image": "🎧",
-   "sentence": "Here is some headphones.",
+   "image": "img:W0314",
+   "sentence": "Here are some headphones.",
    "accentFlag": null,
    "status": "draft"
   },
@@ -7690,7 +7690,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🏠",
+   "image": "img:W0315",
    "sentence": "The cat is on the roof.",
    "accentFlag": null,
    "status": "draft"
@@ -7711,7 +7711,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🥩",
+   "image": "img:W0316",
    "sentence": "Look at the beef.",
    "accentFlag": null,
    "status": "draft"
@@ -7732,7 +7732,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍞",
+   "image": "img:W0317",
    "sentence": "I can see a loaf.",
    "accentFlag": null,
    "status": "draft"
@@ -7753,7 +7753,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "body",
-   "image": "🤧",
+   "image": "img:W0318",
    "sentence": "I have a cough.",
    "accentFlag": null,
    "status": "draft"
@@ -7774,7 +7774,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "people",
-   "image": "😂",
+   "image": "img:W0319",
    "sentence": "The joke made me laugh.",
    "accentFlag": null,
    "status": "draft"
@@ -7795,7 +7795,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "nature",
-   "image": "🪸",
+   "image": "img:W0320",
    "sentence": "Look at the reef.",
    "accentFlag": null,
    "status": "draft"
@@ -7816,7 +7816,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "nature",
-   "image": "🧗",
+   "image": "img:W0321",
    "sentence": "I can see a cliff.",
    "accentFlag": null,
    "status": "draft"
@@ -7837,7 +7837,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🌓",
+   "image": "img:W0322",
    "sentence": "I ate half of my apple.",
    "accentFlag": null,
    "status": "draft"
@@ -7858,7 +7858,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🛖",
+   "image": "img:W0323",
    "sentence": "Can you find the shed?",
    "accentFlag": null,
    "status": "draft"
@@ -7881,7 +7881,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "places",
-   "image": "🛒",
+   "image": "img:W0324",
    "sentence": "We are going shopping.",
    "accentFlag": null,
    "status": "draft"
@@ -7902,7 +7902,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "fantasy",
-   "image": "🛡️",
+   "image": "img:W0325",
    "sentence": "I can see a shield.",
    "accentFlag": null,
    "status": "draft"
@@ -7923,7 +7923,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "nature",
-   "image": "👥",
+   "image": "img:W0326",
    "sentence": "Here is a shadow.",
    "accentFlag": null,
    "status": "draft"
@@ -7944,7 +7944,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍬",
+   "image": "img:W0327",
    "sentence": "I put sugar on my pancake.",
    "accentFlag": null,
    "status": "draft"
@@ -7965,7 +7965,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌊",
+   "image": "img:W0328",
    "sentence": "Fish swim in the ocean.",
    "accentFlag": null,
    "status": "draft"
@@ -7988,7 +7988,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🛋️",
+   "image": "img:W0329",
    "sentence": "I can see a cushion.",
    "accentFlag": null,
    "status": "draft"
@@ -8011,7 +8011,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🐚",
+   "image": "img:W0330",
    "sentence": "Here is a seashell.",
    "accentFlag": null,
    "status": "draft"
@@ -8037,7 +8037,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥤",
+   "image": "img:W0331",
    "sentence": "Can you find the milkshake?",
    "accentFlag": null,
    "status": "draft"
@@ -8060,7 +8060,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "home",
-   "image": "🧴",
+   "image": "img:W0332",
    "sentence": "Look at the lotion.",
    "accentFlag": null,
    "status": "draft"
@@ -8081,7 +8081,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🤧",
+   "image": "img:W0333",
    "sentence": "I can see a tissue.",
    "accentFlag": null,
    "status": "draft"
@@ -8104,7 +8104,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "home",
-   "image": "🍽️",
+   "image": "img:W0334",
    "sentence": "Here is a dishwasher.",
    "accentFlag": null,
    "status": "draft"
@@ -8125,7 +8125,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🍣",
+   "image": "img:W0335",
    "sentence": "Can you find the sushi?",
    "accentFlag": null,
    "status": "draft"
@@ -8146,7 +8146,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "nature",
-   "image": "🌳",
+   "image": "img:W0336",
    "sentence": "Look at the bush.",
    "accentFlag": null,
    "status": "draft"
@@ -8167,7 +8167,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "things",
-   "image": "💵",
+   "image": "img:W0337",
    "sentence": "I can see some cash.",
    "accentFlag": null,
    "status": "draft"
@@ -8188,7 +8188,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "things",
-   "image": "📸",
+   "image": "img:W0338",
    "sentence": "The camera made a big flash.",
    "accentFlag": null,
    "status": "draft"
@@ -8209,7 +8209,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "vehicles",
-   "image": "💥",
+   "image": "img:W0339",
    "sentence": "The cars went crash!",
    "accentFlag": null,
    "status": "draft"
@@ -8230,7 +8230,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "fantasy",
-   "image": "🌠",
+   "image": "img:W0340",
    "sentence": "Close your eyes and make a wish.",
    "accentFlag": null,
    "status": "draft"
@@ -8255,7 +8255,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🪮",
+   "image": "img:W0341",
    "sentence": "I can see a hairbrush.",
    "accentFlag": null,
    "status": "draft"
@@ -8280,7 +8280,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🌟",
+   "image": "img:W0342",
    "sentence": "Here is a starfish.",
    "accentFlag": null,
    "status": "draft"
@@ -8303,7 +8303,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🗑️",
+   "image": "img:W0343",
    "sentence": "Put the rubbish in the bin.",
    "accentFlag": null,
    "status": "draft"
@@ -8324,7 +8324,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐆",
+   "image": "img:W0344",
    "sentence": "Look at the cheetah.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -8345,7 +8345,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "things",
-   "image": "⛓️",
+   "image": "img:W0345",
    "sentence": "I can see a chain.",
    "accentFlag": null,
    "status": "draft"
@@ -8371,8 +8371,8 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🥢",
-   "sentence": "Here is some chopsticks.",
+   "image": "img:W0346",
+   "sentence": "Here are some chopsticks.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
   },
@@ -8392,7 +8392,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "toys",
-   "image": "♟️",
+   "image": "img:W0347",
    "sentence": "We like to play chess.",
    "accentFlag": null,
    "status": "draft"
@@ -8417,7 +8417,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🐿️",
+   "image": "img:W0348",
    "sentence": "Look at the chipmunk.",
    "accentFlag": null,
    "status": "draft"
@@ -8438,7 +8438,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "school",
-   "image": "🖍️",
+   "image": "img:W0349",
    "sentence": "I can see some chalk.",
    "accentFlag": null,
    "status": "draft"
@@ -8461,8 +8461,8 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍑",
-   "sentence": "Here is some peaches.",
+   "image": "img:W0350",
+   "sentence": "Here are some peaches.",
    "accentFlag": null,
    "status": "draft"
   },
@@ -8488,7 +8488,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "school",
-   "image": "🍱",
+   "image": "img:W0351",
    "sentence": "Can you find the lunchbox?",
    "accentFlag": null,
    "status": "draft"
@@ -8509,7 +8509,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "home",
-   "image": "💺",
+   "image": "img:W0352",
    "sentence": "Look at the armchair.",
    "accentFlag": null,
    "status": "draft"
@@ -8532,7 +8532,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "places",
-   "image": "🏖️",
+   "image": "img:W0353",
    "sentence": "I can see a deckchair.",
    "accentFlag": null,
    "status": "draft"
@@ -8555,7 +8555,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🐣",
+   "image": "img:W0354",
    "sentence": "The chick is hatching.",
    "accentFlag": null,
    "status": "draft"
@@ -8578,7 +8578,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "fantasy",
-   "image": "🧙",
+   "image": "img:W0355",
    "sentence": "Can you find the witches?",
    "accentFlag": null,
    "status": "draft"
@@ -8599,7 +8599,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "fantasy",
-   "image": "👾",
+   "image": "img:W0356",
    "sentence": "Look at the creature.",
    "accentFlag": null,
    "status": "draft"
@@ -8620,7 +8620,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "places",
-   "image": "🍎",
+   "image": "img:W0357",
    "sentence": "I can see an orchard.",
    "accentFlag": null,
    "status": "draft"
@@ -8643,7 +8643,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "places",
-   "image": "🏝️",
+   "image": "img:W0358",
    "sentence": "Some beaches have soft sand.",
    "accentFlag": null,
    "status": "draft"
@@ -8666,7 +8666,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "📺",
+   "image": "img:W0359",
    "sentence": "I am watching TV.",
    "accentFlag": null,
    "status": "draft"
@@ -8687,7 +8687,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🛋️",
+   "image": "img:W0360",
    "sentence": "Look at the couch.",
    "accentFlag": null,
    "status": "draft"
@@ -8708,7 +8708,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "vehicles",
-   "image": "🚌",
+   "image": "img:W0361",
    "sentence": "I can see a coach.",
    "accentFlag": null,
    "status": "draft"
@@ -8729,7 +8729,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "sport",
-   "image": "🏟️",
+   "image": "img:W0362",
    "sentence": "We won the match.",
    "accentFlag": null,
    "status": "draft"
@@ -8750,7 +8750,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "sport",
-   "image": "🥎",
+   "image": "img:W0363",
    "sentence": "Can you catch the ball?",
    "accentFlag": null,
    "status": "draft"
@@ -8771,7 +8771,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "clothes",
-   "image": "🩹",
+   "image": "img:W0364",
    "sentence": "Look at the patch.",
    "accentFlag": null,
    "status": "draft"
@@ -8794,7 +8794,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "people",
-   "image": "💬",
+   "image": "img:W0365",
    "sentence": "She gave a speech.",
    "accentFlag": null,
    "status": "draft"
@@ -8819,7 +8819,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🦤",
+   "image": "img:W0366",
    "sentence": "Here is an ostrich.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -8840,7 +8840,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍓",
+   "image": "img:W0367",
    "sentence": "I like jam on toast.",
    "accentFlag": null,
    "status": "draft"
@@ -8861,7 +8861,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍮",
+   "image": "img:W0368",
    "sentence": "Look at the jelly.",
    "accentFlag": null,
    "status": "draft"
@@ -8882,7 +8882,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "vehicles",
-   "image": "✈️",
+   "image": "img:W0369",
    "sentence": "I can see a jet.",
    "accentFlag": "final t may be a glottal stop",
    "status": "draft"
@@ -8905,7 +8905,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "🧥",
+   "image": "img:W0370",
    "sentence": "Here is a jacket.",
    "accentFlag": "final t may be a glottal stop",
    "status": "draft"
@@ -8930,7 +8930,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "places",
-   "image": "🌴",
+   "image": "img:W0371",
    "sentence": "Can you find the jungle?",
    "accentFlag": null,
    "status": "draft"
@@ -8953,7 +8953,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "🧶",
+   "image": "img:W0372",
    "sentence": "Look at the jumper.",
    "accentFlag": null,
    "status": "draft"
@@ -8978,7 +8978,7 @@
    "syllables": 3,
    "ageBand": "4-5",
    "category": "clothes",
-   "image": "🛌",
+   "image": "img:W0373",
    "sentence": "I put on my pyjamas.",
    "accentFlag": null,
    "status": "draft"
@@ -9001,7 +9001,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "people",
-   "image": "💂",
+   "image": "img:W0374",
    "sentence": "Here is a soldier.",
    "accentFlag": null,
    "status": "draft"
@@ -9026,7 +9026,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "people",
-   "image": "🎩",
+   "image": "img:W0375",
    "sentence": "Can you find the magician?",
    "accentFlag": null,
    "status": "draft"
@@ -9054,7 +9054,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🍪",
+   "image": "img:W0376",
    "sentence": "Look at the gingerbread.",
    "accentFlag": null,
    "status": "draft"
@@ -9075,7 +9075,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦜",
+   "image": "img:W0377",
    "sentence": "I can see a budgie.",
    "accentFlag": null,
    "status": "draft"
@@ -9102,7 +9102,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🥦",
+   "image": "img:W0378",
    "sentence": "Vegetables are good for you.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -9127,7 +9127,7 @@
    "syllables": 3,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍊",
+   "image": "img:W0379",
    "sentence": "Can you find the oranges?",
    "accentFlag": null,
    "status": "draft"
@@ -9150,7 +9150,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "things",
-   "image": "📱",
+   "image": "img:W0380",
    "sentence": "Look at the gadget.",
    "accentFlag": "final t may be a glottal stop",
    "status": "draft"
@@ -9171,7 +9171,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "people",
-   "image": "👷",
+   "image": "img:W0381",
    "sentence": "I can see an engineer.",
    "accentFlag": null,
    "status": "draft"
@@ -9192,7 +9192,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🐦",
+   "image": "img:W0382",
    "sentence": "Here is a cage.",
    "accentFlag": null,
    "status": "draft"
@@ -9213,7 +9213,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🧊",
+   "image": "img:W0383",
    "sentence": "The milk is in the fridge.",
    "accentFlag": null,
    "status": "draft"
@@ -9234,7 +9234,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "nature",
-   "image": "🌳",
+   "image": "img:W0384",
    "sentence": "Look at the hedge.",
    "accentFlag": null,
    "status": "draft"
@@ -9257,7 +9257,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "places",
-   "image": "🎭",
+   "image": "img:W0385",
    "sentence": "I can see a stage.",
    "accentFlag": null,
    "status": "draft"
@@ -9280,7 +9280,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "places",
-   "image": "🏘️",
+   "image": "img:W0386",
    "sentence": "Here is a village.",
    "accentFlag": null,
    "status": "draft"
@@ -9303,7 +9303,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥬",
+   "image": "img:W0387",
    "sentence": "Can you find the cabbage?",
    "accentFlag": null,
    "status": "draft"
@@ -9326,7 +9326,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🥣",
+   "image": "img:W0388",
    "sentence": "I eat porridge for breakfast.",
    "accentFlag": null,
    "status": "draft"
@@ -9347,7 +9347,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "food",
-   "image": "🍫",
+   "image": "img:W0389",
    "sentence": "I can see some fudge.",
    "accentFlag": null,
    "status": "draft"
@@ -9368,7 +9368,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦏",
+   "image": "img:W0390",
    "sentence": "Here is a rhino.",
    "accentFlag": null,
    "status": "draft"
@@ -9389,7 +9389,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "things",
-   "image": "🪢",
+   "image": "img:W0391",
    "sentence": "Can you find the rope?",
    "accentFlag": null,
    "status": "draft"
@@ -9412,7 +9412,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "body",
-   "image": "🥤",
+   "image": "img:W0392",
    "sentence": "I am thirsty after running.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -9435,7 +9435,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "school",
-   "image": "🔢",
+   "image": "img:W0393",
    "sentence": "My brother is thirteen.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -9456,7 +9456,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "nature",
-   "image": "🌹",
+   "image": "img:W0394",
    "sentence": "A rose has a sharp thorn.",
    "accentFlag": null,
    "status": "draft"
@@ -9479,7 +9479,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "nature",
-   "image": "🌸",
+   "image": "img:W0395",
    "sentence": "Can you find the thistle?",
    "accentFlag": null,
    "status": "draft"
@@ -9498,7 +9498,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "body",
-   "image": "🦵",
+   "image": "img:W0396",
    "sentence": "I hurt my thigh.",
    "accentFlag": null,
    "status": "draft"
@@ -9521,7 +9521,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "school",
-   "image": "🔢",
+   "image": "img:W0397",
    "sentence": "There are a thousand stars.",
    "accentFlag": null,
    "status": "draft"
@@ -9542,7 +9542,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "places",
-   "image": "🎭",
+   "image": "img:W0398",
    "sentence": "Here is a theatre.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -9567,7 +9567,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "things",
-   "image": "🧵",
+   "image": "img:W0399",
    "sentence": "Can you find the thimble?",
    "accentFlag": null,
    "status": "draft"
@@ -9590,7 +9590,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "school",
-   "image": "📅",
+   "image": "img:W0400",
    "sentence": "We swim on Thursday.",
    "accentFlag": null,
    "status": "draft"
@@ -9611,7 +9611,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "school",
-   "image": "🔢",
+   "image": "img:W0401",
    "sentence": "Count to thirty.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -9635,7 +9635,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🛁",
+   "image": "img:W0402",
    "sentence": "Here is a bathtub.",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"
@@ -9659,7 +9659,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🪥",
+   "image": "img:W0403",
    "sentence": "Can you find the toothpaste?",
    "accentFlag": null,
    "status": "draft"
@@ -9682,7 +9682,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "animals",
-   "image": "🐍",
+   "image": "img:W0404",
    "sentence": "Look at the python.",
    "accentFlag": null,
    "status": "draft"
@@ -9709,7 +9709,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "places",
-   "image": "⛪",
+   "image": "img:W0405",
    "sentence": "I can see a cathedral.",
    "accentFlag": null,
    "status": "draft"
@@ -9734,7 +9734,7 @@
    "syllables": 2,
    "ageBand": "4-5",
    "category": "home",
-   "image": "🚽",
+   "image": "img:W0406",
    "sentence": "Here is a bathroom.",
    "accentFlag": null,
    "status": "draft"
@@ -9757,7 +9757,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "food",
-   "image": "🥗",
+   "image": "img:W0407",
    "sentence": "Fruit is healthy.",
    "accentFlag": null,
    "status": "draft"
@@ -9780,7 +9780,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "body",
-   "image": "🦷",
+   "image": "img:W0408",
    "sentence": "I have toothache.",
    "accentFlag": null,
    "status": "draft"
@@ -9799,7 +9799,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "people",
-   "image": "✍️",
+   "image": "img:W0409",
    "sentence": "I can see an author.",
    "accentFlag": null,
    "status": "draft"
@@ -9824,7 +9824,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "sport",
-   "image": "🏃",
+   "image": "img:W0410",
    "sentence": "Here is a marathon.",
    "accentFlag": null,
    "status": "draft"
@@ -9849,7 +9849,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "home",
-   "image": "🫧",
+   "image": "img:W0411",
    "sentence": "Can you find the mouthwash?",
    "accentFlag": null,
    "status": "draft"
@@ -9872,7 +9872,7 @@
    "syllables": 2,
    "ageBand": "6-8",
    "category": "places",
-   "image": "🛤️",
+   "image": "img:W0412",
    "sentence": "Look at the pathway.",
    "accentFlag": null,
    "status": "draft"
@@ -9893,7 +9893,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "body",
-   "image": "🦷",
+   "image": "img:W0413",
    "sentence": "I can see a tooth.",
    "accentFlag": null,
    "status": "draft"
@@ -9914,7 +9914,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "animals",
-   "image": "🦋",
+   "image": "img:W0414",
    "sentence": "Here is a moth.",
    "accentFlag": null,
    "status": "draft"
@@ -9935,7 +9935,7 @@
    "syllables": 1,
    "ageBand": "4-5",
    "category": "places",
-   "image": "🛤️",
+   "image": "img:W0415",
    "sentence": "Can you find the path?",
    "accentFlag": null,
    "status": "draft"
@@ -9956,7 +9956,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "home",
-   "image": "🧽",
+   "image": "img:W0416",
    "sentence": "Look at the cloth.",
    "accentFlag": null,
    "status": "draft"
@@ -9977,7 +9977,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "things",
-   "image": "🎄",
+   "image": "img:W0417",
    "sentence": "I can see a wreath.",
    "accentFlag": null,
    "status": "draft"
@@ -9998,7 +9998,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "body",
-   "image": "🌬️",
+   "image": "img:W0418",
    "sentence": "Take a big breath.",
    "accentFlag": null,
    "status": "draft"
@@ -10019,7 +10019,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "places",
-   "image": "🧭",
+   "image": "img:W0419",
    "sentence": "The arrow points north.",
    "accentFlag": null,
    "status": "draft"
@@ -10040,7 +10040,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "places",
-   "image": "🧭",
+   "image": "img:W0420",
    "sentence": "Birds fly south in winter.",
    "accentFlag": null,
    "status": "draft"
@@ -10061,7 +10061,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "places",
-   "image": "📞",
+   "image": "img:W0421",
    "sentence": "I can see a booth.",
    "accentFlag": null,
    "status": "draft"
@@ -10082,7 +10082,7 @@
    "syllables": 1,
    "ageBand": "6-8",
    "category": "food",
-   "image": "☕",
+   "image": "img:W0422",
    "sentence": "There is froth on my milk.",
    "accentFlag": null,
    "status": "draft"
@@ -10108,7 +10108,7 @@
    "syllables": 3,
    "ageBand": "6-8",
    "category": "things",
-   "image": "📷",
+   "image": "img:W0423",
    "sentence": "Can you find the photograph?",
    "accentFlag": "medial t may be a glottal stop",
    "status": "draft"

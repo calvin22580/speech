@@ -16,6 +16,8 @@ struct SpeechPracticeApp: App {
     @StateObject private var app = AppState()
     @Environment(\.scenePhase) private var scenePhase
 
+    init() { Theme.registerFonts() }
+
     var body: some Scene {
         WindowGroup {
             RootView()

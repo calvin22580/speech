@@ -209,7 +209,7 @@ struct ProfileDetailScreen: View {
         }
         .confirmationDialog("Scored session: pick a game", isPresented: $scoredPicker, titleVisibility: .visible) {
             ForEach(Games.ids.filter { ent.canPlay($0) }, id: \.self) { id in
-                Button("\(gameEmoji[id] ?? "") \(Games.name(id))") { app.go(.play(profileId, id, true)) }
+                Button(Games.name(id)) { app.go(.play(profileId, id, true)) }
             }
             Button("Cancel", role: .cancel) {}
         }
@@ -595,7 +595,7 @@ struct TargetEditorForm: View {
         let usable = app.engine.poolSize(t, ageBand: profile.ageBand, custom: custom)
         SectionTitle("Words: \(ReportHtml.targetLabel(app.pack, t)) (\(usable))")
         if level == .isolation {
-            HelpText("Uses the sound card: \(def.card?.emoji ?? "") \(def.card?.name ?? def.label).")
+            HelpText("Uses the sound card: \(def.card?.name ?? def.label).")
         } else {
             if usable < 5 {
                 Text("Only \(usable) words fit these choices. Try a different level, fewer left-out sounds, or add your own words.")
@@ -605,7 +605,7 @@ struct TargetEditorForm: View {
             Flow(spacing: 6) {
                 ForEach(items) { item in
                     let isHidden = hidden.contains(item.id)
-                    Chip(item.image + " " + item.text + (isHidden ? " (hidden)" : ""), !isHidden) {
+                    Chip(item.text + (isHidden ? " (hidden)" : ""), !isHidden) {
                         if isHidden { hidden.remove(item.id) } else { hidden.insert(item.id) }
                     }
                 }

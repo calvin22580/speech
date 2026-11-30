@@ -22,7 +22,8 @@ final class GameHost: ObservableObject {
     let calm: Bool
     let theme: Int // 0...2, from the world map (GAM-07)
     let ageBand: AgeBand?
-    let avatarEmoji: String
+    let avatar: Avatar
+    let item: String?
     private let onEnd: (Bool) -> Void
 
     @Published var prompt: PromptRequest?
@@ -39,7 +40,8 @@ final class GameHost: ObservableObject {
         calm = app.calm(profile)
         self.theme = theme
         ageBand = profile.ageBand
-        avatarEmoji = app.avatar(profile.avatarId).emoji
+        avatar = app.avatar(profile.avatarId)
+        item = app.repo.rewards(profile.id).equippedItem
     }
 
     var isLastStep: Bool { stepsDone >= steps - 1 }
@@ -49,7 +51,7 @@ final class GameHost: ObservableObject {
 
     /// Shows the shared practice prompt. With no item the engine picks the next one. `onStep` runs once the step's
     /// trial(s) are complete; the game then plays its reaction.
-    func showPrompt(_ item: PracticeItem? = nil, label: String = "I said it!", emoji: String = "🗣️", onStep: @escaping (PracticeItem) -> Void) {
+    func showPrompt(_ item: PracticeItem? = nil, label: String = "I said it!", emoji: String = "sf:checkmark", onStep: @escaping (PracticeItem) -> Void) {
         if runner.isFinished || ending || ended { return }
         let it: PracticeItem
         if let item { runner.present(item); it = item } else { it = runner.currentOrNext() }
@@ -122,12 +124,15 @@ struct GameScreen: View {
                 GamePlayView(host: host, gameId: gameId, scored: scored)
             } else if empty {
                 VStack(spacing: 16) {
-                    Text("🙂 Ask your grown-up to choose your sounds.").font(.system(size: 26))
-                    BigButton("Map", "🗺️") { app.back() }
+                    Pip(pose: .listen, size: 130)
+                    Text(S.noTargets).font(.brand(26)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
+                    BigButton("Back", "sf:arrow.left") { app.back() }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity).background(Palette.bg.ignoresSafeArea())
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.cream.ignoresSafeArea())
+                .onAppear { app.voice.speak(S.noTargets) }
             } else {
-                Palette.bg.ignoresSafeArea()
+                Theme.cream.ignoresSafeArea()
             }
         }
         .onAppear(perform: start)
@@ -206,20 +211,23 @@ struct GamePlayView: View {
             ZStack(alignment: .top) {
                 gameView
                 // GAM-04 shell: pause in a corner and progress as a row of stars, never numbers.
-                HStack {
-                    SmallRound(emoji: "⏸️", label: "Pause") { paused = true }
-                    SmallRound(emoji: "❓", label: "How to play") { help = true }
+                HStack(alignment: .top, spacing: 10) {
+                    RoundButton(symbol: "pause.fill", label: "Pause") { paused = true }
+                    RoundButton(symbol: "questionmark", label: "How to play") { help = true }
                     Spacer()
+                    StarProgress(done: host.stepsDone, total: host.steps)
+                    Spacer()
+                    Color.clear.frame(width: 138, height: 1)
                 }
-                .padding(8)
-                StarProgress(done: host.stepsDone, total: host.steps).padding(.top, 14)
+                .padding(10)
                 if let p = host.prompt { PracticePrompt(host: host, p: p, scored: scored).id(p.key) }
-                if help { HelpOverlay(gameId: gameId, calm: host.calm) { help = false } }
+                if help { HelpOverlay(gameId: gameId, calm: host.calm) { help = false; app.voice.stop() } }
+                if paused { pauseCard }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             if scored && !barLeft { ScoringBar(host: host) }
         }
-        .background(Palette.bg.ignoresSafeArea())
+        .background(Theme.cream.ignoresSafeArea())
         .onAppear {
             if app.repo.setting(SettingKey.seenGame(host.profile.id, gameId)) == nil {
                 help = true
@@ -232,21 +240,26 @@ struct GamePlayView: View {
             guard host.runner.isFinished else { return }
             let h = host
             Task { @MainActor in
-                try? await Task.sleep(nanoseconds: h.calm ? 1_500_000_000 : 4_500_000_000)
+                try? await Task.sleep(nanoseconds: h.calm ? 1_500_000_000 : 5_000_000_000)
                 h.endGame(finished: true)
             }
         }
-        .sheet(isPresented: $paused) {
-            VStack(spacing: 14) {
-                Text("⏸️ Paused").font(.system(size: 28, weight: .bold))
-                BigButton("Keep playing", "▶️", color: Palette.correct, fill: true) { paused = false }
-                BigButton("Change game", "🗺️", fill: true) { paused = false; quitToHub(app, host) }
-                BigButton("Finish now", "🏁", color: Palette.accent, fill: true) { paused = false; host.endGame(finished: false) }
+    }
+
+    private var pauseCard: some View {
+        ZStack {
+            Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { paused = false }
+            VStack(spacing: 12) {
+                Text("Paused").font(.brand(30, .black)).foregroundColor(Theme.ink)
+                BigButton("Keep playing", "sf:play.fill", color: Theme.brand, height: 64, fill: true) { paused = false }
+                BigButton("Change game", "sf:square.grid.2x2.fill", color: Theme.sky, height: 64, fill: true) { paused = false; quitToHub(app, host) }
+                BigButton("Finish now", "sf:flag.checkered", height: 64, fill: true) { paused = false; host.endGame(finished: false) }
             }
             .padding(24)
-            .presentationDetents([.medium])
-            .interactiveDismissDisabled(false)
+            .frame(width: 360)
+            .card(radius: 32)
         }
+        .accessibilityAddTraits(.isModal)
     }
 
     @ViewBuilder private var gameView: some View {
@@ -263,34 +276,23 @@ struct GamePlayView: View {
 
 final class DoneFlag { var done = false }
 
-struct SmallRound: View {
-    let emoji: String
-    let label: String
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            Text(emoji).font(.system(size: 30)).frame(width: 64, height: 64).background(Circle().fill(Color.white).shadow(radius: 2))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-}
-
 struct StarProgress: View {
     let done: Int
     let total: Int
     var body: some View {
-        // Up to 25 stars shown; with more steps each star stands for several.
-        let shown = min(total, 25)
+        // Up to 20 stars shown; with more steps each star stands for several.
+        let shown = max(1, min(total, 20))
         let filled = total == 0 ? 0 : done * shown / total
-        HStack(spacing: 0) {
-            ForEach(0..<shown, id: \.self) { i in Text(i < filled ? "⭐" : "☆").font(.system(size: 18)).foregroundColor(Palette.accent) }
+        HStack(spacing: 2) {
+            ForEach(0..<shown, id: \.self) { i in Star(size: 18, filled: i < filled) }
         }
+        .padding(.horizontal, 14).frame(height: 40)
+        .background(Capsule().fill(Color.white.opacity(0.9)).shadow(color: Theme.shadow, radius: 4, y: 2))
         .accessibilityElement(children: .ignore).accessibilityLabel("Game progress: \(done) of \(total)")
     }
 }
 
-/// ENG-06/07: the same practice prompt in every game.
+/// ENG-06/07: the same practice prompt in every game. Picture on the left, "Say it!" and the buttons on the right.
 struct PracticePrompt: View {
     @EnvironmentObject var app: AppState
     @ObservedObject var host: GameHost
@@ -298,61 +300,74 @@ struct PracticePrompt: View {
     let scored: Bool
     @State private var ready = false
     @State private var zoom: CGFloat = 0.2
+    @State private var speaking = false
 
     private var item: PracticeItem { p.item }
 
     private func playModel(_ then: (() -> Void)? = nil) {
         host.modelPlayed = true
-        app.voice.speak(item.display, onDone: then)
+        speaking = true
+        app.voice.speak(item.display) { speaking = false; then?() }
     }
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.35).ignoresSafeArea()
-            VStack(spacing: 10) {
-                Text(item.image).font(.system(size: 120)).accessibilityLabel(item.word)
-                if host.profile.settings.writtenWord || item.level == .sentence {
-                    Text(item.display).font(.system(size: 26, design: .rounded)).multilineTextAlignment(.center).foregroundColor(Palette.ink)
-                }
-                if host.runner.repetitionsThisStep > 1 {
-                    let n = host.runner.repetitionIndex
-                    HStack {
-                        ForEach(0..<host.runner.repetitionsThisStep, id: \.self) { i in
-                            Text(i < n - 1 ? "🟢" : (i == n - 1 ? "🔵" : "⚪")).font(.system(size: 22))
+        GeometryReader { geo in
+            let side = min(geo.size.height * 0.62, geo.size.width * 0.34, 300)
+            ZStack {
+                Color.black.opacity(0.4).ignoresSafeArea()
+                HStack(spacing: 24) {
+                    VStack(spacing: 8) {
+                        Button { playModel() } label: { PictureCard(ref: item.image, size: side) }
+                            .buttonStyle(SquishStyle())
+                            .accessibilityLabel(item.word).accessibilityHint("Tap to hear it")
+                        if host.profile.settings.writtenWord || item.level == .sentence {
+                            Text(item.display).font(.word(item.level == .sentence ? 22 : 30)).multilineTextAlignment(.center)
+                                .foregroundColor(Theme.ink).lineLimit(2).minimumScaleFactor(0.6).frame(maxWidth: side + 60)
                         }
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Say it \(n) of \(host.runner.repetitionsThisStep)")
-                }
-                HStack(spacing: 16) {
-                    Text(S.sayIt).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundColor(Palette.primary).bounce(host.calm)
-                    Button { playModel() } label: { Text("👂").font(.system(size: 32)).frame(width: 64, height: 64).background(Circle().fill(Palette.accent)) }
-                        .buttonStyle(.plain).accessibilityLabel("Hear it again")
-                }
-                if !scored {
-                    // SCR-04: with adult scoring on, the child's button is hidden and the game waits for the adult.
-                    BigButton(p.actionLabel, p.actionEmoji, color: Palette.correct, height: 88, enabled: ready) {
-                        if ready { host.complete(.unscored, by: .childTap) }
+                    VStack(spacing: 14) {
+                        HStack(spacing: 14) {
+                            Pip(pose: speaking ? .wave : .listen, size: 76, calm: host.calm)
+                            Text(S.sayIt).font(.brand(34, .black)).foregroundColor(Theme.brand).bounce(host.calm)
+                            RoundButton(symbol: "speaker.wave.2.fill", label: "Hear it again", color: Theme.sky, tint: .white) { playModel() }
+                        }
+                        if host.runner.repetitionsThisStep > 1 {
+                            let n = host.runner.repetitionIndex
+                            HStack(spacing: 8) {
+                                ForEach(0..<host.runner.repetitionsThisStep, id: \.self) { i in
+                                    Circle().fill(i < n - 1 ? Theme.brand : (i == n - 1 ? Theme.sun : Theme.line)).frame(width: 20, height: 20)
+                                }
+                            }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Say it \(n) of \(host.runner.repetitionsThisStep)")
+                        }
+                        if !scored {
+                            // SCR-04: with adult scoring on, the child's button is hidden and the game waits for the adult.
+                            BigButton(p.actionLabel, p.actionEmoji, color: Theme.brand, height: 84, enabled: ready) {
+                                if ready { host.complete(.unscored, by: .childTap) }
+                            }
+                        }
+                        if host.retryOffer {
+                            HStack(spacing: 12) {
+                                BigButton("Again", "sf:arrow.counterclockwise", color: Theme.sky, height: 56) { host.retry() }
+                                BigButton("Next", "sf:arrow.right", height: 56) { host.closeStep(p) }
+                            }
+                            .task(id: p.key) {
+                                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                                if host.retryOffer && host.prompt?.key == p.key { host.closeStep(p) }
+                            }
+                        }
                     }
+                    .frame(minWidth: 250)
                 }
-                if host.retryOffer {
-                    HStack {
-                        Button("🔁 Try again") { host.retry() }.buttonStyle(.bordered).font(.system(size: 18))
-                        Button("Next ▶") { host.closeStep(p) }.buttonStyle(.bordered).font(.system(size: 18))
-                    }
-                    .task(id: p.key) {
-                        try? await Task.sleep(nanoseconds: 3_000_000_000)
-                        if host.retryOffer && host.prompt?.key == p.key { host.closeStep(p) }
-                    }
-                }
+                .padding(22)
+                .card(radius: 36, fill: Theme.cream)
+                .scaleEffect(zoom)
+                .frame(width: geo.size.width, height: geo.size.height)
             }
-            .padding(24)
-            .frame(minWidth: 300)
-            .background(RoundedRectangle(cornerRadius: 32).fill(Color.white))
-            .scaleEffect(zoom)
         }
         .task {
-            if host.calm { zoom = 1 } else { withAnimation(.easeOut(duration: 0.35)) { zoom = 1 } }
+            if host.calm { zoom = 1 } else { withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { zoom = 1 } }
             if item.promptMode == .listenAndCopy {
                 let flag = DoneFlag()
                 playModel { flag.done = true }
@@ -379,20 +394,20 @@ struct ScoringBar: View {
         let active = host.prompt != nil && !host.retryOffer
         let three = host.profile.settings.scoringButtons == .three
         VStack(spacing: 8) {
-            Text("Adult scoring").font(.system(size: 13)).foregroundColor(Palette.muted)
+            Label("Grown-up", systemImage: "person.fill").font(.brand(13, .bold)).foregroundColor(Theme.inkSoft)
             ScoreButton(icon: "checkmark", label: "Correct", color: Palette.correct, enabled: active) { host.complete(.correct, by: .adultScore) }
-            if three { ScoreButton(icon: "hands.sparkles", label: "With help", color: Palette.help, enabled: active) { host.complete(.withHelp, by: .adultScore) } }
+            if three { ScoreButton(icon: "hands.sparkles.fill", label: "With help", color: Palette.help, enabled: active) { host.complete(.withHelp, by: .adultScore) } }
             ScoreButton(icon: "arrow.clockwise", label: "Not yet", color: Palette.notYet, enabled: active) { host.complete(.notYet, by: .adultScore) }
-            Spacer()
-            Button { host.complete(.skipped, by: .adultScore) } label: { Label("Skip", systemImage: "forward.end").frame(maxWidth: .infinity, minHeight: 56) }
-                .buttonStyle(.bordered).disabled(!active)
-            Button { undo = true } label: { Label("Undo", systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity, minHeight: 56) }
-                .buttonStyle(.bordered).disabled(host.runner.lastScored == nil)
+            Spacer(minLength: 0)
+            HStack(spacing: 6) {
+                MiniScoreButton(icon: "forward.end.fill", label: "Skip", enabled: active) { host.complete(.skipped, by: .adultScore) }
+                MiniScoreButton(icon: "arrow.uturn.backward", label: "Undo", enabled: host.runner.lastScored != nil) { undo = true }
+            }
         }
         .padding(8)
         .frame(width: 150)
         .frame(maxHeight: .infinity)
-        .background(Color(hex: 0xEDEFF2).ignoresSafeArea())
+        .background(Color.white.shadow(color: Theme.shadow, radius: 6).ignoresSafeArea())
         .confirmationDialog("Change the last score", isPresented: $undo, titleVisibility: .visible) {
             Button("Correct") { host.runner.undoLast(.correct); host.objectWillChange.send() }
             if three { Button("With help") { host.runner.undoLast(.withHelp); host.objectWillChange.send() } }
@@ -415,16 +430,38 @@ struct ScoreButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: icon).font(.system(size: 24, weight: .bold))
-                Text(label).font(.system(size: 15, weight: .bold))
+            VStack(spacing: 3) {
+                Image(systemName: icon).font(.system(size: 22, weight: .heavy))
+                Text(label).font(.brand(15, .black))
             }
             .foregroundColor(.white)
-            .frame(maxWidth: .infinity, minHeight: 72)
-            .background(RoundedRectangle(cornerRadius: 16).fill(enabled ? color : Color.gray.opacity(0.5)))
+            .frame(maxWidth: .infinity, minHeight: 66)
+        }
+        .buttonStyle(ChunkyButtonStyle(color: color, dark: color.opacity(0.7), radius: 18, depth: 4, enabled: enabled))
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+    }
+}
+
+struct MiniScoreButton: View {
+    let icon: String
+    let label: String
+    let enabled: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Image(systemName: icon).font(.system(size: 16, weight: .bold))
+                Text(label).font(.brand(12, .bold))
+            }
+            .foregroundColor(enabled ? Theme.ink : Theme.inkSoft.opacity(0.5))
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.paper))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.line, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
+        .accessibilityLabel(label)
     }
 }
 
@@ -437,16 +474,24 @@ struct HelpOverlay: View {
     var body: some View {
         ZStack {
             Color.black.opacity(0.45).ignoresSafeArea()
-            VStack(spacing: 12) {
-                HStack {
-                    Text(gameEmoji[gameId] ?? "🎲").font(.system(size: 80))
-                    Text("👆").font(.system(size: 64)).offset(y: down ? 30 : 0)
+            HStack(spacing: 20) {
+                ZStack(alignment: .bottomTrailing) {
+                    Art(name: "game_" + gameId).frame(width: 190, height: 190).clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+                    Image(systemName: "hand.point.up.left.fill").font(.system(size: 54)).foregroundColor(.white)
+                        .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
+                        .offset(x: 6, y: down ? 2 : 22)
                 }
-                Text(S.rules[gameId] ?? "").font(.system(size: 22, design: .rounded)).multilineTextAlignment(.center).frame(maxWidth: 420)
-                BigButton("Got it", "👍", color: Palette.correct, action: onClose)
+                VStack(spacing: 14) {
+                    HStack(alignment: .center, spacing: 10) {
+                        Pip(pose: .wave, size: 72, calm: calm)
+                        Text(S.rules[gameId] ?? "").font(.brand(22)).foregroundColor(Theme.ink).multilineTextAlignment(.leading)
+                            .frame(maxWidth: 300, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                    }
+                    BigButton("Got it", "sf:hand.thumbsup.fill", color: Theme.brand, action: onClose)
+                }
             }
             .padding(24)
-            .background(RoundedRectangle(cornerRadius: 32).fill(Color.white))
+            .card(radius: 36, fill: Theme.cream)
         }
         .onAppear {
             guard !calm else { return }

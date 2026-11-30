@@ -3,6 +3,7 @@ import SwiftUI
 
 let gameEmoji = ["ladder": "🪜", "balloon": "🎈", "monster": "👾", "dig": "⛏️", "rocket": "🚀", "pairs": "🃏"]
 let worldNames: [(String, String)] = [("Sunny Meadow", "🌻"), ("Ocean Bay", "🐳"), ("Starry Space", "🪐")]
+let worldSymbols = ["sun.max.fill", "drop.fill", "moon.stars.fill"]
 
 func positionShort(_ p: Position) -> String {
     switch p {
@@ -45,12 +46,21 @@ struct WelcomeScreen: View {
         AdultScaffold(title: "Set up", onBack: step > 1 ? { step -= 1 } : nil) {
             switch step {
             case 0:
-                Spacer(minLength: 24)
-                Text("👋 Welcome").font(.system(size: 34, weight: .bold))
-                Text("Short, fun games that help children practise their speech sounds.").font(.system(size: 18))
-                Button { gate = true } label: { Text("Set up").font(.title2.bold()).frame(minWidth: 160, minHeight: 56) }
-                    .buttonStyle(.borderedProminent).padding(.top, 24)
-                HelpText("A grown-up sets up the app. It takes about a minute.")
+                VStack(spacing: 14) {
+                    Pip(pose: .wave, size: 170)
+                    Text("Welcome to Speech Practice").font(.brandScaled(30, .black)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
+                    Text("Short, joyful games that help children practise their speech sounds, with every word drawn and spoken clearly.")
+                        .font(.brandScaled(17)).foregroundColor(Theme.inkSoft).multilineTextAlignment(.center).frame(maxWidth: 460)
+                    BigButton("Set up", "sf:arrow.right", height: 64) { gate = true }.padding(.top, 10)
+                    HelpText("A grown-up sets up the app. It takes about a minute.").multilineTextAlignment(.center).frame(maxWidth: 460)
+                    HStack(spacing: 18) {
+                        Label("No adverts", systemImage: "nosign")
+                        Label("No tracking", systemImage: "eye.slash")
+                        Label("Works offline", systemImage: "wifi.slash")
+                    }
+                    .font(.brandScaled(13, .bold)).foregroundColor(Theme.brandDark).padding(.top, 6)
+                }
+                .frame(maxWidth: .infinity).padding(.top, 28)
             case 1:
                 SectionTitle("Your privacy")
                 Text(S.privacy).font(.system(size: 18))
@@ -87,7 +97,7 @@ struct WelcomeScreen: View {
                     Text("Write down this recovery code. It is shown only once:")
                     Text(recovery).font(.system(size: 30, weight: .bold)).textSelection(.enabled)
                     HelpText("If you forget the PIN, you'll need this code. Resetting the PIN never deletes data.")
-                    BigButton("Hand to child", "🙌", action: finish).padding(.top, 20)
+                    BigButton("Hand to child", "sf:hand.thumbsup.fill", action: finish).padding(.top, 20)
                 } else {
                     SecureField("PIN", text: $pin).keyboardType(.numberPad).textFieldStyle(.roundedBorder).frame(maxWidth: 200)
                         .onChange(of: pin) { pin = String($0.filter(\.isNumber).prefix(4)) }
@@ -117,58 +127,63 @@ struct WhoIsPlayingScreen: View {
         let locked = app.lockedProfileId
         let groups = Array(Set(profiles.compactMap(\.group))).sorted()
         let shown = profiles.filter { (locked == nil || $0.id == locked) && (groupFilter == nil || $0.group == groupFilter) }
-        VStack(alignment: .leading) {
-            HStack {
-                Text("Who's playing?").font(.system(size: 34, weight: .bold, design: .rounded))
-                    .onTapGesture { app.voice.speak(S.whoIsPlaying) }
-                Spacer()
-                AdultsButton { gated.run(app) { app.go(.adultHome) } }
-            }
-            if !groups.isEmpty && locked == nil {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
-                        Chip("Everyone", groupFilter == nil) { groupFilter = nil }
-                        ForEach(groups, id: \.self) { g in Chip(g, groupFilter == g) { groupFilter = g } }
-                    }
+        let calm = UIAccessibility.isReduceMotionEnabled
+        ZStack {
+            WorldBackground(world: 0, dim: 0.25)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    Pip(pose: .wave, size: 84, calm: calm)
+                    Text("Who's playing?").font(.brand(36, .black)).foregroundColor(Theme.ink)
+                        .onTapGesture { app.voice.speak(S.whoIsPlaying) }
+                    Spacer()
+                    AdultsButton { gated.run(app) { app.go(.adultHome) } }
                 }
-            }
-            if shown.isEmpty {
-                Spacer()
-                Text("Ask a grown-up to add you. 🙂").font(.system(size: 26)).frame(maxWidth: .infinity)
-                Spacer()
-            } else {
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 16) {
-                        ForEach(shown) { p in
-                            Button {
-                                let last = app.repo.setting(SettingKey.lastProfile)
-                                let open = {
-                                    app.voice.effect(.tap)
-                                    app.repo.setSetting(SettingKey.lastProfile, p.id)
-                                    app.repo.touchProfile(p.id)
-                                    app.changed()
-                                    app.go(.hub(p.id))
-                                }
-                                // ADL-06: in "only adults switch" mode, choosing a different child needs the gate.
-                                if app.adultsSwitch, let last, last != p.id { gated.run(app, open) } else { open() }
-                            } label: {
-                                VStack {
-                                    AvatarBubble(avatar: app.avatar(p.avatarId), size: 110, item: app.repo.rewards(p.id).equippedItem)
-                                    Text(p.nickname).font(.system(size: 22, weight: .bold, design: .rounded)).foregroundColor(Palette.ink).lineLimit(1)
-                                }
-                                .padding(12).frame(maxWidth: .infinity)
-                                .background(RoundedRectangle(cornerRadius: 24).fill(Color.white))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Play as \(p.nickname)")
+                if !groups.isEmpty && locked == nil {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack {
+                            Chip("Everyone", groupFilter == nil) { groupFilter = nil }
+                            ForEach(groups, id: \.self) { g in Chip(g, groupFilter == g) { groupFilter = g } }
                         }
                     }
-                    .padding(8)
+                }
+                if shown.isEmpty {
+                    Spacer()
+                    Text("Ask a grown-up to add you.").font(.brand(26)).foregroundColor(Theme.ink).padding(24).panel().frame(maxWidth: .infinity)
+                    Spacer()
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 18) {
+                            ForEach(shown) { p in
+                                Button {
+                                    let last = app.repo.setting(SettingKey.lastProfile)
+                                    let open = {
+                                        app.voice.effect(.pop)
+                                        app.repo.setSetting(SettingKey.lastProfile, p.id)
+                                        app.repo.touchProfile(p.id)
+                                        app.changed()
+                                        app.go(.hub(p.id))
+                                    }
+                                    // ADL-06: in "only adults switch" mode, choosing a different child needs the gate.
+                                    if app.adultsSwitch, let last, last != p.id { gated.run(app, open) } else { open() }
+                                } label: {
+                                    VStack(spacing: 10) {
+                                        AvatarBubble(avatar: app.avatar(p.avatarId), size: 124, item: app.repo.rewards(p.id).equippedItem)
+                                        Text(p.nickname).font(.brand(24, .black)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+                                    }
+                                    .padding(.horizontal, 22).padding(.vertical, 18).frame(width: 190)
+                                    .card(radius: 34)
+                                }
+                                .buttonStyle(SquishStyle())
+                                .accessibilityLabel("Play as \(p.nickname)")
+                            }
+                        }
+                        .padding(.horizontal, 6).padding(.vertical, 14)
+                    }
+                    .frame(maxHeight: .infinity)
                 }
             }
+            .padding(16)
         }
-        .padding(16)
-        .background(Palette.bg.ignoresSafeArea())
         .onAppear { app.voice.speak(S.whoIsPlaying) }
         .gateSheet(gated)
     }
@@ -199,76 +214,105 @@ struct HubScreen: View {
         let worlds = app.rewards.worldsUnlocked(reward)
         let calm = app.calm(profile)
         let ent = app.entitlements()
-        HStack(alignment: .top, spacing: 12) {
-            VStack(spacing: 8) {
-                AvatarBubble(avatar: app.avatar(profile.avatarId), size: 96, item: reward.equippedItem)
-                Text(profile.nickname).font(.system(size: 22, weight: .bold, design: .rounded))
-                RainbowGoal(progress: Double(today) / Double(max(goal, 1))).frame(width: 170)
-                    .onTapGesture { app.voice.speak(today >= goal ? S.goalReached : "Keep going to fill your rainbow!") }
-                HStack { Text("🫙").font(.system(size: 40)); Text("⭐ \(reward.stars)").font(.system(size: 24, weight: .bold)) }
-                    .accessibilityElement(children: .ignore).accessibilityLabel("\(reward.stars) stars")
-                Button { app.go(.stickers(profileId)) } label: { Text("📒 Stickers").font(.system(size: 20)).frame(minHeight: 64) }.buttonStyle(.bordered)
-                Spacer()
-                Button {
-                    let go = { app.resetTo(.whoIsPlaying) }
-                    if app.adultsSwitch || app.lockedProfileId != nil { gated.run(app, go) } else { go() }
-                } label: { Text("🔄 Switch player").font(.system(size: 18)).frame(minHeight: 64) }.buttonStyle(.bordered)
-            }
-            .frame(width: 210)
-            VStack(alignment: .leading) {
-                HStack {
-                    ForEach(0..<3, id: \.self) { i in
-                        let open = i < worlds
-                        Button {
-                            if open { var r = reward; r.currentWorld = i; app.repo.saveRewards(r); app.changed() }
-                        } label: {
-                            Text(open ? worldNames[i].1 : "🔒").font(.system(size: 34)).frame(width: 72, height: 72)
-                                .background(Circle().fill(open ? Palette.worlds[i] : Color.gray.opacity(0.4)))
-                                .overlay(Circle().stroke(Palette.ink, lineWidth: i == reward.currentWorld ? 4 : 0))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(open ? worldNames[i].0 : "\(worldNames[i].0), locked")
-                        if i < 2 { Text("···").font(.system(size: 24)).foregroundColor(Palette.muted) }
+        let world = reward.currentWorld % 3
+        ZStack {
+            WorldBackground(world: world, dim: 0.12)
+            HStack(alignment: .top, spacing: 14) {
+                // The child's own panel: friend, today's rainbow, stars and stickers.
+                VStack(spacing: 8) {
+                    AvatarBubble(avatar: app.avatar(profile.avatarId), size: 92, item: reward.equippedItem)
+                    Text(profile.nickname).font(.brand(22, .black)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    RainbowGoal(progress: Double(today) / Double(max(goal, 1))).frame(width: 150)
+                        .onTapGesture { app.voice.speak(today >= goal ? "Your rainbow is full!" : "Keep going to fill your rainbow!") }
+                    HStack(spacing: 6) { Star(size: 26); Text("\(reward.stars)").font(.brand(24, .black)).foregroundColor(Theme.ink) }
+                        .accessibilityElement(children: .ignore).accessibilityLabel("\(reward.stars) stars")
+                    Spacer(minLength: 0)
+                    Button { app.voice.effect(.tap); app.go(.stickers(profileId)) } label: {
+                        HStack(spacing: 8) { Art(name: "sp_book").frame(width: 38, height: 38); Text("Stickers").font(.brand(18, .black)).foregroundColor(Theme.ink) }
+                            .frame(maxWidth: .infinity, minHeight: 60)
                     }
-                    Spacer()
-                    AdultsButton { gated.run(app) { app.go(.profileDetail(profileId)) } }
+                    .buttonStyle(ChunkyButtonStyle(color: .white, dark: Theme.line, radius: 20, depth: 4))
+                    Button {
+                        let go = { app.resetTo(.whoIsPlaying) }
+                        if app.adultsSwitch || app.lockedProfileId != nil { gated.run(app, go) } else { go() }
+                    } label: {
+                        Label("Switch", systemImage: "arrow.left.arrow.right").font(.brand(15, .bold)).foregroundColor(Theme.inkSoft).frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
                 }
-                if today >= goal { Text("🌈 Practice done for today. Time for a break!").font(.system(size: 20)).padding(6) }
-                if targets.isEmpty {
-                    Spacer()
-                    Text("🙂 Ask your grown-up to choose your sounds.").font(.system(size: 24)).frame(maxWidth: .infinity)
-                    Spacer()
-                } else {
-                    ScrollView {
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
-                            ForEach(Games.ids, id: \.self) { g in
-                                let allowed = ent.canPlay(g)
-                                Button {
-                                    app.voice.effect(.tap)
-                                    setupGame = g
-                                } label: {
-                                    VStack {
-                                        Text(gameEmoji[g] ?? "🎲").font(.system(size: 56)).bounce(calm || !allowed)
-                                        Text(Games.name(g)).font(.system(size: 18, weight: .bold, design: .rounded)).foregroundColor(Palette.ink).multilineTextAlignment(.center)
-                                    }
-                                    .padding(12).frame(maxWidth: .infinity, minHeight: 130)
-                                    .background(RoundedRectangle(cornerRadius: 28).fill(Color.white.opacity(allowed ? 1 : 0.5)))
-                                }
-                                .buttonStyle(.plain)
-                                .disabled(!allowed)
-                                .accessibilityLabel(Games.name(g))
+                .padding(14).frame(width: 190).frame(maxHeight: .infinity).panel(radius: 32)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 10) {
+                        ForEach(0..<3, id: \.self) { i in
+                            let open = i < worlds
+                            Button {
+                                if open { var r = reward; r.currentWorld = i; app.repo.saveRewards(r); app.voice.effect(.tap); app.changed() }
+                            } label: {
+                                Image(systemName: open ? worldSymbols[i] : "lock.fill").font(.system(size: 24, weight: .heavy)).foregroundColor(.white)
+                                    .frame(width: 60, height: 60)
+                                    .background(Circle().fill(open ? Theme.worldDeep[i] : Color(hex: 0x9AA5B1)))
+                                    .overlay(Circle().stroke(Color.white, lineWidth: i == reward.currentWorld ? 5 : 0))
+                                    .shadow(color: Theme.shadow, radius: 5, y: 3)
                             }
+                            .buttonStyle(SquishStyle())
+                            .accessibilityLabel(open ? worldNames[i].0 : "\(worldNames[i].0), locked")
                         }
-                        .padding(4)
+                        Spacer()
+                        Pip(pose: today >= goal ? .cheer : .wave, size: 70, calm: calm)
+                        AdultsButton { gated.run(app) { app.go(.profileDetail(profileId)) } }
+                    }
+                    if today >= goal {
+                        Text("Practice done for today. Time for a break!").font(.brand(18, .bold)).foregroundColor(Theme.ink)
+                            .padding(.horizontal, 16).padding(.vertical, 8).panel(radius: 18)
+                    }
+                    if targets.isEmpty {
+                        Spacer()
+                        Text("Ask your grown-up to choose your sounds.").font(.brand(24)).foregroundColor(Theme.ink).padding(24).panel().frame(maxWidth: .infinity)
+                        Spacer()
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 16) {
+                                ForEach(Games.ids, id: \.self) { g in
+                                    let allowed = ent.canPlay(g)
+                                    Button {
+                                        app.voice.effect(.tap)
+                                        setupGame = g
+                                    } label: {
+                                        VStack(spacing: 0) {
+                                            ZStack(alignment: .topTrailing) {
+                                                Art(name: "game_" + g).frame(width: 150, height: 150)
+                                                    .background(Color.white)
+                                                    .saturation(allowed ? 1 : 0)
+                                                if !allowed {
+                                                    Image(systemName: "lock.fill").font(.system(size: 18, weight: .heavy)).foregroundColor(.white)
+                                                        .padding(9).background(Circle().fill(Theme.inkSoft)).padding(8)
+                                                }
+                                            }
+                                            Text(Games.name(g)).font(.brand(17, .black)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
+                                                .lineLimit(2).minimumScaleFactor(0.7).frame(width: 138, height: 46)
+                                        }
+                                        .background(Color.white)
+                                        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+                                        .shadow(color: Theme.shadow, radius: 8, y: 5)
+                                        .opacity(allowed ? 1 : 0.7)
+                                    }
+                                    .buttonStyle(SquishStyle())
+                                    .disabled(!allowed)
+                                    .accessibilityLabel(Games.name(g))
+                                }
+                            }
+                            .padding(.horizontal, 4).padding(.vertical, 12)
+                        }
+                        .frame(maxHeight: .infinity)
                     }
                 }
             }
+            .padding(12)
         }
-        .padding(12)
-        .background(Palette.worlds[reward.currentWorld % 3].opacity(0.25).ignoresSafeArea())
         .onAppear {
             app.applyVolumes(profile)
-            app.voice.speak(targets.isEmpty ? S.noTargets : (today >= goal ? S.goalReached : S.hello(profile.nickname)))
+            app.voice.speak(targets.isEmpty ? S.noTargets : (today >= goal ? S.goalReached : "Hello! Let's play."))
         }
         .sheet(item: Binding(get: { setupGame.map { GameId(id: $0) } }, set: { setupGame = $0?.id })) { g in
             GameSetupView(profile: profile, targets: targets, gameId: g.id, gated: gated) { setupGame = nil }
@@ -292,34 +336,41 @@ struct GameSetupView: View {
     @State private var left = false
 
     var body: some View {
-        VStack(spacing: 14) {
-            Text("\(gameEmoji[gameId] ?? "") \(Games.name(gameId))").font(.system(size: 26, weight: .bold, design: .rounded))
-            HStack {
-                ForEach(targets) { t in
-                    let s = app.pack.soundById[t.soundId]
-                    Text(s?.emoji ?? "").font(.system(size: 40)).accessibilityLabel(s?.label ?? "")
+        HStack(spacing: 20) {
+            Art(name: "game_" + gameId).frame(width: 170, height: 170).background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous)).shadow(color: Theme.shadow, radius: 8, y: 4)
+            VStack(spacing: 12) {
+                Text(Games.name(gameId)).font(.brand(28, .black)).foregroundColor(Theme.ink)
+                HStack(spacing: 8) {
+                    ForEach(targets) { t in
+                        let s = app.pack.soundById[t.soundId]
+                        PictureCard(ref: s?.emoji ?? "", size: 54).accessibilityLabel(s?.label ?? "")
+                    }
+                }
+                BigButton(S.letsPlay, "sf:play.fill", height: 76, fill: true) {
+                    app.barOnLeft = left
+                    onDismiss()
+                    app.go(.play(profile.id, gameId, scored))
+                }
+                Toggle(isOn: Binding(get: { scored }, set: { on in
+                    if app.adultUnlocked { app.adultInput(); scored = on } else { onDismiss(); gated.run(app) { scored = on } }
+                })) { Label("Adult scoring", systemImage: "lock.fill").font(.brand(15, .bold)).foregroundColor(Theme.inkSoft) }
+                .tint(Theme.brand)
+                if scored {
+                    HStack {
+                        Text("Scoring bar").font(.brand(14)).foregroundColor(Theme.inkSoft)
+                        Chip("Left", left) { left = true }
+                        Chip("Right", !left) { left = false }
+                    }
                 }
             }
-            BigButton(S.letsPlay, "▶️", color: Palette.correct, height: 96, fill: true) {
-                app.barOnLeft = left
-                onDismiss()
-                app.go(.play(profile.id, gameId, scored))
-            }
-            Divider()
-            Toggle("🔒 Adult scoring", isOn: Binding(get: { scored }, set: { on in
-                if app.adultUnlocked { app.adultInput(); scored = on } else { onDismiss(); gated.run(app) { scored = on } }
-            }))
-            if scored {
-                HStack {
-                    Text("Scoring bar:")
-                    Chip("Left", left) { left = true }
-                    Chip("Right", !left) { left = false }
-                }
-            }
-            Button("Close", action: onDismiss)
+            .frame(maxWidth: 380)
         }
         .padding(24)
-        .presentationDetents([.medium, .large])
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.cream.ignoresSafeArea())
+        .overlay(alignment: .topTrailing) { RoundButton(symbol: "xmark", label: "Close", size: 48, action: onDismiss).padding(12) }
+        .presentationDetents([.large])
         .onAppear {
             left = app.barOnLeft
             app.voice.speak(S.rules[gameId] ?? "")
@@ -335,46 +386,70 @@ struct RewardScreen: View {
     let result: GameFinish
     @StateObject private var gated = Gated()
     @State private var shown = false
+    @State private var stars = 0
+    @State private var burst = 0
     @State private var summary = false
 
     var body: some View {
         let _ = app.version
         let profile = app.repo.profile(profileId)
+        let reward = app.repo.rewards(profileId)
         let today = app.repo.trialsSince(profileId, app.startOfTodayMs())
         let goal = max(profile?.settings.dailyGoal ?? 60, 1)
         let calm = app.calm(profile)
+        let starCount = min(result.trials, 10)
         ZStack(alignment: .topTrailing) {
-            VStack(spacing: 16) {
-                HStack(spacing: 0) {
-                    ForEach(0..<min(result.trials, 10), id: \.self) { _ in Text("⭐").font(.system(size: 40)) }
-                    if result.trials > 10 { Text("+").font(.system(size: 40)) }
+            WorldBackground(world: reward.currentWorld % 3, dim: 0.3)
+            ConfettiBurst(key: burst, calm: calm, count: 48)
+            HStack(spacing: 18) {
+                Pip(pose: .cheer, size: 150, calm: calm)
+                VStack(spacing: 14) {
+                    HStack(spacing: 4) {
+                        ForEach(0..<starCount, id: \.self) { i in
+                            Star(size: 38, filled: i < stars).scaleEffect(i < stars ? 1 : 0.7)
+                        }
+                    }
+                    .accessibilityElement(children: .ignore).accessibilityLabel("\(result.trials) words practised")
+                    HStack(spacing: 18) {
+                        if let s = result.sticker { StickerView(ref: s, size: 120).scaleEffect(shown ? 1 : 0.2).rotationEffect(.degrees(shown ? -6 : -40)) }
+                        if let g = result.goalSticker { StickerView(ref: g, size: 120).scaleEffect(shown ? 1 : 0.2).rotationEffect(.degrees(shown ? 6 : 40)) }
+                        RainbowGoal(progress: Double(today) / Double(goal)).frame(width: 170)
+                    }
+                    if result.newWorld {
+                        Label("New world!", systemImage: "map.fill").font(.brand(24, .black)).foregroundColor(Theme.ink)
+                    }
+                    HStack(spacing: 16) {
+                        BigButton("Again", "sf:arrow.clockwise", color: Theme.sky, height: 68) { app.replace(.play(profileId, result.gameId, result.scored)) }
+                        BigButton("Map", "sf:map.fill", height: 68) { app.back() }
+                    }
                 }
-                .scaleEffect(shown ? 1 : 0.3)
-                HStack {
-                    if let s = result.sticker { Text(s).font(.system(size: 110)).scaleEffect(shown ? 1 : 0.3) }
-                    if let g = result.goalSticker { Text(g).font(.system(size: 110)).scaleEffect(shown ? 1 : 0.3) }
-                    RainbowGoal(progress: Double(today) / Double(goal)).frame(width: 160)
-                }
-                if result.newWorld { Text("🗺️ New world!").font(.system(size: 28, weight: .bold)) }
-                HStack(spacing: 16) {
-                    BigButton("Play again", "🔁", color: Palette.correct) { app.replace(.play(profileId, result.gameId, result.scored)) }
-                    BigButton("Map", "🗺️") { app.back() }
-                }
+                .padding(22).panel(radius: 36)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             if result.scored {
-                Button("🔒 Adult summary") { gated.run(app) { summary = true } }.buttonStyle(.bordered).padding()
+                Button { gated.run(app) { summary = true } } label: {
+                    Label("Adult summary", systemImage: "lock.fill").font(.brand(15, .bold)).padding(.horizontal, 16).frame(minHeight: 44)
+                        .background(Capsule().fill(Color.white.opacity(0.92)))
+                }
+                .buttonStyle(.plain).foregroundColor(Theme.inkSoft).padding()
             }
         }
-        .background(Palette.bg.ignoresSafeArea())
         .contentShape(Rectangle())
-        .onTapGesture { shown = true } // RWD-09: animations are short and a tap skips them
+        .onTapGesture { shown = true; stars = starCount } // RWD-09: animations are short and a tap skips them
         .onAppear {
             app.voice.effect(.cheer)
+            Haptics.success()
             let lines = [S.praise.randomElement(), result.sticker.map { _ in S.sticker }, result.newWorld ? S.newWorld : nil,
                          result.goalReachedToday ? S.goalReached : nil, S.grownUpCanSee].compactMap { $0 }
-            app.voice.speak(lines.joined(separator: " "))
-            if calm { shown = true } else { withAnimation(.spring(response: 0.7, dampingFraction: 0.6)) { shown = true } }
+            app.voice.speak(lines: lines)
+            if calm { shown = true; stars = starCount; return }
+            burst += 1
+            withAnimation(.spring(response: 0.7, dampingFraction: 0.55).delay(0.5)) { shown = true }
+            for i in 0..<starCount {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.12 * Double(i)) {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { stars = max(stars, i + 1) }
+                }
+            }
         }
         .sheet(isPresented: $summary) { AdultSummaryView(profileId: profileId, result: result) { summary = false }.environmentObject(app) }
         .gateSheet(gated)
@@ -427,27 +502,39 @@ struct StickerBookScreen: View {
     let profileId: String
     @State private var page = 0
     @State private var holding: String?
-    private let scenes: [(String, Color)] = [("🌳🌼🌳", Color(hex: 0xCDEFC2)), ("🌊🐚🌊", Color(hex: 0xC4E6F5)), ("✨🌙✨", Color(hex: 0x2C3166))]
 
     var body: some View {
         let _ = app.version
         let reward = app.repo.rewards(profileId)
         let items = app.rewards.unlockedItems(reward.stars)
         HStack(spacing: 12) {
-            VStack(alignment: .leading) {
-                HStack {
-                    Button { app.back() } label: { Text("🗺️ Map").font(.system(size: 20)).frame(minHeight: 64) }.buttonStyle(.bordered)
-                    ForEach(0..<scenes.count, id: \.self) { i in Chip("\(i + 1)", page == i) { page = i } }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    RoundButton(symbol: "chevron.left", label: "Back to the map", size: 56) { app.back() }
+                    Text("My sticker book").font(.brand(24, .black)).foregroundColor(Theme.ink)
+                    Spacer()
+                    ForEach(0..<3, id: \.self) { i in
+                        Button { page = i; app.voice.effect(.flip) } label: {
+                            Image(systemName: worldSymbols[i]).font(.system(size: 18, weight: .heavy)).foregroundColor(.white)
+                                .frame(width: 48, height: 48).background(Circle().fill(Theme.worldDeep[i]))
+                                .overlay(Circle().stroke(Theme.ink, lineWidth: page == i ? 3 : 0))
+                        }
+                        .buttonStyle(SquishStyle()).accessibilityLabel("Page \(i + 1)")
+                    }
                 }
                 // RWD-02: tap a sticker, then tap the page to place it.
                 GeometryReader { geo in
                     ZStack(alignment: .topLeading) {
-                        RoundedRectangle(cornerRadius: 24).fill(scenes[page].1)
-                        Text(scenes[page].0).font(.system(size: 40)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        WorldBackground(world: page, dim: 0.1)
                         ForEach(Array(reward.placements.enumerated()).filter { $0.element.page == page }, id: \.offset) { _, pl in
-                            Text(pl.sticker).font(.system(size: 48)).position(x: pl.x * geo.size.width, y: pl.y * geo.size.height)
+                            StickerView(ref: pl.sticker, size: 62).position(x: pl.x * geo.size.width, y: pl.y * geo.size.height)
+                        }
+                        if holding != nil {
+                            Text("Tap the page to stick it").font(.brand(16, .bold)).foregroundColor(Theme.ink)
+                                .padding(.horizontal, 14).padding(.vertical, 6).background(Capsule().fill(Color.white.opacity(0.9))).padding(10)
                         }
                     }
+                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                     .contentShape(Rectangle())
                     .gesture(SpatialTapGesture().onEnded { e in
                         guard let s = holding else { return }
@@ -455,44 +542,53 @@ struct StickerBookScreen: View {
                         r.placements.append(StickerPlacement(sticker: s, x: e.location.x / max(geo.size.width, 1), y: e.location.y / max(geo.size.height, 1), page: page))
                         app.repo.saveRewards(r)
                         holding = nil
-                        app.voice.effect(.pop)
+                        app.voice.effect(.sticker)
+                        Haptics.thud()
                         app.changed()
                     })
                 }
             }
-            VStack(alignment: .leading) {
-                Text("My stickers").font(.system(size: 20, weight: .bold))
+            VStack(alignment: .leading, spacing: 6) {
+                Text("My stickers").font(.brand(18, .black)).foregroundColor(Theme.ink)
                 ScrollView {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3)) {
+                    if reward.stickers.isEmpty {
+                        Text("Play a game to win your first sticker!").font(.brand(15)).foregroundColor(Theme.inkSoft).padding(.top, 8)
+                    }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8) {
                         ForEach(Array(reward.stickers.enumerated()), id: \.offset) { _, s in
                             Button { holding = s; app.voice.effect(.tap) } label: {
-                                Text(s).font(.system(size: 40)).frame(minWidth: 64, minHeight: 64)
-                                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.primary, lineWidth: holding == s ? 3 : 0))
+                                StickerView(ref: s, size: 60).frame(minWidth: 64, minHeight: 64)
+                                    .overlay(Circle().stroke(Theme.sun, lineWidth: holding == s ? 4 : 0))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(SquishStyle())
+                            .accessibilityLabel("Sticker")
                         }
                     }
+                    .padding(4)
                 }
                 if !items.isEmpty {
-                    Text("Dress up").font(.system(size: 20, weight: .bold))
-                    ScrollView(.horizontal) {
+                    Text("Dress up").font(.brand(18, .black)).foregroundColor(Theme.ink)
+                    ScrollView(.horizontal, showsIndicators: false) {
                         HStack {
                             Button { var r = reward; r.equippedItem = nil; app.repo.saveRewards(r); app.changed() } label: {
-                                Text("🚫").font(.system(size: 36)).frame(minWidth: 64, minHeight: 64)
-                            }.buttonStyle(.plain)
+                                Image(systemName: "xmark").font(.system(size: 22, weight: .heavy)).foregroundColor(Theme.inkSoft).frame(width: 60, height: 60)
+                                    .background(Circle().fill(Theme.paper))
+                            }.buttonStyle(SquishStyle()).accessibilityLabel("Nothing")
                             ForEach(items) { it in
-                                Button { var r = reward; r.equippedItem = it.emoji; app.repo.saveRewards(r); app.changed() } label: {
-                                    Text(it.emoji).font(.system(size: 36)).frame(minWidth: 64, minHeight: 64)
-                                        .overlay(Circle().stroke(Palette.primary, lineWidth: reward.equippedItem == it.emoji ? 3 : 0))
-                                }.buttonStyle(.plain)
+                                Button { var r = reward; r.equippedItem = it.emoji; app.repo.saveRewards(r); app.voice.effect(.pop); app.changed() } label: {
+                                    WearableItem(emoji: it.emoji, size: 50).frame(width: 60, height: 60)
+                                        .background(Circle().fill(Theme.paper))
+                                        .overlay(Circle().stroke(Theme.sun, lineWidth: reward.equippedItem == it.emoji ? 4 : 0))
+                                }.buttonStyle(SquishStyle()).accessibilityLabel(it.id)
                             }
                         }
+                        .padding(4)
                     }
                 }
             }
-            .frame(width: 240)
+            .padding(12).frame(width: 236).frame(maxHeight: .infinity).card(radius: 28)
         }
         .padding(12)
-        .background(Palette.bg.ignoresSafeArea())
+        .background(Theme.cream.ignoresSafeArea())
     }
 }

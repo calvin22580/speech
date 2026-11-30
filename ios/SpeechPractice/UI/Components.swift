@@ -2,17 +2,18 @@ import SpeechCore
 import SwiftUI
 import UIKit
 
+/// Colour names used across the screens; values come from the design system in Theme.swift.
 enum Palette {
-    static let bg = Color(hex: 0xFFF8EC)
-    static let ink = Color(hex: 0x1F2933) // contrast > 12:1 on bg (UX-20)
-    static let muted = Color(hex: 0x52606D)
-    static let primary = Color(hex: 0x2D6CDF)
-    static let accent = Color(hex: 0xFFB84D)
+    static let bg = Theme.paper
+    static let ink = Theme.ink // contrast > 12:1 on bg (UX-20)
+    static let muted = Theme.inkSoft
+    static let primary = Theme.brand
+    static let accent = Theme.sun
     static let card = Color.white
     static let correct = Color(hex: 0x1E7B34)
     static let help = Color(hex: 0x9A5B00)
     static let notYet = Color(hex: 0x6B4FA0) // purple, not red: nothing in the app says "wrong"
-    static let worlds = [Color(hex: 0x7BC67E), Color(hex: 0x6EC6E8), Color(hex: 0x9C8CE0)]
+    static let worlds = Theme.worldTint
 }
 
 extension Color {
@@ -30,36 +31,79 @@ extension Font {
     /// A system font that grows with the device's text size setting (Dynamic Type). Used in the grown-ups' area;
     /// the child area keeps fixed sizes so game layouts stay predictable.
     static func scaled(_ size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
-        .system(size: UIFontMetrics.default.scaledValue(for: size), weight: weight, design: design)
+        let w: BrandWeight = (weight == .bold || weight == .heavy || weight == .black) ? .bold : ((weight == .semibold || weight == .medium) ? .bold : .regular)
+        return .custom(w.name, size: size)
     }
 }
 
-/// Child-sized button: at least 64 × 64 (UX-02), with an emoji icon so no reading is needed.
+/// Child-sized button: at least 64 × 64 (UX-02), with a picture or symbol so no reading is needed.
+/// `emoji` may be an SF Symbol name ("sf:play.fill"), an illustration ("img:..."), or plain text.
 struct BigButton: View {
     let label: String
     let emoji: String
-    var color: Color = Palette.primary
+    var color: Color = Theme.sun
     var height: CGFloat = 72
     var enabled = true
     var fill = false
     let action: () -> Void
 
-    init(_ label: String, _ emoji: String, color: Color = Palette.primary, height: CGFloat = 72, enabled: Bool = true, fill: Bool = false, action: @escaping () -> Void) {
+    init(_ label: String, _ emoji: String, color: Color = Theme.sun, height: CGFloat = 72, enabled: Bool = true, fill: Bool = false, action: @escaping () -> Void) {
         self.label = label; self.emoji = emoji; self.color = color; self.height = height; self.enabled = enabled; self.fill = fill; self.action = action
     }
 
+    private var dark: Color {
+        if color == Theme.sun { return Theme.sunDark }
+        if color == Theme.sky { return Theme.skyDark }
+        if color == Theme.brand || color == Palette.correct { return Theme.brandDark }
+        return color.opacity(0.75)
+    }
+    private var face: Color { color == Palette.correct ? Theme.brand : color }
+    private var text: Color { color == Theme.sun ? Theme.ink : .white }
+
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                Text(emoji).font(.system(size: 32))
-                Text(label).font(.system(size: 24, weight: .bold, design: .rounded)).foregroundColor(.white)
+            HStack(spacing: 12) {
+                ButtonIcon(ref: emoji, size: height * 0.44, color: text)
+                Text(label).font(.brand(height * 0.36, .black)).foregroundColor(text).lineLimit(1).minimumScaleFactor(0.6)
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 28)
             .frame(minWidth: 64, maxWidth: fill ? .infinity : nil, minHeight: height)
-            .background(RoundedRectangle(cornerRadius: 24).fill(enabled ? color : Color.gray.opacity(0.5)))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ChunkyButtonStyle(color: face, dark: dark, radius: height * 0.36, enabled: enabled))
         .disabled(!enabled)
+        .accessibilityLabel(label)
+    }
+}
+
+/// The picture on a button: an SF Symbol ("sf:name"), an illustration, or text.
+struct ButtonIcon: View {
+    let ref: String
+    let size: CGFloat
+    var color: Color = .white
+    var body: some View {
+        if ref.hasPrefix("sf:") {
+            Image(systemName: String(ref.dropFirst(3))).font(.system(size: size, weight: .heavy)).foregroundColor(color)
+        } else if !ref.isEmpty {
+            Picture(ref, size: size * 1.2)
+        }
+    }
+}
+
+/// Round icon button for the child area (back, help, hear again).
+struct RoundButton: View {
+    let symbol: String
+    let label: String
+    var color: Color = .white
+    var tint: Color = Theme.ink
+    var size: CGFloat = 64
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: size * 0.4, weight: .heavy)).foregroundColor(tint)
+                .frame(width: size, height: size)
+                .background(Circle().fill(color).shadow(color: Theme.shadow, radius: 5, y: 3))
+        }
+        .buttonStyle(SquishStyle())
         .accessibilityLabel(label)
     }
 }
@@ -68,26 +112,44 @@ struct AdultsButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Label("Grown-ups", systemImage: "lock.fill").font(.scaled(15, weight: .semibold)).padding(.horizontal, 14).frame(minHeight: 44)
-                .background(Capsule().fill(Color.white.opacity(0.9)))
+            Label("Grown-ups", systemImage: "lock.fill").font(.brand(15, .bold)).padding(.horizontal, 16).frame(minHeight: 44)
+                .background(Capsule().fill(Color.white.opacity(0.92)).shadow(color: Theme.shadow, radius: 4, y: 2))
         }
         .buttonStyle(.plain)
-        .foregroundColor(Palette.muted)
+        .foregroundColor(Theme.inkSoft)
     }
 }
 
+/// A child's animal friend in a coloured ring, wearing the item they chose (the item is stored as its emoji).
 struct AvatarBubble: View {
     let avatar: Avatar
     let size: CGFloat
     var item: String?
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Text(avatar.emoji).font(.system(size: size * 0.6))
-                .frame(width: size, height: size)
-                .background(Circle().fill(Color(hexString: avatar.color).opacity(0.35)))
-            if let item { Text(item).font(.system(size: size * 0.32)).offset(x: size * 0.05, y: -size * 0.08) }
+        let ring = Color(hexString: avatar.color)
+        ZStack(alignment: .top) {
+            Circle().fill(Color.white)
+            Picture(avatar.emoji, size: size * 0.9).clipShape(Circle())
+            Circle().stroke(ring, lineWidth: size * 0.07)
+            if let item { WearableItem(emoji: item, size: size * 0.5).offset(y: -size * 0.2) }
         }
+        .frame(width: size, height: size)
+        .shadow(color: Theme.shadow, radius: size * 0.06, y: size * 0.03)
         .accessibilityLabel(avatar.name)
+    }
+}
+
+/// A hat, bow or crown: drawn from its cut-out picture when there is one.
+struct WearableItem: View {
+    @EnvironmentObject var app: AppState
+    let emoji: String
+    let size: CGFloat
+    var body: some View {
+        if let id = app.pack.avatarItems.first(where: { $0.emoji == emoji })?.id, Media.shared.image(named: "item_" + id) != nil {
+            Art(name: "item_" + id).frame(width: size, height: size)
+        } else {
+            Text(emoji).font(.system(size: size * 0.7))
+        }
     }
 }
 
@@ -232,7 +294,7 @@ struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.scaled(20, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 16).padding(.bottom, 4)
+        Text(text).font(.scaled(20, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 18).padding(.bottom, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -256,7 +318,7 @@ struct Chip: View {
                 .padding(.horizontal, 14).frame(minHeight: 40)
                 .foregroundColor(selected ? .white : Palette.ink)
                 .background(Capsule().fill(selected ? Palette.primary : Color.white))
-                .overlay(Capsule().stroke(selected ? Color.clear : Color(hex: 0xCBD2D9)))
+                .overlay(Capsule().stroke(selected ? Color.clear : Theme.line, lineWidth: 1.5))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -332,14 +394,14 @@ struct AdultScaffold<Content: View, Actions: View>: View {
         VStack(spacing: 0) {
             HStack {
                 if let onBack {
-                    Button(action: onBack) { Label("Back", systemImage: "chevron.left").font(.scaled(18)) }.frame(minHeight: 48)
+                    Button(action: onBack) { Label("Back", systemImage: "chevron.left").font(.scaled(17, weight: .semibold)) }.frame(minHeight: 48).tint(Theme.brand)
                 }
                 Text(title).font(.scaled(22, weight: .bold)).foregroundColor(Palette.ink).lineLimit(1).padding(.leading, 8)
                 Spacer()
                 actions()
             }
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            Divider()
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(Color.white.shadow(color: Theme.shadow.opacity(0.5), radius: 3, y: 1).ignoresSafeArea(edges: .top))
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) { content() }
                     .padding(.horizontal, 16).padding(.bottom, 40).frame(maxWidth: 820, alignment: .leading)
@@ -362,7 +424,7 @@ struct CardBox<Content: View>: View {
     var body: some View {
         let box = VStack(alignment: .leading, spacing: 4) { content() }
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card).shadow(color: .black.opacity(0.06), radius: 3, y: 1))
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.card).shadow(color: Theme.shadow.opacity(0.6), radius: 6, y: 2))
             .padding(.vertical, 5)
         if let onTap { Button(action: onTap) { box }.buttonStyle(.plain) } else { box }
     }

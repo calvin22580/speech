@@ -80,8 +80,8 @@ struct SoundGrid: View {
                 let allowed = !disabled.contains(s.id) && (!targetableOnly || ent.canTarget(s.id))
                 Button { if allowed { onToggle(s.id) } } label: {
                     VStack(spacing: 2) {
-                        Text(s.emoji).font(.scaled(24))
-                        Text(s.label + (allowed ? "" : " 🔒")).font(.scaled(13, weight: .semibold)).multilineTextAlignment(.center).lineLimit(2)
+                        Picture(s.emoji, size: 34).background(Circle().fill(Color.white).padding(-3))
+                        Text(s.label + (allowed ? "" : " (locked)")).font(.scaled(13, weight: .semibold)).multilineTextAlignment(.center).lineLimit(2)
                             .foregroundColor(sel ? .white : (allowed ? Palette.ink : Palette.muted))
                     }
                     .padding(4).frame(width: 96).frame(minHeight: 84)

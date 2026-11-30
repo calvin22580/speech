@@ -54,6 +54,9 @@ android {
         compose = true
         buildConfig = true
     }
+    // Pictures, recordings and sound effects live once in content/assets and are packaged as assets/media/...
+    sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("mediaAssets"))
+    androidResources { noCompress += listOf("webp", "m4a", "wav") }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 
@@ -72,3 +75,9 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation(kotlin("test"))
 }
+
+val copyMedia by tasks.registering(Copy::class) {
+    from(rootProject.file("../content/assets")) { include("images/**", "audio/**", "sfx/**", "art.json") }
+    into(layout.buildDirectory.dir("mediaAssets/media"))
+}
+tasks.named("preBuild") { dependsOn(copyMedia) }
