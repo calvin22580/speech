@@ -167,3 +167,52 @@ public struct Entitlements {
     public func canPlay(_ gameId: String) -> Bool { isFull || trialGames.contains(gameId) }
     public func canTarget(_ soundId: String) -> Bool { isFull || trialSounds.contains(soundId) }
 }
+
+/// Voice trigger: decides from loudness alone when someone has said something and then stopped. It never looks at what was
+/// said, so it cannot judge speech; it only saves the child a button press. Feed it microphone levels in decibels
+/// (0 = as loud as the microphone goes, about -60 = a quiet room).
+public final class VoiceGate {
+    private let minSpeechMs: Int
+    private let pauseMs: Int
+    private let marginDb: Double
+    private let settleMs: Int
+    private var settled = 0
+    private var floorDb = -60.0
+    private var loudMs = 0
+    private var quietMs = 0
+    /// True once a voice has been heard (before the closing pause).
+    public private(set) var heard = false
+    /// True while the current sound is above the room's background level.
+    public private(set) var loud = false
+
+    public init(minSpeechMs: Int = 180, pauseMs: Int = 450, marginDb: Double = 12, settleMs: Int = 300) {
+        self.minSpeechMs = minSpeechMs; self.pauseMs = pauseMs; self.marginDb = marginDb; self.settleMs = settleMs
+    }
+
+    /// How loud a sound must be to count: well above the room, but never so high that a quiet child is missed.
+    public var thresholdDb: Double { min(max(floorDb + marginDb, -42), -14) }
+
+    /// One reading of `db` covering `ms` milliseconds. Returns true once speech and then a pause have been heard.
+    public func feed(_ db: Double, ms: Int) -> Bool {
+        if settled < settleMs {
+            // The first moments measure the room. A room louder than -30 is treated as -30 so the gate can still open.
+            floorDb = settled == 0 ? db : max(floorDb, db)
+            floorDb = min(max(floorDb, -70), -30)
+            settled += ms
+            return false
+        }
+        loud = db >= thresholdDb
+        if loud {
+            loudMs += ms
+            quietMs = 0
+            if loudMs >= minSpeechMs { heard = true }
+        } else {
+            quietMs += ms
+            if !heard && quietMs >= 250 { loudMs = 0 } // a click or a bump, not a voice
+            if heard && quietMs >= pauseMs { return true }
+        }
+        return false
+    }
+
+    public func reset() { settled = 0; loudMs = 0; quietMs = 0; heard = false; loud = false }
+}

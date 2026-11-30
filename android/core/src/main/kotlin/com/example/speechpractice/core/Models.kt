@@ -82,6 +82,10 @@ data class ProfileSettings(
     val effectsVolume: Float = 0.7f,
     val musicVolume: Float = 0.4f,
     val reviewThreshold: Int = 80, // RPT-06
+    /** The game moves on when it hears the child say something. It listens for a voice only and never judges the speech. */
+    val voiceTrigger: Boolean = false,
+    /** The child can record a word and hear themselves, then the model again. Nothing is kept after the game. */
+    val recordPlayback: Boolean = false,
 ) {
     fun clamped() = copy(
         trialsPerGame = (trialsPerGame.coerceIn(10, 50) / 5) * 5,

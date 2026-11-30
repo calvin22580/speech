@@ -557,4 +557,24 @@ final class DemoDataTests: XCTestCase {
         r2.present(board[1])
         XCTAssertTrue(r2.turnIsLogged)
     }
+
+    func testVoiceGateOpensOnSpeechThenAPause() {
+        let g = VoiceGate()
+        func run(_ levels: [(Double, Int)]) -> Bool {
+            var done = false
+            for (db, n) in levels { for _ in 0..<n where g.feed(db, ms: 50) { done = true } }
+            return done
+        }
+        // A quiet room, then a short bump: not a voice.
+        XCTAssertFalse(run([(-55, 8), (-20, 2), (-55, 20)]))
+        XCTAssertFalse(g.heard)
+        // A word (about half a second), then a pause.
+        XCTAssertFalse(run([(-22, 10)]))
+        XCTAssertTrue(g.heard)
+        XCTAssertTrue(run([(-55, 10)]))
+        // A noisy room needs a louder voice, but a voice still opens it.
+        g.reset()
+        XCTAssertFalse(run([(-34, 8), (-30, 20)]))
+        XCTAssertTrue(run([(-12, 8), (-34, 10)]))
+    }
 }

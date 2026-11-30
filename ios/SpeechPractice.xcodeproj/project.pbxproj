@@ -229,6 +229,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Speech Practice";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "If a grown-up switches it on, the app listens for your child saying a word so the game can move on, or lets them hear themselves back. Nothing is saved or sent anywhere.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIRequiresFullScreen = YES;
@@ -260,6 +261,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Speech Practice";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "If a grown-up switches it on, the app listens for your child saying a word so the game can move on, or lets them hear themselves back. Nothing is saved or sent anywhere.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIRequiresFullScreen = YES;

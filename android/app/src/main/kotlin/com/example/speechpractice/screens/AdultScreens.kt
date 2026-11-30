@@ -7,7 +7,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.example.speechpractice.audio.Mic
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -204,6 +209,25 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
             }
             SwitchRow("Show the written word", s.writtenWord, { saveSettings(s.copy(writtenWord = it)) }, help = "For children who are reading.")
             SwitchRow("Calm mode", s.calmMode, { saveSettings(s.copy(calmMode = it)) }, help = "Less movement and quieter effects.")
+            // The two microphone features ask for the microphone when switched on; if that is refused the switch stays off.
+            val micContext = LocalContext.current
+            var micWanted by remember { mutableStateOf("") }
+            var micRefused by remember { mutableStateOf(false) }
+            val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+                micRefused = !ok
+                if (ok) {
+                    val now = app.repo.profile(profileId)?.settings ?: s
+                    saveSettings(if (micWanted == "voice") now.copy(voiceTrigger = true) else now.copy(recordPlayback = true))
+                }
+            }
+            val micOk = Mic.allowed(micContext)
+            SwitchRow("Move on when the child speaks", s.voiceTrigger && micOk, { on ->
+                if (!on) saveSettings(s.copy(voiceTrigger = false)) else if (micOk) saveSettings(s.copy(voiceTrigger = true)) else { micWanted = "voice"; askMic.launch(Manifest.permission.RECORD_AUDIO) }
+            }, help = "The game moves on when it hears the child say something, so they don't need to press the button. It only listens for a voice. It does not check the word, and nothing is recorded or sent anywhere. Works best in a quiet room.")
+            SwitchRow("Record and listen back", s.recordPlayback && micOk, { on ->
+                if (!on) saveSettings(s.copy(recordPlayback = false)) else if (micOk) saveSettings(s.copy(recordPlayback = true)) else { micWanted = "record"; askMic.launch(Manifest.permission.RECORD_AUDIO) }
+            }, help = "Adds a microphone button so the child can hear themselves, then the model again. The recording is dropped as soon as it has played.")
+            if (micRefused) Text("The microphone is switched off for this app. Turn it on in the device's Settings, under Apps.", color = Palette.help, fontSize = 15.sp)
             SliderRow("Voice", s.voiceVolume) { saveSettings(s.copy(voiceVolume = it)) }
             SliderRow("Effects", s.effectsVolume) { saveSettings(s.copy(effectsVolume = it)) }
             SliderRow("Music", s.musicVolume) { saveSettings(s.copy(musicVolume = it)) }

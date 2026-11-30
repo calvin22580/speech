@@ -145,6 +145,8 @@ fun iconFor(name: String): ImageVector = when (name) {
     "give" -> Icons.Rounded.CardGiftcard
     "want" -> Icons.Rounded.Favorite
     "gift" -> Icons.Rounded.CardGiftcard
+    "mic" -> Icons.Rounded.Mic
+    "ear" -> Icons.Rounded.Hearing
     else -> Icons.Rounded.Star
 }
 

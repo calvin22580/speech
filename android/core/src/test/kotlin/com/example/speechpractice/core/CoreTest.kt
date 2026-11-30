@@ -505,4 +505,20 @@ class DemoDataTest {
         r2.present(board[1])
         assertTrue(r2.turnIsLogged)
     }
+
+    @Test fun voiceGateOpensOnSpeechThenAPause() {
+        val g = VoiceGate()
+        fun run(levels: List<Pair<Float, Int>>): Boolean { var done = false; for ((db, n) in levels) repeat(n) { if (g.feed(db, 50)) done = true }; return done }
+        // A quiet room, then a short bump: not a voice.
+        assertFalse(run(listOf(-55f to 8, -20f to 2, -55f to 20)))
+        assertFalse(g.heard)
+        // A word (about half a second), then a pause.
+        assertFalse(run(listOf(-22f to 10)))
+        assertTrue(g.heard)
+        assertTrue(run(listOf(-55f to 10)))
+        // A noisy room needs a louder voice, but a voice still opens it.
+        g.reset()
+        assertFalse(run(listOf(-34f to 8, -30f to 20)))
+        assertTrue(run(listOf(-12f to 8, -34f to 10)))
+    }
 }

@@ -49,7 +49,9 @@ import com.example.speechpractice.GROWN_UP
 import com.example.speechpractice.GameFinish
 import com.example.speechpractice.MAX_PLAYERS
 import com.example.speechpractice.Screen
+import androidx.compose.ui.platform.LocalContext
 import com.example.speechpractice.audio.Effect
+import com.example.speechpractice.audio.Mic
 import com.example.speechpractice.core.*
 import com.example.speechpractice.core.Result
 import com.example.speechpractice.core.Target
@@ -475,9 +477,26 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
     val item = p.item
     val listen = item.promptMode == PromptMode.LISTEN_AND_COPY
     val showText = profile.settings.writtenWord || item.level == Level.SENTENCE
+    val context = LocalContext.current
+    val mic = remember { Mic(context) }
+    DisposableEffect(Unit) { onDispose { mic.cancel() } }
+    // The settings of the child whose turn it is. Voice trigger is for independent play only: with scoring on, the grown-up's tap moves the game on.
+    val turnSettings = host.runner.seat.profile.settings
+    val micAllowed = remember { Mic.allowed(context) }
+    val voiceOn = turnSettings.voiceTrigger && !scored && !host.freeTurn && micAllowed
+    val recordOn = turnSettings.recordPlayback && !host.freeTurn && micAllowed
+
+    /** Voice trigger: when the child says something and stops, it counts as pressing their button. Nothing is judged or kept. */
+    fun listenForVoice() {
+        if (!voiceOn || !ready || host.retryOffer) return
+        mic.listen { if (ready && host.prompt?.key == p.key && !host.retryOffer) host.complete(Result.UNSCORED, CompletedBy.VOICE) }
+    }
     fun playModel(then: (() -> Unit)? = null) {
+        // The microphone is closed while the app talks, so it never mistakes its own voice for the child's.
+        val wasListening = mic.state == Mic.State.LISTENING
+        mic.cancel()
         host.modelPlayed = true
-        app.voice.speak(item.display) { then?.invoke() }
+        app.voice.speak(item.display) { then?.invoke(); if (wasListening) listenForVoice() }
     }
     LaunchedEffect(Unit) {
         if (listen) {
@@ -492,6 +511,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
             big = false
         }
         ready = true
+        listenForVoice()
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val gameW = (maxWidth - dock).coerceAtLeast(80.dp)
@@ -524,7 +544,23 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (big && listen) "Listen!" else S.sayIt, fontSize = 23.sp, fontWeight = FontWeight.Black, color = Theme.brand, maxLines = 1)
-                RoundButton("speaker", "Hear it again", { playModel() }, color = Theme.sky, tint = Color.White, size = 46.dp)
+                RoundButton("speaker", "Hear it again", { playModel() }, color = Theme.sky, tint = Color.White, size = if (recordOn) 40.dp else 46.dp)
+                if (recordOn) {
+                    // Record and play back: the child hears themselves, then the model again to compare.
+                    val busy = mic.state == Mic.State.RECORDING || mic.state == Mic.State.PLAYING
+                    RoundButton(
+                        if (mic.state == Mic.State.PLAYING) "ear" else "mic", if (mic.state == Mic.State.RECORDING) "Recording" else "Record and listen",
+                        { if (busy) mic.cancel() else if (ready) { app.voice.stop(); mic.record { playModel() } } },
+                        Modifier.scale(if (mic.state == Mic.State.RECORDING && mic.loud) 1.15f else 1f),
+                        color = if (mic.state == Mic.State.RECORDING) Theme.coral else if (mic.state == Mic.State.PLAYING) Theme.grape else Color.White,
+                        tint = if (busy) Color.White else Theme.coral, size = 40.dp,
+                    )
+                }
+            }
+            if (mic.state == Mic.State.LISTENING) {
+                // Voice trigger is listening: a small microphone that grows when it hears something.
+                Icon(iconFor("mic"), contentDescription = "Listening", tint = if (mic.loud) Theme.coral else Theme.inkSoft,
+                    modifier = Modifier.size(18.dp).scale(if (mic.loud) 1.4f else 1f))
             }
             host.runner.repetitionLabel?.let { label ->
                 val (n, of) = label.split('/').map(String::toInt)

@@ -132,3 +132,51 @@ class Entitlements(private val flags: FeatureFlags, private val owned: List<Enti
     fun canPlay(gameId: String) = isFull || gameId in trialGames
     fun canTarget(soundId: String) = isFull || soundId in trialSounds
 }
+
+/**
+ * Voice trigger: decides from loudness alone when someone has said something and then stopped. It never looks at what was
+ * said, so it cannot judge speech; it only saves the child a button press. Feed it microphone levels in decibels
+ * (0 = as loud as the microphone goes, about -60 = a quiet room).
+ */
+class VoiceGate(
+    private val minSpeechMs: Int = 180,
+    private val pauseMs: Int = 450,
+    private val marginDb: Float = 12f,
+    private val settleMs: Int = 300,
+) {
+    private var settled = 0
+    private var floorDb = -60f
+    private var loudMs = 0
+    private var quietMs = 0
+    /** True once a voice has been heard (before the closing pause). */
+    var heard = false; private set
+    /** True while the current sound is above the room's background level. */
+    var loud = false; private set
+
+    /** How loud a sound must be to count: well above the room, but never so high that a quiet child is missed. */
+    val thresholdDb: Float get() = (floorDb + marginDb).coerceIn(-42f, -14f)
+
+    /** One reading of [db] covering [ms] milliseconds. Returns true once speech and then a pause have been heard. */
+    fun feed(db: Float, ms: Int): Boolean {
+        if (settled < settleMs) {
+            // The first moments measure the room. A room louder than -30 is treated as -30 so the gate can still open.
+            floorDb = if (settled == 0) db else maxOf(floorDb, db)
+            floorDb = floorDb.coerceIn(-70f, -30f)
+            settled += ms
+            return false
+        }
+        loud = db >= thresholdDb
+        if (loud) {
+            loudMs += ms
+            quietMs = 0
+            if (loudMs >= minSpeechMs) heard = true
+        } else {
+            quietMs += ms
+            if (!heard && quietMs >= 250) loudMs = 0 // a click or a bump, not a voice
+            if (heard && quietMs >= pauseMs) return true
+        }
+        return false
+    }
+
+    fun reset() { settled = 0; loudMs = 0; quietMs = 0; heard = false; loud = false }
+}

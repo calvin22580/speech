@@ -41,6 +41,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
             "scoringButtons" to s.scoringButtons.code, "writtenWord" to s.writtenWord, "calmMode" to s.calmMode,
             "voiceVolume" to s.voiceVolume.toDouble(), "effectsVolume" to s.effectsVolume.toDouble(),
             "musicVolume" to s.musicVolume.toDouble(), "reviewThreshold" to s.reviewThreshold,
+            "voiceTrigger" to s.voiceTrigger, "recordPlayback" to s.recordPlayback,
         ),
     )
 
@@ -56,6 +57,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
             writtenWord = m["writtenWord"] as? Boolean ?: d.writtenWord, calmMode = m["calmMode"] as? Boolean ?: d.calmMode,
             voiceVolume = n("voiceVolume")?.toFloat() ?: d.voiceVolume, effectsVolume = n("effectsVolume")?.toFloat() ?: d.effectsVolume,
             musicVolume = n("musicVolume")?.toFloat() ?: d.musicVolume, reviewThreshold = n("reviewThreshold")?.toInt() ?: d.reviewThreshold,
+            voiceTrigger = m["voiceTrigger"] as? Boolean ?: d.voiceTrigger, recordPlayback = m["recordPlayback"] as? Boolean ?: d.recordPlayback,
         )
     }
 

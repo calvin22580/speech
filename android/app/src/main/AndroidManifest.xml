@@ -2,7 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No INTERNET permission: the app is fully offline (TEC-08). No location, microphone or camera in v1.0. -->
+    <!-- No INTERNET permission: the app is fully offline (TEC-08). No location or camera. -->
+    <!-- Microphone: only if a grown-up switches on "Move on when the child speaks" or "Record and listen back". Sound stays in memory and is never saved or sent. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
 
     <queries>

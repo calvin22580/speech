@@ -64,6 +64,10 @@ public struct ProfileSettings: Equatable, Codable, Sendable {
     public var effectsVolume: Double = 0.7
     public var musicVolume: Double = 0.4
     public var reviewThreshold = 80 // RPT-06
+    /// The game moves on when it hears the child say something. It listens for a voice only and never judges the speech.
+    public var voiceTrigger = false
+    /// The child can record a word and hear themselves, then the model again. Nothing is kept after the game.
+    public var recordPlayback = false
 
     public init() {}
 
@@ -80,7 +84,7 @@ public struct ProfileSettings: Equatable, Codable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case trialsPerGame, repetitions, dailyGoal, scoringButtons, writtenWord, calmMode, voiceVolume, effectsVolume, musicVolume, reviewThreshold
+        case trialsPerGame, repetitions, dailyGoal, scoringButtons, writtenWord, calmMode, voiceVolume, effectsVolume, musicVolume, reviewThreshold, voiceTrigger, recordPlayback
     }
 
     /// Lenient decoding: missing keys keep their defaults, so older stored settings still load.
@@ -96,6 +100,8 @@ public struct ProfileSettings: Equatable, Codable, Sendable {
         effectsVolume = try c.decodeIfPresent(Double.self, forKey: .effectsVolume) ?? effectsVolume
         musicVolume = try c.decodeIfPresent(Double.self, forKey: .musicVolume) ?? musicVolume
         reviewThreshold = try c.decodeIfPresent(Int.self, forKey: .reviewThreshold) ?? reviewThreshold
+        voiceTrigger = try c.decodeIfPresent(Bool.self, forKey: .voiceTrigger) ?? voiceTrigger
+        recordPlayback = try c.decodeIfPresent(Bool.self, forKey: .recordPlayback) ?? recordPlayback
     }
 }
 

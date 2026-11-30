@@ -135,6 +135,7 @@ struct ProfileDetailScreen: View {
     @State private var sheet: DetailSheet?
     @State private var scoredPicker = false
     @State private var message: String?
+    @State private var micRefused = false
 
     var body: some View {
         let _ = app.version
@@ -142,6 +143,15 @@ struct ProfileDetailScreen: View {
             detail(profile)
         } else {
             Color.clear.onAppear { app.back() }
+        }
+    }
+
+    /// Turning a microphone feature on asks for the microphone first; if that is refused the switch stays off.
+    private func withMicrophone(_ on: Bool, _ set: @escaping (Bool) -> Void) {
+        if !on { set(false); return }
+        Mic.ask { ok in
+            micRefused = !ok
+            set(ok)
         }
     }
 
@@ -337,6 +347,15 @@ struct ProfileDetailScreen: View {
         }
         SwitchRow(label: "Show the written word", isOn: s.writtenWord, help: "For children who are reading.") { v in saveSettings(profile) { $0.writtenWord = v } }
         SwitchRow(label: "Calm mode", isOn: s.calmMode, help: "Less movement and quieter effects.") { v in saveSettings(profile) { $0.calmMode = v } }
+        SwitchRow(label: "Move on when the child speaks", isOn: s.voiceTrigger && Mic.allowed,
+                  help: "The game moves on when it hears the child say something, so they don't need to press the button. It only listens for a voice. It does not check the word, and nothing is recorded or sent anywhere. Works best in a quiet room.") { v in
+            withMicrophone(v) { ok in saveSettings(profile) { $0.voiceTrigger = ok } }
+        }
+        SwitchRow(label: "Record and listen back", isOn: s.recordPlayback && Mic.allowed,
+                  help: "Adds a microphone button so the child can hear themselves, then the model again. The recording is deleted as soon as it has played.") { v in
+            withMicrophone(v) { ok in saveSettings(profile) { $0.recordPlayback = ok } }
+        }
+        if micRefused { Text("The microphone is switched off for this app. Turn it on in the Settings app, under Speech Practice.").font(.scaled(15)).foregroundColor(Palette.help) }
         SliderRow(label: "Voice", value: s.voiceVolume) { v in saveSettings(profile) { $0.voiceVolume = v } }
         SliderRow(label: "Effects", value: s.effectsVolume) { v in saveSettings(profile) { $0.effectsVolume = v } }
         SliderRow(label: "Music", value: s.musicVolume) { v in saveSettings(profile) { $0.musicVolume = v } }

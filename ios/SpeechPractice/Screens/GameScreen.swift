@@ -315,6 +315,7 @@ struct GamePlayView: View {
         }
         .background(Theme.cream.ignoresSafeArea())
         .gateSheet(gated)
+        .onDisappear { Mic.restoreSession() }
         .onAppear {
             if app.repo.setting(SettingKey.seenGame(host.profile.id, gameId)) == nil {
                 help = true
@@ -525,6 +526,7 @@ struct PracticePrompt: View {
     @State private var ready = false
     @State private var big: Bool
     @State private var speaking = false
+    @StateObject private var mic = Mic()
 
     init(host: GameHost, p: PromptRequest, scored: Bool, dock: CGFloat, gated: Gated) {
         self.host = host; self.p = p; self.scored = scored; self.dock = dock; self.gated = gated
@@ -534,10 +536,38 @@ struct PracticePrompt: View {
     private var item: PracticeItem { p.item }
     private var showText: Bool { host.profile.settings.writtenWord || item.level == .sentence }
 
+    /// The settings of the child whose turn it is.
+    private var turnSettings: ProfileSettings { host.runner.seat.profile.settings }
+    /// Voice trigger: only in independent play (with scoring on, the grown-up's tap moves the game on).
+    private var voiceOn: Bool { turnSettings.voiceTrigger && !scored && !host.freeTurn && Mic.allowed }
+    private var recordOn: Bool { turnSettings.recordPlayback && !host.freeTurn && Mic.allowed }
+
     private func playModel(_ then: (() -> Void)? = nil) {
+        // The microphone is closed while the app talks, so it never mistakes its own voice for the child's.
+        let wasListening = mic.state == .listening
+        mic.cancel()
         host.modelPlayed = true
         speaking = true
-        app.voice.speak(item.display) { speaking = false; then?() }
+        app.voice.speak(item.display) {
+            speaking = false
+            then?()
+            if wasListening { listenForVoice() }
+        }
+    }
+
+    /// Voice trigger: when the child says something and stops, it counts as pressing their button. Nothing is judged or kept.
+    private func listenForVoice() {
+        guard voiceOn, ready, !host.retryOffer else { return }
+        mic.listen {
+            guard ready, host.prompt?.key == p.key, !host.retryOffer else { return }
+            host.complete(.unscored, by: .voice)
+        }
+    }
+
+    /// Record and play back: the child hears themselves, then the model again to compare.
+    private func recordAndPlay() {
+        app.voice.stop()
+        mic.record { playModel() }
     }
 
     private func setBig(_ on: Bool) {
@@ -578,7 +608,22 @@ struct PracticePrompt: View {
                     HStack(spacing: 8) {
                         Text(big && item.promptMode == .listenAndCopy ? "Listen!" : S.sayIt).font(.brand(24, .black)).foregroundColor(Theme.brand)
                             .lineLimit(1).minimumScaleFactor(0.7)
-                        RoundButton(symbol: "speaker.wave.2.fill", label: "Hear it again", color: Theme.sky, tint: .white, size: 46) { playModel() }
+                        RoundButton(symbol: "speaker.wave.2.fill", label: "Hear it again", color: Theme.sky, tint: .white, size: recordOn ? 40 : 46) { playModel() }
+                        if recordOn {
+                            RoundButton(symbol: mic.state == .playing ? "ear.fill" : "mic.fill", label: mic.state == .recording ? "Recording" : "Record and listen",
+                                        color: mic.state == .recording ? Theme.coral : (mic.state == .playing ? Theme.grape : .white),
+                                        tint: mic.state == .recording || mic.state == .playing ? .white : Theme.coral, size: 40) {
+                                if mic.state == .recording || mic.state == .playing { mic.cancel() } else if ready { recordAndPlay() }
+                            }
+                            .scaleEffect(mic.state == .recording && mic.loud ? 1.15 : 1)
+                            .animation(.easeOut(duration: 0.1), value: mic.loud)
+                        }
+                    }
+                    if mic.state == .listening {
+                        // Voice trigger is listening: a small microphone that grows when it hears something.
+                        Image(systemName: "mic.fill").font(.system(size: 15, weight: .bold)).foregroundColor(mic.loud ? Theme.coral : Theme.inkSoft)
+                            .scaleEffect(mic.loud ? 1.4 : 1).animation(.easeOut(duration: 0.1), value: mic.loud)
+                            .frame(height: 18).accessibilityLabel("Listening")
                     }
                     if host.runner.repetitionsThisStep > 1 {
                         let n = host.runner.repetitionIndex
@@ -638,7 +683,9 @@ struct PracticePrompt: View {
                 setBig(false)
             }
             ready = true
+            listenForVoice()
         }
+        .onDisappear { mic.cancel() }
     }
 
     private func wordText(_ size: CGFloat, width: CGFloat) -> some View {
