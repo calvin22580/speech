@@ -20,7 +20,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.speechpractice" // TODO: replace with the company's own id before release
+        applicationId = "uk.speechpractice.app" // Store id: fixed after the first upload. The namespace above is only the Kotlin code package.
         minSdk = 29 // Android 10 (TEC-02)
         targetSdk = 36 // Google Play target API rule from 31 Aug 2026
         // Each store upload needs a higher versionCode: pass -PversionCode=N.

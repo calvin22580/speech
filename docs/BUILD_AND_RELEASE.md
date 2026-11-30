@@ -46,7 +46,7 @@ docker run --rm -v "$PWD":/src -w /src/android ghcr.io/cirruslabs/android-sdk:36
 
 ### Releasing on Google Play
 
-1. Choose the final application id (currently the placeholder `com.example.speechpractice`, in `android/app/build.gradle.kts`). It can't change after the first upload.
+1. The application id is `uk.speechpractice.app` (in `android/app/build.gradle.kts`). It can't change after the first upload.
 2. Create an upload key once and keep it safe (`keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`). Add a `release` signing config that reads the passwords from environment variables or `~/.gradle/gradle.properties`, never from the repository.
 3. Set `versionCode` (a whole number that goes up with every upload) and `versionName`.
 4. Build the bundle: `./gradlew :app:bundleRelease` gives `app/build/outputs/bundle/release/app-release.aab`.
@@ -78,7 +78,7 @@ xcodebuild -project ios/SpeechPractice.xcodeproj -scheme SpeechPractice \
 
 ### Releasing on the App Store
 
-1. Choose the final bundle identifier (currently the placeholder `com.example.speechpractice`) and create it in your Apple Developer account.
+1. The bundle identifier is `uk.speechpractice.app`, registered in the Apple Developer account (team THD4LKVAHU) on 30 Nov 2026.
 2. Set **Version** (`MARKETING_VERSION`) and **Build** (`CURRENT_PROJECT_VERSION`) in the target's build settings.
 3. **Product → Archive**, then **Distribute App → App Store Connect**.
 4. In App Store Connect: put the app in the Kids category with the 6–8 or 5-and-under age band, complete App Privacy ("Data not collected"), add a privacy policy URL, screenshots for iPhone and iPad, and submit to TestFlight first. The privacy manifest (`PrivacyInfo.xcprivacy`) already declares no tracking and no data collected, and the app declares that it uses no non-exempt encryption.
