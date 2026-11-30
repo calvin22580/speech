@@ -29,6 +29,8 @@ import com.example.speechpractice.core.*
 import com.example.speechpractice.core.Result
 import com.example.speechpractice.core.Target
 import com.example.speechpractice.data.Settings
+import com.example.speechpractice.data.Reminder
+import androidx.compose.foundation.horizontalScroll
 import com.example.speechpractice.data.addDemoChild
 import com.example.speechpractice.ui.*
 
@@ -149,6 +151,11 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
     fun saveSettings(s: ProfileSettings) { app.repo.saveProfile(profile.copy(settings = s)); app.changed() }
     val s = profile.settings
 
+    val practice = remember(v) {
+        val now = System.currentTimeMillis()
+        PracticeDays.summary(app.repo.trials(profileId).map { it.localDay }.toSet(), now, app.tzOffsetMin(now))
+    }
+
     AdultScaffold(profile.nickname, onBack = { app.back() }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
             Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -171,6 +178,7 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
                 }, enabled = nickname.isNotBlank()) { Text("Save") }
             }
 
+            Text(practice, fontSize = 16.sp, color = Theme.inkSoft, modifier = Modifier.padding(top = 10.dp))
             Row(Modifier.padding(top = 12.dp)) {
                 Button(onClick = { app.go(Screen.Progress(profileId)) }) { Text("Progress") }
                 Spacer(Modifier.width(8.dp))
@@ -606,6 +614,26 @@ fun DeviceSettingsScreen(app: AppState) {
                 Chip("Left", app.barOnLeft) { app.barOnLeft = true }
                 Chip("Right", !app.barOnLeft) { app.barOnLeft = false }
             }
+
+            SectionTitle("Daily practice reminder")
+            Help("One quiet reminder a day for the grown-up. It never names a child and is skipped on days when someone has already practised.")
+            val context = LocalContext.current
+            val reminderHour = remember(v) { Reminder.hour(app.repo) }
+            var reminderRefused by remember { mutableStateOf(false) }
+            var wantedHour by remember { mutableStateOf<Int?>(null) }
+            fun setReminder(hour: Int?) {
+                app.repo.setSetting(Settings.REMINDER_HOUR, hour?.toString()); Reminder.schedule(context, hour); app.changed()
+            }
+            val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+                if (ok) setReminder(wantedHour) else reminderRefused = true
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                Chip("Off", reminderHour == null) { reminderRefused = false; setReminder(null) }
+                for ((hour, label) in Reminder.hours) Chip(label, reminderHour == hour) {
+                    if (Reminder.allowed(context)) setReminder(hour) else { wantedHour = hour; askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                }
+            }
+            if (reminderRefused) Help("Notifications are switched off for this app. Allow them in the device's Settings, then choose a time again.")
 
             SectionTitle("Switching player")
             Row {

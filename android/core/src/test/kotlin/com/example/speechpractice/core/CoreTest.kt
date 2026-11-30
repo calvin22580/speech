@@ -429,6 +429,18 @@ class GamesTest {
         assertTrue(gate.check(q, q.answer.toString()))
     }
 
+    @Test fun practiceDays() {
+        val now = 20_000L * 86_400_000L + 9 * 3_600_000L // 09:00 UTC on day 20000
+        fun d(back: Int) = Dates.localDay(now - back * 86_400_000L, 0)
+        val days = setOf(d(1), d(2), d(3), d(5))
+        assertEquals(3, PracticeDays.inARow(days, now, 0)) // today not yet practised: the run up to yesterday still counts
+        assertEquals(4, PracticeDays.inARow(days + d(0), now, 0))
+        assertEquals(0, PracticeDays.inARow(setOf(d(2)), now, 0))
+        assertEquals(listOf(false, true, false, true, true, true, false), PracticeDays.lastWeek(days, now, 0))
+        assertEquals("Practised on 4 of the last 7 days, 3 days in a row", PracticeDays.summary(days, now, 0))
+        assertEquals("No practice in the last 7 days", PracticeDays.summary(emptySet(), now, 0))
+    }
+
     @Test fun entitlements() {
         val trial = Entitlements(FeatureFlags(enforceTrial = true), emptyList())
         assertFalse(trial.canAddProfile(1)); assertFalse(trial.canPlay("pairs"))

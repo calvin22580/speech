@@ -205,3 +205,27 @@ class VoiceGate(
 
     fun reset() { settled = 0; loudMs = 0; quietMs = 0; heard = false; loud = false }
 }
+
+/**
+ * Home practice at a glance for the grown-up: which of the last seven days had any practice, and how many days in a
+ * row. Shown only in the grown-ups' area, so it encourages a routine without putting pressure on the child.
+ */
+object PracticeDays {
+    private const val DAY = 86_400_000L
+    /** Oldest first, today last. */
+    fun lastWeek(days: Set<String>, nowMs: Long, offsetMin: Int): List<Boolean> =
+        (6 downTo 0).map { Dates.localDay(nowMs - it * DAY, offsetMin) in days }
+    /** Days in a row up to today, or up to yesterday if today has no practice yet (so the run is not "lost" at breakfast). */
+    fun inARow(days: Set<String>, nowMs: Long, offsetMin: Int): Int {
+        var k = if (Dates.localDay(nowMs, offsetMin) in days) 0 else 1
+        var n = 0
+        while (Dates.localDay(nowMs - k * DAY, offsetMin) in days) { n++; k++ }
+        return n
+    }
+    fun summary(days: Set<String>, nowMs: Long, offsetMin: Int): String {
+        val week = lastWeek(days, nowMs, offsetMin).count { it }
+        val run = inARow(days, nowMs, offsetMin)
+        val a = if (week == 0) "No practice in the last 7 days" else "Practised on $week of the last 7 days"
+        return if (run >= 2) "$a, $run days in a row" else a
+    }
+}

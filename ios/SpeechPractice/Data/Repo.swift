@@ -9,6 +9,7 @@ enum SettingKey {
     static let pinRecovery = "pin_recovery"
     static let switching = "profile_switching" // children | adults (SET-10)
     static let backups = "backups" // on | off (SET-11)
+    static let reminderHour = "reminder_hour" // hour of the day for the daily practice reminder, or absent for none
     static let lockedProfile = "locked_profile" // PRF-05
     static let lastProfile = "last_profile"
     static func seenGame(_ profileId: String, _ gameId: String) -> String { "seen:\(profileId):\(gameId)" }

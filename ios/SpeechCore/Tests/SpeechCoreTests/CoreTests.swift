@@ -475,6 +475,18 @@ final class GamesTests: XCTestCase {
         XCTAssertTrue(gate.check(q, "\(q.answer)"))
     }
 
+    func testPracticeDays() {
+        let now: Int64 = 20_000 * 86_400_000 + 9 * 3_600_000
+        func d(_ back: Int64) -> String { Dates.localDay(now - back * 86_400_000, 0) }
+        let days: Set<String> = [d(1), d(2), d(3), d(5)]
+        XCTAssertEqual(PracticeDays.inARow(days, nowMs: now, offsetMin: 0), 3)
+        XCTAssertEqual(PracticeDays.inARow(days.union([d(0)]), nowMs: now, offsetMin: 0), 4)
+        XCTAssertEqual(PracticeDays.inARow([d(2)], nowMs: now, offsetMin: 0), 0)
+        XCTAssertEqual(PracticeDays.lastWeek(days, nowMs: now, offsetMin: 0), [false, true, false, true, true, true, false])
+        XCTAssertEqual(PracticeDays.summary(days, nowMs: now, offsetMin: 0), "Practised on 4 of the last 7 days, 3 days in a row")
+        XCTAssertEqual(PracticeDays.summary([], nowMs: now, offsetMin: 0), "No practice in the last 7 days")
+    }
+
     func testEntitlements() {
         let trial = Entitlements(flags: FeatureFlags(enforceTrial: true), owned: [])
         XCTAssertFalse(trial.canAddProfile(existing: 1))

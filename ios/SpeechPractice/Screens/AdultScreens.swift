@@ -175,6 +175,8 @@ struct ProfileDetailScreen: View {
         AdultScaffold(title: profile.nickname, onBack: { app.back() }) {
             header(profile)
 
+            Text(PracticeDays.summary(Set(app.repo.trials(profileId).map(\.localDay)), nowMs: Dates.nowMs(), offsetMin: app.tzOffsetMin()))
+                .font(.scaled(16)).foregroundColor(Theme.inkSoft).padding(.top, 10)
             HStack {
                 Button("Progress") { app.go(.progress(profileId)) }.buttonStyle(.borderedProminent)
                 Button("Scored session") { scoredPicker = true }.buttonStyle(.borderedProminent).disabled(active.isEmpty)
@@ -803,6 +805,15 @@ struct DeviceSettingsScreen: View {
     @EnvironmentObject var store: Store
     @State private var sheet: SettingsSheet?
     @State private var recovery: String?
+    @State private var reminderRefused = false
+
+    private func setReminder(_ hour: Int?) {
+        Reminder.set(hour: hour) { ok in
+            reminderRefused = !ok
+            app.repo.setSetting(SettingKey.reminderHour, ok ? hour.map(String.init) : nil)
+            app.changed()
+        }
+    }
 
     var body: some View {
         let _ = app.version
@@ -816,6 +827,19 @@ struct DeviceSettingsScreen: View {
                 Chip("Left", app.barOnLeft) { app.barOnLeft = true }
                 Chip("Right", !app.barOnLeft) { app.barOnLeft = false }
             }
+
+            SectionTitle("Daily practice reminder")
+            HelpText("One quiet reminder a day for the grown-up. It never names a child.")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    let reminderHour = Reminder.hour(app.repo)
+                    Chip("Off", reminderHour == nil) { setReminder(nil) }
+                    ForEach(Reminder.hours, id: \.0) { item in
+                        Chip(item.1, reminderHour == item.0) { setReminder(item.0) }
+                    }
+                }
+            }
+            if reminderRefused { HelpText("Notifications are switched off for this app. Allow them in the device's Settings, then choose a time again.") }
 
             SectionTitle("Switching player")
             HStack {

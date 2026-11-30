@@ -244,3 +244,26 @@ public final class VoiceGate {
 
     public func reset() { settled = 0; loudMs = 0; quietMs = 0; heard = false; loud = false }
 }
+
+/// Home practice at a glance for the grown-up: which of the last seven days had any practice, and how many days in a
+/// row. Shown only in the grown-ups' area, so it encourages a routine without putting pressure on the child.
+public enum PracticeDays {
+    private static let day: Int64 = 86_400_000
+    /// Oldest first, today last.
+    public static func lastWeek(_ days: Set<String>, nowMs: Int64, offsetMin: Int) -> [Bool] {
+        stride(from: 6, through: 0, by: -1).map { days.contains(Dates.localDay(nowMs - Int64($0) * day, offsetMin)) }
+    }
+    /// Days in a row up to today, or up to yesterday if today has no practice yet (so the run is not "lost" at breakfast).
+    public static func inARow(_ days: Set<String>, nowMs: Int64, offsetMin: Int) -> Int {
+        var k: Int64 = days.contains(Dates.localDay(nowMs, offsetMin)) ? 0 : 1
+        var n = 0
+        while days.contains(Dates.localDay(nowMs - k * day, offsetMin)) { n += 1; k += 1 }
+        return n
+    }
+    public static func summary(_ days: Set<String>, nowMs: Int64, offsetMin: Int) -> String {
+        let week = lastWeek(days, nowMs: nowMs, offsetMin: offsetMin).filter { $0 }.count
+        let run = inARow(days, nowMs: nowMs, offsetMin: offsetMin)
+        let a = week == 0 ? "No practice in the last 7 days" : "Practised on \(week) of the last 7 days"
+        return run >= 2 ? "\(a), \(run) days in a row" : a
+    }
+}

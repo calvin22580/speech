@@ -98,3 +98,10 @@ The person the app is for tried the first build and sent a list of changes. What
 - **Still switched off:** `FeatureFlags.enforceTrial` stays false until the two products exist in App Store Connect and Play Console, so testers keep everything unlocked. Settings, Purchases shows the plans page either way.
 - **Where buying lives:** only in the grown-ups' area (Settings, Purchases), never in the children's games. Restore purchases and a link to manage or cancel are on the same page.
 - **Not done yet:** privacy policy and terms pages at the addresses in `Strings` (store readiness step), and the products themselves in the two stores.
+
+## Guided first session and home practice (decided on Calvin's behalf, 30 November 2026)
+
+- **Guided first session:** setup now ends with four short tips for the grown-up and a "Start the first game" button that goes straight into Ladder Climb with the new child. "Not now" goes to the usual first screen.
+- **Daily reminder:** off by default. A grown-up can choose morning, after school or evening in Settings. It is a local notification, never names a child, and on Android is skipped on days when someone has already practised (iOS cannot check at that moment, so it always shows).
+- **Practice days:** each child's page in the grown-ups' area shows "Practised on N of the last 7 days" and the run of days in a row. This is deliberately not shown to the child: streaks that a child can "lose" are the kind of nudge the UK children's code advises against, and the child already has the daily rainbow and stickers.
+- **Weekly targets set by the therapist** arrive with the therapist package (build 6), where a home programme can be sent to the parent's device.
