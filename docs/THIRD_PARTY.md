@@ -35,3 +35,9 @@ No third-party packages. It uses only Apple frameworks: SwiftUI, UIKit, AVFounda
 - The word bank, sentences and sound cards were written for this project.
 
 If recorded audio or commissioned artwork is added later, record its source and licence here.
+
+## Fonts, pictures and voice
+
+- **Nunito** and **Andika** fonts, SIL Open Font License 1.1 (`docs/LICENSE-Nunito-OFL.txt`, `docs/LICENSE-Andika-OFL.txt`).
+- **Material Icons** (Android only), Apache License 2.0, via `androidx.compose.material:material-icons-extended`.
+- **Pictures and recorded voice** were generated for this app with Google Gemini models through the scripts in `tools/`. The API key is read from the `GEMINI_API_KEY` environment variable (or a file named by `GEMINI_API_KEY_FILE`) and must never be committed.
