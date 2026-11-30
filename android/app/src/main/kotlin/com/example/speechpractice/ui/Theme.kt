@@ -240,7 +240,7 @@ fun Star(size: Dp = 28.dp, filled: Boolean = true, modifier: Modifier = Modifier
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         path.close()
-        drawPath(path, if (filled) Theme.sun else Color.White.copy(alpha = 0.55f))
-        drawPath(path, if (filled) Theme.sunDark else Theme.line, style = Stroke(width = this.size.minDimension * 0.08f))
+        drawPath(path, if (filled) Theme.sun else Theme.line)
+        drawPath(path, if (filled) Theme.sunDark else Color(0xFFC5CCD5), style = Stroke(width = this.size.minDimension * 0.08f))
     }
 }

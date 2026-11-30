@@ -189,8 +189,8 @@ struct Star: View {
     var filled = true
     var body: some View {
         StarShape()
-            .fill(filled ? Theme.sun : Color.white.opacity(0.55))
-            .overlay(StarShape().stroke(filled ? Theme.sunDark : Theme.line, style: StrokeStyle(lineWidth: size * 0.08, lineJoin: .round)))
+            .fill(filled ? Theme.sun : Theme.line)
+            .overlay(StarShape().stroke(filled ? Theme.sunDark : Color(hex: 0xC5CCD5), style: StrokeStyle(lineWidth: size * 0.08, lineJoin: .round)))
             .frame(width: size, height: size)
     }
 }

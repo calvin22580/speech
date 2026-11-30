@@ -204,11 +204,11 @@ fun WhoIsPlayingScreen(app: AppState) {
                                 val last = app.repo.setting(Settings.LAST_PROFILE)
                                 // ADL-06: in "Adults switch children" mode, choosing a different child needs the gate.
                                 if (app.adultsSwitch && last != null && last != p.id) gated.run(open) else open()
-                            }.card(32.dp).padding(horizontal = 20.dp, vertical = 16.dp).semantics { contentDescription = "Play as ${p.nickname}" },
+                            }.card(32.dp).padding(horizontal = 20.dp, vertical = 12.dp).semantics { contentDescription = "Play as ${p.nickname}" },
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            AvatarBubble(app.avatar(p.avatarId), 130.dp, item = reward.equippedItem)
-                            Spacer(Modifier.height(8.dp))
+                            AvatarBubble(app.avatar(p.avatarId), 104.dp, item = reward.equippedItem)
+                            Spacer(Modifier.height(4.dp))
                             Text(p.nickname, fontSize = 24.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1)
                         }
                     }
@@ -314,7 +314,7 @@ fun HubScreen(app: AppState, profileId: String) {
                                         Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(40.dp))
                                     }
                                 }
-                                Text(Games.name(g), fontSize = 18.sp, fontWeight = FontWeight.Black, color = Theme.ink, textAlign = TextAlign.Center, maxLines = 1,
+                                Text(Games.name(g), fontSize = 16.sp, fontWeight = FontWeight.Black, color = Theme.ink, textAlign = TextAlign.Center, maxLines = 1,
                                     modifier = Modifier.padding(top = 6.dp))
                             }
                         }

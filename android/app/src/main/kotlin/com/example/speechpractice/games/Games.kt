@@ -198,16 +198,19 @@ fun BalloonPop(c: GameController) {
     Box(Modifier.fillMaxSize()) {
         WorldBackground(c.theme)
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(top = TOP_BAR)) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                // Balloons shrink a little on short screens so three rows never overlap.
+                val bh = minOf(84.dp, maxHeight / 3 - 6.dp)
+                val bw = bh * 0.76f
                 Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.SpaceEvenly) {
                     wave.chunked(5).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             row.forEach { b ->
                                 val dy = if (c.calm) 0f else sin(drift + b.phase) * 7f
-                                Box(Modifier.size(68.dp, 86.dp).offset(y = dy.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(bw + 4.dp, bh + 2.dp).offset(y = dy.dp), contentAlignment = Alignment.Center) {
                                     if (b.id !in gone) BalloonView(
                                         b.color,
-                                        Modifier.size(64.dp, 84.dp).squish(enabled = !c.busy && !ending) {
+                                        Modifier.size(bw, bh).squish(enabled = !c.busy && !ending) {
                                             c.effect(Effect.TAP)
                                             c.prompt(actionLabel = "Pop!", actionEmoji = "ic:tap") { item ->
                                                 gone.add(b.id)
