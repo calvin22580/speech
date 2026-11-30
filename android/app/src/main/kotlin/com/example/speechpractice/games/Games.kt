@@ -191,7 +191,8 @@ fun LadderClimb(c: GameController) {
             val side = 96.dp
             val cols = if (plan.squares <= 30) 6 else if (plan.squares <= 64) 8 else 10
             val rows = (plan.squares + cols - 1) / cols
-            val cell = minOf((maxWidth - side - 16.dp) / cols, (maxHeight - TOP_BAR - 12.dp) / rows)
+            // Never below a few points, so a very narrow moment (such as mid-rotation) can't produce a negative size.
+            val cell = minOf((maxWidth - side - 16.dp) / cols, (maxHeight - TOP_BAR - 12.dp) / rows).coerceAtLeast(6.dp)
             val ox = side + (maxWidth - side - cell * cols) / 2
             val oy = TOP_BAR + (maxHeight - TOP_BAR - 8.dp - cell * rows) / 2
             fun centre(sq: Int): Pair<Dp, Dp> {
@@ -421,7 +422,7 @@ fun FeedTheMonster(c: GameController) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = maxWidth
         val h = maxHeight
-        val base = minOf(h * 0.6f, w * 0.42f, 250.dp)
+        val base = minOf(h * 0.6f, w * 0.42f, 250.dp).coerceAtLeast(60.dp)
         val cardSide = minOf((h - TOP_BAR - 30.dp) / maxOf(hand.size, 2) - 10.dp, w * 0.3f, 132.dp).coerceAtLeast(56.dp)
         val tableX = w * 0.74f
         WorldBackground(c.theme, dim = 0.1f)
@@ -635,7 +636,7 @@ fun RocketBuilder(c: GameController) {
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val h = minOf(maxHeight - TOP_BAR - 24.dp, 320.dp)
+        val h = minOf(maxHeight - TOP_BAR - 24.dp, 320.dp).coerceAtLeast(80.dp)
         val w = h * 0.56f
         val full = maxHeight
         val rocketX by animateDpAsState(maxWidth * (if (options.isEmpty()) 0.5f else 0.34f), spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "rx")

@@ -225,7 +225,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
             // The word card lives in a panel at the side, so the game and its progress stay in view while a word is up.
             val dock = (maxWidth * 0.27f).coerceIn(172.dp, 230.dp)
-            val gameW = maxWidth - dock
+            val gameW = (maxWidth - dock).coerceAtLeast(80.dp)
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) { GAMES.getValue(gameId).invoke(controller) }
                 DockIdle(host, calm, Modifier.width(dock).fillMaxHeight())
@@ -424,9 +424,9 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
         ready = true
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val gameW = maxWidth - dock
-        val bigSide = minOf(maxHeight * 0.66f, gameW * 0.62f, 320.dp)
-        val small = minOf(dock - 28.dp, maxHeight * (if (showText) 0.36f else 0.42f))
+        val gameW = (maxWidth - dock).coerceAtLeast(80.dp)
+        val bigSide = minOf(maxHeight * 0.66f, gameW * 0.62f, 320.dp).coerceAtLeast(48.dp)
+        val small = minOf(dock - 28.dp, maxHeight * (if (showText) 0.36f else 0.42f)).coerceAtLeast(48.dp)
         // Zoomed: over the game, lightly dimmed. A tap sends it to the side straight away.
         AnimatedVisibility(big, Modifier.width(gameW).fillMaxHeight(), enter = if (calm) EnterTransition.None else fadeIn() + scaleIn(initialScale = 0.3f),
             exit = if (calm) ExitTransition.None else fadeOut() + scaleOut(targetScale = 0.3f, transformOrigin = TransformOrigin(1f, 0.5f))) {
