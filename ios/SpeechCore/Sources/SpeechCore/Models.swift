@@ -136,16 +136,18 @@ public struct Target: Identifiable, Equatable, Hashable, Sendable {
     public var weight: Int // ENG-03: 1 normal, 2 extra
     public var excludedSounds: Set<String>
     public var hiddenItemIds: Set<String>
+    /// Word lengths the adult ticked: 1, 2, 3 and 4 (four or more syllables). Empty = the starting ticks for the child's age.
+    public var syllables: Set<Int>
     public var active: Bool
     public var startedAt: Int64
     public var endedAt: Int64?
 
     public init(id: String, profileId: String, soundId: String, position: Position, level: Level, promptMode: PromptMode = .listenAndCopy,
                 carrierStemId: String? = nil, weight: Int = 1, excludedSounds: Set<String> = [], hiddenItemIds: Set<String> = [],
-                active: Bool = true, startedAt: Int64, endedAt: Int64? = nil) {
+                syllables: Set<Int> = [], active: Bool = true, startedAt: Int64, endedAt: Int64? = nil) {
         self.id = id; self.profileId = profileId; self.soundId = soundId; self.position = position; self.level = level
         self.promptMode = promptMode; self.carrierStemId = carrierStemId; self.weight = weight; self.excludedSounds = excludedSounds
-        self.hiddenItemIds = hiddenItemIds; self.active = active; self.startedAt = startedAt; self.endedAt = endedAt
+        self.hiddenItemIds = hiddenItemIds; self.syllables = syllables; self.active = active; self.startedAt = startedAt; self.endedAt = endedAt
     }
 }
 
@@ -173,6 +175,10 @@ public struct PracticeItem: Equatable, Hashable, Sendable {
     public var display: String
     public var image: String
     public var isSoundCard = false
+    /// How the picture should act out a two-word phrase ("color:#E5352B", "scale:0.55", "anim:jump", "sparkle").
+    public var effect: String?
+    /// Small symbol for the carrier phrase in use ("eye" for "I can see a…").
+    public var stemIcon: String?
 
     public init(itemId: String?, customItemId: String?, targetId: String, soundId: String, position: Position, level: Level,
                 promptMode: PromptMode, word: String, display: String, image: String, isSoundCard: Bool = false) {
@@ -261,6 +267,9 @@ public struct RewardState: Codable, Equatable, Sendable {
     public var equippedItem: String?
     public var goalDays: Set<String> = []
     public var placements: [StickerPlacement] = []
+    /// Stickers won from finished games on `stickerDay` (limit per day, RewardRules.stickersPerDay).
+    public var stickerDay: String?
+    public var stickersToday: Int?
     public init(profileId: String) { self.profileId = profileId }
 }
 

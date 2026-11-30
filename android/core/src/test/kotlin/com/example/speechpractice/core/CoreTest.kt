@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -316,6 +317,104 @@ class GamesTest {
         assertEquals(stickers.size, stickers.toSet().size) // no duplicates until the pack is complete
         val quit = rules.applyGame(s, 7, finished = false, 0, 60, "2027-01-02")
         assertEquals(s.stars + 7, quit.state.stars); assertNull(quit.sticker)
+    }
+
+    @Test fun wordLengthTicks() {
+        val engine = PracticeEngine(pack)
+        val t = target("t1", "k", Position.INITIAL)
+        val counts = engine.syllableCounts(t)
+        assertEquals(engine.itemsFor(t, null).size, counts.values.sum())
+        // The age band only sets the starting ticks; the adult's ticks win.
+        assertEquals(setOf(1, 2), engine.syllables(t, AgeBand.YOUNG))
+        val long = t.copy(syllables = setOf(3, 4))
+        val items = engine.itemsFor(long, AgeBand.YOUNG)
+        assertEquals((counts[3] ?: 0) + (counts[4] ?: 0), items.size)
+        assertTrue(items.all { it.syllables >= 3 })
+        // A sound in the middle of a word can't be in a one-syllable word.
+        assertEquals(null, engine.syllableCounts(target("m", "k", Position.MEDIAL))[1])
+    }
+
+    @Test fun carrierPhrasesMixAndRespectSounds() {
+        val engine = PracticeEngine(pack)
+        val t = target("c", "t", Position.INITIAL, Level.CARRIER)
+        val stems = engine.carrierStems(t)
+        // No target sound and no partner sound (t/d) in the phrase.
+        assertTrue(stems.none { "t" in it.sounds || "d" in it.sounds }, stems.toString())
+        assertTrue(stems.any { it.id == "thisismy" } && stems.any { it.id == "theres" } && stems.any { it.id == "ihave" })
+        val seq = engine.sequencer(listOf(t), null, emptyList(), Random(5))
+        val seen = HashSet<String>()
+        var last = ""
+        repeat(200) {
+            val item = seq.next()
+            val opener = item.display.removeSuffix(item.word).trim().removeSuffix(" a").removeSuffix(" an").removeSuffix(" some")
+            assertNotEquals(last, opener, "same phrase twice in a row")
+            last = opener
+            seen.add(opener)
+            assertNotNull(item.stemIcon)
+            assertFalse(pack.itemById.getValue(item.itemId!!).plural)
+        }
+        assertTrue(seen.size >= 4, seen.toString())
+        // "Same phrase every time".
+        val fixed = engine.sequencer(listOf(t.copy(carrierStemId = "icansee")), null, emptyList(), Random(5))
+        repeat(20) { assertTrue(fixed.next().display.startsWith("I can see ")) }
+        // A phrase is only used with words it suits: "I want a…" is not used for body parts.
+        assertTrue(engine.carrierStems(t, "body").none { it.id == "iwant" })
+    }
+
+    @Test fun twoWordPhrasesVary() {
+        val engine = PracticeEngine(pack)
+        val t = target("w", "k", Position.INITIAL, Level.TWO_WORD)
+        val mods = engine.modifiers(t)
+        assertTrue(mods.none { it.text in setOf("pink", "big", "green", "grey") }) // k and its partner g are left out
+        assertTrue(mods.any { it.after } && mods.any { !it.after })
+        val seq = engine.sequencer(listOf(t), null, emptyList(), Random(2))
+        var last: String? = null
+        var before = 0
+        var after = 0
+        repeat(100) {
+            val item = seq.next()
+            val mod = if (item.display.startsWith(item.word + " ")) { after++; item.display.removePrefix(item.word + " ") } else { before++; item.display.removeSuffix(" " + item.word) }
+            assertNotEquals(last, mod)
+            last = mod
+            assertNotNull(item.effect)
+            val src = pack.itemById.getValue(item.itemId!!)
+            assertTrue(src.article == "a" || src.article == "an")
+        }
+        assertTrue(before > 10 && after > 10)
+    }
+
+    @Test fun hidingAWordMidGame() {
+        val r = runner(profile(20), listOf(target("a", "g", Position.FINAL)), scored = false)
+        val first = r.currentOrNext()
+        assertTrue(r.hideCurrentItem())
+        r.complete(Result.SKIPPED, CompletedBy.ADULT_SCORE, false, 0)
+        while (!r.isFinished) {
+            assertNotEquals(first.identity, r.currentOrNext().identity)
+            r.complete(Result.UNSCORED, CompletedBy.CHILD_TAP, true, 0)
+        }
+    }
+
+    @Test fun stickerLimitsAndBook() {
+        val rules = RewardRules(pack)
+        var s = RewardState("p1")
+        val won = (1..5).map { rules.applyGame(s, 10, true, 10, 60, "2027-01-01").also { r -> s = r.state }.sticker }
+        assertEquals(3, won.count { it != null }) // first three games of the day
+        assertNotNull(rules.applyGame(s, 10, true, 10, 60, "2027-01-02").sticker)
+        assertEquals(s.stickers, StickerBook.tray(s))
+        s = s.copy(placements = listOf(StickerPlacement(s.stickers[0], 0.5f, 0.5f, 0)))
+        assertEquals(s.stickers.drop(1), StickerBook.tray(s))
+        assertEquals(1, StickerBook.pagesOpen(s))
+        s = s.copy(placements = List(StickerBook.PAGE_CAPACITY) { StickerPlacement("x", 0.5f, 0.5f, 0) })
+        assertEquals(2, StickerBook.pagesOpen(s))
+    }
+
+    @Test fun pinTriesShareTheWait() {
+        var now = 0L
+        val gate = AdultGate(Random(1)) { now }
+        repeat(3) { assertFalse(gate.attempt(false)) }
+        assertFalse(gate.attempt(true)); assertTrue(gate.secondsLocked > 0)
+        now += 30_001
+        assertTrue(gate.attempt(true))
     }
 
     @Test fun gateLocksAfterThreeFailures() {

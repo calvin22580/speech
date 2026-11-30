@@ -140,6 +140,12 @@ public final class SessionRunner {
         }
     }
 
+    /// An adult hid the word on the card: it is not offered again this game. False if it is the only word left.
+    public func hideCurrentItem() -> Bool {
+        guard let item = currentItem, !item.isSoundCard else { return false }
+        return seats[currentSeat].sequencer.remove(identity: item.identity)
+    }
+
     private func finishStep() {
         stepsDone += 1
         currentItem = nil

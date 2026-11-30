@@ -218,6 +218,9 @@ def main():
                     seen.add(f); jobs.append(("lead_" + re.sub(r"[^a-z0-9]+", "_", f.lower()).strip("_") + ".m4a", f, STYLE_LEADIN))
         for d in cfg["describingWords"]:
             jobs.append(("lead_" + d["text"] + ".m4a", d["text"], STYLE_LEADIN))
+        # Action words are said after the noun ("dog running"), so they are recorded as the end of a phrase.
+        for d in cfg.get("actionWords", []):
+            jobs.append(("tail_" + d["text"] + ".m4a", d["text"], STYLE_WORD))
     manifest_path = os.path.join(OUT, "manifest.json")
     manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {}
     if not args.force:

@@ -26,9 +26,14 @@ class AdultGate(private val random: Random = Random.Default, private val clock: 
     val secondsLocked get() = ((lockedUntil - clock()).coerceAtLeast(0) + 999) / 1000
 
     /** After 3 failed attempts, a 30-second wait. */
-    fun check(q: Question, input: String): Boolean {
+    fun check(q: Question, input: String): Boolean = attempt(input.trim().toIntOrNull() == q.answer)
+
+    /**
+     * Counts one try at the gate, whether it was the question or the PIN, so both share the 3-tries-then-wait rule.
+     * Returns false while the wait is running, even for a right answer.
+     */
+    fun attempt(ok: Boolean): Boolean {
         if (clock() < lockedUntil) return false
-        val ok = input.trim().toIntOrNull() == q.answer
         if (ok) failures = 0 else if (++failures >= 3) {
             failures = 0
             lockedUntil = clock() + 30_000
@@ -44,6 +49,9 @@ class RewardRules(private val pack: ContentPack) {
     companion object {
         const val GAMES_PER_WORLD = 5 // RWD-03
         const val WORLDS = 3 // one per theme (GAM-07)
+
+        /** Game stickers are won by the first three finished games each day, so they stay special (the daily-goal sticker is extra). */
+        const val STICKERS_PER_DAY = 3
     }
 
     fun worldsUnlocked(s: RewardState) = (1 + s.completedGames / GAMES_PER_WORLD).coerceAtMost(WORLDS)
@@ -59,12 +67,16 @@ class RewardRules(private val pack: ContentPack) {
         var s = before.copy(stars = before.stars + trialsCompleted)
         var sticker: String? = null
         val worldsBefore = worldsUnlocked(before)
+        if (s.stickerDay != today) s = s.copy(stickerDay = today, stickersToday = 0)
         if (finished) {
-            val packIdx = Math.floorMod(s.currentWorld, pack.stickerPacks.size)
-            val stickers = pack.stickerPacks[packIdx].stickers
-            val owned = s.stickers.toSet()
-            sticker = stickers.firstOrNull { it !in owned } ?: stickers[s.completedGames % stickers.size]
-            s = s.copy(stickers = s.stickers + sticker, completedGames = s.completedGames + 1)
+            if (s.stickersToday < STICKERS_PER_DAY) {
+                val packIdx = Math.floorMod(s.currentWorld, pack.stickerPacks.size)
+                val stickers = pack.stickerPacks[packIdx].stickers
+                val owned = s.stickers.toSet()
+                sticker = stickers.firstOrNull { it !in owned } ?: stickers[s.completedGames % stickers.size]
+                s = s.copy(stickers = s.stickers + sticker, stickersToday = s.stickersToday + 1)
+            }
+            s = s.copy(completedGames = s.completedGames + 1)
         }
         var goalSticker: String? = null
         if (todayTrials >= dailyGoal && today !in s.goalDays) {
@@ -75,6 +87,34 @@ class RewardRules(private val pack: ContentPack) {
         if (newWorld) s = s.copy(currentWorld = worldsUnlocked(s) - 1)
         val newItems = unlockedItems(s.stars) - unlockedItems(before.stars).toSet()
         return GameReward(s, sticker, goalSticker, newWorld, newItems)
+    }
+}
+
+/** Sticker book rules: each sticker won can be stuck once, a page holds a set number, and a full page opens the next. */
+object StickerBook {
+    const val PAGE_CAPACITY = 10
+    const val PAGES = 4
+
+    fun count(s: RewardState, page: Int) = s.placements.count { it.page == page }
+    fun isFull(s: RewardState, page: Int) = count(s, page) >= PAGE_CAPACITY
+
+    /** Pages the child can open: the first, plus one more for every page filled in order. */
+    fun pagesOpen(s: RewardState): Int {
+        var open = 1
+        while (open < PAGES && isFull(s, open - 1)) open++
+        return open
+    }
+
+    /** Stickers won but not on a page yet, in the order they were won. */
+    fun tray(s: RewardState): List<String> {
+        val placed = HashMap<String, Int>()
+        for (p in s.placements) placed[p.sticker] = (placed[p.sticker] ?: 0) + 1
+        val out = ArrayList<String>()
+        for (st in s.stickers) {
+            val n = placed[st] ?: 0
+            if (n > 0) placed[st] = n - 1 else out.add(st)
+        }
+        return out
     }
 }
 

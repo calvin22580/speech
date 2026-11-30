@@ -11,6 +11,8 @@ enum S {
     static let greatTrying = "Great trying!"
     static let goalReached = "Wow! You did lots of practice today. Time for a break!"
     static let grownUpCanSee = "Your grown-up can see how many words you've practised."
+    static let askGrownUp = "Ask a grown-up to help."
+    static let allTheWords = "Look at all the words you said!"
     static let sticker = "You got a sticker!"
     static let newWorld = "A new world is open on your map!"
     static let privacy = "Everything stays on this device. Nothing about your child is sent anywhere. There are no adverts and no tracking."
@@ -20,11 +22,11 @@ enum S {
     static let draftContent = "Development build: the word list is a draft that has not yet been checked by a speech and language therapist."
     static let praise = ["Great trying!", "Well done!", "Brilliant!", "Nice one!", "Super!", "Fantastic!"]
     static let rules: [String: String] = [
-        "ladder": "Say the word, then roll the dice and climb to the top.",
+        "ladder": "Say the word, roll the dice, then tap your friend to hop up the board.",
         "balloon": "Tap a balloon, say the word, and pop it!",
-        "monster": "Say the word, then feed it to the monster.",
+        "monster": "Pick a card, say the word, then feed it to the monster.",
         "dig": "Tap a sand hill to dig up a picture, say it, and find the treasure.",
-        "rocket": "Every word you say adds a piece to the rocket.",
+        "rocket": "Say the word, then choose the next piece for your rocket.",
         "pairs": "Turn over two cards and say both words.",
     ]
     static func hello(_ name: String) -> String { String(format: hubHello, name) }

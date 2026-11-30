@@ -45,10 +45,14 @@ struct BigButton: View {
     var height: CGFloat = 72
     var enabled = true
     var fill = false
+    /// Space either side of the label; smaller in narrow places such as the word panel.
+    var pad: CGFloat = 28
     let action: () -> Void
 
-    init(_ label: String, _ emoji: String, color: Color = Theme.sun, height: CGFloat = 72, enabled: Bool = true, fill: Bool = false, action: @escaping () -> Void) {
-        self.label = label; self.emoji = emoji; self.color = color; self.height = height; self.enabled = enabled; self.fill = fill; self.action = action
+    init(_ label: String, _ emoji: String, color: Color = Theme.sun, height: CGFloat = 72, enabled: Bool = true, fill: Bool = false, pad: CGFloat = 28,
+         action: @escaping () -> Void) {
+        self.label = label; self.emoji = emoji; self.color = color; self.height = height; self.enabled = enabled; self.fill = fill; self.pad = pad
+        self.action = action
     }
 
     private var dark: Color {
@@ -62,11 +66,11 @@ struct BigButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                ButtonIcon(ref: emoji, size: height * 0.44, color: text)
-                Text(label).font(.brand(height * 0.36, .black)).foregroundColor(text).lineLimit(1).minimumScaleFactor(0.6)
+            HStack(spacing: pad < 20 ? 6 : 12) {
+                ButtonIcon(ref: emoji, size: height * (pad < 20 ? 0.36 : 0.44), color: text)
+                Text(label).font(.brand(height * 0.36, .black)).foregroundColor(text).lineLimit(1).minimumScaleFactor(0.5)
             }
-            .padding(.horizontal, 28)
+            .padding(.horizontal, pad)
             .frame(minWidth: 64, maxWidth: fill ? .infinity : nil, minHeight: height)
         }
         .buttonStyle(ChunkyButtonStyle(color: face, dark: dark, radius: height * 0.36, enabled: enabled))
@@ -210,6 +214,8 @@ struct AdultGateView: View {
     @State private var input = ""
     @State private var stage = 0 // 0 question, 1 PIN, 2 recovery code
     @State private var error: String?
+    /// "Forgot PIN?" asks the question first, then the recovery code.
+    @State private var recovering = false
 
     var body: some View {
         NavigationStack {
@@ -223,7 +229,7 @@ struct AdultGateView: View {
                 case 1:
                     Section {
                         SecureField("PIN", text: $input).keyboardType(.numberPad)
-                        Button("Forgot PIN?") { stage = 2; input = ""; error = nil }
+                        Button("Forgot PIN?") { recovering = true; stage = 0; input = ""; error = nil; q = app.gate.newQuestion() }
                     } header: { Text("Enter your adult PIN") }
                 default:
                     Section {
@@ -239,7 +245,11 @@ struct AdultGateView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Continue", action: submit).disabled(input.isEmpty) }
             }
         }
-        .onAppear { q = app.gate.newQuestion() }
+        .onAppear {
+            q = app.gate.newQuestion()
+            // Once a PIN is set it is the only thing asked; the question is kept for first use and for "Forgot PIN?".
+            if app.hasPin && !forPinRecovery { stage = 1 }
+        }
     }
 
     private func submit() {
@@ -248,7 +258,7 @@ struct AdultGateView: View {
             guard let q else { return }
             if app.gate.check(q, input) {
                 input = ""; error = nil
-                if forPinRecovery { stage = 2 } else if app.hasPin { stage = 1 } else { app.unlockAdult(); onPass() }
+                if forPinRecovery || recovering { stage = 2 } else { app.unlockAdult(); onPass() }
             } else {
                 input = ""
                 let wait = app.gate.secondsLocked
@@ -256,7 +266,13 @@ struct AdultGateView: View {
                 self.q = app.gate.newQuestion()
             }
         case 1:
-            if app.checkPin(input) { app.unlockAdult(); onPass() } else { input = ""; error = "That PIN doesn't match." }
+            // The PIN shares the three-tries-then-wait rule with the question.
+            let right = app.checkPin(input)
+            if app.gate.attempt(right) { app.unlockAdult(); onPass() } else {
+                input = ""
+                let wait = app.gate.secondsLocked
+                error = wait > 0 ? "Please wait \(wait) seconds." : "That PIN doesn't match."
+            }
         default:
             if app.checkRecovery(input) { app.clearPin(); app.unlockAdult(); onPass() } else { error = "That code doesn't match." }
         }
@@ -267,7 +283,11 @@ struct AdultGateView: View {
 final class Gated: ObservableObject {
     @Published var pending: (() -> Void)?
     func run(_ app: AppState, _ action: @escaping () -> Void) {
-        if app.adultUnlocked { app.adultInput(); action() } else { pending = action }
+        if app.adultUnlocked { app.adultInput(); action() } else {
+            // A child who taps a grown-up button hears what to do instead of meeting a silent keypad.
+            app.voice.speak(S.askGrownUp)
+            pending = action
+        }
     }
 }
 

@@ -870,5 +870,47 @@
   "aspect": "1:1",
   "size": "1K",
   "raw": true
+ },
+ "ex_toes": {
+  "subject": "the five toes of one child's bare foot, seen from the front, close up, wiggling",
+  "cut": false,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ex_moon": {
+  "subject": "a crescent moon",
+  "cut": false,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ex_nose": {
+  "subject": "a child's face in profile with the nose clearly the main feature, close up on the nose",
+  "cut": false,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ex_yoyo": {
+  "subject": "a yo-yo toy on its string",
+  "cut": false,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ex_van": {
+  "subject": "a small delivery van, side view",
+  "cut": false,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ex_zip": {
+  "subject": "a zip fastener on a jacket, half open, close up",
+  "cut": false,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
  }
 }

@@ -128,6 +128,8 @@ data class Target(
     val weight: Int = 1, // ENG-03: 1 normal, 2 extra
     val excludedSounds: Set<String> = emptySet(),
     val hiddenItemIds: Set<String> = emptySet(),
+    /** Word lengths the adult ticked: 1, 2, 3 and 4 (four or more syllables). Empty = the starting ticks for the child's age. */
+    val syllables: Set<Int> = emptySet(),
     val active: Boolean = true,
     val startedAt: Long,
     val endedAt: Long? = null,
@@ -159,6 +161,10 @@ data class PracticeItem(
     val display: String,
     val image: String,
     val isSoundCard: Boolean = false,
+    /** How the picture should act out a two-word phrase ("color:#E5352B", "scale:0.55", "anim:jump", "sparkle"). */
+    val effect: String? = null,
+    /** Small symbol for the carrier phrase in use ("eye" for "I can see a…"). */
+    val stemIcon: String? = null,
 ) {
     /** Identity for "never the same item twice in a row" (ENG-02). */
     val identity get() = itemId ?: customItemId ?: "card:$soundId"
@@ -219,6 +225,9 @@ data class RewardState(
     val equippedItem: String? = null,
     val goalDays: Set<String> = emptySet(),
     val placements: List<StickerPlacement> = emptyList(),
+    /** Stickers won from finished games on [stickerDay] (limit per day, RewardRules.STICKERS_PER_DAY). */
+    val stickerDay: String? = null,
+    val stickersToday: Int = 0,
 )
 
 object Dates {

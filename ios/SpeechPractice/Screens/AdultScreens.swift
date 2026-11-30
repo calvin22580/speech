@@ -320,9 +320,13 @@ struct ProfileDetailScreen: View {
         let s = profile.settings
         SectionTitle("Practice settings")
         StepperRow(label: "Words per game", value: s.trialsPerGame, range: 10...50, step: 5) { v in saveSettings(profile) { $0.trialsPerGame = v } }
-        StepperRow(label: "Say each word", value: s.repetitions, range: 1...5, step: 1, help: "How many times in a row the child says each word.") { v in
-            saveSettings(profile) { $0.repetitions = v }
+        Text("Say each word").font(.scaled(16)).padding(.top, 6)
+        HStack {
+            ForEach([1, 3, 5], id: \.self) { n in
+                Chip(n == 1 ? "Once" : "\(n) times", s.repetitions == n || (n == 3 && (s.repetitions == 2 || s.repetitions == 4))) { saveSettings(profile) { $0.repetitions = n } }
+            }
         }
+        HelpText("How many times the child says a word before their turn in the game.")
         StepperRow(label: "Daily goal", value: s.dailyGoal, range: 20...200, step: 10, help: "Words per day. When it's reached the app suggests a break.") { v in
             saveSettings(profile) { $0.dailyGoal = v }
         }
@@ -447,6 +451,7 @@ struct TargetEditorForm: View {
     @State private var excluded: Set<String>
     @State private var weight: Int
     @State private var hidden: Set<String>
+    @State private var lengths: Set<Int>
     @State private var showExcluded: Bool
     @State private var confirmReplace = false
 
@@ -462,6 +467,8 @@ struct TargetEditorForm: View {
         _excluded = State(initialValue: existing?.excludedSounds ?? [])
         _weight = State(initialValue: existing?.weight ?? 1)
         _hidden = State(initialValue: existing?.hiddenItemIds ?? [])
+        // Start from what was saved, or from the ticks for the child's age (4–5: one and two syllables).
+        _lengths = State(initialValue: existing.flatMap { $0.syllables.isEmpty ? nil : $0.syllables } ?? (profile.ageBand == .young ? [1, 2] : [1, 2, 3, 4]))
         _showExcluded = State(initialValue: !(existing?.excludedSounds.isEmpty ?? true))
     }
 
@@ -477,7 +484,7 @@ struct TargetEditorForm: View {
         validPositions.map { p in
             var t = existing ?? Target(id: "preview", profileId: profile.id, soundId: sound ?? "", position: p, level: level, promptMode: mode, startedAt: 0)
             t.soundId = sound ?? ""; t.position = p; t.level = level; t.promptMode = mode
-            t.carrierStemId = stem; t.excludedSounds = excluded; t.hiddenItemIds = hidden
+            t.carrierStemId = stem; t.excludedSounds = excluded; t.hiddenItemIds = hidden; t.syllables = lengths
             return t
         }
     }
@@ -491,7 +498,7 @@ struct TargetEditorForm: View {
         if let e = existing {
             guard let p = validPositions.first, let s = sound else { return }
             var base = identityChanged ? app.repo.replaceTarget(e, sound: s, position: p, level: level) : e
-            base.promptMode = mode; base.carrierStemId = stem; base.excludedSounds = excluded; base.weight = weight; base.hiddenItemIds = hidden
+            base.promptMode = mode; base.carrierStemId = stem; base.excludedSounds = excluded; base.weight = weight; base.hiddenItemIds = hidden; base.syllables = lengths
             app.repo.saveTarget(base)
         } else {
             for t in previews {
@@ -549,6 +556,26 @@ struct TargetEditorForm: View {
         }
     }
 
+    private func lengthLabel(_ n: Int) -> String {
+        switch n {
+        case 1: return "1 syllable"
+        case 4: return "4+ syllables"
+        default: return "\(n) syllables"
+        }
+    }
+
+    private func mixedHelp(_ stems: [CarrierStem]) -> String {
+        let list = stems.map { "\"" + $0.text.replacingOccurrences(of: "___", with: "…") + "\"" }.joined(separator: ", ")
+        return "Mixed changes the phrase every time and never uses one twice in a row: \(list). Phrases with the target sound, its partner sound (like k and g) or a left-out sound are not used."
+    }
+
+    private func twoWordHelp(_ mods: [PhraseModifier]) -> String {
+        let before = mods.first { !$0.after }?.text ?? "big"
+        let after = mods.first { $0.after }?.text ?? "jumping"
+        let list = mods.map(\.text).joined(separator: ", ")
+        return "A describing word before (\"\(before) …\") or an action word after (\"… \(after)\"), changing every time. The picture acts the phrase out. Words used: \(list)."
+    }
+
     @ViewBuilder private func soundOptions(_ def: SoundDef) -> some View {
         if !def.isCluster {
             SectionTitle("Word position")
@@ -564,14 +591,36 @@ struct TargetEditorForm: View {
         LevelPicker(level: $level, cluster: def.isCluster)
         PromptModePicker(mode: $mode)
 
+        if level != .isolation, let first = previews.first {
+            let counts = app.engine.syllableCounts(first)
+            SectionTitle("Word length")
+            HStack {
+                ForEach(PracticeEngine.syllableBuckets, id: \.self) { n in
+                    let have = counts[n] ?? 0
+                    Chip(lengthLabel(n), lengths.contains(n) && have > 0) {
+                        if lengths.contains(n) { if lengths.count > 1 { lengths.remove(n) } } else { lengths.insert(n) }
+                    }
+                    .disabled(have == 0).opacity(have == 0 ? 0.4 : 1)
+                }
+            }
+            let total = previews.reduce(0) { $0 + app.engine.poolSize($1, ageBand: profile.ageBand, custom: app.repo.customItems(profile.id)) }
+            Text(total == 1 ? "1 word matches" : "\(total) words match").font(.scaled(16, weight: .bold)).foregroundColor(total < 5 ? Palette.help : Palette.primary)
+            HelpText("Tick the word lengths to practise. Greyed-out lengths have no words for this sound and position.")
+        }
+
         if level == .carrier, let first = previews.first {
-            let auto = app.engine.defaultCarrierStem(first)
+            let suitable = app.engine.carrierStems(first)
             SectionTitle("Carrier phrase")
             Flow {
-                Chip("Automatic: \"" + auto.text.replacingOccurrences(of: "___", with: "…") + "\"", stem == nil) { stem = nil }
+                Chip("Mixed", stem == nil) { stem = nil }
                 ForEach(app.pack.carrierStems) { c in Chip("\"" + c.text.replacingOccurrences(of: "___", with: "…") + "\"", stem == c.id) { stem = c.id } }
             }
-            HelpText("Automatic picks a phrase without the target sound, so the child can focus on the word.")
+            HelpText(stem == nil ? mixedHelp(suitable) : "The same phrase every time.")
+        }
+        if level == .twoWord, let first = previews.first {
+            let mods = app.engine.modifiers(first)
+            SectionTitle("Two-word phrases")
+            HelpText(twoWordHelp(mods))
         }
 
         SwitchRow(label: "Practise this sound more often", isOn: weight > 1, help: "Comes up about twice as often as the others.") { weight = $0 ? 2 : 1 }

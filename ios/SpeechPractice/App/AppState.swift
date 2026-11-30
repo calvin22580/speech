@@ -15,6 +15,8 @@ struct GameFinish: Hashable {
     let goalSticker: String?
     let newWorld: Bool
     let goalReachedToday: Bool
+    /// Pictures of the words said in the game, for "Look at all the words you said!".
+    var words: [String] = []
 
     static func == (a: GameFinish, b: GameFinish) -> Bool { a.sessionId == b.sessionId }
     func hash(into h: inout Hasher) { h.combine(sessionId) }

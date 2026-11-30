@@ -256,6 +256,7 @@ def main(argv):
             print('  -', e)
         return 1
 
+    plural_words = set(config.get('pluralWords', []))
     items = []
     for r in rows:
         if r['type'] != 'word' or (release and r['status'] != 'approved'):
@@ -273,6 +274,7 @@ def main(argv):
             'ageBand': r['age_band'] or ('4-5' if syllables(r['ipa']) <= 2 else '6-8'),
             'category': r['category'], 'image': picture(r['item_id'], r['image_file']), 'sentence': sentence,
             'accentFlag': r['accent_flag'] or None, 'status': r['status'],
+            'plural': r['text'] in plural_words,
         })
     # Sound cue cards and the example word for each sound use their drawn pictures when they exist.
     by_text = {i['text']: i['image'] for i in items}
@@ -281,6 +283,9 @@ def main(argv):
         example = snd['label'].split(' as in ')[-1].strip() if ' as in ' in snd['label'] else None
         if example and by_text.get(example, '').startswith('img:'):
             snd['emoji'] = by_text[example]
+        elif example:
+            # Example words that are not practice words have their own picture (content/extra_images.json, "ex_<word>").
+            snd['emoji'] = picture('ex_' + example.replace('-', '').replace(' ', '_'), snd['emoji'])
         if snd.get('card'):
             snd['card']['emoji'] = picture('cue_' + snd['id'], snd['card']['emoji'])
     write_art_map()
@@ -295,6 +300,8 @@ def main(argv):
         'sounds': sounds,
         'carrierStems': config['carrierStems'],
         'describingWords': config['describingWords'],
+        'actionWords': config.get('actionWords', []),
+        'soundPairs': config.get('soundPairs', []),
         'avatars': config['avatars'],
         'stickerPacks': config['stickerPacks'],
         'goalStickers': config['goalStickers'],

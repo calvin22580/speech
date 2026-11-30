@@ -3,7 +3,7 @@
  "id": "core-en-GB",
  "locale": "en-GB",
  "version": "0.1.0-draft",
- "checksum": "4c74734bf3181edee5010293e439f48a95a2c291bbe8b96f120d06eba0bc28a1",
+ "checksum": "5fc042421254f2580b3e926d334de4ee4b4d483eb5d693b6e8ef486efbc6f948",
  "release": false,
  "sounds": [
   {
@@ -44,7 +44,7 @@
    "id": "t",
    "ipa": "t",
    "label": "“t” as in toes",
-   "emoji": "🦷",
+   "emoji": "img:ex_toes",
    "positions": [
     "initial",
     "medial",
@@ -248,7 +248,7 @@
    "id": "m",
    "ipa": "m",
    "label": "“m” as in moon",
-   "emoji": "🌙",
+   "emoji": "img:ex_moon",
    "positions": [
     "initial",
     "medial",
@@ -260,7 +260,7 @@
    "id": "n",
    "ipa": "n",
    "label": "“n” as in nose",
-   "emoji": "👃",
+   "emoji": "img:ex_nose",
    "positions": [
     "initial",
     "medial",
@@ -305,7 +305,7 @@
    "id": "y",
    "ipa": "j",
    "label": "“y” as in yo-yo",
-   "emoji": "🪀",
+   "emoji": "img:ex_yoyo",
    "positions": [
     "initial",
     "medial"
@@ -316,7 +316,7 @@
    "id": "v",
    "ipa": "v",
    "label": "“v” as in van",
-   "emoji": "🚐",
+   "emoji": "img:ex_van",
    "positions": [
     "initial",
     "medial",
@@ -328,7 +328,7 @@
    "id": "z",
    "ipa": "z",
    "label": "“z” as in zip",
-   "emoji": "🤐",
+   "emoji": "img:ex_zip",
    "positions": [
     "initial",
     "medial",
@@ -354,7 +354,22 @@
    "sounds": [
     "m"
    ],
-   "usesArticle": false
+   "usesArticle": false,
+   "icon": "me",
+   "categories": [
+    "body",
+    "clothes",
+    "toys",
+    "things",
+    "home",
+    "food",
+    "animals",
+    "people",
+    "vehicles",
+    "school",
+    "sport",
+    "music"
+   ]
   },
   {
    "id": "its",
@@ -363,7 +378,8 @@
     "t",
     "s"
    ],
-   "usesArticle": true
+   "usesArticle": true,
+   "icon": "point"
   },
   {
    "id": "ivegot",
@@ -373,7 +389,24 @@
     "g",
     "t"
    ],
-   "usesArticle": true
+   "usesArticle": true,
+   "icon": "hold",
+   "categories": [
+    "body",
+    "clothes",
+    "toys",
+    "things",
+    "home",
+    "food",
+    "animals",
+    "people",
+    "vehicles",
+    "school",
+    "sport",
+    "music",
+    "fantasy",
+    "shapes"
+   ]
   },
   {
    "id": "look",
@@ -382,7 +415,8 @@
     "l",
     "k"
    ],
-   "usesArticle": true
+   "usesArticle": true,
+   "icon": "look"
   },
   {
    "id": "heres",
@@ -391,7 +425,8 @@
     "h",
     "z"
    ],
-   "usesArticle": true
+   "usesArticle": true,
+   "icon": "give"
   },
   {
    "id": "iwant",
@@ -401,7 +436,21 @@
     "n",
     "t"
    ],
-   "usesArticle": true
+   "usesArticle": true,
+   "icon": "want",
+   "categories": [
+    "clothes",
+    "toys",
+    "things",
+    "home",
+    "food",
+    "animals",
+    "vehicles",
+    "school",
+    "sport",
+    "music",
+    "fantasy"
+   ]
   },
   {
    "id": "icansee",
@@ -411,7 +460,70 @@
     "n",
     "s"
    ],
-   "usesArticle": true
+   "usesArticle": true,
+   "icon": "eye"
+  },
+  {
+   "id": "thisismy",
+   "text": "This is my ___",
+   "sounds": [
+    "dh",
+    "s",
+    "z",
+    "m"
+   ],
+   "usesArticle": false,
+   "icon": "me",
+   "categories": [
+    "body",
+    "clothes",
+    "toys",
+    "things",
+    "home",
+    "food",
+    "animals",
+    "people",
+    "vehicles",
+    "school",
+    "sport",
+    "music"
+   ]
+  },
+  {
+   "id": "theres",
+   "text": "There’s a ___",
+   "sounds": [
+    "dh",
+    "z"
+   ],
+   "usesArticle": true,
+   "icon": "point"
+  },
+  {
+   "id": "ihave",
+   "text": "I have a ___",
+   "sounds": [
+    "h",
+    "v"
+   ],
+   "usesArticle": true,
+   "icon": "hold",
+   "categories": [
+    "body",
+    "clothes",
+    "toys",
+    "things",
+    "home",
+    "food",
+    "animals",
+    "people",
+    "vehicles",
+    "school",
+    "sport",
+    "music",
+    "fantasy",
+    "shapes"
+   ]
   }
  ],
  "describingWords": [
@@ -420,28 +532,49 @@
    "sounds": [
     "b",
     "g"
-   ]
-  },
-  {
-   "text": "red",
-   "sounds": [
-    "r",
-    "d"
-   ]
-  },
-  {
-   "text": "blue",
-   "sounds": [
-    "b",
-    "l"
-   ]
+   ],
+   "effect": "scale:1.18"
   },
   {
    "text": "little",
    "sounds": [
     "l",
     "t"
-   ]
+   ],
+   "effect": "scale:0.55"
+  },
+  {
+   "text": "tiny",
+   "sounds": [
+    "t",
+    "n"
+   ],
+   "effect": "scale:0.36"
+  },
+  {
+   "text": "huge",
+   "sounds": [
+    "h",
+    "y",
+    "j"
+   ],
+   "effect": "scale:1.4"
+  },
+  {
+   "text": "red",
+   "sounds": [
+    "r",
+    "d"
+   ],
+   "effect": "color:#E5352B"
+  },
+  {
+   "text": "blue",
+   "sounds": [
+    "b",
+    "l"
+   ],
+   "effect": "color:#2F7FE0"
   },
   {
    "text": "green",
@@ -449,14 +582,16 @@
     "g",
     "r",
     "n"
-   ]
+   ],
+   "effect": "color:#2FA84F"
   },
   {
    "text": "yellow",
    "sounds": [
     "y",
     "l"
-   ]
+   ],
+   "effect": "color:#F2B600"
   },
   {
    "text": "pink",
@@ -464,29 +599,192 @@
     "p",
     "ng",
     "k"
-   ]
+   ],
+   "effect": "color:#F05FA5"
   },
   {
-   "text": "happy",
+   "text": "purple",
+   "sounds": [
+    "p",
+    "l"
+   ],
+   "effect": "color:#8A4FD3"
+  },
+  {
+   "text": "orange",
+   "sounds": [
+    "r",
+    "n",
+    "j"
+   ],
+   "effect": "color:#F5821F"
+  },
+  {
+   "text": "brown",
+   "sounds": [
+    "b",
+    "r",
+    "n"
+   ],
+   "effect": "color:#8B5A2B"
+  },
+  {
+   "text": "grey",
+   "sounds": [
+    "g",
+    "r"
+   ],
+   "effect": "color:#7C8794"
+  },
+  {
+   "text": "shiny",
+   "sounds": [
+    "sh",
+    "n"
+   ],
+   "effect": "sparkle"
+  },
+  {
+   "text": "wobbly",
+   "sounds": [
+    "w",
+    "b",
+    "l"
+   ],
+   "effect": "anim:wobble"
+  }
+ ],
+ "actionWords": [
+  {
+   "text": "jumping",
+   "sounds": [
+    "j",
+    "m",
+    "p",
+    "ng"
+   ],
+   "effect": "anim:jump"
+  },
+  {
+   "text": "spinning",
+   "sounds": [
+    "s",
+    "p",
+    "n",
+    "ng"
+   ],
+   "effect": "anim:spin"
+  },
+  {
+   "text": "hiding",
    "sounds": [
     "h",
-    "p"
-   ]
+    "d",
+    "ng"
+   ],
+   "effect": "anim:hide"
   },
   {
-   "text": "funny",
+   "text": "falling",
    "sounds": [
     "f",
-    "n"
-   ]
+    "l",
+    "ng"
+   ],
+   "effect": "anim:fall"
   },
   {
-   "text": "new",
+   "text": "wobbling",
    "sounds": [
+    "w",
+    "b",
+    "l",
+    "ng"
+   ],
+   "effect": "anim:wobble"
+  },
+  {
+   "text": "bouncing",
+   "sounds": [
+    "b",
     "n",
-    "y"
-   ]
+    "s",
+    "ng"
+   ],
+   "effect": "anim:bounce"
+  },
+  {
+   "text": "flying",
+   "sounds": [
+    "f",
+    "l",
+    "ng"
+   ],
+   "effect": "anim:fly"
+  },
+  {
+   "text": "dancing",
+   "sounds": [
+    "d",
+    "n",
+    "s",
+    "ng"
+   ],
+   "effect": "anim:dance"
+  },
+  {
+   "text": "running",
+   "sounds": [
+    "r",
+    "n",
+    "ng"
+   ],
+   "effect": "anim:run"
+  },
+  {
+   "text": "sleeping",
+   "sounds": [
+    "s",
+    "l",
+    "p",
+    "ng"
+   ],
+   "effect": "anim:sleep"
   }
+ ],
+ "soundPairs": [
+  [
+   "k",
+   "g"
+  ],
+  [
+   "t",
+   "d"
+  ],
+  [
+   "s",
+   "z"
+  ],
+  [
+   "f",
+   "v"
+  ],
+  [
+   "th",
+   "dh"
+  ],
+  [
+   "p",
+   "b"
+  ],
+  [
+   "ch",
+   "j"
+  ],
+  [
+   "sh",
+   "zh"
+  ]
  ],
  "avatars": [
   {
@@ -764,7 +1062,8 @@
    "image": "img:W0001",
    "sentence": "My car goes fast.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0002",
@@ -784,7 +1083,8 @@
    "image": "img:W0002",
    "sentence": "I ate a big cake.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0003",
@@ -803,7 +1103,8 @@
    "image": "img:W0003",
    "sentence": "The key opens the door.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0004",
@@ -824,7 +1125,8 @@
    "image": "img:W0004",
    "sentence": "The cat is asleep.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0005",
@@ -843,7 +1145,8 @@
    "image": "img:W0005",
    "sentence": "The cow says moo.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0006",
@@ -864,7 +1167,8 @@
    "image": "img:W0006",
    "sentence": "Put your coat on.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0007",
@@ -885,7 +1189,8 @@
    "image": "img:W0007",
    "sentence": "My kite flies high.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0008",
@@ -908,7 +1213,8 @@
    "image": "img:W0008",
    "sentence": "The rabbit eats a carrot.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0009",
@@ -929,7 +1235,8 @@
    "image": "img:W0009",
    "sentence": "I use a comb on my hair.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0010",
@@ -950,7 +1257,8 @@
    "image": "img:W0010",
    "sentence": "Corn is yellow.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0011",
@@ -973,7 +1281,8 @@
    "image": "img:W0011",
    "sentence": "The camel has a hump.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0012",
@@ -994,7 +1303,8 @@
    "image": "img:W0012",
    "sentence": "The koala is in a tree.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0013",
@@ -1019,7 +1329,8 @@
    "image": "img:W0013",
    "sentence": "Blow out the candle.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0014",
@@ -1042,7 +1353,8 @@
    "image": "img:W0014",
    "sentence": "We built a big castle.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0015",
@@ -1063,7 +1375,8 @@
    "image": "img:W0015",
    "sentence": "He has a blue cap.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0016",
@@ -1088,7 +1401,8 @@
    "image": "img:W0016",
    "sentence": "The kangaroo can jump.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0017",
@@ -1112,7 +1426,8 @@
    "image": "img:W0017",
    "sentence": "A coconut is hard.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0018",
@@ -1135,7 +1450,8 @@
    "image": "img:W0018",
    "sentence": "I want a pink cupcake.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0019",
@@ -1156,7 +1472,8 @@
    "image": "img:W0019",
    "sentence": "Drink from your cup.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0020",
@@ -1179,7 +1496,8 @@
    "image": "img:W0020",
    "sentence": "Smile at the camera.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0021",
@@ -1202,7 +1520,8 @@
    "image": "img:W0021",
    "sentence": "Fill the bucket with sand.",
    "accentFlag": "final t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0022",
@@ -1225,7 +1544,8 @@
    "image": "img:W0022",
    "sentence": "The monkey eats a banana.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0023",
@@ -1248,7 +1568,8 @@
    "image": "img:W0023",
    "sentence": "The rocket goes up.",
    "accentFlag": "final t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0024",
@@ -1271,7 +1592,8 @@
    "image": "img:W0024",
    "sentence": "The chicken lays eggs.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0025",
@@ -1296,7 +1618,8 @@
    "image": "img:W0025",
    "sentence": "Can I have a biscuit?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0026",
@@ -1320,7 +1643,8 @@
    "image": "img:W0026",
    "sentence": "I love a pancake.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0027",
@@ -1345,7 +1669,8 @@
    "image": "img:W0027",
    "sentence": "The octopus has eight legs.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0028",
@@ -1367,7 +1692,8 @@
    "image": "img:W0028",
    "sentence": "Here is your ticket.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0029",
@@ -1388,7 +1714,8 @@
    "image": "img:W0029",
    "sentence": "The turkey is brown.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0030",
@@ -1411,7 +1738,8 @@
    "image": "img:W0030",
    "sentence": "The donkey has long ears.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0031",
@@ -1434,7 +1762,8 @@
    "image": "img:W0031",
    "sentence": "Broccoli is green.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0032",
@@ -1457,7 +1786,8 @@
    "image": "img:W0032",
    "sentence": "The raccoon has a stripy tail.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0033",
@@ -1478,7 +1808,8 @@
    "image": "img:W0033",
    "sentence": "We play hockey at school.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0034",
@@ -1499,7 +1830,8 @@
    "image": "img:W0034",
    "sentence": "Read me a book.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0035",
@@ -1520,7 +1852,8 @@
    "image": "img:W0035",
    "sentence": "The duck can swim.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0036",
@@ -1541,7 +1874,8 @@
    "image": "img:W0036",
    "sentence": "I lost my sock.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0037",
@@ -1561,7 +1895,8 @@
    "image": "img:W0037",
    "sentence": "The clock says tick tock.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0038",
@@ -1582,7 +1917,8 @@
    "image": "img:W0038",
    "sentence": "Eat with a fork.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0039",
@@ -1603,7 +1939,8 @@
    "image": "img:W0039",
    "sentence": "The door has a lock.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0040",
@@ -1624,7 +1961,8 @@
    "image": "img:W0040",
    "sentence": "The truck is big.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0041",
@@ -1645,7 +1983,8 @@
    "image": "img:W0041",
    "sentence": "I sat on a rock.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0042",
@@ -1666,7 +2005,8 @@
    "image": "img:W0042",
    "sentence": "I ride my bike.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0043",
@@ -1689,7 +2029,8 @@
    "image": "img:W0043",
    "sentence": "The snake is long.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0044",
@@ -1710,7 +2051,8 @@
    "image": "img:W0044",
    "sentence": "The shark swims fast.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0045",
@@ -1731,7 +2073,8 @@
    "image": "img:W0045",
    "sentence": "I found a red brick.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0046",
@@ -1752,7 +2095,8 @@
    "image": "img:W0046",
    "sentence": "I drink milk.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0047",
@@ -1773,7 +2117,8 @@
    "image": "img:W0047",
    "sentence": "The goat eats grass.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0048",
@@ -1794,7 +2139,8 @@
    "image": "img:W0048",
    "sentence": "The girl is happy.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0049",
@@ -1815,7 +2161,8 @@
    "image": "img:W0049",
    "sentence": "Let’s play a game.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0050",
@@ -1836,7 +2183,8 @@
    "image": "img:W0050",
    "sentence": "I got a gift.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0051",
@@ -1857,7 +2205,8 @@
    "image": "img:W0051",
    "sentence": "Dad plays the guitar.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0052",
@@ -1878,7 +2227,8 @@
    "image": "img:W0052",
    "sentence": "The goose is white.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0053",
@@ -1901,7 +2251,8 @@
    "image": "img:W0053",
    "sentence": "The gorilla is strong.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0054",
@@ -1922,7 +2273,8 @@
    "image": "img:W0054",
    "sentence": "Grandpa plays golf.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0055",
@@ -1943,7 +2295,8 @@
    "image": "img:W0055",
    "sentence": "She scored a goal.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0056",
@@ -1964,7 +2317,8 @@
    "image": "img:W0056",
    "sentence": "The tiger has stripes.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0057",
@@ -1985,7 +2339,8 @@
    "image": "img:W0057",
    "sentence": "I ate a burger.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0058",
@@ -2008,7 +2363,8 @@
    "image": "img:W0058",
    "sentence": "A bagel has a hole.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0059",
@@ -2035,7 +2391,8 @@
    "image": "img:W0059",
    "sentence": "The penguin is cold.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0060",
@@ -2060,7 +2417,8 @@
    "image": "img:W0060",
    "sentence": "The magnet is stuck.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0061",
@@ -2081,7 +2439,8 @@
    "image": "img:W0061",
    "sentence": "Mum does yoga.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0062",
@@ -2106,7 +2465,8 @@
    "image": "img:W0062",
    "sentence": "I like spaghetti.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0063",
@@ -2129,7 +2489,8 @@
    "image": "img:W0063",
    "sentence": "The dragon can fly.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0064",
@@ -2152,7 +2513,8 @@
    "image": "img:W0064",
    "sentence": "Point your finger.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0065",
@@ -2173,7 +2535,8 @@
    "image": "img:W0065",
    "sentence": "My bag is red.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0066",
@@ -2192,7 +2555,8 @@
    "image": "img:W0066",
    "sentence": "I had an egg.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0067",
@@ -2213,7 +2577,8 @@
    "image": "img:W0067",
    "sentence": "The pig is pink.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0068",
@@ -2234,7 +2599,8 @@
    "image": "img:W0068",
    "sentence": "The dog can run.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0069",
@@ -2255,7 +2621,8 @@
    "image": "img:W0069",
    "sentence": "The frog can hop.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0070",
@@ -2276,7 +2643,8 @@
    "image": "img:W0070",
    "sentence": "A bug is on the leaf.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0071",
@@ -2297,7 +2665,8 @@
    "image": "img:W0071",
    "sentence": "Give me a hug.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0072",
@@ -2318,7 +2687,8 @@
    "image": "img:W0072",
    "sentence": "Wave the flag.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0073",
@@ -2339,7 +2709,8 @@
    "image": "img:W0073",
    "sentence": "Sit on the log.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0074",
@@ -2360,7 +2731,8 @@
    "image": "img:W0074",
    "sentence": "Lift up your leg.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0075",
@@ -2381,7 +2753,8 @@
    "image": "img:W0075",
    "sentence": "Brush your teeth.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0076",
@@ -2400,7 +2773,8 @@
    "image": "img:W0076",
    "sentence": "Gran drinks tea.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0077",
@@ -2420,7 +2794,8 @@
    "image": "img:W0077",
    "sentence": "We slept in a tent.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0078",
@@ -2442,7 +2817,8 @@
    "image": "img:W0078",
    "sentence": "The turtle is slow.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0079",
@@ -2465,7 +2841,8 @@
    "image": "img:W0079",
    "sentence": "We went in a taxi.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0080",
@@ -2487,7 +2864,8 @@
    "image": "img:W0080",
    "sentence": "A tomato is red.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0081",
@@ -2508,7 +2886,8 @@
    "image": "img:W0081",
    "sentence": "Turn off the tap.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0082",
@@ -2531,7 +2910,8 @@
    "image": "img:W0082",
    "sentence": "Let’s play tennis.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0083",
@@ -2552,7 +2932,8 @@
    "image": "img:W0083",
    "sentence": "Turn on the torch.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0084",
@@ -2574,7 +2955,8 @@
    "image": "img:W0084",
    "sentence": "Flush the toilet.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0085",
@@ -2595,7 +2977,8 @@
    "image": "img:W0085",
    "sentence": "I hug my teddy.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0086",
@@ -2616,7 +2999,8 @@
    "image": "img:W0086",
    "sentence": "Put butter on the bread.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0087",
@@ -2637,7 +3021,8 @@
    "image": "img:W0087",
    "sentence": "I drink water.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0088",
@@ -2658,7 +3043,8 @@
    "image": "img:W0088",
    "sentence": "I ate a potato.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0089",
@@ -2685,7 +3071,8 @@
    "image": "img:W0089",
    "sentence": "Mum has a computer.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0090",
@@ -2706,7 +3093,8 @@
    "image": "img:W0090",
    "sentence": "I got a letter.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0091",
@@ -2729,7 +3117,8 @@
    "image": "img:W0091",
    "sentence": "The kitten is small.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0092",
@@ -2752,7 +3141,8 @@
    "image": "img:W0092",
    "sentence": "Rabbits like lettuce.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0093",
@@ -2777,7 +3167,8 @@
    "image": "img:W0093",
    "sentence": "The motorbike is loud.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0094",
@@ -2802,7 +3193,8 @@
    "image": "img:W0094",
    "sentence": "We went skating.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0095",
@@ -2827,7 +3219,8 @@
    "image": "img:W0095",
    "sentence": "Kick the football.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0096",
@@ -2848,7 +3241,8 @@
    "image": "img:W0096",
    "sentence": "I wear a hat.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0097",
@@ -2869,7 +3263,8 @@
    "image": "img:W0097",
    "sentence": "The boat is on the sea.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0098",
@@ -2890,7 +3285,8 @@
    "image": "img:W0098",
    "sentence": "Stamp your foot.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0099",
@@ -2911,7 +3307,8 @@
    "image": "img:W0099",
    "sentence": "The bat flies at night.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0100",
@@ -2934,7 +3331,8 @@
    "image": "img:W0100",
    "sentence": "The rabbit can hop.",
    "accentFlag": "final t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0101",
@@ -2955,7 +3353,8 @@
    "image": "img:W0101",
    "sentence": "The squirrel has a nut.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0102",
@@ -2976,7 +3375,8 @@
    "image": "img:W0102",
    "sentence": "Put on your boot.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0103",
@@ -2997,7 +3397,8 @@
    "image": "img:W0103",
    "sentence": "Turn on the light.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0104",
@@ -3020,7 +3421,8 @@
    "image": "img:W0104",
    "sentence": "The parrot can talk.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0105",
@@ -3043,7 +3445,8 @@
    "image": "img:W0105",
    "sentence": "My robot can walk.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0106",
@@ -3064,7 +3467,8 @@
    "image": "img:W0106",
    "sentence": "I drew a heart.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0107",
@@ -3085,7 +3489,8 @@
    "image": "img:W0107",
    "sentence": "It is dark at night.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0108",
@@ -3106,7 +3511,8 @@
    "image": "img:W0108",
    "sentence": "The dog wants meat.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0109",
@@ -3125,7 +3531,8 @@
    "image": "img:W0109",
    "sentence": "Shut the door.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0110",
@@ -3146,7 +3553,8 @@
    "image": "img:W0110",
    "sentence": "My doll has a hat.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0111",
@@ -3169,7 +3577,8 @@
    "image": "img:W0111",
    "sentence": "The dinosaur is big.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0112",
@@ -3188,7 +3597,8 @@
    "image": "img:W0112",
    "sentence": "The deer runs fast.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0113",
@@ -3209,7 +3619,8 @@
    "image": "img:W0113",
    "sentence": "Roll the dice.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0114",
@@ -3232,7 +3643,8 @@
    "image": "img:W0114",
    "sentence": "The doctor is kind.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0115",
@@ -3257,7 +3669,8 @@
    "image": "img:W0115",
    "sentence": "The dolphin can jump.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0116",
@@ -3280,7 +3693,8 @@
    "image": "img:W0116",
    "sentence": "I ate a doughnut.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0117",
@@ -3301,7 +3715,8 @@
    "image": "img:W0117",
    "sentence": "I picked a daisy.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0118",
@@ -3322,7 +3737,8 @@
    "image": "img:W0118",
    "sentence": "Throw the dart.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0119",
@@ -3343,7 +3759,8 @@
    "image": "img:W0119",
    "sentence": "Climb up the ladder.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0120",
@@ -3366,7 +3783,8 @@
    "image": "img:W0120",
    "sentence": "The spider made a web.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0121",
@@ -3389,7 +3807,8 @@
    "image": "img:W0121",
    "sentence": "The panda eats bamboo.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0122",
@@ -3410,7 +3829,8 @@
    "image": "img:W0122",
    "sentence": "Turn on the radio.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0123",
@@ -3433,7 +3853,8 @@
    "image": "img:W0123",
    "sentence": "I like noodles.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0124",
@@ -3456,7 +3877,8 @@
    "image": "img:W0124",
    "sentence": "Pudding is yummy.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0125",
@@ -3479,7 +3901,8 @@
    "image": "img:W0125",
    "sentence": "I won a medal.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0126",
@@ -3502,7 +3925,8 @@
    "image": "img:W0126",
    "sentence": "The poodle is fluffy.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0127",
@@ -3525,7 +3949,8 @@
    "image": "img:W0127",
    "sentence": "Look out of the window.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0128",
@@ -3546,7 +3971,8 @@
    "image": "img:W0128",
    "sentence": "Time for bed.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0129",
@@ -3567,7 +3993,8 @@
    "image": "img:W0129",
    "sentence": "The bird can sing.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0130",
@@ -3588,7 +4015,8 @@
    "image": "img:W0130",
    "sentence": "I like bread.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0131",
@@ -3611,7 +4039,8 @@
    "image": "img:W0131",
    "sentence": "Go down the slide.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0132",
@@ -3632,7 +4061,8 @@
    "image": "img:W0132",
    "sentence": "Plant the seed.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0133",
@@ -3655,7 +4085,8 @@
    "image": "img:W0133",
    "sentence": "I made a salad.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0134",
@@ -3676,7 +4107,8 @@
    "image": "img:W0134",
    "sentence": "Pick a card.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0135",
@@ -3697,7 +4129,8 @@
    "image": "img:W0135",
    "sentence": "Cars drive on the road.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0136",
@@ -3718,7 +4151,8 @@
    "image": "img:W0136",
    "sentence": "The cloud is white.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0137",
@@ -3739,7 +4173,8 @@
    "image": "img:W0137",
    "sentence": "The fish can swim.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0138",
@@ -3760,7 +4195,8 @@
    "image": "img:W0138",
    "sentence": "The fox is orange.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0139",
@@ -3779,7 +4215,8 @@
    "image": "img:W0139",
    "sentence": "The fire is hot.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0140",
@@ -3800,7 +4237,8 @@
    "image": "img:W0140",
    "sentence": "The bird lost a feather.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0141",
@@ -3821,7 +4259,8 @@
    "image": "img:W0141",
    "sentence": "Wave the fan.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0142",
@@ -3842,7 +4281,8 @@
    "image": "img:W0142",
    "sentence": "Mum is on the phone.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0143",
@@ -3863,7 +4303,8 @@
    "image": "img:W0143",
    "sentence": "Wash your face.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0144",
@@ -3884,7 +4325,8 @@
    "image": "img:W0144",
    "sentence": "The fairy has wings.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0145",
@@ -3907,7 +4349,8 @@
    "image": "img:W0145",
    "sentence": "Look at the firework.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0146",
@@ -3930,7 +4373,8 @@
    "image": "img:W0146",
    "sentence": "The elephant is grey.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0147",
@@ -3951,7 +4395,8 @@
    "image": "img:W0147",
    "sentence": "Dad drinks coffee.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0148",
@@ -3972,7 +4417,8 @@
    "image": "img:W0148",
    "sentence": "Sit on the sofa.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0149",
@@ -3995,7 +4441,8 @@
    "image": "img:W0149",
    "sentence": "I ate a waffle.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0150",
@@ -4018,7 +4465,8 @@
    "image": "img:W0150",
    "sentence": "He is laughing.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0151",
@@ -4043,7 +4491,8 @@
    "image": "img:W0151",
    "sentence": "The telephone is ringing.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0152",
@@ -4064,7 +4513,8 @@
    "image": "img:W0152",
    "sentence": "She won a trophy.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0153",
@@ -4085,7 +4535,8 @@
    "image": "img:W0153",
    "sentence": "The leaf is green.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0154",
@@ -4108,7 +4559,8 @@
    "image": "img:W0154",
    "sentence": "The giraffe is tall.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0155",
@@ -4131,7 +4583,8 @@
    "image": "img:W0155",
    "sentence": "Wear your scarf.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0156",
@@ -4152,7 +4605,8 @@
    "image": "img:W0156",
    "sentence": "The chef is cooking.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0157",
@@ -4173,7 +4627,8 @@
    "image": "img:W0157",
    "sentence": "We like to surf.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0158",
@@ -4194,7 +4649,8 @@
    "image": "img:W0158",
    "sentence": "The calf drinks milk.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0159",
@@ -4215,7 +4671,8 @@
    "image": "img:W0159",
    "sentence": "The sun is hot.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0160",
@@ -4240,7 +4697,8 @@
    "image": "img:W0160",
    "sentence": "I made a sandwich.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0161",
@@ -4261,7 +4719,8 @@
    "image": "img:W0161",
    "sentence": "The seal can clap.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0162",
@@ -4280,7 +4739,8 @@
    "image": "img:W0162",
    "sentence": "Dad has a saw.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0163",
@@ -4301,7 +4761,8 @@
    "image": "img:W0163",
    "sentence": "Wash with soap.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0164",
@@ -4320,7 +4781,8 @@
    "image": "img:W0164",
    "sentence": "We swim in the sea.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0165",
@@ -4342,7 +4804,8 @@
    "image": "img:W0165",
    "sentence": "I ate a sausage.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0166",
@@ -4365,7 +4828,8 @@
    "image": "img:W0166",
    "sentence": "Draw a circle.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0167",
@@ -4390,7 +4854,8 @@
    "image": "img:W0167",
    "sentence": "I lost my sandal.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0168",
@@ -4411,7 +4876,8 @@
    "image": "img:W0168",
    "sentence": "The soup is hot.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0169",
@@ -4432,7 +4898,8 @@
    "image": "img:W0169",
    "sentence": "Pass the salt.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0170",
@@ -4457,7 +4924,8 @@
    "image": "img:W0170",
    "sentence": "Draw with a pencil.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0171",
@@ -4480,7 +4948,8 @@
    "image": "img:W0171",
    "sentence": "Gran wears glasses.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0172",
@@ -4504,7 +4973,8 @@
    "image": "img:W0172",
    "sentence": "Hit the baseball.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0173",
@@ -4529,7 +4999,8 @@
    "image": "img:W0173",
    "sentence": "I want an ice cream.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0174",
@@ -4554,7 +5025,8 @@
    "image": "img:W0174",
    "sentence": "She is dancing.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0175",
@@ -4578,7 +5050,8 @@
    "image": "img:W0175",
    "sentence": "The princess has a crown.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0176",
@@ -4601,7 +5074,8 @@
    "image": "img:W0176",
    "sentence": "Show me your muscle.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0177",
@@ -4624,7 +5098,8 @@
    "image": "img:W0177",
    "sentence": "I got a parcel.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0178",
@@ -4645,7 +5120,8 @@
    "image": "img:W0178",
    "sentence": "We ride the bus.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0179",
@@ -4666,7 +5142,8 @@
    "image": "img:W0179",
    "sentence": "This is my house.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0180",
@@ -4687,7 +5164,8 @@
    "image": "img:W0180",
    "sentence": "The horse can run.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0181",
@@ -4708,7 +5186,8 @@
    "image": "img:W0181",
    "sentence": "The mouse is small.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0182",
@@ -4727,7 +5206,8 @@
    "image": "img:W0182",
    "sentence": "The ice is cold.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0183",
@@ -4748,7 +5228,8 @@
    "image": "img:W0183",
    "sentence": "I drink juice.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0184",
@@ -4769,7 +5250,8 @@
    "image": "img:W0184",
    "sentence": "I like rice.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0185",
@@ -4790,7 +5272,8 @@
    "image": "img:W0185",
    "sentence": "Give Mum a kiss.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0186",
@@ -4809,7 +5292,8 @@
    "image": "img:W0186",
    "sentence": "Put on your shoe.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0187",
@@ -4830,7 +5314,8 @@
    "image": "img:W0187",
    "sentence": "The sheep says baa.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0188",
@@ -4851,7 +5336,8 @@
    "image": "img:W0188",
    "sentence": "I found a shell.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0189",
@@ -4872,7 +5358,8 @@
    "image": "img:W0189",
    "sentence": "The ship is big.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0190",
@@ -4893,7 +5380,8 @@
    "image": "img:W0190",
    "sentence": "My shirt is blue.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0191",
@@ -4912,7 +5400,8 @@
    "image": "img:W0191",
    "sentence": "I have a shower.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0192",
@@ -4933,7 +5422,8 @@
    "image": "img:W0192",
    "sentence": "I wear shorts.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0193",
@@ -4956,7 +5446,8 @@
    "image": "img:W0193",
    "sentence": "Wash with shampoo.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0194",
@@ -4979,7 +5470,8 @@
    "image": "img:W0194",
    "sentence": "We went fishing.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0195",
@@ -5003,7 +5495,8 @@
    "image": "img:W0195",
    "sentence": "I found a mushroom.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0196",
@@ -5028,7 +5521,8 @@
    "image": "img:W0196",
    "sentence": "The train is at the station.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0197",
@@ -5052,7 +5546,8 @@
    "image": "img:W0197",
    "sentence": "I like sunshine.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0198",
@@ -5075,7 +5570,8 @@
    "image": "img:W0198",
    "sentence": "Dad hangs the washing.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0199",
@@ -5098,7 +5594,8 @@
    "image": "img:W0199",
    "sentence": "The wizard made a potion.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0200",
@@ -5119,7 +5616,8 @@
    "image": "img:W0200",
    "sentence": "Paint with a brush.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0201",
@@ -5141,7 +5639,8 @@
    "image": "img:W0201",
    "sentence": "I made a splash.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0202",
@@ -5168,7 +5667,8 @@
    "image": "img:W0202",
    "sentence": "Where is my toothbrush?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0203",
@@ -5189,7 +5689,8 @@
    "image": "img:W0203",
    "sentence": "The dish is hot.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0204",
@@ -5208,7 +5709,8 @@
    "image": "img:W0204",
    "sentence": "Sit on the chair.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0205",
@@ -5229,7 +5731,8 @@
    "image": "img:W0205",
    "sentence": "Mice like cheese.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0206",
@@ -5250,7 +5753,8 @@
    "image": "img:W0206",
    "sentence": "I like chips.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0207",
@@ -5271,7 +5775,8 @@
    "image": "img:W0207",
    "sentence": "The cherry is red.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0208",
@@ -5296,7 +5801,8 @@
    "image": "img:W0208",
    "sentence": "Can I have chocolate?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0209",
@@ -5316,7 +5822,8 @@
    "image": "img:W0209",
    "sentence": "The church has a bell.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0210",
@@ -5337,7 +5844,8 @@
    "image": "img:W0210",
    "sentence": "The chick is yellow.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0211",
@@ -5362,7 +5870,8 @@
    "image": "img:W0211",
    "sentence": "I found a chestnut.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0212",
@@ -5383,7 +5892,8 @@
    "image": "img:W0212",
    "sentence": "My teacher is kind.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0213",
@@ -5406,7 +5916,8 @@
    "image": "img:W0213",
    "sentence": "Look at my picture.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0214",
@@ -5429,7 +5940,8 @@
    "image": "img:W0214",
    "sentence": "The statue is green.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0215",
@@ -5452,7 +5964,8 @@
    "image": "img:W0215",
    "sentence": "I like ketchup.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0216",
@@ -5475,7 +5988,8 @@
    "image": "img:W0216",
    "sentence": "Mum is in the kitchen.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0217",
@@ -5496,7 +6010,8 @@
    "image": "img:W0217",
    "sentence": "My watch is new.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0218",
@@ -5517,7 +6032,8 @@
    "image": "img:W0218",
    "sentence": "The peach is soft.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0219",
@@ -5538,7 +6054,8 @@
    "image": "img:W0219",
    "sentence": "We went to the beach.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0220",
@@ -5559,7 +6076,8 @@
    "image": "img:W0220",
    "sentence": "The witch has a hat.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0221",
@@ -5580,7 +6098,8 @@
    "image": "img:W0221",
    "sentence": "I wear jeans.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0222",
@@ -5603,7 +6122,8 @@
    "image": "img:W0222",
    "sentence": "Let’s do a jigsaw.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0223",
@@ -5624,7 +6144,8 @@
    "image": "img:W0223",
    "sentence": "I found a gem.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0224",
@@ -5649,7 +6170,8 @@
    "image": "img:W0224",
    "sentence": "The jellyfish is in the sea.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0225",
@@ -5674,7 +6196,8 @@
    "image": "img:W0225",
    "sentence": "The clown is juggling.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0226",
@@ -5699,7 +6222,8 @@
    "image": "img:W0226",
    "sentence": "Move the joystick.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0227",
@@ -5718,7 +6242,8 @@
    "image": "img:W0227",
    "sentence": "The jar is empty.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0228",
@@ -5741,7 +6266,8 @@
    "image": "img:W0228",
    "sentence": "I can do magic.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0229",
@@ -5764,7 +6290,8 @@
    "image": "img:W0229",
    "sentence": "The angel has wings.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0230",
@@ -5786,7 +6313,8 @@
    "image": "img:W0230",
    "sentence": "The engine goes choo choo.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0231",
@@ -5807,7 +6335,8 @@
    "image": "img:W0231",
    "sentence": "The badger is black and white.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0232",
@@ -5831,7 +6360,8 @@
    "image": "img:W0232",
    "sentence": "The hedgehog is spiky.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0233",
@@ -5854,7 +6384,8 @@
    "image": "img:W0233",
    "sentence": "The pigeon says coo.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0234",
@@ -5875,7 +6406,8 @@
    "image": "img:W0234",
    "sentence": "We walked over the bridge.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0235",
@@ -5896,7 +6428,8 @@
    "image": "img:W0235",
    "sentence": "I have a badge.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0236",
@@ -5917,7 +6450,8 @@
    "image": "img:W0236",
    "sentence": "Turn the page.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0237",
@@ -5940,7 +6474,8 @@
    "image": "img:W0237",
    "sentence": "Pack your luggage.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0238",
@@ -5963,7 +6498,8 @@
    "image": "img:W0238",
    "sentence": "I sent a message.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0239",
@@ -5984,7 +6520,8 @@
    "image": "img:W0239",
    "sentence": "I ate an orange.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0240",
@@ -6005,7 +6542,8 @@
    "image": "img:W0240",
    "sentence": "The lion can roar.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0241",
@@ -6028,7 +6566,8 @@
    "image": "img:W0241",
    "sentence": "The lemon is sour.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0242",
@@ -6051,7 +6590,8 @@
    "image": "img:W0242",
    "sentence": "I have a lollipop.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0243",
@@ -6075,7 +6615,8 @@
    "image": "img:W0243",
    "sentence": "The ladybird is red.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0244",
@@ -6098,7 +6639,8 @@
    "image": "img:W0244",
    "sentence": "The lizard is green.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0245",
@@ -6119,7 +6661,8 @@
    "image": "img:W0245",
    "sentence": "The llama is fluffy.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0246",
@@ -6142,7 +6685,8 @@
    "image": "img:W0246",
    "sentence": "My balloon is red.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0247",
@@ -6165,7 +6709,8 @@
    "image": "img:W0247",
    "sentence": "The melon is sweet.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0248",
@@ -6188,7 +6733,8 @@
    "image": "img:W0248",
    "sentence": "The tulip is pink.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0249",
@@ -6209,7 +6755,8 @@
    "image": "img:W0249",
    "sentence": "I ate an olive.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0250",
@@ -6234,7 +6781,8 @@
    "image": "img:W0250",
    "sentence": "The volcano is hot.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0251",
@@ -6257,7 +6805,8 @@
    "image": "img:W0251",
    "sentence": "The polar bear is white.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0252",
@@ -6278,7 +6827,8 @@
    "image": "img:W0252",
    "sentence": "Throw the ball.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0253",
@@ -6299,7 +6849,8 @@
    "image": "img:W0253",
    "sentence": "Ring the bell.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0254",
@@ -6318,7 +6869,8 @@
    "image": "img:W0254",
    "sentence": "The owl says hoo.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0255",
@@ -6341,7 +6893,8 @@
    "image": "img:W0255",
    "sentence": "The snail is slow.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0256",
@@ -6362,7 +6915,8 @@
    "image": "img:W0256",
    "sentence": "The whale is huge.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0257",
@@ -6383,7 +6937,8 @@
    "image": "img:W0257",
    "sentence": "I ate an apple.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0258",
@@ -6404,7 +6959,8 @@
    "image": "img:W0258",
    "sentence": "The wheel goes round.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0259",
@@ -6425,7 +6981,8 @@
    "image": "img:W0259",
    "sentence": "I like the rain.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0260",
@@ -6448,7 +7005,8 @@
    "image": "img:W0260",
    "sentence": "Look at the rainbow.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0261",
@@ -6469,7 +7027,8 @@
    "image": "img:W0261",
    "sentence": "Mum has a ring.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0262",
@@ -6490,7 +7049,8 @@
    "image": "img:W0262",
    "sentence": "The rose is red.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0263",
@@ -6511,7 +7071,8 @@
    "image": "img:W0263",
    "sentence": "Draw with a ruler.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0264",
@@ -6534,7 +7095,8 @@
    "image": "img:W0264",
    "sentence": "The zebra has stripes.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0265",
@@ -6557,7 +7119,8 @@
    "image": "img:W0265",
    "sentence": "The pirate has a ship.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0266",
@@ -6576,7 +7139,8 @@
    "image": "img:W0266",
    "sentence": "Follow the arrow.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0267",
@@ -6601,7 +7165,8 @@
    "image": "img:W0267",
    "sentence": "The parachute floats down.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0268",
@@ -6622,7 +7187,8 @@
    "image": "img:W0268",
    "sentence": "Dad made curry.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0269",
@@ -6645,7 +7211,8 @@
    "image": "img:W0269",
    "sentence": "The strawberry is red.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0270",
@@ -6666,7 +7233,8 @@
    "image": "img:W0270",
    "sentence": "Show me your thumb.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0271",
@@ -6689,7 +7257,8 @@
    "image": "img:W0271",
    "sentence": "The thermometer is in my mouth.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0272",
@@ -6710,7 +7279,8 @@
    "image": "img:W0272",
    "sentence": "I think very hard.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0273",
@@ -6733,7 +7303,8 @@
    "image": "img:W0273",
    "sentence": "Thunder is loud.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0274",
@@ -6758,7 +7329,8 @@
    "image": "img:W0274",
    "sentence": "Say thank you.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0275",
@@ -6781,7 +7353,8 @@
    "image": "img:W0275",
    "sentence": "The panther is black.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0276",
@@ -6804,7 +7377,8 @@
    "image": "img:W0276",
    "sentence": "The athlete runs fast.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0277",
@@ -6827,7 +7401,8 @@
    "image": "img:W0277",
    "sentence": "Happy birthday to you.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0278",
@@ -6848,7 +7423,8 @@
    "image": "img:W0278",
    "sentence": "Time for a bath.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0279",
@@ -6869,7 +7445,8 @@
    "image": "img:W0279",
    "sentence": "Open your mouth.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0280",
@@ -6888,7 +7465,8 @@
    "image": "img:W0280",
    "sentence": "We live on Earth.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0281",
@@ -6911,7 +7489,8 @@
    "image": "img:W0281",
    "sentence": "The sloth is slow.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0282",
@@ -6934,7 +7513,8 @@
    "image": "img:W0282",
    "sentence": "Eat with a spoon.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0283",
@@ -6955,7 +7535,8 @@
    "image": "img:W0283",
    "sentence": "The star is bright.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0284",
@@ -6978,7 +7559,8 @@
    "image": "img:W0284",
    "sentence": "Give me a big smile.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0285",
@@ -7001,7 +7583,8 @@
    "image": "img:W0285",
    "sentence": "The swan is white.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0286",
@@ -7028,7 +7611,8 @@
    "image": "img:W0286",
    "sentence": "I ride my skateboard.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0287",
@@ -7052,7 +7636,8 @@
    "image": "img:W0287",
    "sentence": "We made a snowman.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0288",
@@ -7075,7 +7660,8 @@
    "image": "img:W0288",
    "sentence": "Ride on the sledge.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0289",
@@ -7097,7 +7683,8 @@
    "image": "img:W0289",
    "sentence": "The skunk has a stripe.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0290",
@@ -7120,7 +7707,8 @@
    "image": "img:W0290",
    "sentence": "Wash with a sponge.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0291",
@@ -7143,7 +7731,8 @@
    "image": "img:W0291",
    "sentence": "Can I have a sweet?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0292",
@@ -7166,7 +7755,8 @@
    "image": "img:W0292",
    "sentence": "I go to school.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0293",
@@ -7189,7 +7779,8 @@
    "image": "img:W0293",
    "sentence": "Put on your skis.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0294",
@@ -7216,7 +7807,8 @@
    "image": "img:W0294",
    "sentence": "A snowflake is cold.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0295",
@@ -7243,7 +7835,8 @@
    "image": "img:W0295",
    "sentence": "Start the stopwatch.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0296",
@@ -7264,7 +7857,8 @@
    "image": "img:W0296",
    "sentence": "Look at the ghost.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0297",
@@ -7287,7 +7881,8 @@
    "image": "img:W0297",
    "sentence": "I can see some garlic.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0298",
@@ -7309,7 +7904,8 @@
    "image": "img:W0298",
    "sentence": "I wear goggles when I swim.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0299",
@@ -7336,7 +7932,8 @@
    "image": "img:W0299",
    "sentence": "Can you find the goldfish?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0300",
@@ -7359,7 +7956,8 @@
    "image": "img:W0300",
    "sentence": "Look at the go-kart.",
    "accentFlag": "final t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0301",
@@ -7384,7 +7982,8 @@
    "image": "img:W0301",
    "sentence": "I can see a galaxy.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0302",
@@ -7405,7 +8004,8 @@
    "image": "img:W0302",
    "sentence": "Here is an eagle.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0303",
@@ -7428,7 +8028,8 @@
    "image": "img:W0303",
    "sentence": "Can you find the jaguar?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0304",
@@ -7449,7 +8050,8 @@
    "image": "img:W0304",
    "sentence": "Look at the jug.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0305",
@@ -7470,7 +8072,8 @@
    "image": "img:W0305",
    "sentence": "I can see a plug.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0306",
@@ -7495,7 +8098,8 @@
    "image": "img:W0306",
    "sentence": "Here is a hot dog.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0307",
@@ -7516,7 +8120,8 @@
    "image": "img:W0307",
    "sentence": "Can you find the mug?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0308",
@@ -7538,7 +8143,8 @@
    "image": "img:W0308",
    "sentence": "Look at the squid.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0309",
@@ -7559,7 +8165,8 @@
    "image": "img:W0309",
    "sentence": "I can see some wood.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0310",
@@ -7580,7 +8187,8 @@
    "image": "img:W0310",
    "sentence": "My food is hot.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0311",
@@ -7603,7 +8211,8 @@
    "image": "img:W0311",
    "sentence": "Can you find the muffin?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0312",
@@ -7624,7 +8233,8 @@
    "image": "img:W0312",
    "sentence": "Look at the toffee.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0313",
@@ -7647,7 +8257,8 @@
    "image": "img:W0313",
    "sentence": "I can see a buffalo.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0314",
@@ -7672,7 +8283,8 @@
    "image": "img:W0314",
    "sentence": "Here are some headphones.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0315",
@@ -7693,7 +8305,8 @@
    "image": "img:W0315",
    "sentence": "The cat is on the roof.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0316",
@@ -7714,7 +8327,8 @@
    "image": "img:W0316",
    "sentence": "Look at the beef.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0317",
@@ -7735,7 +8349,8 @@
    "image": "img:W0317",
    "sentence": "I can see a loaf.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0318",
@@ -7756,7 +8371,8 @@
    "image": "img:W0318",
    "sentence": "I have a cough.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0319",
@@ -7777,7 +8393,8 @@
    "image": "img:W0319",
    "sentence": "The joke made me laugh.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0320",
@@ -7798,7 +8415,8 @@
    "image": "img:W0320",
    "sentence": "Look at the reef.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0321",
@@ -7819,7 +8437,8 @@
    "image": "img:W0321",
    "sentence": "I can see a cliff.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0322",
@@ -7840,7 +8459,8 @@
    "image": "img:W0322",
    "sentence": "I ate half of my apple.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0323",
@@ -7861,7 +8481,8 @@
    "image": "img:W0323",
    "sentence": "Can you find the shed?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0324",
@@ -7884,7 +8505,8 @@
    "image": "img:W0324",
    "sentence": "We are going shopping.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0325",
@@ -7905,7 +8527,8 @@
    "image": "img:W0325",
    "sentence": "I can see a shield.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0326",
@@ -7926,7 +8549,8 @@
    "image": "img:W0326",
    "sentence": "Here is a shadow.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0327",
@@ -7947,7 +8571,8 @@
    "image": "img:W0327",
    "sentence": "I put sugar on my pancake.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0328",
@@ -7968,7 +8593,8 @@
    "image": "img:W0328",
    "sentence": "Fish swim in the ocean.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0329",
@@ -7991,7 +8617,8 @@
    "image": "img:W0329",
    "sentence": "I can see a cushion.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0330",
@@ -8014,7 +8641,8 @@
    "image": "img:W0330",
    "sentence": "Here is a seashell.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0331",
@@ -8040,7 +8668,8 @@
    "image": "img:W0331",
    "sentence": "Can you find the milkshake?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0332",
@@ -8063,7 +8692,8 @@
    "image": "img:W0332",
    "sentence": "Look at the lotion.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0333",
@@ -8084,7 +8714,8 @@
    "image": "img:W0333",
    "sentence": "I can see a tissue.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0334",
@@ -8107,7 +8738,8 @@
    "image": "img:W0334",
    "sentence": "Here is a dishwasher.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0335",
@@ -8128,7 +8760,8 @@
    "image": "img:W0335",
    "sentence": "Can you find the sushi?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0336",
@@ -8149,7 +8782,8 @@
    "image": "img:W0336",
    "sentence": "Look at the bush.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0337",
@@ -8170,7 +8804,8 @@
    "image": "img:W0337",
    "sentence": "I can see some cash.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0338",
@@ -8191,7 +8826,8 @@
    "image": "img:W0338",
    "sentence": "The camera made a big flash.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0339",
@@ -8212,7 +8848,8 @@
    "image": "img:W0339",
    "sentence": "The cars went crash!",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0340",
@@ -8233,7 +8870,8 @@
    "image": "img:W0340",
    "sentence": "Close your eyes and make a wish.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0341",
@@ -8258,7 +8896,8 @@
    "image": "img:W0341",
    "sentence": "I can see a hairbrush.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0342",
@@ -8283,7 +8922,8 @@
    "image": "img:W0342",
    "sentence": "Here is a starfish.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0343",
@@ -8306,7 +8946,8 @@
    "image": "img:W0343",
    "sentence": "Put the rubbish in the bin.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0344",
@@ -8327,7 +8968,8 @@
    "image": "img:W0344",
    "sentence": "Look at the cheetah.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0345",
@@ -8348,7 +8990,8 @@
    "image": "img:W0345",
    "sentence": "I can see a chain.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0346",
@@ -8374,7 +9017,8 @@
    "image": "img:W0346",
    "sentence": "Here are some chopsticks.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0347",
@@ -8395,7 +9039,8 @@
    "image": "img:W0347",
    "sentence": "We like to play chess.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0348",
@@ -8420,7 +9065,8 @@
    "image": "img:W0348",
    "sentence": "Look at the chipmunk.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0349",
@@ -8441,7 +9087,8 @@
    "image": "img:W0349",
    "sentence": "I can see some chalk.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0350",
@@ -8464,7 +9111,8 @@
    "image": "img:W0350",
    "sentence": "Here are some peaches.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0351",
@@ -8491,7 +9139,8 @@
    "image": "img:W0351",
    "sentence": "Can you find the lunchbox?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0352",
@@ -8512,7 +9161,8 @@
    "image": "img:W0352",
    "sentence": "Look at the armchair.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0353",
@@ -8535,7 +9185,8 @@
    "image": "img:W0353",
    "sentence": "I can see a deckchair.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0354",
@@ -8558,7 +9209,8 @@
    "image": "img:W0354",
    "sentence": "The chick is hatching.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0355",
@@ -8581,7 +9233,8 @@
    "image": "img:W0355",
    "sentence": "Can you find the witches?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0356",
@@ -8602,7 +9255,8 @@
    "image": "img:W0356",
    "sentence": "Look at the creature.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0357",
@@ -8623,7 +9277,8 @@
    "image": "img:W0357",
    "sentence": "I can see an orchard.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0358",
@@ -8646,7 +9301,8 @@
    "image": "img:W0358",
    "sentence": "Some beaches have soft sand.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0359",
@@ -8669,7 +9325,8 @@
    "image": "img:W0359",
    "sentence": "I am watching TV.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0360",
@@ -8690,7 +9347,8 @@
    "image": "img:W0360",
    "sentence": "Look at the couch.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0361",
@@ -8711,7 +9369,8 @@
    "image": "img:W0361",
    "sentence": "I can see a coach.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0362",
@@ -8732,7 +9391,8 @@
    "image": "img:W0362",
    "sentence": "We won the match.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0363",
@@ -8753,7 +9413,8 @@
    "image": "img:W0363",
    "sentence": "Can you catch the ball?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0364",
@@ -8774,7 +9435,8 @@
    "image": "img:W0364",
    "sentence": "Look at the patch.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0365",
@@ -8797,7 +9459,8 @@
    "image": "img:W0365",
    "sentence": "She gave a speech.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0366",
@@ -8822,7 +9485,8 @@
    "image": "img:W0366",
    "sentence": "Here is an ostrich.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0367",
@@ -8843,7 +9507,8 @@
    "image": "img:W0367",
    "sentence": "I like jam on toast.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0368",
@@ -8864,7 +9529,8 @@
    "image": "img:W0368",
    "sentence": "Look at the jelly.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0369",
@@ -8885,7 +9551,8 @@
    "image": "img:W0369",
    "sentence": "I can see a jet.",
    "accentFlag": "final t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0370",
@@ -8908,7 +9575,8 @@
    "image": "img:W0370",
    "sentence": "Here is a jacket.",
    "accentFlag": "final t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0371",
@@ -8933,7 +9601,8 @@
    "image": "img:W0371",
    "sentence": "Can you find the jungle?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0372",
@@ -8956,7 +9625,8 @@
    "image": "img:W0372",
    "sentence": "Look at the jumper.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0373",
@@ -8981,7 +9651,8 @@
    "image": "img:W0373",
    "sentence": "I put on my pyjamas.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0374",
@@ -9004,7 +9675,8 @@
    "image": "img:W0374",
    "sentence": "Here is a soldier.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0375",
@@ -9029,7 +9701,8 @@
    "image": "img:W0375",
    "sentence": "Can you find the magician?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0376",
@@ -9057,7 +9730,8 @@
    "image": "img:W0376",
    "sentence": "Look at the gingerbread.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0377",
@@ -9078,7 +9752,8 @@
    "image": "img:W0377",
    "sentence": "I can see a budgie.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0378",
@@ -9105,7 +9780,8 @@
    "image": "img:W0378",
    "sentence": "Vegetables are good for you.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0379",
@@ -9130,7 +9806,8 @@
    "image": "img:W0379",
    "sentence": "Can you find the oranges?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": true
   },
   {
    "id": "W0380",
@@ -9153,7 +9830,8 @@
    "image": "img:W0380",
    "sentence": "Look at the gadget.",
    "accentFlag": "final t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0381",
@@ -9174,7 +9852,8 @@
    "image": "img:W0381",
    "sentence": "I can see an engineer.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0382",
@@ -9195,7 +9874,8 @@
    "image": "img:W0382",
    "sentence": "Here is a cage.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0383",
@@ -9216,7 +9896,8 @@
    "image": "img:W0383",
    "sentence": "The milk is in the fridge.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0384",
@@ -9237,7 +9918,8 @@
    "image": "img:W0384",
    "sentence": "Look at the hedge.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0385",
@@ -9260,7 +9942,8 @@
    "image": "img:W0385",
    "sentence": "I can see a stage.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0386",
@@ -9283,7 +9966,8 @@
    "image": "img:W0386",
    "sentence": "Here is a village.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0387",
@@ -9306,7 +9990,8 @@
    "image": "img:W0387",
    "sentence": "Can you find the cabbage?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0388",
@@ -9329,7 +10014,8 @@
    "image": "img:W0388",
    "sentence": "I eat porridge for breakfast.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0389",
@@ -9350,7 +10036,8 @@
    "image": "img:W0389",
    "sentence": "I can see some fudge.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0390",
@@ -9371,7 +10058,8 @@
    "image": "img:W0390",
    "sentence": "Here is a rhino.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0391",
@@ -9392,7 +10080,8 @@
    "image": "img:W0391",
    "sentence": "Can you find the rope?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0392",
@@ -9415,7 +10104,8 @@
    "image": "img:W0392",
    "sentence": "I am thirsty after running.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0393",
@@ -9438,7 +10128,8 @@
    "image": "img:W0393",
    "sentence": "My brother is thirteen.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0394",
@@ -9459,7 +10150,8 @@
    "image": "img:W0394",
    "sentence": "A rose has a sharp thorn.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0395",
@@ -9482,7 +10174,8 @@
    "image": "img:W0395",
    "sentence": "Can you find the thistle?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0396",
@@ -9501,7 +10194,8 @@
    "image": "img:W0396",
    "sentence": "I hurt my thigh.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0397",
@@ -9524,7 +10218,8 @@
    "image": "img:W0397",
    "sentence": "There are a thousand stars.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0398",
@@ -9545,7 +10240,8 @@
    "image": "img:W0398",
    "sentence": "Here is a theatre.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0399",
@@ -9570,7 +10266,8 @@
    "image": "img:W0399",
    "sentence": "Can you find the thimble?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0400",
@@ -9593,7 +10290,8 @@
    "image": "img:W0400",
    "sentence": "We swim on Thursday.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0401",
@@ -9614,7 +10312,8 @@
    "image": "img:W0401",
    "sentence": "Count to thirty.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0402",
@@ -9638,7 +10337,8 @@
    "image": "img:W0402",
    "sentence": "Here is a bathtub.",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0403",
@@ -9662,7 +10362,8 @@
    "image": "img:W0403",
    "sentence": "Can you find the toothpaste?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0404",
@@ -9685,7 +10386,8 @@
    "image": "img:W0404",
    "sentence": "Look at the python.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0405",
@@ -9712,7 +10414,8 @@
    "image": "img:W0405",
    "sentence": "I can see a cathedral.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0406",
@@ -9737,7 +10440,8 @@
    "image": "img:W0406",
    "sentence": "Here is a bathroom.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0407",
@@ -9760,7 +10464,8 @@
    "image": "img:W0407",
    "sentence": "Fruit is healthy.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0408",
@@ -9783,7 +10488,8 @@
    "image": "img:W0408",
    "sentence": "I have toothache.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0409",
@@ -9802,7 +10508,8 @@
    "image": "img:W0409",
    "sentence": "I can see an author.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0410",
@@ -9827,7 +10534,8 @@
    "image": "img:W0410",
    "sentence": "Here is a marathon.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0411",
@@ -9852,7 +10560,8 @@
    "image": "img:W0411",
    "sentence": "Can you find the mouthwash?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0412",
@@ -9875,7 +10584,8 @@
    "image": "img:W0412",
    "sentence": "Look at the pathway.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0413",
@@ -9896,7 +10606,8 @@
    "image": "img:W0413",
    "sentence": "I can see a tooth.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0414",
@@ -9917,7 +10628,8 @@
    "image": "img:W0414",
    "sentence": "Here is a moth.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0415",
@@ -9938,7 +10650,8 @@
    "image": "img:W0415",
    "sentence": "Can you find the path?",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0416",
@@ -9959,7 +10672,8 @@
    "image": "img:W0416",
    "sentence": "Look at the cloth.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0417",
@@ -9980,7 +10694,8 @@
    "image": "img:W0417",
    "sentence": "I can see a wreath.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0418",
@@ -10001,7 +10716,8 @@
    "image": "img:W0418",
    "sentence": "Take a big breath.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0419",
@@ -10022,7 +10738,8 @@
    "image": "img:W0419",
    "sentence": "The arrow points north.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0420",
@@ -10043,7 +10760,8 @@
    "image": "img:W0420",
    "sentence": "Birds fly south in winter.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0421",
@@ -10064,7 +10782,8 @@
    "image": "img:W0421",
    "sentence": "I can see a booth.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0422",
@@ -10085,7 +10804,8 @@
    "image": "img:W0422",
    "sentence": "There is froth on my milk.",
    "accentFlag": null,
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   },
   {
    "id": "W0423",
@@ -10111,7 +10831,8 @@
    "image": "img:W0423",
    "sentence": "Can you find the photograph?",
    "accentFlag": "medial t may be a glottal stop",
-   "status": "draft"
+   "status": "draft",
+   "plural": false
   }
  ]
 }

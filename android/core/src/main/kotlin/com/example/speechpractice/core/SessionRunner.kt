@@ -131,6 +131,13 @@ class SessionRunner(
         }
     }
 
+    /** An adult hid the word on the card: it is not offered again this game. False if it is the only word left. */
+    fun hideCurrentItem(): Boolean {
+        val item = currentItem ?: return false
+        if (item.isSoundCard) return false
+        return seats[currentSeat].sequencer.remove(item.identity)
+    }
+
     private fun finishStep() {
         stepsDone++
         currentItem = null

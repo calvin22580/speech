@@ -61,80 +61,184 @@ private struct Finale: View {
 
 // MARK: - 1. Ladder Climb
 
+/// A ladder drawn from one square to another: two rails and rungs.
+private struct LadderShape: Shape {
+    let from: CGPoint, to: CGPoint, width: CGFloat
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        let dx = to.x - from.x, dy = to.y - from.y
+        let len = max(sqrt(dx * dx + dy * dy), 1)
+        let nx = -dy / len * width / 2, ny = dx / len * width / 2
+        p.move(to: CGPoint(x: from.x + nx, y: from.y + ny)); p.addLine(to: CGPoint(x: to.x + nx, y: to.y + ny))
+        p.move(to: CGPoint(x: from.x - nx, y: from.y - ny)); p.addLine(to: CGPoint(x: to.x - nx, y: to.y - ny))
+        let rungs = max(Int(len / (width * 0.9)), 2)
+        for i in 1..<rungs {
+            let t = CGFloat(i) / CGFloat(rungs)
+            let cx = from.x + dx * t, cy = from.y + dy * t
+            p.move(to: CGPoint(x: cx + nx, y: cy + ny)); p.addLine(to: CGPoint(x: cx - nx, y: cy - ny))
+        }
+        return p
+    }
+}
+
+/// A slide: one gentle curve from the top square down to the bottom one.
+private struct SlideShape: Shape {
+    let from: CGPoint, to: CGPoint
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: from)
+        p.addQuadCurve(to: to, control: CGPoint(x: from.x + (to.x - from.x) * 0.15, y: to.y - (to.y - from.y) * 0.1))
+        return p
+    }
+}
+
 struct LadderClimb: View {
     @ObservedObject var c: GameHost
+    private enum Phase { case word, roll, rolling, hop, moving, done }
     @State private var plan: LadderPlan?
+    @State private var surprises: Set<Int> = []
     @State private var pos = 0
     @State private var turn = 0
     @State private var die = 0
+    @State private var hopsLeft = 0
+    @State private var phase = Phase.word
+    @State private var idle = 0
+    @State private var pulse = false
+    @State private var confetti = 0
     @State private var celebrate = false
 
     var body: some View {
         ZStack {
             WorldBackground(world: c.theme, dim: 0.15)
-            HStack(spacing: 12) {
+            GeometryReader { g in
                 if let plan {
-                    let cols = 10
+                    let side: CGFloat = 96
+                    let cols = plan.squares <= 30 ? 6 : (plan.squares <= 64 ? 8 : 10)
                     let rows = (plan.squares + cols - 1) / cols
-                    VStack(spacing: 4) {
-                        ForEach((0..<rows).reversed(), id: \.self) { r in
-                            HStack(spacing: 4) {
-                                ForEach(0..<cols, id: \.self) { k0 in
-                                    let k = r % 2 == 0 ? k0 : cols - 1 - k0 // winding path
-                                    let sq = r * cols + k + 1
-                                    GeometryReader { g in
-                                        let s = min(g.size.width, g.size.height)
-                                        ZStack {
-                                            if sq <= plan.squares {
-                                                RoundedRectangle(cornerRadius: s * 0.22, style: .continuous)
-                                                    .fill(sq == plan.squares ? Theme.sun : Color.white.opacity((sq + r) % 2 == 0 ? 0.92 : 0.72))
-                                                if sq == plan.squares { Star(size: s * 0.6) }
-                                                else if plan.ladders[sq] != nil { Art(name: "sp_ladder").padding(s * 0.08) }
-                                                else if plan.slides[sq] != nil { Art(name: "sp_slide").padding(s * 0.08) }
-                                                if sq == pos { Token(c: c, size: s * 0.9).scaleEffect(celebrate ? 1.3 : 1).zIndex(2) }
-                                            }
-                                        }
-                                        .frame(width: g.size.width, height: g.size.height)
-                                    }
+                    let cell = min((g.size.width - side - 16) / CGFloat(cols), (g.size.height - topBar - 12) / CGFloat(rows))
+                    let ox = side + (g.size.width - side - cell * CGFloat(cols)) / 2
+                    let oy = topBar + (g.size.height - topBar - 8 - cell * CGFloat(rows)) / 2
+                    let centre: (Int) -> CGPoint = { sq in
+                        if sq <= 0 { return CGPoint(x: side / 2 + 4, y: oy + cell * (CGFloat(rows) - 0.5)) }
+                        let i = sq - 1, r = i / cols, k = i % cols
+                        let col = r % 2 == 0 ? k : cols - 1 - k // the path winds up the board
+                        return CGPoint(x: ox + (CGFloat(col) + 0.5) * cell, y: oy + (CGFloat(rows - 1 - r) + 0.5) * cell)
+                    }
+                    ZStack(alignment: .topLeading) {
+                        RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.worldDeep[c.theme % 3].opacity(0.5))
+                            .frame(width: cell * CGFloat(cols) + 10, height: cell * CGFloat(rows) + 10).offset(x: ox - 5, y: oy - 5)
+                        ForEach(1...plan.squares, id: \.self) { sq in
+                            let pt = centre(sq)
+                            ZStack {
+                                RoundedRectangle(cornerRadius: cell * 0.22, style: .continuous)
+                                    .fill(sq == plan.squares ? Theme.sun : Color.white.opacity(sq % 2 == 0 ? 0.94 : 0.76))
+                                if sq == plan.squares { Star(size: cell * 0.62) }
+                                else if surprises.contains(sq) {
+                                    Image(systemName: "gift.fill").font(.system(size: cell * 0.4, weight: .bold)).foregroundColor(Theme.grape)
                                 }
                             }
+                            .frame(width: cell - 4, height: cell - 4)
+                            .position(pt)
                         }
+                        // Slides and ladders join the two squares they link, so the child can see where they lead.
+                        ForEach(plan.slides.keys.sorted(), id: \.self) { a in
+                            let shape = SlideShape(from: centre(a), to: centre(plan.slides[a] ?? a))
+                            shape.stroke(Theme.coral, style: StrokeStyle(lineWidth: cell * 0.3, lineCap: .round))
+                            shape.stroke(Color.white.opacity(0.55), style: StrokeStyle(lineWidth: cell * 0.1, lineCap: .round))
+                        }
+                        ForEach(plan.ladders.keys.sorted(), id: \.self) { a in
+                            LadderShape(from: centre(a), to: centre(plan.ladders[a] ?? a), width: cell * 0.34)
+                                .stroke(Color(hex: 0x9A5A1E), style: StrokeStyle(lineWidth: cell * 0.085, lineCap: .round))
+                        }
+                        Token(c: c, size: cell * 0.92)
+                            .scaleEffect(celebrate ? 1.35 : (phase == .hop && pulse && !c.calm ? 1.14 : 1))
+                            .position(centre(pos))
+                            .shadow(color: Theme.shadow, radius: 4, y: 3)
+                        // The whole board is the tap target for hopping, so small fingers don't have to hit the counter exactly.
+                        Color.clear.contentShape(Rectangle())
+                            .frame(width: g.size.width - side, height: g.size.height - topBar).offset(x: side, y: topBar)
+                            .onTapGesture { hop() }
+                            .allowsHitTesting(phase == .hop)
+                            .accessibilityLabel("Hop").accessibilityHint("Tap to hop to the next square")
+                        Button { roll() } label: {
+                            DieView(value: phase == .hop ? hopsLeft : die, size: 78)
+                                .scaleEffect(phase == .roll && pulse && !c.calm ? 1.12 : 1)
+                                .opacity(phase == .roll || phase == .hop || phase == .rolling ? 1 : 0.55)
+                        }
+                        .buttonStyle(SquishStyle())
+                        .disabled(phase != .roll)
+                        .accessibilityHint("Tap to roll")
+                        .position(x: side / 2 + 4, y: topBar + 50)
                     }
-                    .padding(8)
-                    .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.worldDeep[c.theme % 3].opacity(0.55)))
                 }
-                VStack(spacing: 14) {
-                    if pos == 0 { Token(c: c, size: 64) }
-                    DieView(value: die)
-                }
-                .frame(width: 120)
             }
-            .padding(EdgeInsets(top: topBar, leading: 12, bottom: 10, trailing: 12))
+            ConfettiBurst(key: confetti, calm: c.calm, count: 22)
             if celebrate { Finale(c: c, art: "game_ladder") }
         }
-        .onAppear { if plan == nil { var rng = Rng(); plan = LadderPlan.create(c.steps, rng: &rng) } }
+        .onAppear {
+            if plan == nil {
+                var rng = Rng()
+                let made = LadderPlan.create(c.steps, rng: &rng)
+                plan = made
+                // A few surprise squares that sparkle when landed on (never on a ladder, a slide or the last square).
+                let taken = Set(made.ladders.keys).union(made.ladders.values).union(made.slides.keys).union(made.slides.values)
+                let free = (2..<max(made.squares, 3)).filter { !taken.contains($0) }
+                surprises = Set(free.shuffled().prefix(max(2, made.squares / 8)))
+            }
+            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { pulse = true }
+        }
         .task(id: turn) {
             guard turn < c.steps, plan != nil else { return }
+            phase = .word
             await c.pause(400)
-            c.showPrompt(label: "Roll!", emoji: "sf:dice.fill") { _ in Task { await move() } }
+            c.showPrompt(label: "I said it!", emoji: "sf:checkmark") { _ in phase = .roll; idle += 1 }
+        }
+        .task(id: idle) {
+            // If nobody taps for a while the game takes the next step itself, so it can never get stuck.
+            guard phase == .roll || phase == .hop else { return }
+            try? await Task.sleep(nanoseconds: 7_000_000_000)
+            if Task.isCancelled { return }
+            if phase == .roll { roll() } else if phase == .hop { hop() }
         }
     }
 
-    private func move() async {
-        guard let plan else { return }
-        let roll = plan.rolls[turn]
-        if !c.calm { for _ in 0..<6 { die = Int.random(in: 1...6); await sleepMs(80) } }
-        die = roll
-        c.effect(.tap)
-        let target = pos + roll
-        while pos < target { pos += 1; c.effect(.step); await sleepMs(c.calm ? 40 : 170) }
+    private func roll() {
+        guard phase == .roll, let plan else { return }
+        phase = .rolling
+        Task {
+            if !c.calm { for _ in 0..<6 { die = Int.random(in: 1...6); c.effect(.tap); await sleepMs(80) } }
+            die = plan.rolls[turn] // the dice are quietly steered so the game ends at the top on the last word
+            hopsLeft = die
+            c.effect(.ding); Haptics.thud()
+            phase = .hop
+            idle += 1
+        }
+    }
+
+    private func hop() {
+        guard phase == .hop, hopsLeft > 0, let plan else { return }
+        hopsLeft -= 1
+        withAnimation(.spring(response: 0.25, dampingFraction: 0.55)) { pos = min(pos + 1, plan.squares) }
+        c.effect(.step); Haptics.tap()
+        if hopsLeft > 0 { idle += 1; return }
+        phase = .moving
+        Task { await land(plan) }
+    }
+
+    private func land(_ plan: LadderPlan) async {
         let landed = plan.path[turn]
         if landed != pos {
-            await sleepMs(250)
+            await sleepMs(350)
             c.effect(landed > pos ? .climb : .slide)
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { pos = landed }
+            withAnimation(.easeInOut(duration: c.calm ? 0.2 : 0.9)) { pos = landed }
+            await sleepMs(c.calm ? 200 : 900)
+        } else if surprises.contains(pos) {
+            confetti += 1
+            c.effect(.sparkle); Haptics.success()
+            await c.pause(700)
         }
         if turn == c.steps - 1 {
+            phase = .done
             withAnimation(.spring()) { celebrate = true }
             c.effect(.cheer); Haptics.success()
             c.say("You made it to the top!")
@@ -176,7 +280,6 @@ struct BalloonPop: View {
     private let colors = [Theme.coral, Theme.sky, Theme.brand, Theme.sun, Theme.grape, Color(hex: 0xFF8FB1)]
     @State private var wave: [Balloon] = []
     @State private var gone: Set<Int> = []
-    @State private var strip: [String] = []
     @State private var popped = 0
     @State private var confetti = 0
     @State private var ending = false
@@ -219,13 +322,6 @@ struct BalloonPop: View {
                     if ending { Finale(c: c, art: "game_balloon") }
                 }
                 .frame(maxHeight: .infinity)
-                // What has been popped so far, as pictures (no numbers).
-                HStack(spacing: 6) {
-                    ForEach(Array(strip.suffix(12).enumerated()), id: \.offset) { _, s in PictureCard(ref: s, size: 46) }
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 12).frame(height: 60).frame(maxWidth: .infinity)
-                .background(Color.white.opacity(0.55))
             }
             .padding(.top, topBar)
         }
@@ -234,10 +330,9 @@ struct BalloonPop: View {
 
     private func pop(_ b: Balloon) {
         c.effect(.tap)
-        c.showPrompt(label: "Pop!", emoji: "sf:hand.tap.fill") { item in
+        c.showPrompt(label: "Pop!", emoji: "sf:hand.tap.fill") { _ in
             withAnimation(.easeOut(duration: 0.18)) { _ = gone.insert(b.id) }
             c.effect(.pop); Haptics.thud()
-            strip.append(item.image)
             confetti += 1
             popped += 1
             Task {
@@ -259,18 +354,27 @@ struct BalloonPop: View {
 struct FeedTheMonster: View {
     @ObservedObject var c: GameHost
     @State private var fed = 0
-    @State private var card: String?
+    /// The cards on the table. The child chooses which one the monster eats next.
+    @State private var hand: [PracticeItem] = []
+    @State private var skips: [String: Int] = [:]
+    @State private var picked: PracticeItem?
+    @State private var flying: String?
     @State private var munch = false
     @State private var dancing = false
-    @State private var arrive: CGFloat = 1
     @State private var fly: CGFloat = 0
     @State private var wiggle = false
     @State private var hearts = 0
+    @State private var deal = 0
+
+    private var handSize: Int { c.ageBand == .older ? 3 : 2 }
 
     var body: some View {
         GeometryReader { geo in
             let grow = 0.8 + 0.35 * CGFloat(fed) / CGFloat(max(c.steps, 1))
-            let base = min(geo.size.height * 0.62, 260)
+            let base = min(geo.size.height * 0.6, geo.size.width * 0.42, 250)
+            let mouth = CGPoint(x: geo.size.width * 0.26, y: geo.size.height - base * 0.55)
+            let cardSide = min((geo.size.height - topBar - 30) / CGFloat(max(hand.count, 2)) - 10, geo.size.width * 0.3, 132)
+            let tableX = geo.size.width * 0.74
             ZStack {
                 WorldBackground(world: c.theme, dim: 0.1)
                 // The monster sits on the left and grows a little with every word.
@@ -278,54 +382,82 @@ struct FeedTheMonster: View {
                     .frame(width: base, height: base)
                     .scaleEffect(x: grow * (munch ? 1.08 : 1), y: grow * (munch ? 0.9 : 1), anchor: .bottom)
                     .rotationEffect(.degrees(dancing && !c.calm ? (wiggle ? 7 : -7) : 0), anchor: .bottom)
-                    .position(x: geo.size.width * 0.27, y: geo.size.height - base * 0.5 - 24)
+                    .position(x: geo.size.width * 0.26, y: geo.size.height - base * 0.5 - 20)
                     .accessibilityLabel("Monster")
                 ConfettiBurst(key: hearts, calm: c.calm, count: 14)
-                    .frame(width: 200, height: 200).position(x: geo.size.width * 0.27, y: geo.size.height * 0.4)
-                if let card {
-                    let startX = geo.size.width * 0.72 + geo.size.width * 0.4 * arrive
-                    let endX = geo.size.width * 0.27
-                    let y0 = geo.size.height * 0.56, y1 = geo.size.height - base * 0.55
-                    Group {
-                        if card.isEmpty {
-                            RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.grape)
-                                .overlay(Star(size: 54)).frame(width: 120, height: 120).shadow(color: Theme.shadow, radius: 6, y: 4)
-                        } else {
-                            PictureCard(ref: card, size: 120)
+                    .frame(width: 200, height: 200).position(x: geo.size.width * 0.26, y: geo.size.height * 0.4)
+                if !dancing {
+                    VStack(spacing: 10) {
+                        ForEach(hand, id: \.identity) { item in
+                            let chosen = picked?.identity == item.identity
+                            Button { pick(item) } label: {
+                                PictureCard(ref: item.image, size: cardSide)
+                                    .overlay(RoundedRectangle(cornerRadius: cardSide * 0.2, style: .continuous).stroke(Theme.sun, lineWidth: chosen ? 6 : 0))
+                            }
+                            .buttonStyle(SquishStyle())
+                            .disabled(c.busy || picked != nil)
+                            .opacity(picked != nil && !chosen ? 0.45 : (flying == item.image && chosen ? 0 : 1))
+                            .accessibilityLabel(item.word).accessibilityHint("Tap to choose this one for the monster")
+                            .transition(.scale.combined(with: .opacity))
                         }
                     }
-                    .scaleEffect(1 - 0.75 * fly)
-                    .position(x: startX + (endX - startX) * fly, y: y0 + (y1 - y0) * fly)
+                    .position(x: tableX, y: topBar + (geo.size.height - topBar) / 2)
+                }
+                if let flying {
+                    PictureCard(ref: flying, size: cardSide)
+                        .scaleEffect(1 - 0.75 * fly)
+                        .position(x: tableX + (mouth.x - tableX) * fly, y: geo.size.height * 0.5 + (mouth.y - geo.size.height * 0.5) * fly)
                 }
                 if dancing { Finale(c: c, art: "game_monster").position(x: geo.size.width * 0.68, y: geo.size.height * 0.52) }
             }
         }
-        .task(id: fed) {
-            guard fed < c.steps else { return }
-            fly = 0
-            card = ""
-            arrive = 1
-            if c.calm { arrive = 0 } else { withAnimation(.spring(response: 0.6, dampingFraction: 0.75)) { arrive = 0 } }
-            await sleepMs(c.calm ? 0 : 700)
-            c.showPrompt(label: "Feed!", emoji: "sf:fork.knife") { item in
-                Task {
-                    card = item.image
-                    c.effect(.whoosh)
-                    withAnimation(.easeIn(duration: c.calm ? 0.1 : 0.5)) { fly = 1 }
-                    await sleepMs(c.calm ? 100 : 500)
-                    card = nil
-                    c.effect(.munch); Haptics.thud()
-                    withAnimation(.spring(response: 0.2, dampingFraction: 0.4)) { munch = true }
-                    hearts += 1
-                    await c.pause(600)
-                    withAnimation(.spring()) { munch = false }
-                    if fed + 1 >= c.steps {
-                        withAnimation(.spring()) { dancing = true }
-                        withAnimation(.easeInOut(duration: 0.3).repeatForever(autoreverses: true)) { wiggle = true }
-                        c.effect(.cheer); Haptics.success(); c.say("Yum yum!"); await c.pause(2600); c.gameEnded()
-                    } else {
-                        fed += 1
-                    }
+        .task(id: deal) {
+            guard fed < c.steps, !c.finished else { return }
+            await sleepMs(c.calm ? 0 : 250)
+            // A card passed over twice comes back on its own, so every word gets its turn.
+            if let due = hand.first(where: { (skips[$0.identity] ?? 0) >= 2 }) {
+                withAnimation(.spring()) { hand = [due] }
+                return
+            }
+            var next = hand
+            var tries = 0
+            while next.count < handSize && tries < 8 {
+                tries += 1
+                guard let item = c.drawBoard(1).first else { break }
+                if !next.contains(where: { $0.identity == item.identity }) { next.append(item) }
+            }
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) { hand = next }
+        }
+    }
+
+    private func pick(_ item: PracticeItem) {
+        guard picked == nil else { return }
+        picked = item
+        c.effect(.tap)
+        c.showPrompt(item, label: "Feed!", emoji: "sf:fork.knife") { _ in
+            Task {
+                flying = item.image
+                fly = 0
+                c.effect(.whoosh)
+                withAnimation(.easeIn(duration: c.calm ? 0.1 : 0.5)) { fly = 1 }
+                await sleepMs(c.calm ? 100 : 500)
+                flying = nil
+                for other in hand where other.identity != item.identity { skips[other.identity, default: 0] += 1 }
+                skips[item.identity] = nil
+                hand.removeAll { $0.identity == item.identity }
+                picked = nil
+                c.effect(.munch); Haptics.thud()
+                withAnimation(.spring(response: 0.2, dampingFraction: 0.4)) { munch = true }
+                hearts += 1
+                await c.pause(600)
+                withAnimation(.spring()) { munch = false }
+                fed += 1
+                if fed >= c.steps || c.finished {
+                    withAnimation(.spring()) { dancing = true }
+                    withAnimation(.easeInOut(duration: 0.3).repeatForever(autoreverses: true)) { wiggle = true }
+                    c.effect(.cheer); Haptics.success(); c.say("Yum yum!"); await c.pause(2600); c.gameEnded()
+                } else {
+                    deal += 1
                 }
             }
         }
@@ -424,44 +556,119 @@ struct TreasureDig: View {
 
 // MARK: - 5. Rocket Builder
 
+/// The rocket is drawn from ten parts so the child can choose the colour of each one as they build it.
+private enum RocketPart {
+    static let count = RocketRules.partsPerRocket
+    static let palette: [Color] = [Theme.coral, Theme.sky, Theme.sun, Theme.brand, Theme.grape, Color(hex: 0xFF8FB1), Color(hex: 0xF5821F), Color(hex: 0x21B8B0)]
+
+    /// Part `i` in a box `r` (built from the bottom up: engine, fins, body, window, stripe, nose, star).
+    static func path(_ i: Int, in r: CGRect) -> Path {
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * r.width, y: r.minY + y * r.height) }
+        func box(_ x0: CGFloat, _ y0: CGFloat, _ x1: CGFloat, _ y1: CGFloat) -> CGRect {
+            CGRect(x: r.minX + x0 * r.width, y: r.minY + y0 * r.height, width: (x1 - x0) * r.width, height: (y1 - y0) * r.height)
+        }
+        var p = Path()
+        switch i {
+        case 0: // engine
+            p.move(to: pt(0.34, 0.84)); p.addLine(to: pt(0.66, 0.84)); p.addLine(to: pt(0.6, 0.93)); p.addLine(to: pt(0.4, 0.93)); p.closeSubpath()
+        case 1: // left fin
+            p.move(to: pt(0.29, 0.6)); p.addQuadCurve(to: pt(0.05, 0.9), control: pt(0.08, 0.66)); p.addLine(to: pt(0.29, 0.83)); p.closeSubpath()
+        case 2: // right fin
+            p.move(to: pt(0.71, 0.6)); p.addQuadCurve(to: pt(0.95, 0.9), control: pt(0.92, 0.66)); p.addLine(to: pt(0.71, 0.83)); p.closeSubpath()
+        case 3: p.addRect(box(0.28, 0.64, 0.72, 0.84)) // lower body
+        case 4: p.addRect(box(0.28, 0.44, 0.72, 0.64)) // middle body
+        case 5: // window
+            let d = 0.26 * r.width
+            p.addEllipse(in: CGRect(x: r.midX - d / 2, y: r.minY + 0.54 * r.height - d / 2, width: d, height: d))
+        case 6: p.addRect(box(0.28, 0.24, 0.72, 0.44)) // upper body
+        case 7: p.addRect(box(0.28, 0.3, 0.72, 0.36)) // stripe
+        case 8: // nose cone
+            p.move(to: pt(0.28, 0.24)); p.addQuadCurve(to: pt(0.5, 0.03), control: pt(0.3, 0.1))
+            p.addQuadCurve(to: pt(0.72, 0.24), control: pt(0.7, 0.1)); p.closeSubpath()
+        default: // star on top
+            let d = 0.24 * r.width
+            p = StarShape().path(in: CGRect(x: r.midX - d / 2, y: r.minY, width: d, height: d))
+        }
+        return p
+    }
+}
+
+/// The rocket so far: chosen parts in their colours, the rest as a faint outline to show what is still to come.
+private struct RocketView: View {
+    let colors: [Int: Color]
+    var preview: (part: Int, color: Color)?
+    var body: some View {
+        GeometryReader { g in
+            let r = CGRect(origin: .zero, size: g.size)
+            // Draw order keeps the window and stripe on top of the body.
+            ForEach([1, 2, 0, 3, 4, 6, 8, 7, 5, 9], id: \.self) { i in
+                let path = RocketPart.path(i, in: r)
+                if let col = preview?.part == i ? preview?.color : colors[i] {
+                    path.fill(col)
+                    path.stroke(Color.black.opacity(0.18), lineWidth: 1.5)
+                    if i == 5 { RocketPart.path(5, in: r).scale(0.62).fill(Color.white.opacity(0.75)) }
+                } else {
+                    path.fill(Color.white.opacity(0.16))
+                    path.stroke(Color.white.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                }
+            }
+        }
+    }
+}
+
 struct RocketBuilder: View {
     @ObservedObject var c: GameHost
-    @State private var built = 0
+    @State private var colors: [Int: Color] = [:]
+    @State private var options: [Color] = []
     @State private var countdown: String?
     @State private var lift: CGFloat = 0
     @State private var turn = 0
     @State private var sparkle = 0
+    @State private var choosing = 0
+
+    private var built: Int { colors.count }
 
     var body: some View {
         GeometryReader { geo in
-            let h = min(geo.size.height - topBar - 20, 330)
-            let parts = CGFloat(RocketRules.partsPerRocket)
+            let h = min(geo.size.height - topBar - 24, 320)
+            let w = h * 0.56
+            let rocketX = geo.size.width * (options.isEmpty ? 0.5 : 0.34)
             ZStack {
                 WorldBackground(world: 2)
                 // Launch pad
-                Ellipse().fill(Color.white.opacity(0.25)).frame(width: h * 0.9, height: 26)
-                    .position(x: geo.size.width * 0.5, y: geo.size.height - 16)
-                // The rocket appears from the bottom up, one slice for every word; the faint outline shows the goal.
+                Ellipse().fill(Color.white.opacity(0.25)).frame(width: w * 1.5, height: 24)
+                    .position(x: rocketX, y: geo.size.height - 14)
                 ZStack {
-                    Art(name: "sp_rocket").opacity(0.22)
-                    Art(name: "sp_rocket")
-                        .mask(alignment: .bottom) { Rectangle().frame(height: h * CGFloat(built) / parts) }
+                    if lift > 0 {
+                        Ellipse().fill(LinearGradient(colors: [Theme.sun, Theme.coral], startPoint: .top, endPoint: .bottom))
+                            .frame(width: w * 0.3, height: h * 0.22).offset(y: h * 0.52)
+                    }
+                    RocketView(colors: colors)
                     ConfettiBurst(key: sparkle, calm: c.calm, count: 12)
                 }
-                .frame(width: h, height: h)
-                .position(x: geo.size.width * 0.5, y: geo.size.height - h * 0.5 - 18 - (geo.size.height + h) * lift)
-                // Build meter: one light per part.
-                VStack(spacing: 5) {
-                    ForEach((0..<RocketRules.partsPerRocket).reversed(), id: \.self) { i in
-                        Capsule().fill(i < built ? Theme.sun : Color.white.opacity(0.3)).frame(width: 34, height: 12)
+                .frame(width: w, height: h)
+                .position(x: rocketX, y: geo.size.height - h * 0.5 - 16 - (geo.size.height + h) * lift)
+                .animation(c.calm ? nil : .spring(response: 0.4, dampingFraction: 0.8), value: options.isEmpty)
+                if !options.isEmpty {
+                    // The child's turn: two big choices for the next part. If they wait, one is picked for them.
+                    VStack(spacing: 12) {
+                        ForEach(Array(options.enumerated()), id: \.offset) { _, col in
+                            Button { choose(col) } label: {
+                                RocketView(colors: colors, preview: (built, col))
+                                    .frame(width: 62, height: 110)
+                                    .padding(.horizontal, 26).padding(.vertical, 8)
+                                    .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color(hex: 0x1B2A3A, alpha: 0.55)))
+                                    .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(col, lineWidth: 5))
+                            }
+                            .buttonStyle(SquishStyle())
+                            .accessibilityLabel("Rocket part").accessibilityHint("Tap to add this one")
+                        }
                     }
+                    .position(x: geo.size.width * 0.74, y: topBar + (geo.size.height - topBar) / 2)
+                    .transition(.scale.combined(with: .opacity))
                 }
-                .padding(10).background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black.opacity(0.3)))
-                .position(x: geo.size.width - 50, y: geo.size.height * 0.56)
-                .accessibilityHidden(true)
-                Token(c: c, size: 76).position(x: 64, y: geo.size.height - 60)
                 if let countdown {
-                    Text(countdown).font(.brand(countdown.count > 1 ? 64 : 110, .black)).foregroundColor(Theme.sun)
+                    Text(countdown).font(.brand(countdown.count > 1 ? 56 : 110, .black)).foregroundColor(Theme.sun)
                         .shadow(color: .black.opacity(0.4), radius: 6, y: 3)
                         .position(x: geo.size.width * 0.5, y: geo.size.height * 0.45)
                 }
@@ -469,16 +676,31 @@ struct RocketBuilder: View {
         }
         .task(id: turn) {
             guard turn < c.steps else { return }
-            c.showPrompt(label: "Build!", emoji: "sf:wrench.and.screwdriver.fill") { _ in Task { await add() } }
+            c.showPrompt(label: "I said it!", emoji: "sf:checkmark") { _ in
+                let pick = RocketPart.palette.shuffled()
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { options = Array(pick.prefix(2)) }
+                choosing += 1
+            }
+        }
+        .task(id: choosing) {
+            guard !options.isEmpty else { return }
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            if Task.isCancelled { return }
+            if let first = options.first { choose(first) }
         }
     }
 
-    private func add() async {
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { built += 1 }
+    private func choose(_ col: Color) {
+        guard !options.isEmpty else { return }
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { colors[built] = col; options = [] }
         sparkle += 1
         c.effect(.sparkle); Haptics.thud()
+        Task { await afterPart() }
+    }
+
+    private func afterPart() async {
         let lastStep = turn == c.steps - 1
-        if built == RocketRules.partsPerRocket || lastStep {
+        if built == RocketPart.count || lastStep {
             await c.pause(500)
             for (n, line) in [("3", "Three."), ("2", "Two."), ("1", "One.")] { countdown = n; c.say(line); c.effect(.ding); await c.pause(800) }
             countdown = "Blast off!"
@@ -489,7 +711,7 @@ struct RocketBuilder: View {
             c.effect(.cheer)
             countdown = nil
             if lastStep { c.gameEnded(); return }
-            built = 0
+            colors = [:]
             lift = 0
         }
         turn += 1

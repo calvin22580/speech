@@ -35,8 +35,13 @@ public final class AdultGate {
 
     /// After 3 failed attempts, a 30-second wait.
     public func check(_ q: Question, _ input: String) -> Bool {
+        attempt(Int(input.trimmingCharacters(in: .whitespacesAndNewlines)) == q.answer)
+    }
+
+    /// Counts one try at the gate, whether it was the question or the PIN, so both share the 3-tries-then-wait rule.
+    /// Returns false while the wait is running, even for a right answer.
+    public func attempt(_ ok: Bool) -> Bool {
         if clock() < lockedUntil { return false }
-        let ok = Int(input.trimmingCharacters(in: .whitespacesAndNewlines)) == q.answer
         if ok {
             failures = 0
         } else {
@@ -61,6 +66,8 @@ public final class RewardRules {
     }
 
     public static let gamesPerWorld = 5 // RWD-03
+    /// Game stickers are won by the first three finished games each day, so they stay special (the daily-goal sticker is extra).
+    public static let stickersPerDay = 3
     public static let worlds = 3 // one per theme (GAM-07)
 
     private let pack: ContentPack
@@ -77,13 +84,17 @@ public final class RewardRules {
         s.stars += trialsCompleted
         var sticker: String?
         let worldsBefore = worldsUnlocked(before)
+        if s.stickerDay != today { s.stickerDay = today; s.stickersToday = 0 }
         if finished, !pack.stickerPacks.isEmpty {
-            let packIdx = Int(floorMod(Int64(s.currentWorld), Int64(pack.stickerPacks.count)))
-            let stickers = pack.stickerPacks[packIdx].stickers
-            let owned = Set(s.stickers)
-            let pick = stickers.first { !owned.contains($0) } ?? stickers[s.completedGames % stickers.count]
-            sticker = pick
-            s.stickers.append(pick)
+            if (s.stickersToday ?? 0) < RewardRules.stickersPerDay {
+                let packIdx = Int(floorMod(Int64(s.currentWorld), Int64(pack.stickerPacks.count)))
+                let stickers = pack.stickerPacks[packIdx].stickers
+                let owned = Set(s.stickers)
+                let pick = stickers.first { !owned.contains($0) } ?? stickers[s.completedGames % stickers.count]
+                sticker = pick
+                s.stickers.append(pick)
+                s.stickersToday = (s.stickersToday ?? 0) + 1
+            }
             s.completedGames += 1
         }
         var goalSticker: String?
@@ -98,6 +109,33 @@ public final class RewardRules {
         let had = Set(unlockedItems(before.stars))
         let newItems = unlockedItems(s.stars).filter { !had.contains($0) }
         return GameReward(state: s, sticker: sticker, goalSticker: goalSticker, newWorld: newWorld, newItems: newItems)
+    }
+}
+
+/// Sticker book rules: each sticker won can be stuck once, a page holds a set number, and a full page opens the next.
+public enum StickerBook {
+    public static let pageCapacity = 10
+    public static let pages = 4
+
+    public static func count(_ s: RewardState, page: Int) -> Int { s.placements.filter { $0.page == page }.count }
+    public static func isFull(_ s: RewardState, page: Int) -> Bool { count(s, page: page) >= pageCapacity }
+
+    /// Pages the child can open: the first, plus one more for every page filled in order.
+    public static func pagesOpen(_ s: RewardState) -> Int {
+        var open = 1
+        while open < pages && isFull(s, page: open - 1) { open += 1 }
+        return open
+    }
+
+    /// Stickers won but not on a page yet, in the order they were won.
+    public static func tray(_ s: RewardState) -> [String] {
+        var placed: [String: Int] = [:]
+        for p in s.placements { placed[p.sticker, default: 0] += 1 }
+        var out: [String] = []
+        for st in s.stickers {
+            if let n = placed[st], n > 0 { placed[st] = n - 1 } else { out.append(st) }
+        }
+        return out
     }
 }
 

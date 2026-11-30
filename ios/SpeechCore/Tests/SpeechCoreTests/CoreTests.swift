@@ -360,6 +360,109 @@ final class GamesTests: XCTestCase {
         XCTAssertNil(quit.sticker)
     }
 
+    func testWordLengthTicks() {
+        let engine = PracticeEngine(pack: pack)
+        let t = target("t1", "k", .initial)
+        let counts = engine.syllableCounts(t)
+        XCTAssertEqual(engine.itemsFor(t, ageBand: nil).count, counts.values.reduce(0, +))
+        XCTAssertEqual(engine.syllables(t, ageBand: .young), [1, 2])
+        var long = t
+        long.syllables = [3, 4]
+        let items = engine.itemsFor(long, ageBand: .young)
+        XCTAssertEqual(items.count, (counts[3] ?? 0) + (counts[4] ?? 0))
+        XCTAssertTrue(items.allSatisfy { $0.syllables >= 3 })
+        XCTAssertNil(engine.syllableCounts(target("m", "k", .medial))[1])
+    }
+
+    func testCarrierPhrasesMixAndRespectSounds() {
+        let engine = PracticeEngine(pack: pack)
+        var t = target("c", "t", .initial, .carrier)
+        let stems = engine.carrierStems(t)
+        XCTAssertFalse(stems.contains { $0.sounds.contains("t") || $0.sounds.contains("d") })
+        XCTAssertTrue(stems.contains { $0.id == "thisismy" } && stems.contains { $0.id == "theres" } && stems.contains { $0.id == "ihave" })
+        let seq = engine.sequencer([t], ageBand: nil, custom: [], rng: Rng(seed: 5))
+        var seen = Set<String>()
+        var last = ""
+        for _ in 0..<200 {
+            let item = seq.next()
+            var opener = String(item.display.dropLast(item.word.count)).trimmingCharacters(in: .whitespaces)
+            for art in [" a", " an", " some"] where opener.hasSuffix(art) { opener = String(opener.dropLast(art.count)); break }
+            XCTAssertNotEqual(opener, last)
+            last = opener
+            seen.insert(opener)
+            XCTAssertNotNil(item.stemIcon)
+            XCTAssertNotEqual(pack.itemById[item.itemId!]!.plural, true)
+        }
+        XCTAssertGreaterThanOrEqual(seen.count, 4)
+        t.carrierStemId = "icansee"
+        let fixed = engine.sequencer([t], ageBand: nil, custom: [], rng: Rng(seed: 5))
+        for _ in 0..<20 { XCTAssertTrue(fixed.next().display.hasPrefix("I can see ")) }
+        XCTAssertFalse(engine.carrierStems(t, category: "body").contains { $0.id == "iwant" })
+    }
+
+    func testTwoWordPhrasesVary() {
+        let engine = PracticeEngine(pack: pack)
+        let t = target("w", "k", .initial, .twoWord)
+        let mods = engine.modifiers(t)
+        XCTAssertFalse(mods.contains { ["pink", "big", "green", "grey"].contains($0.text) })
+        XCTAssertTrue(mods.contains { $0.after } && mods.contains { !$0.after })
+        let seq = engine.sequencer([t], ageBand: nil, custom: [], rng: Rng(seed: 2))
+        var last: String?
+        var before = 0, after = 0
+        for _ in 0..<100 {
+            let item = seq.next()
+            let mod: String
+            if item.display.hasPrefix(item.word + " ") { after += 1; mod = String(item.display.dropFirst(item.word.count + 1)) }
+            else { before += 1; mod = String(item.display.dropLast(item.word.count + 1)) }
+            XCTAssertNotEqual(mod, last)
+            last = mod
+            XCTAssertNotNil(item.effect)
+            let article = pack.itemById[item.itemId!]!.article
+            XCTAssertTrue(article == "a" || article == "an")
+        }
+        XCTAssertTrue(before > 10 && after > 10)
+    }
+
+    func testHidingAWordMidGame() {
+        let r = runner(profile(20), [target("a", "g", .final)], scored: false)
+        let first = r.currentOrNext()
+        XCTAssertTrue(r.hideCurrentItem())
+        r.complete(.skipped, by: .adultScore, modelPlayed: false, presentedAt: 0)
+        while !r.isFinished {
+            XCTAssertNotEqual(r.currentOrNext().identity, first.identity)
+            r.complete(.unscored, by: .childTap, modelPlayed: true, presentedAt: 0)
+        }
+    }
+
+    func testStickerLimitsAndBook() {
+        let rules = RewardRules(pack: pack)
+        var s = RewardState(profileId: "p1")
+        var won = 0
+        for _ in 0..<5 {
+            let r = rules.applyGame(s, trialsCompleted: 10, finished: true, todayTrials: 10, dailyGoal: 60, today: "2027-01-01")
+            s = r.state
+            if r.sticker != nil { won += 1 }
+        }
+        XCTAssertEqual(won, 3)
+        XCTAssertNotNil(rules.applyGame(s, trialsCompleted: 10, finished: true, todayTrials: 10, dailyGoal: 60, today: "2027-01-02").sticker)
+        XCTAssertEqual(StickerBook.tray(s), s.stickers)
+        s.placements = [StickerPlacement(sticker: s.stickers[0], x: 0.5, y: 0.5, page: 0)]
+        XCTAssertEqual(StickerBook.tray(s), Array(s.stickers.dropFirst()))
+        XCTAssertEqual(StickerBook.pagesOpen(s), 1)
+        s.placements = (0..<StickerBook.pageCapacity).map { _ in StickerPlacement(sticker: "x", x: 0.5, y: 0.5, page: 0) }
+        XCTAssertEqual(StickerBook.pagesOpen(s), 2)
+    }
+
+    func testPinTriesShareTheWait() {
+        var now: Int64 = 0
+        let gate = AdultGate(rng: Rng(seed: 1), clock: { now })
+        for _ in 0..<3 { XCTAssertFalse(gate.attempt(false)) }
+        XCTAssertFalse(gate.attempt(true))
+        XCTAssertGreaterThan(gate.secondsLocked, 0)
+        now += 30_001
+        XCTAssertTrue(gate.attempt(true))
+    }
+
     func testGateLocksAfterThreeFailures() {
         var now: Int64 = 0
         let gate = AdultGate(rng: Rng(seed: 1), clock: { now })

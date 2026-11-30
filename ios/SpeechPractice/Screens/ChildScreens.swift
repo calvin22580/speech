@@ -235,7 +235,8 @@ struct HubScreen: View {
                         let go = { app.resetTo(.whoIsPlaying) }
                         if app.adultsSwitch || app.lockedProfileId != nil { gated.run(app, go) } else { go() }
                     } label: {
-                        Label("Switch", systemImage: "arrow.left.arrow.right").font(.brand(15, .bold)).foregroundColor(Theme.inkSoft).frame(maxWidth: .infinity, minHeight: 44)
+                        Label("Change player", systemImage: "person.2.fill").font(.brand(14, .bold)).foregroundColor(Theme.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.plain)
                 }
@@ -400,29 +401,40 @@ struct RewardScreen: View {
         ZStack(alignment: .topTrailing) {
             WorldBackground(world: reward.currentWorld % 3, dim: 0.3)
             ConfettiBurst(key: burst, calm: calm, count: 48)
-            HStack(spacing: 18) {
-                Pip(pose: .cheer, size: 150, calm: calm)
-                VStack(spacing: 14) {
+            HStack(spacing: 14) {
+                Pip(pose: .cheer, size: 116, calm: calm)
+                VStack(spacing: 8) {
                     HStack(spacing: 4) {
                         ForEach(0..<starCount, id: \.self) { i in
-                            Star(size: 38, filled: i < stars).scaleEffect(i < stars ? 1 : 0.7)
+                            Star(size: 28, filled: i < stars).scaleEffect(i < stars ? 1 : 0.7)
                         }
                     }
                     .accessibilityElement(children: .ignore).accessibilityLabel("\(result.trials) words practised")
-                    HStack(spacing: 18) {
-                        if let s = result.sticker { StickerView(ref: s, size: 120).scaleEffect(shown ? 1 : 0.2).rotationEffect(.degrees(shown ? -6 : -40)) }
-                        if let g = result.goalSticker { StickerView(ref: g, size: 120).scaleEffect(shown ? 1 : 0.2).rotationEffect(.degrees(shown ? 6 : 40)) }
-                        RainbowGoal(progress: Double(today) / Double(goal)).frame(width: 170)
+                    if !result.words.isEmpty {
+                        // The words come back as big pictures here, where there is room to look at them properly.
+                        Text(S.allTheWords).font(.brand(18, .black)).foregroundColor(Theme.ink)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(Array(result.words.enumerated()), id: \.offset) { _, w in PictureCard(ref: w, size: 70) }
+                            }
+                            .padding(.horizontal, 4).padding(.vertical, 5)
+                        }
+                        .frame(maxWidth: 460)
                     }
-                    if result.newWorld {
-                        Label("New world!", systemImage: "map.fill").font(.brand(24, .black)).foregroundColor(Theme.ink)
+                    HStack(spacing: 14) {
+                        if let s = result.sticker { StickerView(ref: s, size: 84).scaleEffect(shown ? 1 : 0.2).rotationEffect(.degrees(shown ? -6 : -40)) }
+                        if let g = result.goalSticker { StickerView(ref: g, size: 84).scaleEffect(shown ? 1 : 0.2).rotationEffect(.degrees(shown ? 6 : 40)) }
+                        RainbowGoal(progress: Double(today) / Double(goal)).frame(width: 120)
+                        if result.newWorld {
+                            Label("New world!", systemImage: "map.fill").font(.brand(18, .black)).foregroundColor(Theme.ink)
+                        }
                     }
-                    HStack(spacing: 16) {
-                        BigButton("Again", "sf:arrow.clockwise", color: Theme.sky, height: 68) { app.replace(.play(profileId, result.gameId, result.scored)) }
-                        BigButton("Map", "sf:map.fill", height: 68) { app.back() }
+                    HStack(spacing: 14) {
+                        BigButton("Again", "sf:arrow.clockwise", color: Theme.sky, height: 60) { app.replace(.play(profileId, result.gameId, result.scored)) }
+                        BigButton("Home", "sf:house.fill", height: 60) { app.back() }
                     }
                 }
-                .padding(22).panel(radius: 36)
+                .padding(.horizontal, 18).padding(.vertical, 12).panel(radius: 32)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             if result.scored {
@@ -438,7 +450,7 @@ struct RewardScreen: View {
         .onAppear {
             app.voice.effect(.cheer)
             Haptics.success()
-            let lines = [S.praise.randomElement(), result.sticker.map { _ in S.sticker }, result.newWorld ? S.newWorld : nil,
+            let lines = [S.praise.randomElement(), result.words.isEmpty ? nil : S.allTheWords, result.sticker.map { _ in S.sticker }, result.newWorld ? S.newWorld : nil,
                          result.goalReachedToday ? S.goalReached : nil, S.grownUpCanSee].compactMap { $0 }
             app.voice.speak(lines: lines)
             if calm { shown = true; stars = starCount; return }
@@ -501,50 +513,94 @@ struct StickerBookScreen: View {
     let profileId: String
     @State private var page = 0
     @State private var holding: String?
+    /// Earlier layouts of the book, so "Undo" can step back.
+    @State private var history: [[StickerPlacement]] = []
+    @State private var alive = false
+
+    private func save(_ reward: RewardState, _ placements: [StickerPlacement]) {
+        history.append(reward.placements)
+        if history.count > 30 { history.removeFirst() }
+        var r = reward
+        r.placements = placements
+        app.repo.saveRewards(r)
+        app.changed()
+    }
 
     var body: some View {
         let _ = app.version
         let reward = app.repo.rewards(profileId)
         let items = app.rewards.unlockedItems(reward.stars)
+        let open = StickerBook.pagesOpen(reward)
+        let tray = StickerBook.tray(reward)
+        let full = StickerBook.isFull(reward, page: page)
+        let calm = app.calm(app.repo.profile(profileId))
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    RoundButton(symbol: "chevron.left", label: "Back to the map", size: 56) { app.back() }
-                    Text("My sticker book").font(.brand(24, .black)).foregroundColor(Theme.ink)
+                    RoundButton(symbol: "house.fill", label: "Home", size: 56) { app.back() }
+                    Text("My sticker book").font(.brand(22, .black)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
                     Spacer()
-                    ForEach(0..<3, id: \.self) { i in
-                        Button { page = i; app.voice.effect(.flip) } label: {
-                            Image(systemName: worldSymbols[i]).font(.system(size: 18, weight: .heavy)).foregroundColor(.white)
-                                .frame(width: 48, height: 48).background(Circle().fill(Theme.worldDeep[i]))
+                    if !history.isEmpty {
+                        RoundButton(symbol: "arrow.uturn.backward", label: "Undo", size: 48) {
+                            guard let last = history.popLast() else { return }
+                            var r = reward
+                            r.placements = last
+                            app.repo.saveRewards(r)
+                            holding = nil
+                            app.voice.effect(.flip)
+                            app.changed()
+                        }
+                    }
+                    ForEach(0..<StickerBook.pages, id: \.self) { i in
+                        let unlocked = i < open
+                        Button { if unlocked { page = i; holding = nil; app.voice.effect(.flip) } else { app.voice.speak("Fill this page to open the next one.") } } label: {
+                            Image(systemName: unlocked ? worldSymbols[i % 3] : "lock.fill").font(.system(size: 17, weight: .heavy)).foregroundColor(.white)
+                                .frame(width: 46, height: 46).background(Circle().fill(unlocked ? Theme.worldDeep[i % 3] : Color(hex: 0x9AA5B1)))
                                 .overlay(Circle().stroke(Theme.ink, lineWidth: page == i ? 3 : 0))
                         }
-                        .buttonStyle(SquishStyle()).accessibilityLabel("Page \(i + 1)")
+                        .buttonStyle(SquishStyle()).accessibilityLabel(unlocked ? "Page \(i + 1)" : "Page \(i + 1), locked")
                     }
                 }
-                // RWD-02: tap a sticker, then tap the page to place it.
+                // RWD-02: tap a sticker in the tray, then tap the page to stick it. Tap a sticker on the page to pick it up again.
                 GeometryReader { geo in
                     ZStack(alignment: .topLeading) {
-                        WorldBackground(world: page, dim: 0.1)
-                        ForEach(Array(reward.placements.enumerated()).filter { $0.element.page == page }, id: \.offset) { _, pl in
-                            StickerView(ref: pl.sticker, size: 62).position(x: pl.x * geo.size.width, y: pl.y * geo.size.height)
+                        WorldBackground(world: page % 3, dim: page >= 3 ? 0.35 : 0.1)
+                        Color.clear.contentShape(Rectangle())
+                            .gesture(SpatialTapGesture().onEnded { e in
+                                guard let s = holding, !full else { return }
+                                let x = min(max(e.location.x / max(geo.size.width, 1), 0.06), 0.94)
+                                let y = min(max(e.location.y / max(geo.size.height, 1), 0.1), 0.9)
+                                save(reward, reward.placements + [StickerPlacement(sticker: s, x: x, y: y, page: page)])
+                                holding = nil
+                                app.voice.effect(.sticker)
+                                Haptics.thud()
+                            })
+                        ForEach(Array(reward.placements.enumerated()).filter { $0.element.page == page }, id: \.offset) { idx, pl in
+                            Button {
+                                // Picking a sticker up takes it off the page and puts it back in the child's hand.
+                                var next = reward.placements
+                                next.remove(at: idx)
+                                save(reward, next)
+                                holding = pl.sticker
+                                app.voice.effect(.pop)
+                            } label: {
+                                StickerView(ref: pl.sticker, size: 62)
+                                    // A full page "comes alive": its stickers gently bob.
+                                    .offset(y: full && alive && !calm ? (idx % 2 == 0 ? -5 : 5) : 0)
+                                    .rotationEffect(.degrees(full && alive && !calm ? (idx % 2 == 0 ? 4 : -4) : 0))
+                            }
+                            .buttonStyle(SquishStyle())
+                            .accessibilityLabel("Sticker on the page").accessibilityHint("Tap to pick it up")
+                            .position(x: pl.x * geo.size.width, y: pl.y * geo.size.height)
                         }
-                        if holding != nil {
-                            Text("Tap the page to stick it").font(.brand(16, .bold)).foregroundColor(Theme.ink)
+                        if holding != nil || full {
+                            Text(full ? (page + 1 < StickerBook.pages ? "Page full! A new page is open." : "Page full!") : "Tap the page to stick it")
+                                .font(.brand(16, .bold)).foregroundColor(Theme.ink)
                                 .padding(.horizontal, 14).padding(.vertical, 6).background(Capsule().fill(Color.white.opacity(0.9))).padding(10)
+                                .allowsHitTesting(false)
                         }
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                    .contentShape(Rectangle())
-                    .gesture(SpatialTapGesture().onEnded { e in
-                        guard let s = holding else { return }
-                        var r = reward
-                        r.placements.append(StickerPlacement(sticker: s, x: e.location.x / max(geo.size.width, 1), y: e.location.y / max(geo.size.height, 1), page: page))
-                        app.repo.saveRewards(r)
-                        holding = nil
-                        app.voice.effect(.sticker)
-                        Haptics.thud()
-                        app.changed()
-                    })
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
@@ -552,12 +608,19 @@ struct StickerBookScreen: View {
                 ScrollView {
                     if reward.stickers.isEmpty {
                         Text("Play a game to win your first sticker!").font(.brand(15)).foregroundColor(Theme.inkSoft).padding(.top, 8)
+                    } else if tray.isEmpty && holding == nil {
+                        Text("All stuck in! Play again tomorrow to win more.").font(.brand(15)).foregroundColor(Theme.inkSoft).padding(.top, 8)
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8) {
-                        ForEach(Array(reward.stickers.enumerated()), id: \.offset) { _, s in
-                            Button { holding = s; app.voice.effect(.tap) } label: {
+                        if let h = holding, !tray.contains(h) {
+                            // A sticker just picked up from the page waits here until it is stuck down again.
+                            StickerView(ref: h, size: 60).frame(minWidth: 64, minHeight: 64).overlay(Circle().stroke(Theme.sun, lineWidth: 4))
+                        }
+                        ForEach(Array(tray.enumerated()), id: \.offset) { i, s in
+                            let held = holding == s && tray.firstIndex(of: s) == i
+                            Button { holding = held ? nil : s; app.voice.effect(.tap) } label: {
                                 StickerView(ref: s, size: 60).frame(minWidth: 64, minHeight: 64)
-                                    .overlay(Circle().stroke(Theme.sun, lineWidth: holding == s ? 4 : 0))
+                                    .overlay(Circle().stroke(Theme.sun, lineWidth: held ? 4 : 0))
                             }
                             .buttonStyle(SquishStyle())
                             .accessibilityLabel("Sticker")
@@ -589,5 +652,9 @@ struct StickerBookScreen: View {
         }
         .padding(12)
         .background(Theme.cream.ignoresSafeArea())
+        .onAppear {
+            page = min(page, open - 1)
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { alive = true }
+        }
     }
 }

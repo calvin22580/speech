@@ -8,6 +8,8 @@ struct PromptRequest {
     let onStep: (PracticeItem) -> Void
     var shownAt: Int64
     var key: Int
+    /// A new word zooms in first; repeats and retries stay docked at the side.
+    var intro = true
 }
 
 /**
@@ -29,6 +31,8 @@ final class GameHost: ObservableObject {
     @Published var prompt: PromptRequest?
     @Published var stepsDone = 0
     @Published var retryOffer = false
+    /// Pictures of the words said so far, in order, for the end screen ("Look at all the words you said!").
+    private(set) var said: [String] = []
     var modelPlayed = false
     private var keys = 0
     private var ending = false
@@ -77,7 +81,7 @@ final class GameHost: ObservableObject {
         if out.repeatSameItem {
             modelPlayed = false
             keys += 1
-            p.shownAt = Dates.nowMs(); p.key = keys
+            p.shownAt = Dates.nowMs(); p.key = keys; p.intro = false
             prompt = p
             return
         }
@@ -90,6 +94,7 @@ final class GameHost: ObservableObject {
         runner.dismissRetry()
         prompt = nil
         stepsDone = runner.stepsDone
+        if !said.contains(p.item.image) { said.append(p.item.image) }
         p.onStep(p.item)
         if runner.isFinished { ending = true }
     }
@@ -99,8 +104,23 @@ final class GameHost: ObservableObject {
         retryOffer = false
         modelPlayed = false
         keys += 1
-        p.shownAt = Dates.nowMs(); p.key = keys
+        p.shownAt = Dates.nowMs(); p.key = keys; p.intro = false
         prompt = p
+    }
+
+    /// True when the word on the card is a built-in word an adult could hide (not a sound card or one of their own words).
+    var canHideWord: Bool { prompt?.item.itemId != nil && runner.seat.sequencer.poolSize > 1 }
+
+    /// An adult hid the word from the card: it is saved as hidden for this sound, skipped now and not shown again.
+    func hideCurrentWord() {
+        guard let p = prompt, let id = p.item.itemId, runner.hideCurrentItem() else { return }
+        if var t = app.repo.targets(profile.id).first(where: { $0.id == p.item.targetId }) {
+            t.hiddenItemIds.insert(id)
+            app.repo.saveTarget(t)
+        }
+        var out = runner.complete(.skipped, by: .adultScore, modelPlayed: modelPlayed, presentedAt: p.shownAt)
+        while out?.repeatSameItem == true { out = runner.complete(.skipped, by: .adultScore, modelPlayed: modelPlayed, presentedAt: p.shownAt) }
+        closeStep(p)
     }
 
     func endGame(finished: Bool) {
@@ -188,7 +208,8 @@ func finishGame(_ app: AppState, _ host: GameHost, _ finishedAllTrials: Bool) {
     let s = host.runner.session
     app.replace(.reward(host.profile.id, GameFinish(sessionId: s.id, gameId: s.gameId, trials: host.runner.countedTrials, finished: finished,
                                                      scored: s.scored, summary: host.runner.summary(), sticker: res.sticker,
-                                                     goalSticker: res.goalSticker, newWorld: res.newWorld, goalReachedToday: res.goalSticker != nil)))
+                                                     goalSticker: res.goalSticker, newWorld: res.newWorld, goalReachedToday: res.goalSticker != nil,
+                                                     words: host.said)))
 }
 
 extension GameHost {
@@ -201,6 +222,7 @@ struct GamePlayView: View {
     @ObservedObject var host: GameHost
     let gameId: String
     let scored: Bool
+    @StateObject private var gated = Gated()
     @State private var paused = false
     @State private var help = false
 
@@ -208,25 +230,36 @@ struct GamePlayView: View {
         let barLeft = app.barOnLeft
         HStack(spacing: 0) {
             if scored && barLeft { ScoringBar(host: host) }
-            ZStack(alignment: .top) {
-                gameView
-                // GAM-04 shell: pause in a corner and progress as a row of stars, never numbers.
-                HStack(alignment: .top, spacing: 10) {
-                    RoundButton(symbol: "pause.fill", label: "Pause") { paused = true }
-                    RoundButton(symbol: "questionmark", label: "How to play") { help = true }
-                    Spacer(minLength: 4)
-                    StarProgress(done: host.stepsDone, total: host.steps)
-                    Spacer(minLength: 4)
+            GeometryReader { geo in
+                // The word card lives in a panel at the side, so the game and its progress stay in view while a word is up.
+                let dock = min(max(geo.size.width * 0.27, 172), 230)
+                ZStack(alignment: .topLeading) {
+                    HStack(spacing: 0) {
+                        gameView.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+                        DockIdle(host: host).frame(width: dock)
+                    }
+                    if let p = host.prompt {
+                        PracticePrompt(host: host, p: p, scored: scored, dock: dock, gated: gated).id(p.key)
+                    }
+                    // GAM-04 shell: pause in a corner and progress as a row of stars, never numbers.
+                    // Drawn above the word card so pausing and going home always work, even while a word is showing.
+                    HStack(alignment: .top, spacing: 10) {
+                        RoundButton(symbol: "pause.fill", label: "Pause") { paused = true }
+                        RoundButton(symbol: "questionmark", label: "How to play") { help = true }
+                        Spacer(minLength: 4)
+                        StarProgress(done: host.stepsDone, total: host.steps)
+                        Spacer(minLength: 4)
+                    }
+                    .padding(10)
+                    .frame(width: geo.size.width - dock)
+                    if help { HelpOverlay(gameId: gameId, calm: host.calm) { help = false; app.voice.stop() } }
+                    if paused { pauseCard }
                 }
-                .padding(10)
-                if let p = host.prompt { PracticePrompt(host: host, p: p, scored: scored).id(p.key) }
-                if help { HelpOverlay(gameId: gameId, calm: host.calm) { help = false; app.voice.stop() } }
-                if paused { pauseCard }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             if scored && !barLeft { ScoringBar(host: host) }
         }
         .background(Theme.cream.ignoresSafeArea())
+        .gateSheet(gated)
         .onAppear {
             if app.repo.setting(SettingKey.seenGame(host.profile.id, gameId)) == nil {
                 help = true
@@ -235,11 +268,11 @@ struct GamePlayView: View {
         }
         .onChange(of: help) { if $0 { app.voice.speak(S.rules[gameId] ?? "") } }
         .onChange(of: host.stepsDone) { _ in
-            // Fallback in case a game's ending animation never reports back.
+            // Safety net in case a game's ending never reports back. Long, because the child may still be taking their last turn.
             guard host.runner.isFinished else { return }
             let h = host
             Task { @MainActor in
-                try? await Task.sleep(nanoseconds: h.calm ? 1_500_000_000 : 5_000_000_000)
+                try? await Task.sleep(nanoseconds: 45_000_000_000)
                 h.endGame(finished: true)
             }
         }
@@ -251,13 +284,14 @@ struct GamePlayView: View {
             VStack(spacing: 12) {
                 Text("Paused").font(.brand(30, .black)).foregroundColor(Theme.ink)
                 BigButton("Keep playing", "sf:play.fill", color: Theme.brand, height: 64, fill: true) { paused = false }
-                BigButton("Change game", "sf:square.grid.2x2.fill", color: Theme.sky, height: 64, fill: true) { paused = false; quitToHub(app, host) }
+                BigButton("Home", "sf:house.fill", color: Theme.sky, height: 64, fill: true) { paused = false; quitToHub(app, host) }
                 BigButton("Finish now", "sf:flag.checkered", height: 64, fill: true) { paused = false; host.endGame(finished: false) }
             }
             .padding(24)
             .frame(width: 360)
             .card(radius: 32)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityAddTraits(.isModal)
     }
 
@@ -279,29 +313,153 @@ struct StarProgress: View {
     let done: Int
     let total: Int
     var body: some View {
-        // Up to 20 stars shown; with more steps each star stands for several.
-        let shown = max(1, min(total, 15))
+        // Up to 12 stars shown; with more steps each star stands for several.
+        let shown = max(1, min(total, 12))
         let filled = total == 0 ? 0 : done * shown / total
         HStack(spacing: 2) {
-            ForEach(0..<shown, id: \.self) { i in Star(size: 18, filled: i < filled) }
+            ForEach(0..<shown, id: \.self) { i in Star(size: 17, filled: i < filled) }
         }
-        .padding(.horizontal, 14).frame(height: 40)
+        .padding(.horizontal, 12).frame(height: 40)
         .background(Capsule().fill(Color.white.opacity(0.9)).shadow(color: Theme.shadow, radius: 4, y: 2))
         .accessibilityElement(children: .ignore).accessibilityLabel("Game progress: \(done) of \(total)")
     }
 }
 
-/// ENG-06/07: the same practice prompt in every game. Picture on the left, "Say it!" and the buttons on the right.
+/// The side panel between words: Pip waits there, so the panel never jumps in and out.
+struct DockIdle: View {
+    @ObservedObject var host: GameHost
+    var body: some View {
+        ZStack {
+            Theme.cream
+            if host.prompt == nil {
+                VStack(spacing: 6) {
+                    Pip(pose: host.finished ? .cheer : .wave, size: 110, calm: host.calm)
+                    Text(host.finished ? "You did it!" : "Your go!").font(.brand(22, .black)).foregroundColor(Theme.brand)
+                }
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .overlay(alignment: .leading) { Rectangle().fill(Theme.line).frame(width: 1) }
+        .background(Theme.cream.ignoresSafeArea())
+    }
+}
+
+/// A word picture that acts out its two-word phrase: recoloured for "red", bigger or smaller for "big" and "little",
+/// moving for "jumping" or "spinning". Plain words are drawn as they are.
+struct WordPicture: View {
+    let item: PracticeItem
+    let size: CGFloat
+    var calm = false
+    @State private var on = false
+
+    private var kind: String { String((item.effect ?? "").split(separator: ":").first ?? "") }
+    private var value: String { String((item.effect ?? "").split(separator: ":").dropFirst().first ?? "") }
+
+    var body: some View {
+        let inner = size * 0.86
+        ZStack {
+            picture(inner)
+            if kind == "sparkle" {
+                ForEach(0..<5, id: \.self) { i in
+                    Star(size: size * (i % 2 == 0 ? 0.16 : 0.11))
+                        .scaleEffect(on ? 1 : 0.3).opacity(on ? 1 : 0.35)
+                        .animation(calm ? nil : .easeInOut(duration: 0.55).repeatForever(autoreverses: true).delay(Double(i) * 0.14), value: on)
+                        .offset(x: size * [-0.3, 0.28, -0.12, 0.32, 0.02][i], y: size * [-0.28, -0.3, 0.3, 0.18, -0.36][i])
+                }
+            }
+            if value == "sleep" {
+                Text("z z z").font(.brand(size * 0.13, .black)).foregroundColor(Theme.sky)
+                    .offset(x: size * 0.2, y: -size * 0.3 - (on ? size * 0.05 : 0)).opacity(on ? 1 : 0.4)
+                    .animation(calm ? nil : .easeInOut(duration: 1.2).repeatForever(autoreverses: true), value: on)
+            }
+        }
+        .frame(width: size, height: size)
+        .background(RoundedRectangle(cornerRadius: size * 0.2, style: .continuous).fill(Color.white))
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.2, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: size * 0.2, style: .continuous).stroke(Theme.line, lineWidth: 1))
+        .overlay(alignment: .topLeading) { stemBadge }
+        .shadow(color: Theme.shadow, radius: size * 0.05, y: size * 0.03)
+        .onAppear { on = true }
+    }
+
+    @ViewBuilder private func picture(_ inner: CGFloat) -> some View {
+        switch kind {
+        case "color":
+            // Greyscale picture with the colour screened over it: white stays white, everything else takes the colour.
+            Picture(item.image, size: inner).saturation(0).contrast(1.25).brightness(-0.05)
+                .overlay(Color(hexString: value).blendMode(.screen))
+                .compositingGroup()
+        case "scale":
+            let k = CGFloat(Double(value) ?? 1)
+            Picture(item.image, size: inner).scaleEffect(on || calm ? k : 1, anchor: k < 1 ? .bottom : .center)
+                .animation(calm ? nil : .spring(response: 0.6, dampingFraction: 0.55).delay(0.25), value: on)
+        case "anim":
+            moving(Picture(item.image, size: inner * 0.8), inner)
+        default:
+            Picture(item.image, size: inner)
+        }
+    }
+
+    @ViewBuilder private func moving(_ pic: Picture, _ inner: CGFloat) -> some View {
+        let go = on && !calm
+        let loop = Animation.easeInOut(duration: 0.45).repeatForever(autoreverses: true)
+        switch value {
+        case "jump": pic.offset(y: go ? -inner * 0.16 : inner * 0.06).animation(calm ? nil : loop, value: on)
+        case "bounce": pic.scaleEffect(x: go ? 0.94 : 1.06, y: go ? 1.08 : 0.9, anchor: .bottom).offset(y: go ? -inner * 0.1 : inner * 0.04).animation(calm ? nil : loop, value: on)
+        case "spin": pic.rotationEffect(.degrees(go ? 360 : (calm ? 30 : 0))).animation(calm ? nil : .linear(duration: 1.6).repeatForever(autoreverses: false), value: on)
+        case "wobble": pic.rotationEffect(.degrees(go ? 12 : -12), anchor: .bottom).animation(calm ? nil : loop, value: on)
+        case "dance": pic.rotationEffect(.degrees(go ? 10 : -10)).offset(x: go ? inner * 0.08 : -inner * 0.08).animation(calm ? nil : loop, value: on)
+        case "run": pic.rotationEffect(.degrees(8)).offset(x: go ? inner * 0.2 : -inner * 0.2).animation(calm ? nil : .easeInOut(duration: 0.7).repeatForever(autoreverses: true), value: on)
+        case "fly": pic.offset(x: go ? inner * 0.08 : -inner * 0.08, y: go ? -inner * 0.18 : -inner * 0.02).animation(calm ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: on)
+        case "fall": pic.rotationEffect(.degrees(go ? 100 : (calm ? 70 : 0))).offset(y: go ? inner * 0.2 : -inner * 0.2).animation(calm ? nil : .easeIn(duration: 1.1).repeatForever(autoreverses: false), value: on)
+        case "hide":
+            // Peeps out from behind a bush drawn in front of it.
+            ZStack(alignment: .bottom) {
+                pic.offset(y: go ? inner * 0.34 : (calm ? inner * 0.3 : 0)).animation(calm ? nil : .easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: on)
+                HStack(spacing: -inner * 0.12) {
+                    ForEach(0..<3, id: \.self) { _ in Circle().fill(Theme.brand).frame(width: inner * 0.42, height: inner * 0.42) }
+                }
+                .offset(y: inner * 0.2)
+            }
+            .frame(width: inner, height: inner)
+        case "sleep": pic.rotationEffect(.degrees(go || calm ? 80 : 0)).offset(y: inner * 0.08).animation(calm ? nil : .easeInOut(duration: 0.8), value: on)
+        default: pic
+        }
+    }
+
+    /// A small symbol for the carrier phrase ("I can see a…" shows an eye), so the child has a cue for the opener.
+    @ViewBuilder private var stemBadge: some View {
+        if let icon = item.stemIcon {
+            let symbol: String = ["eye": "eye.fill", "me": "person.fill", "point": "hand.point.right.fill", "hold": "hand.raised.fill",
+                                  "look": "eyes", "give": "gift.fill", "want": "heart.fill"][icon] ?? "bubble.left.fill"
+            Image(systemName: symbol).font(.system(size: size * 0.11, weight: .bold)).foregroundColor(.white)
+                .frame(width: size * 0.22, height: size * 0.22).background(Circle().fill(Theme.sky))
+                .padding(size * 0.04)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// ENG-06/07: the same practice prompt in every game. A new word zooms up in the middle while it is said, then docks in the
+/// side panel with "Say it!" and the child's button, leaving the game in view. Tapping the docked picture zooms it again.
 struct PracticePrompt: View {
     @EnvironmentObject var app: AppState
     @ObservedObject var host: GameHost
     let p: PromptRequest
     let scored: Bool
+    let dock: CGFloat
+    @ObservedObject var gated: Gated
     @State private var ready = false
-    @State private var zoom: CGFloat = 0.2
+    @State private var big: Bool
     @State private var speaking = false
 
+    init(host: GameHost, p: PromptRequest, scored: Bool, dock: CGFloat, gated: Gated) {
+        self.host = host; self.p = p; self.scored = scored; self.dock = dock; self.gated = gated
+        _big = State(initialValue: p.intro)
+    }
+
     private var item: PracticeItem { p.item }
+    private var showText: Bool { host.profile.settings.writtenWord || item.level == .sentence }
 
     private func playModel(_ then: (() -> Void)? = nil) {
         host.modelPlayed = true
@@ -309,64 +467,88 @@ struct PracticePrompt: View {
         app.voice.speak(item.display) { speaking = false; then?() }
     }
 
+    private func setBig(_ on: Bool) {
+        if host.calm { big = on } else { withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) { big = on } }
+    }
+
     var body: some View {
         GeometryReader { geo in
-            let side = min(geo.size.height * 0.62, geo.size.width * 0.34, 300)
-            ZStack {
-                Color.clear.contentShape(Rectangle()).background(Color.black.opacity(0.4).ignoresSafeArea())
-                HStack(spacing: 24) {
+            let gameW = geo.size.width - dock
+            let bigSide = min(geo.size.height * 0.66, gameW * 0.62, 320)
+            let small = min(dock - 28, geo.size.height * (showText ? 0.36 : 0.42))
+            ZStack(alignment: .topLeading) {
+                if big {
+                    // Zoomed: over the game, lightly dimmed. A tap sends it to the side straight away.
+                    Color.clear.contentShape(Rectangle()).background(Color.black.opacity(0.3))
+                        .frame(width: gameW, height: geo.size.height)
+                        .onTapGesture { setBig(false) }
+                        .transition(.opacity)
                     VStack(spacing: 8) {
-                        Button { playModel() } label: { PictureCard(ref: item.image, size: side) }
-                            .buttonStyle(SquishStyle())
-                            .accessibilityLabel(item.word).accessibilityHint("Tap to hear it")
-                        if host.profile.settings.writtenWord || item.level == .sentence {
-                            Text(item.display).font(.word(item.level == .sentence ? 22 : 30)).multilineTextAlignment(.center)
-                                .foregroundColor(Theme.ink).lineLimit(2).minimumScaleFactor(0.6).frame(maxWidth: side + 60)
-                        }
+                        WordPicture(item: item, size: bigSide, calm: host.calm)
+                        if showText { wordText(item.level == .sentence ? 24 : 34, width: gameW * 0.8) }
                     }
-                    VStack(spacing: 14) {
-                        HStack(spacing: 14) {
-                            Pip(pose: speaking ? .wave : .listen, size: 76, calm: host.calm)
-                            Text(S.sayIt).font(.brand(34, .black)).foregroundColor(Theme.brand).bounce(host.calm)
-                            RoundButton(symbol: "speaker.wave.2.fill", label: "Hear it again", color: Theme.sky, tint: .white) { playModel() }
-                        }
-                        if host.runner.repetitionsThisStep > 1 {
-                            let n = host.runner.repetitionIndex
-                            HStack(spacing: 8) {
-                                ForEach(0..<host.runner.repetitionsThisStep, id: \.self) { i in
-                                    Circle().fill(i < n - 1 ? Theme.brand : (i == n - 1 ? Theme.sun : Theme.line)).frame(width: 20, height: 20)
-                                }
-                            }
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("Say it \(n) of \(host.runner.repetitionsThisStep)")
-                        }
-                        if !scored {
-                            // SCR-04: with adult scoring on, the child's button is hidden and the game waits for the adult.
-                            BigButton(p.actionLabel, p.actionEmoji, color: Theme.brand, height: 84, enabled: ready) {
-                                if ready { host.complete(.unscored, by: .childTap) }
-                            }
-                        }
-                        if host.retryOffer {
-                            HStack(spacing: 12) {
-                                BigButton("Again", "sf:arrow.counterclockwise", color: Theme.sky, height: 56) { host.retry() }
-                                BigButton("Next", "sf:arrow.right", height: 56) { host.closeStep(p) }
-                            }
-                            .task(id: p.key) {
-                                try? await Task.sleep(nanoseconds: 3_000_000_000)
-                                if host.retryOffer && host.prompt?.key == p.key { host.closeStep(p) }
-                            }
-                        }
-                    }
-                    .frame(minWidth: 250)
+                    .frame(width: gameW, height: geo.size.height)
+                    .allowsHitTesting(false)
+                    .transition(.scale(scale: 0.3, anchor: .trailing).combined(with: .opacity))
                 }
-                .padding(22)
-                .card(radius: 36, fill: Theme.cream)
-                .scaleEffect(zoom)
-                .frame(width: geo.size.width, height: geo.size.height)
+                VStack(spacing: 8) {
+                    if !big {
+                        Button { setBig(true); playModel { setBig(false) } } label: { WordPicture(item: item, size: small, calm: host.calm) }
+                            .buttonStyle(SquishStyle())
+                            .accessibilityLabel(item.word).accessibilityHint("Tap to see it bigger and hear it")
+                            .transition(.scale(scale: 0.6).combined(with: .opacity))
+                        if showText { wordText(item.level == .sentence ? 15 : 22, width: dock - 16) }
+                    } else {
+                        Pip(pose: .listen, size: min(small, 120), calm: host.calm)
+                    }
+                    HStack(spacing: 8) {
+                        Text(big && item.promptMode == .listenAndCopy ? "Listen!" : S.sayIt).font(.brand(24, .black)).foregroundColor(Theme.brand)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                        RoundButton(symbol: "speaker.wave.2.fill", label: "Hear it again", color: Theme.sky, tint: .white, size: 46) { playModel() }
+                    }
+                    if host.runner.repetitionsThisStep > 1 {
+                        let n = host.runner.repetitionIndex
+                        HStack(spacing: 6) {
+                            ForEach(0..<host.runner.repetitionsThisStep, id: \.self) { i in
+                                Circle().fill(i < n - 1 ? Theme.brand : (i == n - 1 ? Theme.sun : Theme.line)).frame(width: 16, height: 16)
+                            }
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Say it \(n) of \(host.runner.repetitionsThisStep)")
+                    }
+                    if host.retryOffer {
+                        VStack(spacing: 4) {
+                            BigButton("Again", "sf:arrow.counterclockwise", color: Theme.sky, height: 46, fill: true, pad: 8) { host.retry() }
+                            BigButton("Next", "sf:arrow.right", height: 46, fill: true, pad: 8) { host.closeStep(p) }
+                        }
+                        .task(id: p.key) {
+                            try? await Task.sleep(nanoseconds: 3_000_000_000)
+                            if host.retryOffer && host.prompt?.key == p.key { host.closeStep(p) }
+                        }
+                    } else if !scored {
+                        // SCR-04: with adult scoring on, the child's button is hidden and the game waits for the adult.
+                        BigButton(p.actionLabel, p.actionEmoji, color: Theme.brand, height: 66, enabled: ready, fill: true, pad: 8) {
+                            if ready { host.complete(.unscored, by: .childTap) }
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10).padding(.top, 10)
+                .frame(width: dock, height: geo.size.height)
+                .offset(x: gameW)
+                if host.canHideWord {
+                    // For the grown-up: hide a word the child doesn't know, straight from the card (behind the adult gate).
+                    Button { gated.run(app) { host.hideCurrentWord() } } label: {
+                        Image(systemName: "eye.slash").font(.system(size: 15, weight: .bold)).foregroundColor(Theme.inkSoft)
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Grown-ups: hide this word")
+                    .offset(x: gameW + dock - 46, y: geo.size.height - 46)
+                }
             }
         }
         .task {
-            if host.calm { zoom = 1 } else { withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { zoom = 1 } }
             if item.promptMode == .listenAndCopy {
                 let flag = DoneFlag()
                 playModel { flag.done = true }
@@ -375,12 +557,21 @@ struct PracticePrompt: View {
                     try? await Task.sleep(nanoseconds: 100_000_000)
                     waited += 100
                 }
-                try? await Task.sleep(nanoseconds: 1_000_000_000) // ENG-07: active 1 s after the model ends
+                if big { try? await Task.sleep(nanoseconds: 350_000_000); setBig(false) }
+                try? await Task.sleep(nanoseconds: 800_000_000) // ENG-07: active about 1 s after the model ends
             } else {
                 try? await Task.sleep(nanoseconds: 1_500_000_000) // or 1.5 s after the picture appears
+                setBig(false)
             }
             ready = true
         }
+    }
+
+    private func wordText(_ size: CGFloat, width: CGFloat) -> some View {
+        Text(item.display).font(.word(size)).multilineTextAlignment(.center).foregroundColor(Theme.ink)
+            .lineLimit(2).minimumScaleFactor(0.5).frame(maxWidth: width)
+            .padding(.horizontal, 10).padding(.vertical, 2)
+            .background(big ? Capsule().fill(Color.white.opacity(0.92)) : Capsule().fill(Color.clear))
     }
 }
 
