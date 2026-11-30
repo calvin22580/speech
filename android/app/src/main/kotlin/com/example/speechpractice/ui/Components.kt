@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -35,64 +36,91 @@ import com.example.speechpractice.core.Avatar
 import kotlinx.coroutines.delay
 
 object Palette {
-    val bg = Color(0xFFFFF8EC)
-    val ink = Color(0xFF1F2933) // contrast > 12:1 on bg (UX-20)
-    val muted = Color(0xFF52606D)
-    val primary = Color(0xFF2D6CDF)
-    val accent = Color(0xFFFFB84D)
+    val bg = Theme.paper
+    val ink = Theme.ink // contrast > 12:1 on bg (UX-20)
+    val muted = Theme.inkSoft
+    val primary = Theme.brand
+    val accent = Theme.sun
     val card = Color.White
     val correct = Color(0xFF1E7B34)
     val help = Color(0xFF9A5B00)
     val notYet = Color(0xFF6B4FA0) // purple, not red: nothing in the app says "wrong"
     val skip = Color(0xFF52606D)
-    val worlds = listOf(Color(0xFF7BC67E), Color(0xFF6EC6E8), Color(0xFF9C8CE0))
+    val worlds = Theme.worldTint
 }
 
+/** The picture on a button: a named icon ("ic:play"), an illustration ("img:..."), or text. */
 @Composable
-fun AppTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = lightColorScheme(primary = Palette.primary, background = Palette.bg, surface = Palette.card, onSurface = Palette.ink),
-        content = content,
-    )
+fun ButtonIcon(ref: String, size: Dp, tint: Color = Color.White) {
+    when {
+        ref.startsWith("ic:") -> Icon(iconFor(ref.substring(3)), contentDescription = null, tint = tint, modifier = Modifier.size(size))
+        ref.isNotEmpty() -> Picture(ref, size)
+    }
 }
 
-/** Child-sized button: at least 64 × 64 (UX-02), with an emoji icon so no reading is needed. */
+/** Child-sized button: at least 64 × 64 (UX-02), chunky and pressable, with an icon so no reading is needed. */
 @Composable
 fun BigButton(
-    label: String, emoji: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Palette.primary,
-    enabled: Boolean = true, height: Dp = 80.dp,
+    label: String, emoji: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Theme.sun,
+    enabled: Boolean = true, height: Dp = 72.dp,
 ) {
-    val alpha = if (enabled) 1f else 0.4f
-    Surface(
-        onClick = onClick, enabled = enabled, shape = RoundedCornerShape(24.dp), color = color.copy(alpha = alpha),
-        modifier = modifier.heightIn(min = height).semantics { contentDescription = label }, shadowElevation = if (enabled) 4.dp else 0.dp,
-    ) {
-        Row(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Text(emoji, fontSize = 34.sp)
-            Spacer(Modifier.width(12.dp))
-            Text(label, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White)
+    val face = if (color == Palette.correct) Theme.brand else color
+    val text = if (face == Theme.sun) Theme.ink else Color.White
+    ChunkyBox(onClick, modifier.heightIn(min = height + 6.dp).semantics { contentDescription = label }, color = face, radius = height * 0.36f, enabled = enabled) {
+        Row(Modifier.padding(horizontal = 26.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            ButtonIcon(emoji, height * 0.46f, text)
+            if (emoji.isNotEmpty()) Spacer(Modifier.width(10.dp))
+            Text(label, fontSize = (height.value * 0.34f).sp, fontWeight = FontWeight.Black, color = text, maxLines = 1)
         }
     }
+}
+
+/** Round icon button for the child area (pause, help, hear again). */
+@Composable
+fun RoundButton(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Color.White, tint: Color = Theme.ink, size: Dp = 64.dp) {
+    Box(
+        modifier.size(size).squish(onClick = onClick).shadow(5.dp, CircleShape).background(color, CircleShape).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Icon(iconFor(icon), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f)) }
 }
 
 /** ADL-03: small but always visible. */
 @Composable
 fun AdultsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp), border = BorderStroke(1.dp, Palette.muted)) {
-        Text("🔒 Adults", color = Palette.ink, fontSize = 16.sp)
+    Row(
+        modifier.heightIn(min = 48.dp).shadow(4.dp, CircleShape).background(Color.White.copy(alpha = 0.95f), CircleShape).clip(CircleShape)
+            .clickable(onClick = onClick).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("Grown-ups", color = Theme.inkSoft, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 
+/** A child's animal friend in a coloured ring, wearing the item they chose (the item is stored as its emoji). */
 @Composable
 fun AvatarBubble(avatar: Avatar, size: Dp, item: String? = null, modifier: Modifier = Modifier) {
-    val bg = remember(avatar.color) { Color(android.graphics.Color.parseColor(avatar.color)) }
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxSize().clip(CircleShape).background(bg.copy(alpha = 0.35f)).border(3.dp, bg, CircleShape), contentAlignment = Alignment.Center) {
-            Text(avatar.emoji, fontSize = (size.value * 0.55f).sp)
+    val ring = remember(avatar.color) { Color(android.graphics.Color.parseColor(avatar.color)) }
+    Box(modifier.size(size).semantics { contentDescription = avatar.name }, contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().shadow(size * 0.05f, CircleShape).background(Color.White, CircleShape).border(size * 0.07f, ring, CircleShape).clip(CircleShape), contentAlignment = Alignment.Center) {
+            Picture(avatar.emoji, size * 0.86f, Modifier.clip(CircleShape))
         }
-        if (item != null) Text(item, fontSize = (size.value * 0.32f).sp, modifier = Modifier.align(Alignment.TopEnd))
+        if (item != null) WearableItem(item, size * 0.5f, Modifier.offset(y = -size * 0.2f))
     }
 }
+
+/** A hat, bow or crown: drawn from its cut-out picture when there is one. */
+@Composable
+fun WearableItem(emoji: String, size: Dp, modifier: Modifier = Modifier) {
+    val app = LocalAppState.current
+    val id = remember(emoji) { app?.pack?.avatarItems?.firstOrNull { it.emoji == emoji }?.id }
+    if (id != null && Media.has("item_$id")) Art("item_$id", modifier.size(size))
+    else Box(modifier.size(size), contentAlignment = Alignment.Center) { Text(emoji, fontSize = (size.value * 0.6f).sp) }
+}
+
+/** The app state for small shared pieces that need the content pack (set once in MainActivity). */
+val LocalAppState = staticCompositionLocalOf<AppState?> { null }
 
 /** RWD-05: a rainbow that fills towards today's goal. Shows a picture, not numbers. */
 @Composable
@@ -197,7 +225,7 @@ fun rememberGated(app: AppState) = remember { Gated(app) }
 
 @Composable
 fun SectionTitle(text: String) {
-    Text(text, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Palette.ink, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+    Text(text, fontSize = 20.sp, fontWeight = FontWeight.Black, color = Palette.ink, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
 }
 
 @Composable
@@ -256,12 +284,12 @@ fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, help
 @Composable
 fun AdultScaffold(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(Palette.bg).systemBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text("‹ Back", fontSize = 18.sp) }
-            Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp), color = Palette.ink)
+        Row(Modifier.fillMaxWidth().background(Color.White).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(iconFor("back"), contentDescription = "Back", tint = Theme.ink) }
+            Text(title, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp), color = Palette.ink)
             actions()
         }
-        HorizontalDivider()
+        HorizontalDivider(color = Theme.line)
         // Readable line length on tablets: content is centred and at most 820 dp wide, as on iPad.
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 820.dp).fillMaxSize().padding(horizontal = 16.dp), content = content)
@@ -272,8 +300,8 @@ fun AdultScaffold(title: String, onBack: (() -> Unit)?, actions: @Composable Row
 @Composable
 fun CardBox(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val m = modifier.fillMaxWidth().padding(vertical = 6.dp)
-    if (onClick != null) Card(onClick = onClick, modifier = m, colors = CardDefaults.cardColors(containerColor = Palette.card)) { Column(Modifier.padding(14.dp), content = content) }
-    else Card(modifier = m, colors = CardDefaults.cardColors(containerColor = Palette.card)) { Column(Modifier.padding(14.dp), content = content) }
+    if (onClick != null) Card(onClick = onClick, modifier = m, shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Theme.line), colors = CardDefaults.cardColors(containerColor = Palette.card)) { Column(Modifier.padding(14.dp), content = content) }
+    else Card(modifier = m, shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, Theme.line), colors = CardDefaults.cardColors(containerColor = Palette.card)) { Column(Modifier.padding(14.dp), content = content) }
 }
 
 fun Modifier.tapTarget(onClick: () -> Unit) = this.sizeIn(minWidth = 64.dp, minHeight = 64.dp).clickable(onClick = onClick)

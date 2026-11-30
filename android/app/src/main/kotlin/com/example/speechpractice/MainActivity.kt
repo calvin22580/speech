@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import com.example.speechpractice.data.openForSmokeTest
 import com.example.speechpractice.screens.*
 import com.example.speechpractice.ui.AppTheme
+import com.example.speechpractice.ui.LocalAppState
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
@@ -26,6 +27,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) intent?.getStringExtra("smoke")?.let { app.openForSmokeTest(it) } // debug builds only
         setContent {
             AppTheme {
+              CompositionLocalProvider(LocalAppState provides app) {
                 val screen = app.screen
                 // UX-04: landscape for the child area on phones and tablets; the adult area also works in portrait.
                 LaunchedEffect(screen.child) {
@@ -39,6 +41,7 @@ class MainActivity : ComponentActivity() {
                 }) {
                     Route(app, screen)
                 }
+              }
             }
         }
     }

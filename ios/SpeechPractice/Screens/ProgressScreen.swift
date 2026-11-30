@@ -204,7 +204,7 @@ struct ProgressScreen: View {
                 if let last = tt.max(by: { $0.completedAt < $1.completedAt }) { MetaText("Last practised \(last.localDay)") }
                 if series.isEmpty { HelpText("The chart appears after a scored session.") } else { AccuracyChart(points: series) }
                 if Stats.readyForReview(all, threshold: threshold) {
-                    Text("⭐ Ready for review: 3 scored sessions in a row at \(threshold)% or more. You might check with the therapist about moving on.")
+                    Text("Ready for review: 3 scored sessions in a row at \(threshold)% or more. You might check with the therapist about moving on.")
                         .font(.scaled(15)).foregroundColor(Palette.correct)
                 }
             }
@@ -238,7 +238,7 @@ struct ProgressScreen: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(Dates.localDay(s.startedAt, app.tzOffsetMin(ms: s.startedAt))) · \(Games.name(s.gameId)) · \(n) words\(s.scored ? " · scored" : "")")
                             .font(.scaled(15))
-                        if !s.note.trimmingCharacters(in: .whitespaces).isEmpty { MetaText("📝 " + s.note) }
+                        if !s.note.trimmingCharacters(in: .whitespaces).isEmpty { MetaText("Note: " + s.note) }
                     }
                     Spacer()
                     Button(s.note.isEmpty ? "Add note" : "Edit note") { noteFor = s }

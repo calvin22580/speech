@@ -26,7 +26,7 @@ struct AdultHomeScreen: View {
         }) {
             if !app.pack.release { Text(S.draftContent).font(.scaled(14)).foregroundColor(Palette.help).padding(.top, 8) }
             HStack {
-                Button("＋ Add a child") { adding = true }.buttonStyle(.borderedProminent).disabled(!canAdd)
+                Button("Add a child") { adding = true }.buttonStyle(.borderedProminent).disabled(!canAdd)
                 Button("Add several") { app.go(.bulkAdd) }.buttonStyle(.bordered).disabled(!ent.isFull)
             }
             .padding(.top, 8)
@@ -163,8 +163,8 @@ struct ProfileDetailScreen: View {
             header(profile)
 
             HStack {
-                Button("📈 Progress") { app.go(.progress(profileId)) }.buttonStyle(.borderedProminent)
-                Button("✅ Scored session") { scoredPicker = true }.buttonStyle(.borderedProminent).disabled(active.isEmpty)
+                Button("Progress") { app.go(.progress(profileId)) }.buttonStyle(.borderedProminent)
+                Button("Scored session") { scoredPicker = true }.buttonStyle(.borderedProminent).disabled(active.isEmpty)
             }
             .padding(.top, 12)
             HelpText("In a scored session you mark each word as Correct, With help or Not yet. Children never see a score.")
@@ -173,7 +173,7 @@ struct ProfileDetailScreen: View {
             if targets.isEmpty { HelpText("No sounds yet. Add one so \(profile.nickname) can play.") }
             ForEach(targets) { t in targetRow(t, activeCount: active.count) }
             HStack {
-                Button("＋ Add a sound") { app.go(.targetEditor(profileId, nil)) }.buttonStyle(.borderedProminent).disabled(active.count >= Target.maxActive)
+                Button("Add a sound") { app.go(.targetEditor(profileId, nil)) }.buttonStyle(.borderedProminent).disabled(active.count >= Target.maxActive)
                 if !active.isEmpty && !others.isEmpty { Button("Copy sounds to…") { sheet = .copy }.buttonStyle(.bordered) }
             }
             Button("Own words and pictures") { app.go(.customWords(profileId)) }.buttonStyle(.bordered).padding(.top, 8)
@@ -706,7 +706,7 @@ struct GroupOverviewScreen: View {
                     AvatarBubble(avatar: app.avatar(p.avatarId), size: 36)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(p.nickname).font(.scaled(16, weight: .semibold)).foregroundColor(Palette.ink)
-                        if review { MetaText("⭐ Ready for review") }
+                        if review { MetaText("Ready for review") }
                         if targets.isEmpty { MetaText("No sounds chosen") }
                     }
                 }
@@ -856,7 +856,7 @@ struct AboutScreen: View {
             Text("App \(app.appVersion) · Word list \(app.pack.version)\(app.pack.release ? "" : " (draft)")").font(.scaled(16))
             if !app.pack.release { Text(S.draftContent).font(.scaled(14)).foregroundColor(Palette.help) }
             SectionTitle("Licences")
-            Text("Built with Apple's SwiftUI and SQLite (public domain). Pictures use your device's emoji font. Spoken words use your device's text-to-speech voice.")
+            Text("Built with Apple's SwiftUI and SQLite (public domain). Fonts: Nunito and Andika (SIL Open Font License). Pictures and recorded voice were made for this app; words without a recording use your device's voice.")
                 .font(.scaled(14))
             SectionTitle("Help and contact")
             Text("Support contact: to be added before release.").font(.scaled(14)).foregroundColor(Palette.muted)

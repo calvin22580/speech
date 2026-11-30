@@ -123,7 +123,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
                         val series = Stats.series(tt, bySession = true)
                         if (series.isNotEmpty()) AccuracyChart(series) else Help("The chart appears after a scored session.")
                         if (Stats.readyForReview(allTrials.filter { it.targetId == t.id }, profile.settings.reviewThreshold)) {
-                            Text("⭐ Ready for review: 3 scored sessions in a row at ${profile.settings.reviewThreshold}% or more. You might check with the therapist about moving on.", color = Palette.correct, fontSize = 15.sp)
+                            Text("Ready for review: 3 scored sessions in a row at ${profile.settings.reviewThreshold}% or more. You might check with the therapist about moving on.", color = Palette.correct, fontSize = 15.sp)
                         }
                     }
                 }
@@ -150,7 +150,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
                     Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("${Dates.localDay(s.startedAt, app.tzOffsetMin(s.startedAt))} · ${Games.name(s.gameId)} · $n words${if (s.scored) " · scored" else ""}", fontSize = 15.sp)
-                            if (s.note.isNotBlank()) MetaText("📝 " + s.note)
+                            if (s.note.isNotBlank()) MetaText("Note: " + s.note)
                         }
                         TextButton(onClick = { noteFor = s }) { Text(if (s.note.isBlank()) "Add note" else "Edit note") }
                     }

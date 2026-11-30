@@ -1,7 +1,6 @@
 import SpeechCore
 import SwiftUI
 
-let gameEmoji = ["ladder": "🪜", "balloon": "🎈", "monster": "👾", "dig": "⛏️", "rocket": "🚀", "pairs": "🃏"]
 let worldNames: [(String, String)] = [("Sunny Meadow", "🌻"), ("Ocean Bay", "🐳"), ("Starry Space", "🪐")]
 let worldSymbols = ["sun.max.fill", "drop.fill", "moon.stars.fill"]
 

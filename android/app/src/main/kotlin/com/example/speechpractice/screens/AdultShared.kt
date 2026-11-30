@@ -1,6 +1,8 @@
 package com.example.speechpractice.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -92,9 +94,9 @@ fun SoundGrid(app: AppState, selected: Set<String>, onToggle: (String) -> Unit, 
                 border = if (sel) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCBD2D9)),
             ) {
                 Column(Modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text(s.emoji, fontSize = 24.sp)
+                    Picture(s.emoji, 34.dp, Modifier.background(Color.White, CircleShape))
                     Text(
-                        s.label + if (allowed) "" else " 🔒", fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2,
+                        s.label + if (allowed) "" else " (locked)", fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2,
                         color = if (sel) Color.White else if (allowed) Palette.ink else Palette.muted, fontWeight = FontWeight.SemiBold,
                     )
                 }

@@ -43,7 +43,7 @@ fun AdultHomeScreen(app: AppState) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             if (!app.pack.release) Text(S.draftContent, fontSize = 14.sp, color = Palette.help, modifier = Modifier.padding(top = 8.dp))
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { adding = true }, enabled = ent.canAddProfile(profiles.size)) { Text("＋ Add a child") }
+                Button(onClick = { adding = true }, enabled = ent.canAddProfile(profiles.size)) { Text("Add a child") }
                 Spacer(Modifier.width(8.dp))
                 OutlinedButton(onClick = { app.go(Screen.BulkAdd) }, enabled = ent.isFull) { Text("Add several") }
             }
@@ -159,9 +159,9 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
             }
 
             Row(Modifier.padding(top = 12.dp)) {
-                Button(onClick = { app.go(Screen.Progress(profileId)) }) { Text("📈 Progress") }
+                Button(onClick = { app.go(Screen.Progress(profileId)) }) { Text("Progress") }
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = { scoredPicker = true }, enabled = active.isNotEmpty()) { Text("✅ Scored session") }
+                Button(onClick = { scoredPicker = true }, enabled = active.isNotEmpty()) { Text("Scored session") }
             }
             Help("In a scored session you mark each word as Correct, With help or Not yet. Children never see a score.")
 
@@ -182,7 +182,7 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
                 }
             }
             Row {
-                Button(onClick = { app.go(Screen.TargetEditor(profileId, null)) }, enabled = active.size < Target.MAX_ACTIVE) { Text("＋ Add a sound") }
+                Button(onClick = { app.go(Screen.TargetEditor(profileId, null)) }, enabled = active.size < Target.MAX_ACTIVE) { Text("Add a sound") }
                 Spacer(Modifier.width(8.dp))
                 if (active.isNotEmpty() && others.isNotEmpty()) OutlinedButton(onClick = { copying = true }) { Text("Copy sounds to…") }
             }
@@ -301,7 +301,7 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
                 FlowRow {
                     for ((id, name) in Games.names) {
                         OutlinedButton(onClick = { scoredPicker = false; app.go(Screen.Play(profileId, id, scored = true)) }, enabled = ent.canPlay(id), modifier = Modifier.padding(4.dp)) {
-                            Text(GAME_EMOJI.getValue(id) + " " + name)
+                            Text(name)
                         }
                     }
                 }
@@ -396,7 +396,7 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
                     val items = remember(t, profile.ageBand) { app.engine.itemsFor(t, profile.ageBand, includeHidden = true) }
                     val usable = app.engine.poolSize(t, profile.ageBand, custom)
                     SectionTitle("Words: ${ReportHtml.targetLabel(app.pack, t)} ($usable)")
-                    if (level == Level.ISOLATION) Help("Uses the sound card: ${def.card?.emoji ?: ""} ${def.card?.name ?: def.label}.")
+                    if (level == Level.ISOLATION) Help("Uses the sound card: ${def.card?.name ?: def.label}.")
                     else {
                         if (usable < 5) Text("Only $usable words fit these choices. Try a different level, fewer left-out sounds, or add your own words.", color = Palette.help, fontSize = 15.sp)
                         Help("Tap a word to hide it (for example, if the child doesn't know it). Tap again to bring it back.")
@@ -405,7 +405,7 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
                                 val isHidden = item.id in hidden
                                 FilterChip(
                                     selected = !isHidden, onClick = { hidden = if (isHidden) hidden - item.id else hidden + item.id },
-                                    label = { Text(item.image + " " + item.text + if (isHidden) " (hidden)" else "", fontSize = 15.sp) },
+                                    label = { Text(item.text + if (isHidden) " (hidden)" else "", fontSize = 15.sp) },
                                     modifier = Modifier.padding(end = 6.dp),
                                 )
                             }
@@ -503,7 +503,7 @@ fun GroupOverviewScreen(app: AppState) {
                             AvatarBubble(app.avatar(p.avatarId), 36.dp)
                             Column(Modifier.padding(start = 8.dp)) {
                                 Text(p.nickname, fontWeight = FontWeight.SemiBold)
-                                if (review) MetaText("⭐ Ready for review")
+                                if (review) MetaText("Ready for review")
                                 if (targets.isEmpty()) MetaText("No sounds chosen")
                             }
                         }
@@ -631,7 +631,7 @@ fun AboutScreen(app: AppState) {
             Text("App ${app.appVersion} · Word list ${app.pack.version}${if (app.pack.release) "" else " (draft)"}", fontSize = 16.sp)
             if (!app.pack.release) Text(S.draftContent, fontSize = 14.sp, color = Palette.help)
             SectionTitle("Licences")
-            Text("Built with Android Jetpack libraries (Apache License 2.0). Pictures use your device's emoji font. Spoken words use your device's text-to-speech voice.", fontSize = 14.sp)
+            Text("Built with Android Jetpack libraries (Apache License 2.0). Fonts: Nunito and Andika (SIL Open Font License). Pictures and recorded voice were made for this app; words without a recording use your device's voice.", fontSize = 14.sp)
             SectionTitle("Help and contact")
             Text("Support contact: to be added before release.", fontSize = 14.sp, color = Palette.muted)
         }
