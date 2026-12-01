@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    static var orientations: UIInterfaceOrientationMask = .landscape
+    static var orientations: UIInterfaceOrientationMask = .allButUpsideDown
 
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         AppDelegate.orientations
@@ -70,9 +70,11 @@ struct RootView: View {
         }
     }
 
-    /// UX-04: landscape for the child area on phones and tablets; the adult area also works in portrait.
+    /// Every screen works upright or sideways.
     private func applyOrientation(_ child: Bool) {
-        AppDelegate.orientations = child ? .landscape : .all
+        // The child area now turns with the device too (testers asked for upright play). The smoke test can pin it sideways.
+        let pinned = child && UserDefaults.standard.bool(forKey: "smokeLandscape")
+        AppDelegate.orientations = pinned ? .landscape : (UIDevice.current.userInterfaceIdiom == .pad ? .all : .allButUpsideDown)
         guard let scene = UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene else { return }
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: AppDelegate.orientations)) { _ in }
         scene.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()

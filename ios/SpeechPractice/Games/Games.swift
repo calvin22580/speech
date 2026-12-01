@@ -114,14 +114,21 @@ struct LadderClimb: View {
             WorldBackground(world: c.theme, dim: 0.15)
             GeometryReader { g in
                 if let plan {
-                    let side: CGFloat = 96 * big
+                    // Upright, the board takes the full width: the die sits above it and the start square below.
+                    let upright = g.size.height > g.size.width
+                    let side: CGFloat = upright ? 0 : 96 * big
+                    let head: CGFloat = upright ? 92 * big : 0
+                    let foot: CGFloat = upright ? 64 * big : 0
                     let cols = LadderPlan.columns(plan.squares)
                     let rows = (plan.squares + cols - 1) / cols
-                    let cell = min((g.size.width - side - 16) / CGFloat(cols), (g.size.height - topBar - 12) / CGFloat(rows))
+                    let cell = min((g.size.width - side - 16) / CGFloat(cols), (g.size.height - topBar - head - foot - 12) / CGFloat(rows))
                     let ox = side + (g.size.width - side - cell * CGFloat(cols)) / 2
-                    let oy = topBar + (g.size.height - topBar - 8 - cell * CGFloat(rows)) / 2
+                    let oy = topBar + head + (g.size.height - topBar - head - foot - 8 - cell * CGFloat(rows)) / 2
                     let centre: (Int) -> CGPoint = { sq in
-                        if sq <= 0 { return CGPoint(x: side / 2 + 4, y: oy + cell * (CGFloat(rows) - 0.5)) }
+                        if sq <= 0 {
+                            return upright ? CGPoint(x: ox + cell / 2, y: oy + cell * CGFloat(rows) + foot / 2 + 4)
+                                : CGPoint(x: side / 2 + 4, y: oy + cell * (CGFloat(rows) - 0.5))
+                        }
                         let i = sq - 1, r = i / cols, k = i % cols
                         let col = r % 2 == 0 ? k : cols - 1 - k // the path winds up the board
                         return CGPoint(x: ox + (CGFloat(col) + 0.5) * cell, y: oy + (CGFloat(rows - 1 - r) + 0.5) * cell)
@@ -158,7 +165,7 @@ struct LadderClimb: View {
                             .shadow(color: Theme.shadow, radius: 4, y: 3)
                         // The whole board is the tap target for hopping, so small fingers don't have to hit the counter exactly.
                         Color.clear.contentShape(Rectangle())
-                            .frame(width: g.size.width - side, height: g.size.height - topBar).offset(x: side, y: topBar)
+                            .frame(width: g.size.width - side, height: g.size.height - topBar - head).offset(x: side, y: topBar + head)
                             .onTapGesture { hop() }
                             .allowsHitTesting(phase == .hop)
                             .accessibilityLabel("Hop").accessibilityHint("Tap to hop to the next square")
@@ -170,7 +177,7 @@ struct LadderClimb: View {
                         .buttonStyle(SquishStyle())
                         .disabled(phase != .roll)
                         .accessibilityHint("Tap to roll")
-                        .position(x: side / 2 + 4, y: topBar + 50 * big)
+                        .position(x: upright ? g.size.width / 2 : side / 2 + 4, y: topBar + (upright ? 44 : 50) * big)
                     }
                 }
             }
@@ -484,9 +491,14 @@ struct TreasureDig: View {
         let (rows, cols) = (beaches[b].rows, beaches[b].cols)
         let before = beaches.prefix(b).reduce(0) { $0 + $1.rows * $1.cols }
         let moundsHere = min(c.steps - before, rows * cols)
+        GeometryReader { geo in
+        // Upright, the chest sits in a strip under the beach.
+        let upright = geo.size.height > geo.size.width
+        let arrange = upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
+        let chestRow = upright ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 6))
         ZStack {
             WorldBackground(world: c.theme, dim: 0.15)
-            HStack(spacing: 12) {
+            arrange {
                 VStack(spacing: 4) {
                     ForEach(0..<rows, id: \.self) { r in
                         HStack(spacing: 4) {
@@ -519,18 +531,20 @@ struct TreasureDig: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                VStack(spacing: 6) {
-                    Art(name: chest ? "sp_chest_open" : "sp_chest").frame(width: 110, height: 110)
+                chestRow {
+                    Art(name: chest ? "sp_chest_open" : "sp_chest").frame(width: upright ? 72 : 110, height: upright ? 72 : 110)
                     // The chest fills as a picture, not a number (GAM-04).
                     HStack(spacing: -10) {
                         ForEach(0..<min(bag * 5 / max(c.steps, 1), 5), id: \.self) { _ in Art(name: "sp_coin").frame(width: 30, height: 30) }
                     }
                     .frame(height: 32)
                 }
-                .padding(10).frame(width: 140).panel()
+                .padding(10).frame(width: upright ? 220 : 140).panel()
             }
             .padding(EdgeInsets(top: topBar, leading: 12, bottom: 10, trailing: 12))
             if chest { Finale(c: c, art: "sp_chest_open") }
+        }
+        .frame(width: geo.size.width, height: geo.size.height)
         }
     }
 
@@ -747,14 +761,18 @@ struct PairsGame: View {
 
     var body: some View {
         GeometryReader { geo in
-            let cols = cards.count <= 8 ? 4 : 6
+            // Upright, the cards use the full width and the star pile sits in a strip underneath.
+            let upright = geo.size.height > geo.size.width
+            let cols = cards.count <= 8 || upright ? 4 : 6
             let rows = max(1, (cards.count + cols - 1) / cols)
-            let availW = geo.size.width - 150 - 24 - CGFloat(cols - 1) * 10
-            let availH = geo.size.height - topBar - 16 - CGFloat(rows - 1) * 10
+            let availW = geo.size.width - (upright ? 0 : 150) - 24 - CGFloat(cols - 1) * 10
+            let availH = geo.size.height - topBar - 16 - CGFloat(rows - 1) * 10 - (upright ? 104 : 0)
+            let arrange = upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
+            let pileRow = upright ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 8))
             let side = max(56, min(availW / CGFloat(cols), availH / CGFloat(rows), 150 * big))
             ZStack {
                 WorldBackground(world: c.theme, dim: 0.2)
-                HStack(spacing: 12) {
+                arrange {
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: 10), count: cols), spacing: 10) {
                         ForEach(cards) { card in
                             let faceUp = up.contains(card.id) || matched.contains(card.id) || revealAll
@@ -780,14 +798,14 @@ struct PairsGame: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    VStack(spacing: 8) {
-                        Token(c: c, size: 70)
+                    pileRow {
+                        Token(c: c, size: upright ? 56 : 70)
                         // Matched pairs stack up as stars, not a number.
-                        LazyVGrid(columns: Array(repeating: GridItem(.fixed(24), spacing: 4), count: 3), spacing: 4) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.fixed(24), spacing: 4), count: upright ? 6 : 3), spacing: 4) {
                             ForEach(0..<min(pile, 12), id: \.self) { _ in Star(size: 22) }
                         }
                     }
-                    .padding(10).frame(width: 126).panel()
+                    .padding(10).frame(width: upright ? 260 : 126).panel()
                 }
                 .padding(EdgeInsets(top: topBar, leading: 12, bottom: 8, trailing: 12))
                 ConfettiBurst(key: confetti, calm: c.calm, count: 20)

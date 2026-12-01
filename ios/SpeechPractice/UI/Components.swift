@@ -475,3 +475,14 @@ struct ConfirmTypedView: View {
         }
     }
 }
+
+/// Gives its content the whole space and tells it whether that space is upright (taller than wide), so a screen can
+/// put its panels side by side when the device is sideways and stack them when it is held upright.
+struct Upright<Content: View>: View {
+    @ViewBuilder let content: (Bool) -> Content
+    var body: some View {
+        GeometryReader { g in
+            content(g.size.height > g.size.width).frame(width: g.size.width, height: g.size.height)
+        }
+    }
+}

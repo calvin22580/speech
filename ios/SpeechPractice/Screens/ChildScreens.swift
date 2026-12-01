@@ -280,7 +280,7 @@ struct WhoIsPlayingScreen: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
                     Pip(pose: .wave, size: 84, calm: calm)
-                    Text("Who's playing?").font(.brand(36, .black)).foregroundColor(Theme.ink)
+                    Text("Who's playing?").font(.brand(36, .black)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.5)
                         .onTapGesture { app.voice.speak(S.whoIsPlaying) }
                     Spacer()
                     AdultsButton { gated.run(app) { app.go(.adultHome) } }
@@ -362,18 +362,27 @@ struct HubScreen: View {
         let calm = app.calm(profile)
         let ent = app.entitlements()
         let world = reward.currentWorld % 3
+        GeometryReader { geo in
+        // Held upright, the child's panel becomes a strip across the top and the map runs down the screen.
+        let upright = geo.size.height > geo.size.width
+        let arrange = upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+        let panelRow = upright ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 8))
         ZStack {
             WorldBackground(world: world, dim: 0.12)
-            HStack(alignment: .top, spacing: 14) {
+            arrange {
                 // The child's own panel: friend, today's rainbow, stars and stickers.
-                VStack(spacing: 8) {
-                    AvatarBubble(avatar: app.avatar(profile.avatarId), size: 92, item: reward.equippedItem)
-                    Text(profile.nickname).font(.brand(22, .black)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
-                    RainbowGoal(progress: Double(today) / Double(max(goal, 1))).frame(width: 150)
+                panelRow {
+                    VStack(spacing: upright ? 2 : 8) {
+                        AvatarBubble(avatar: app.avatar(profile.avatarId), size: upright ? 60 : 92, item: reward.equippedItem)
+                        Text(profile.nickname).font(.brand(upright ? 15 : 22, .black)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                    .frame(maxWidth: upright ? 84 : nil)
+                    RainbowGoal(progress: Double(today) / Double(max(goal, 1))).frame(width: upright ? 84 : 150)
                         .onTapGesture { app.voice.speak(today >= goal ? "Your rainbow is full!" : "Keep going to fill your rainbow!") }
                     HStack(spacing: 6) { Star(size: 26); Text("\(reward.stars)").font(.brand(24, .black)).foregroundColor(Theme.ink) }
                         .accessibilityElement(children: .ignore).accessibilityLabel("\(reward.stars) stars")
-                    Spacer(minLength: 0)
+                    if !upright { Spacer(minLength: 0) }
+                    VStack(spacing: upright ? 2 : 8) {
                     Button { app.voice.effect(.tap); app.go(.stickers(profileId)) } label: {
                         HStack(spacing: 8) { Art(name: "sp_book").frame(width: 38, height: 38); Text("Stickers").font(.brand(18, .black)).foregroundColor(Theme.ink) }
                             .frame(maxWidth: .infinity, minHeight: 60)
@@ -387,8 +396,10 @@ struct HubScreen: View {
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.plain)
+                    }
                 }
-                .padding(14).frame(width: 190).frame(maxHeight: .infinity).panel(radius: 32)
+                .padding(upright ? 10 : 14).frame(width: upright ? nil : 190)
+                .frame(maxWidth: upright ? .infinity : nil, maxHeight: upright ? nil : .infinity).panel(radius: 32)
 
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
@@ -429,6 +440,8 @@ struct HubScreen: View {
                 }
             }
             .padding(12)
+        }
+        .frame(width: geo.size.width, height: geo.size.height)
         }
         .onAppear {
             app.applyVolumes(profile)
@@ -500,8 +513,11 @@ struct GameSetupView: View {
     }
 
     var body: some View {
-        HStack(spacing: 20) {
-            Art(name: "game_" + gameId).frame(width: 170, height: 170).background(Color.white)
+        GeometryReader { geo in
+        let upright = geo.size.height > geo.size.width
+        let arrange = upright ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 20))
+        arrange {
+            Art(name: "game_" + gameId).frame(width: upright ? 130 : 170, height: upright ? 130 : 170).background(Color.white)
                 .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous)).shadow(color: Theme.shadow, radius: 8, y: 4)
             VStack(spacing: 9) {
                 Text(Games.name(gameId)).font(.brand(26, .black)).foregroundColor(Theme.ink)
@@ -532,8 +548,9 @@ struct GameSetupView: View {
             }
             .frame(maxWidth: 380)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(upright ? 16 : 24)
+        .frame(width: geo.size.width, height: geo.size.height)
+        }
         .background(Theme.cream.ignoresSafeArea())
         .overlay(alignment: .topTrailing) { RoundButton(symbol: "xmark", label: "Close", size: 48, action: onDismiss).padding(12) }
         .presentationDetents([.large])
@@ -568,8 +585,9 @@ struct RewardScreen: View {
         ZStack(alignment: .topTrailing) {
             WorldBackground(world: reward.currentWorld % 3, dim: 0.3)
             ConfettiBurst(key: burst, calm: calm, count: 48)
-            HStack(spacing: 14) {
-                Pip(pose: .cheer, size: 116, calm: calm)
+            Upright { upright in
+              AnyLayout(upright ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 14))).callAsFunction {
+                Pip(pose: .cheer, size: upright ? 92 : 116, calm: calm)
                 VStack(spacing: 8) {
                     HStack(spacing: 4) {
                         ForEach(0..<starCount, id: \.self) { i in
@@ -602,8 +620,9 @@ struct RewardScreen: View {
                     }
                 }
                 .padding(.horizontal, 18).padding(.vertical, 12).panel(radius: 32)
+              }
+              .padding(.horizontal, 8)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             if result.scored {
                 Button { gated.run(app) { summary = true } } label: {
                     Label("Adult summary", systemImage: "lock.fill").font(.brand(15, .bold)).padding(.horizontal, 16).frame(minHeight: 44)
@@ -701,7 +720,8 @@ struct StickerBookScreen: View {
         let tray = StickerBook.tray(reward)
         let full = StickerBook.isFull(reward, page: page)
         let calm = app.calm(app.repo.profile(profileId))
-        HStack(spacing: 12) {
+        Upright { upright in
+        AnyLayout(upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))).callAsFunction {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
                     RoundButton(symbol: "house.fill", label: "Home", size: 56) { app.back() }
@@ -819,7 +839,9 @@ struct StickerBookScreen: View {
                     }
                 }
             }
-            .padding(12).frame(width: 236).frame(maxHeight: .infinity).card(radius: 28)
+            .padding(12).frame(width: upright ? nil : 236, height: upright ? 250 : nil)
+            .frame(maxWidth: upright ? .infinity : nil, maxHeight: upright ? nil : .infinity).card(radius: 28)
+        }
         }
         .padding(12)
         .background(Theme.cream.ignoresSafeArea())

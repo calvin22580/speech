@@ -283,35 +283,20 @@ struct GamePlayView: View {
 
     var body: some View {
         let barLeft = app.barOnLeft
-        HStack(spacing: 0) {
-            if scored && barLeft { ScoringBar(host: host) }
-            GeometryReader { geo in
-                // The word card lives in a panel at the side, so the game and its progress stay in view while a word is up.
-                let dock = min(max(geo.size.width * 0.27, 172), 230)
-                ZStack(alignment: .topLeading) {
-                    HStack(spacing: 0) {
-                        gameView.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
-                        DockIdle(host: host).frame(width: dock)
-                    }
-                    if let p = host.prompt {
-                        PracticePrompt(host: host, p: p, scored: scored, dock: dock, gated: gated).id(p.key)
-                    }
-                    // GAM-04 shell: pause in a corner and progress as a row of stars, never numbers.
-                    // Drawn above the word card so pausing and going home always work, even while a word is showing.
-                    HStack(alignment: .top, spacing: 10) {
-                        RoundButton(symbol: "pause.fill", label: "Pause") { paused = true }
-                        RoundButton(symbol: "questionmark", label: "How to play") { help = true }
-                        Spacer(minLength: 4)
-                        StarProgress(done: host.stepsDone, total: host.steps)
-                        Spacer(minLength: 4)
-                    }
-                    .padding(10)
-                    .frame(width: geo.size.width - dock)
-                    if help { HelpOverlay(gameId: gameId, calm: host.calm) { help = false; app.voice.stop() } }
-                    if paused { pauseCard }
+        GeometryReader { outer in
+            // Held upright, the word card sits under the game and the grown-up's buttons run along the bottom.
+            if outer.size.height > outer.size.width {
+                VStack(spacing: 0) {
+                    play(below: true)
+                    if scored { ScoringBar(host: host, wide: true) }
+                }
+            } else {
+                HStack(spacing: 0) {
+                    if scored && barLeft { ScoringBar(host: host) }
+                    play(below: false)
+                    if scored && !barLeft { ScoringBar(host: host) }
                 }
             }
-            if scored && !barLeft { ScoringBar(host: host) }
         }
         .background(Theme.cream.ignoresSafeArea())
         .gateSheet(gated)
@@ -334,6 +319,42 @@ struct GamePlayView: View {
         }
     }
 
+    private func play(below: Bool) -> some View {
+        GeometryReader { geo in
+            // The word card lives in a panel at the side (or underneath when upright), so the game stays in view while a word is up.
+            let dock = below ? min(max(geo.size.height * 0.3, 216), 320) : min(max(geo.size.width * 0.27, 172), 230)
+            ZStack(alignment: .topLeading) {
+                if below {
+                    VStack(spacing: 0) {
+                        gameView.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+                        DockIdle(host: host, below: true).frame(height: dock)
+                    }
+                } else {
+                    HStack(spacing: 0) {
+                        gameView.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+                        DockIdle(host: host).frame(width: dock)
+                    }
+                }
+                if let p = host.prompt {
+                    PracticePrompt(host: host, p: p, scored: scored, dock: dock, below: below, gated: gated).id(p.key)
+                }
+                // GAM-04 shell: pause in a corner and progress as a row of stars, never numbers.
+                // Drawn above the word card so pausing and going home always work, even while a word is showing.
+                HStack(alignment: .top, spacing: 10) {
+                    RoundButton(symbol: "pause.fill", label: "Pause") { paused = true }
+                    RoundButton(symbol: "questionmark", label: "How to play") { help = true }
+                    Spacer(minLength: 4)
+                    StarProgress(done: host.stepsDone, total: host.steps)
+                    Spacer(minLength: 4)
+                }
+                .padding(10)
+                .frame(width: below ? geo.size.width : geo.size.width - dock)
+                if help { HelpOverlay(gameId: gameId, calm: host.calm) { help = false; app.voice.stop() } }
+                if paused { pauseCard }
+            }
+        }
+    }
+
     private var pauseCard: some View {
         ZStack {
             Color.clear.contentShape(Rectangle()).background(Color.black.opacity(0.45).ignoresSafeArea()).onTapGesture { paused = false }
@@ -344,8 +365,9 @@ struct GamePlayView: View {
                 BigButton("Finish now", "sf:flag.checkered", height: 64, fill: true) { paused = false; host.endGame(finished: false) }
             }
             .padding(24)
-            .frame(width: 360)
+            .frame(maxWidth: 360)
             .card(radius: 32)
+            .padding(.horizontal, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityAddTraits(.isModal)
@@ -384,19 +406,21 @@ struct StarProgress: View {
 /// The side panel between words: Pip waits there, so the panel never jumps in and out.
 struct DockIdle: View {
     @ObservedObject var host: GameHost
+    var below = false
     var body: some View {
-        ZStack {
+        let arrange = below ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: 6))
+        return ZStack {
             Theme.cream
             if host.prompt == nil {
-                VStack(spacing: 6) {
+                arrange {
                     if host.isGroup && !host.finished { TurnBanner(player: host.currentPlayer) }
                     Pip(pose: host.finished ? .cheer : .wave, size: host.isGroup ? 84 : 110, calm: host.calm)
                     Text(host.finished ? "You did it!" : "Your go!").font(.brand(22, .black)).foregroundColor(Theme.brand)
                 }
             }
         }
-        .frame(maxHeight: .infinity)
-        .overlay(alignment: .leading) { Rectangle().fill(Theme.line).frame(width: 1) }
+        .frame(maxWidth: below ? .infinity : nil, maxHeight: .infinity)
+        .overlay(alignment: below ? .top : .leading) { Rectangle().fill(Theme.line).frame(width: below ? nil : 1, height: below ? 1 : nil) }
         .background(Theme.cream.ignoresSafeArea())
     }
 }
@@ -522,14 +546,15 @@ struct PracticePrompt: View {
     let p: PromptRequest
     let scored: Bool
     let dock: CGFloat
+    let below: Bool
     @ObservedObject var gated: Gated
     @State private var ready = false
     @State private var big: Bool
     @State private var speaking = false
     @StateObject private var mic = Mic()
 
-    init(host: GameHost, p: PromptRequest, scored: Bool, dock: CGFloat, gated: Gated) {
-        self.host = host; self.p = p; self.scored = scored; self.dock = dock; self.gated = gated
+    init(host: GameHost, p: PromptRequest, scored: Bool, dock: CGFloat, below: Bool = false, gated: Gated) {
+        self.host = host; self.p = p; self.scored = scored; self.dock = dock; self.below = below; self.gated = gated
         _big = State(initialValue: p.intro)
     }
 
@@ -576,35 +601,44 @@ struct PracticePrompt: View {
 
     var body: some View {
         GeometryReader { geo in
-            let gameW = geo.size.width - dock
-            let bigSide = min(geo.size.height * 0.66, gameW * 0.62, 320)
-            let small = min(dock - 28, geo.size.height * (showText ? 0.36 : 0.42) - (host.isGroup ? 30 : 0))
+            let gameW = below ? geo.size.width : geo.size.width - dock
+            let gameH = below ? geo.size.height - dock : geo.size.height
+            let dockW = below ? geo.size.width : dock
+            let dockH = below ? dock : geo.size.height
+            let bigSide = min(gameH * 0.66, gameW * (below ? 0.8 : 0.62), 320)
+            let small = below ? min(dockW * 0.4, dockH - (showText ? 76 : 28) - (host.isGroup ? 44 : 0))
+                : min(dock - 28, geo.size.height * (showText ? 0.36 : 0.42) - (host.isGroup ? 30 : 0))
+            let textW = below ? dockW * 0.46 : dock - 16
+            let arrange = below ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 8))
             ZStack(alignment: .topLeading) {
                 if big {
                     // Zoomed: over the game, lightly dimmed. A tap sends it to the side straight away.
                     Color.clear.contentShape(Rectangle()).background(Color.black.opacity(0.3))
-                        .frame(width: gameW, height: geo.size.height)
+                        .frame(width: gameW, height: gameH)
                         .onTapGesture { setBig(false) }
                         .transition(.opacity)
                     VStack(spacing: 8) {
                         WordPicture(item: item, size: bigSide, calm: host.calm)
                         if showText { wordText(item.level == .sentence ? 24 : 34, width: gameW * 0.8) }
                     }
-                    .frame(width: gameW, height: geo.size.height)
+                    .frame(width: gameW, height: gameH)
                     .allowsHitTesting(false)
                     .transition(.scale(scale: 0.3, anchor: .trailing).combined(with: .opacity))
                 }
-                VStack(spacing: 8) {
+                arrange {
+                  VStack(spacing: 8) {
                     if host.isGroup { TurnBanner(player: host.currentPlayer) }
                     if !big {
                         Button { setBig(true); playModel { setBig(false) } } label: { WordPicture(item: item, size: small, calm: host.calm) }
                             .buttonStyle(SquishStyle())
                             .accessibilityLabel(item.word).accessibilityHint("Tap to see it bigger and hear it")
                             .transition(.scale(scale: 0.6).combined(with: .opacity))
-                        if showText { wordText(item.level == .sentence ? 15 : 22, width: dock - 16) }
+                        if showText { wordText(item.level == .sentence ? 15 : 22, width: textW) }
                     } else {
                         Pip(pose: .listen, size: min(small, 120), calm: host.calm)
                     }
+                  }
+                  VStack(spacing: 8) {
                     HStack(spacing: 8) {
                         Text(big && item.promptMode == .listenAndCopy ? "Listen!" : S.sayIt).font(.brand(24, .black)).foregroundColor(Theme.brand)
                             .lineLimit(1).minimumScaleFactor(0.7)
@@ -650,11 +684,12 @@ struct PracticePrompt: View {
                             if ready { host.complete(.unscored, by: .childTap) }
                         }
                     }
-                    Spacer(minLength: 0)
+                  }
+                  if !below { Spacer(minLength: 0) }
                 }
-                .padding(.horizontal, 10).padding(.top, 10)
-                .frame(width: dock, height: geo.size.height)
-                .offset(x: gameW)
+                .padding(.horizontal, 10).padding(.top, 10).padding(.bottom, below ? 10 : 0)
+                .frame(width: dockW, height: dockH)
+                .offset(x: below ? 0 : gameW, y: below ? gameH : 0)
                 if host.canHideWord {
                     // For the grown-up: hide a word the child doesn't know, straight from the card (behind the adult gate).
                     Button { gated.run(app) { host.hideCurrentWord() } } label: {
@@ -663,7 +698,7 @@ struct PracticePrompt: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Grown-ups: hide this word")
-                    .offset(x: gameW + dock - 46, y: geo.size.height - 46)
+                    .offset(x: geo.size.width - 46, y: geo.size.height - 46)
                 }
             }
         }
@@ -699,25 +734,28 @@ struct PracticePrompt: View {
 /// SCR-02: on the left or right edge, buttons at least 64 points tall, each with icon, word and colour.
 struct ScoringBar: View {
     @ObservedObject var host: GameHost
+    var wide = false
     @State private var undo = false
 
     var body: some View {
         let active = host.prompt != nil && !host.retryOffer && !host.freeTurn
         let three = host.profile.settings.scoringButtons == .three
-        VStack(spacing: 8) {
-            Label("Grown-up", systemImage: "person.fill").font(.brand(13, .bold)).foregroundColor(Theme.inkSoft)
+        let arrange = wide ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
+        arrange {
+            if !wide { Label("Grown-up", systemImage: "person.fill").font(.brand(13, .bold)).foregroundColor(Theme.inkSoft) }
             ScoreButton(icon: "checkmark", label: "Correct", color: Palette.correct, enabled: active) { host.complete(.correct, by: .adultScore) }
             if three { ScoreButton(icon: "hands.sparkles.fill", label: "With help", color: Palette.help, enabled: active) { host.complete(.withHelp, by: .adultScore) } }
             ScoreButton(icon: "arrow.clockwise", label: "Not yet", color: Palette.notYet, enabled: active) { host.complete(.notYet, by: .adultScore) }
-            Spacer(minLength: 0)
+            if !wide { Spacer(minLength: 0) }
             HStack(spacing: 6) {
                 MiniScoreButton(icon: "forward.end.fill", label: "Skip", enabled: active) { host.complete(.skipped, by: .adultScore) }
                 MiniScoreButton(icon: "arrow.uturn.backward", label: "Undo", enabled: host.runner.lastScored != nil) { undo = true }
             }
+            .frame(width: wide ? 112 : nil)
         }
         .padding(8)
-        .frame(width: 150)
-        .frame(maxHeight: .infinity)
+        .frame(width: wide ? nil : 150)
+        .frame(maxWidth: wide ? .infinity : nil, maxHeight: wide ? nil : .infinity)
         .background(Color.white.shadow(color: Theme.shadow, radius: 6).ignoresSafeArea())
         .confirmationDialog("Change the last score", isPresented: $undo, titleVisibility: .visible) {
             Button("Correct") { host.runner.undoLast(.correct); host.objectWillChange.send() }
@@ -785,9 +823,10 @@ struct HelpOverlay: View {
     var body: some View {
         ZStack {
             Color.clear.contentShape(Rectangle()).background(Color.black.opacity(0.45).ignoresSafeArea())
-            HStack(spacing: 20) {
+            Upright { upright in
+            AnyLayout(upright ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 20))).callAsFunction {
                 ZStack(alignment: .bottomTrailing) {
-                    Art(name: "game_" + gameId).frame(width: 190, height: 190).clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+                    Art(name: "game_" + gameId).frame(width: upright ? 150 : 190, height: upright ? 150 : 190).clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
                     Image(systemName: "hand.point.up.left.fill").font(.system(size: 54)).foregroundColor(.white)
                         .shadow(color: .black.opacity(0.35), radius: 4, y: 2)
                         .offset(x: 6, y: down ? 2 : 22)
@@ -796,13 +835,15 @@ struct HelpOverlay: View {
                     HStack(alignment: .center, spacing: 10) {
                         Pip(pose: .wave, size: 72, calm: calm)
                         Text(S.rules[gameId] ?? "").font(.brand(22)).foregroundColor(Theme.ink).multilineTextAlignment(.leading)
-                            .frame(maxWidth: 300, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: 260, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                     }
                     BigButton("Got it", "sf:hand.thumbsup.fill", color: Theme.brand, action: onClose)
                 }
             }
-            .padding(24)
+            .padding(upright ? 16 : 24)
             .card(radius: 36, fill: Theme.cream)
+            .padding(.horizontal, 10)
+            }
         }
         .onAppear {
             guard !calm else { return }
