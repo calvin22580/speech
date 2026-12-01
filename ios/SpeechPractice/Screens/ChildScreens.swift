@@ -155,24 +155,38 @@ struct GameMap: View {
     @State private var at: String?
     @State private var walking = false
     @State private var left = false
+    /// The top left corner of the part of the land on show. Dragging moves it, and it follows the child's friend.
+    @State private var cam = CGPoint.zero
+    @State private var dragFrom: CGPoint?
+    @State private var dragging = false
 
     /// The land is always wider and taller than the space it is shown in, so there is somewhere to explore.
     private func land(_ size: CGSize) -> CGSize {
-        CGSize(width: max(size.width * 1.5, CGFloat(max(games.count, 1)) * 132), height: max(size.height * 1.2, 500))
+        CGSize(width: max(size.width * 1.5, CGFloat(games.count + 1) * 132), height: max(size.height * 1.2, 500))
+    }
+
+    private func clamp(_ p: CGPoint, _ land: CGSize, _ view: CGSize) -> CGPoint {
+        CGPoint(x: min(max(p.x, 0), max(land.width - view.width, 0)), y: min(max(p.y, 0), max(land.height - view.height, 0)))
+    }
+
+    private func centred(on p: CGPoint, _ land: CGSize, _ view: CGSize) -> CGPoint {
+        clamp(CGPoint(x: p.x - view.width / 2, y: p.y - view.height / 2), land, view)
     }
 
     /// Places zigzag along a winding road.
     private func points(_ size: CGSize) -> [CGPoint] {
         let n = games.count
         return (0..<n).map { i in
-            CGPoint(x: size.width * (CGFloat(i) + 0.5) / CGFloat(n), y: size.height * (i % 2 == 0 ? 0.29 : 0.71))
+CGPoint(x: size.width * CGFloat(i + 1) / CGFloat(n + 1), y: size.height * (i % 2 == 0 ? 0.29 : 0.71))
         }
     }
 
     /// Sized so a place name never touches the circle in the row below, and the last place stays clear of the edge.
-    private func diameter(_ size: CGSize) -> CGFloat {
-        let n = CGFloat(max(games.count, 1))
-        return max(64, min((size.height * 0.42 - 30) / 0.78, size.width / n * 1.5, 200))
+    private func diameter(_ size: CGSize, _ view: CGSize) -> CGFloat {
+        let n = CGFloat(games.count + 1)
+        let fits = min((size.height * 0.42 - 30) / 0.78, size.width / n * 1.5)
+        // Several places should be in view at once, however small the screen.
+        return max(64, min(fits, 200, view.width * 0.36, view.height * 0.5))
     }
 
     private func rocketColours(_ numbers: [Int]) -> [Int: Color] {
@@ -187,11 +201,11 @@ struct GameMap: View {
         GeometryReader { geo in
             let size = land(geo.size)
             let pts = points(size)
-            let d = diameter(size)
+            let d = diameter(size, geo.size)
             let hereIdx = games.firstIndex(of: here) ?? 0
             let look = min(max(style, 0), MapStyle.ground.count - 1)
-            ScrollViewReader { proxy in
-                ScrollView([.horizontal, .vertical], showsIndicators: false) {
+            Group {
+                Group {
                     ZStack {
                         RoundedRectangle(cornerRadius: 36, style: .continuous).fill(MapStyle.ground[look].opacity(0.62))
 
@@ -254,7 +268,6 @@ struct GameMap: View {
                             .buttonStyle(SquishStyle())
                             .disabled(!ok || walking)
                             .accessibilityLabel(ok ? Games.name(g) : "\(Games.name(g)), locked")
-                            .id("place_" + g)
                             .position(pts[i])
                         }
 
@@ -274,12 +287,36 @@ struct GameMap: View {
                             .allowsHitTesting(false)
                     }
                     .frame(width: size.width, height: size.height)
+                    .offset(x: -cam.x, y: -cam.y)
                 }
-                .onAppear { proxy.scrollTo("place_" + here, anchor: .center) }
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                .contentShape(Rectangle())
+                .onAppear { cam = centred(on: pts[hereIdx], size, geo.size) }
+                .onChange(of: geo.size) { now in
+                    let s = land(now)
+                    cam = centred(on: points(s)[hereIdx], s, now)
+                }
                 .onChange(of: here) { g in
-                    if calm { proxy.scrollTo("place_" + g, anchor: .center) }
-                    else { withAnimation(.linear(duration: 0.3)) { proxy.scrollTo("place_" + g, anchor: .center) } }
+                    let to = centred(on: pts[games.firstIndex(of: g) ?? 0], size, geo.size)
+                    if calm { cam = to } else { withAnimation(.linear(duration: 0.3)) { cam = to } }
                 }
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 8)
+                        .onChanged { v in
+                            let from = dragFrom ?? cam
+                            dragFrom = from
+                            dragging = true
+                            cam = clamp(CGPoint(x: from.x - v.translation.width, y: from.y - v.translation.height), size, geo.size)
+                        }
+                        .onEnded { v in
+                            let from = dragFrom ?? cam
+                            dragFrom = nil
+                            // Glide on a little after the finger lifts.
+                            let end = clamp(CGPoint(x: from.x - v.predictedEndTranslation.width, y: from.y - v.predictedEndTranslation.height), size, geo.size)
+                            withAnimation(.easeOut(duration: 0.4)) { cam = end }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { dragging = false }
+                        }
+                )
             }
             .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         }
@@ -287,7 +324,7 @@ struct GameMap: View {
 
     /// Rides along the road, one place at a time, then opens the game.
     private func walk(to g: String) {
-        guard !walking, let to = games.firstIndex(of: g) else { return }
+        guard !walking, !dragging, let to = games.firstIndex(of: g) else { return }
         app.voice.effect(.tap)
         let from = games.firstIndex(of: here) ?? to
         if from == to || calm { at = g; onArrive(g); return }
@@ -419,7 +456,8 @@ struct HubScreen: View {
         let ride = app.vehicle(profileId)
         let fresh = app.newVehicle(profileId)
         GeometryReader { geo in
-        let knob: CGFloat = geo.size.width < 430 ? 50 : 60
+        let knob: CGFloat = geo.size.width < 430 ? 44 : 60
+        let mapWidth = upright ? geo.size.width : geo.size.width - 216
         // Held upright, the child's panel becomes a strip across the top and the map runs down the screen.
         let upright = geo.size.height > geo.size.width
         let arrange = upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
@@ -461,7 +499,7 @@ struct HubScreen: View {
                 .frame(maxWidth: upright ? .infinity : nil, maxHeight: upright ? nil : .infinity).panel(radius: 32)
 
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: knob < 50 ? 6 : 10) {
                         ForEach(0..<3, id: \.self) { i in
                             let open = i < worlds
                             Button {
@@ -490,7 +528,7 @@ struct HubScreen: View {
                         .buttonStyle(SquishStyle())
                         .accessibilityLabel("My garage")
                         Spacer()
-                        if !upright || geo.size.width > 520 { Pip(pose: today >= goal ? .cheer : .wave, size: 70, calm: calm) }
+                        if mapWidth > 620 { Pip(pose: today >= goal ? .cheer : .wave, size: 70, calm: calm) }
                         AdultsButton { gated.run(app) { app.go(.profileDetail(profileId)) } }
                     }
                     if today >= goal {

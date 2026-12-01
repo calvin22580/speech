@@ -427,11 +427,12 @@ fun GameMap(
     BoxWithConstraints(modifier.clip(RoundedCornerShape(30.dp))) {
         val n = games.size
         // The land is always wider and taller than the space it is shown in, so there is somewhere to explore.
-        val w = maxOf(maxWidth * 1.5f, 132.dp * n)
+        val w = maxOf(maxWidth * 1.5f, 132.dp * (n + 1))
         val h = maxOf(maxHeight * 1.2f, 500.dp)
-        val pts: List<Pair<Dp, Dp>> = List(n) { i -> Pair(w * ((i + 0.5f) / n), h * (if (i % 2 == 0) 0.29f else 0.71f)) }
+        val pts: List<Pair<Dp, Dp>> = List(n) { i -> Pair(w * ((i + 1f) / (n + 1)), h * (if (i % 2 == 0) 0.29f else 0.71f)) }
         // Sized so a place name never touches the circle in the row below, and the last place stays clear of the edge.
-        val d = minOf((h * 0.42f - 30.dp) / 0.78f, w / n * 1.5f, 200.dp).coerceAtLeast(64.dp)
+        // Several places should be in view at once, however small the screen.
+        val d = minOf(minOf((h * 0.42f - 30.dp) / 0.78f, w / (n + 1) * 1.5f, 200.dp), maxWidth * 0.36f, maxHeight * 0.5f).coerceAtLeast(64.dp)
         val look = style.coerceIn(0, MapStyle.ground.size - 1)
         val idx = games.indexOf(at).coerceAtLeast(0)
 
