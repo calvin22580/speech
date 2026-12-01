@@ -63,6 +63,10 @@ val GAMES: Map<String, @Composable (GameController) -> Unit> = mapOf(
 /** Space under the pause button and star row. */
 private val TOP_BAR = 84.dp
 
+/** Tablets have far more room, so the fixed sizes in the games grow there rather than sitting small in a big sky. */
+@Composable
+private fun big(): Float = if (androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) 1.6f else 1f
+
 /** Reaction pacing (GAM-06): reactions last 3 seconds or less. */
 private suspend fun pause(c: GameController, ms: Long) = delay(if (c.calm) ms / 3 else ms)
 
@@ -188,7 +192,8 @@ fun LadderClimb(c: GameController) {
     Box(Modifier.fillMaxSize()) {
         WorldBackground(c.theme, dim = 0.15f)
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
-            val side = 96.dp
+            val big = big()
+            val side = 96.dp * big
             val cols = LadderPlan.columns(plan.squares)
             val rows = (plan.squares + cols - 1) / cols
             // Never below a few points, so a very narrow moment (such as mid-rotation) can't produce a negative size.
@@ -261,11 +266,11 @@ fun LadderClimb(c: GameController) {
                     .semantics { contentDescription = "Tap to hop to the next square" },
             )
             Box(
-                Modifier.offset(side / 2 + 4.dp - 39.dp, TOP_BAR + 11.dp)
+                Modifier.offset(side / 2 + 4.dp - 39.dp * big, TOP_BAR + 11.dp)
                     .scale(if (phase == LadderPhase.ROLL) pulse else 1f)
                     .alpha(if (phase == LadderPhase.ROLL || phase == LadderPhase.HOP || phase == LadderPhase.ROLLING) 1f else 0.55f)
                     .squish(enabled = phase == LadderPhase.ROLL) { roll() },
-            ) { Die(if (phase == LadderPhase.HOP) hopsLeft else die, 78.dp) }
+            ) { Die(if (phase == LadderPhase.HOP) hopsLeft else die, 78.dp * big) }
         }
         ConfettiBurst(confetti, c.calm, 22)
         if (celebrate) Finale(c, "game_ladder")
@@ -309,7 +314,7 @@ fun BalloonPop(c: GameController) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(top = TOP_BAR)) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 // Balloons shrink a little on short screens so three rows never overlap.
-                val bh = minOf(84.dp, maxHeight / 3 - 6.dp)
+                val bh = minOf(84.dp * big(), maxHeight / 3 - 6.dp)
                 val bw = bh * 0.76f
                 Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.SpaceEvenly) {
                     wave.chunked(5).forEach { row ->
@@ -422,10 +427,11 @@ fun FeedTheMonster(c: GameController) {
 
     val grow = 0.8f + 0.35f * fed / c.steps.coerceAtLeast(1)
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val big = big()
         val w = maxWidth
         val h = maxHeight
-        val base = minOf(h * 0.6f, w * 0.42f, 250.dp).coerceAtLeast(60.dp)
-        val cardSide = minOf((h - TOP_BAR - 30.dp) / maxOf(hand.size, 2) - 10.dp, w * 0.3f, 132.dp).coerceAtLeast(56.dp)
+        val base = minOf(h * 0.6f, w * 0.42f, 250.dp * big).coerceAtLeast(60.dp)
+        val cardSide = minOf((h - TOP_BAR - 30.dp) / maxOf(hand.size, 2) - 10.dp, w * 0.3f, 132.dp * big).coerceAtLeast(56.dp)
         val tableX = w * 0.74f
         WorldBackground(c.theme, dim = 0.1f)
         // The monster sits on the left and grows a little with every word.
@@ -473,6 +479,7 @@ fun TreasureDig(c: GameController) {
     val (rows, cols) = beaches[beach]
     val count = if (beach == beaches.lastIndex) c.steps - beaches.dropLast(1).sumOf { it.first * it.second }.coerceAtMost(c.steps) else rows * cols
     val moundsHere = minOf(count, rows * cols)
+    val big = big()
 
     Box(Modifier.fillMaxSize()) {
         WorldBackground(c.theme, dim = 0.15f)
@@ -484,7 +491,7 @@ fun TreasureDig(c: GameController) {
                         if (idx >= moundsHere) { Spacer(Modifier.size(72.dp)); continue }
                         val key = beach * 100 + idx
                         Box(
-                            Modifier.sizeIn(minWidth = 64.dp, minHeight = 64.dp, maxWidth = 96.dp, maxHeight = 96.dp).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
+                            Modifier.sizeIn(minWidth = 64.dp, minHeight = 64.dp, maxWidth = 96.dp * big, maxHeight = 96.dp * big).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
                                 .squish(enabled = !c.busy && key !in found && digging == null && !chest) {
                                     digging = key
                                     c.effect(Effect.TAP)
@@ -644,7 +651,8 @@ fun RocketBuilder(c: GameController) {
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val h = minOf(maxHeight - TOP_BAR - 24.dp, 320.dp).coerceAtLeast(80.dp)
+        val big = big()
+        val h = minOf(maxHeight - TOP_BAR - 24.dp, 320.dp * big).coerceAtLeast(80.dp)
         val w = h * 0.56f
         val full = maxHeight
         val rocketX by animateDpAsState(maxWidth * (if (options.isEmpty()) 0.5f else 0.34f), spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "rx")
@@ -659,7 +667,7 @@ fun RocketBuilder(c: GameController) {
         if (options.isNotEmpty()) {
             // Two big choices for the next part.
             Column(
-                Modifier.offset(x = maxWidth * 0.74f - 61.dp).fillMaxHeight().padding(top = TOP_BAR, bottom = 10.dp),
+                Modifier.offset(x = maxWidth * 0.74f - (31.dp * big + 30.dp)).fillMaxHeight().padding(top = TOP_BAR, bottom = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             ) {
                 for (col in options) Box(
@@ -667,7 +675,7 @@ fun RocketBuilder(c: GameController) {
                         .background(Color(0x8C1B2A3A), RoundedCornerShape(26.dp)).border(5.dp, col, RoundedCornerShape(26.dp))
                         .padding(horizontal = 30.dp, vertical = 10.dp)
                         .semantics { contentDescription = "Rocket part. Tap to add this one" },
-                ) { RocketView(colors, Modifier.size(62.dp, 110.dp), preview = colors.size to col) }
+                ) { RocketView(colors, Modifier.size(62.dp * big, 110.dp * big), preview = colors.size to col) }
             }
         }
         countdown?.let {
@@ -702,7 +710,7 @@ fun Pairs(c: GameController) {
         WorldBackground(c.theme, dim = 0.2f)
         Row(Modifier.fillMaxSize().systemBarsPadding().padding(top = TOP_BAR, start = 12.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-                val side = minOf((maxWidth - 10.dp * (cols - 1)) / cols, (maxHeight - 10.dp * (rowCount - 1)) / rowCount, 150.dp).coerceAtLeast(56.dp)
+                val side = minOf((maxWidth - 10.dp * (cols - 1)) / cols, (maxHeight - 10.dp * (rowCount - 1)) / rowCount, 150.dp * big()).coerceAtLeast(56.dp)
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
                     cards.chunked(cols).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {

@@ -9,6 +9,8 @@ private func sleepMs(_ ms: Int) async { try? await Task.sleep(nanoseconds: UInt6
 
 /// Space under the pause button and star row.
 private let topBar: CGFloat = 78
+/// Tablets have far more room, so the fixed sizes in the games grow there rather than sitting small in a big sky.
+private let big: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 1.7 : 1
 
 /// The child's animal friend as a playing piece.
 private struct Token: View {
@@ -112,7 +114,7 @@ struct LadderClimb: View {
             WorldBackground(world: c.theme, dim: 0.15)
             GeometryReader { g in
                 if let plan {
-                    let side: CGFloat = 96
+                    let side: CGFloat = 96 * big
                     let cols = LadderPlan.columns(plan.squares)
                     let rows = (plan.squares + cols - 1) / cols
                     let cell = min((g.size.width - side - 16) / CGFloat(cols), (g.size.height - topBar - 12) / CGFloat(rows))
@@ -161,14 +163,14 @@ struct LadderClimb: View {
                             .allowsHitTesting(phase == .hop)
                             .accessibilityLabel("Hop").accessibilityHint("Tap to hop to the next square")
                         Button { roll() } label: {
-                            DieView(value: phase == .hop ? hopsLeft : die, size: 78)
+                            DieView(value: phase == .hop ? hopsLeft : die, size: 78 * big)
                                 .scaleEffect(phase == .roll && pulse && !c.calm ? 1.12 : 1)
                                 .opacity(phase == .roll || phase == .hop || phase == .rolling ? 1 : 0.55)
                         }
                         .buttonStyle(SquishStyle())
                         .disabled(phase != .roll)
                         .accessibilityHint("Tap to roll")
-                        .position(x: side / 2 + 4, y: topBar + 50)
+                        .position(x: side / 2 + 4, y: topBar + 50 * big)
                     }
                 }
             }
@@ -305,13 +307,13 @@ struct BalloonPop: View {
                                         let dy = c.calm ? 0 : sin(t * 1.05 + b.phase) * 7
                                         ZStack {
                                             if !gone.contains(b.id) {
-                                                Button { pop(b) } label: { BalloonView(color: b.color).frame(width: 64, height: 84).contentShape(Rectangle()) }
+                                                Button { pop(b) } label: { BalloonView(color: b.color).frame(width: 64 * big, height: 84 * big).contentShape(Rectangle()) }
                                                     .buttonStyle(SquishStyle()).disabled(c.busy || ending)
                                                     .accessibilityLabel("Balloon").accessibilityHint("Tap to pop it")
                                                     .transition(.scale(scale: 1.5).combined(with: .opacity))
                                             }
                                         }
-                                        .frame(width: 68, height: 86).offset(y: dy).frame(maxWidth: .infinity)
+                                        .frame(width: 68 * big, height: 86 * big).offset(y: dy).frame(maxWidth: .infinity)
                                     }
                                 }
                             }
@@ -371,9 +373,9 @@ struct FeedTheMonster: View {
     var body: some View {
         GeometryReader { geo in
             let grow = 0.8 + 0.35 * CGFloat(fed) / CGFloat(max(c.steps, 1))
-            let base = min(geo.size.height * 0.6, geo.size.width * 0.42, 250)
+            let base = min(geo.size.height * 0.6, geo.size.width * 0.42, 250 * big)
             let mouth = CGPoint(x: geo.size.width * 0.26, y: geo.size.height - base * 0.55)
-            let cardSide = min((geo.size.height - topBar - 30) / CGFloat(max(hand.count, 2)) - 10, geo.size.width * 0.3, 132)
+            let cardSide = min((geo.size.height - topBar - 30) / CGFloat(max(hand.count, 2)) - 10, geo.size.width * 0.3, 132 * big)
             let tableX = geo.size.width * 0.74
             ZStack {
                 WorldBackground(world: c.theme, dim: 0.1)
@@ -501,7 +503,7 @@ struct TreasureDig: View {
                                                 Art(name: "sp_mound").scaleEffect(digging == key ? 0.86 : 1)
                                             }
                                         }
-                                        .frame(maxWidth: 96, maxHeight: 96)
+                                        .frame(maxWidth: 96 * big, maxHeight: 96 * big)
                                         .contentShape(Rectangle())
                                     }
                                     .buttonStyle(SquishStyle())
@@ -631,7 +633,7 @@ struct RocketBuilder: View {
 
     var body: some View {
         GeometryReader { geo in
-            let h = min(geo.size.height - topBar - 24, 320)
+            let h = min(geo.size.height - topBar - 24, 320 * big)
             let w = h * 0.56
             let rocketX = geo.size.width * (options.isEmpty ? 0.5 : 0.34)
             ZStack {
@@ -656,7 +658,7 @@ struct RocketBuilder: View {
                         ForEach(Array(options.enumerated()), id: \.offset) { _, col in
                             Button { choose(col) } label: {
                                 RocketView(colors: colors, preview: (built, col))
-                                    .frame(width: 62, height: 110)
+                                    .frame(width: 62 * big, height: 110 * big)
                                     .padding(.horizontal, 26).padding(.vertical, 8)
                                     .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color(hex: 0x1B2A3A, alpha: 0.55)))
                                     .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(col, lineWidth: 5))
@@ -749,7 +751,7 @@ struct PairsGame: View {
             let rows = max(1, (cards.count + cols - 1) / cols)
             let availW = geo.size.width - 150 - 24 - CGFloat(cols - 1) * 10
             let availH = geo.size.height - topBar - 16 - CGFloat(rows - 1) * 10
-            let side = max(56, min(availW / CGFloat(cols), availH / CGFloat(rows), 150))
+            let side = max(56, min(availW / CGFloat(cols), availH / CGFloat(rows), 150 * big))
             ZStack {
                 WorldBackground(world: c.theme, dim: 0.2)
                 HStack(spacing: 12) {
