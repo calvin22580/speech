@@ -344,7 +344,7 @@ struct GamePlayView: View {
                     RoundButton(symbol: "pause.fill", label: "Pause") { paused = true }
                     RoundButton(symbol: "questionmark", label: "How to play") { help = true }
                     Spacer(minLength: 4)
-                    StarProgress(done: host.stepsDone, total: host.steps)
+                    StarProgress(done: host.stepsDone, total: host.steps, star: below && geo.size.width < 420 ? 11 : 17)
                     Spacer(minLength: 4)
                 }
                 .padding(10)
@@ -390,14 +390,15 @@ final class DoneFlag { var done = false }
 struct StarProgress: View {
     let done: Int
     let total: Int
+    var star: CGFloat = 17
     var body: some View {
         // Up to 12 stars shown; with more steps each star stands for several.
         let shown = max(1, min(total, 12))
         let filled = total == 0 ? 0 : done * shown / total
         HStack(spacing: 2) {
-            ForEach(0..<shown, id: \.self) { i in Star(size: 17, filled: i < filled) }
+            ForEach(0..<shown, id: \.self) { i in Star(size: star, filled: i < filled) }
         }
-        .padding(.horizontal, 12).frame(height: 40)
+        .padding(.horizontal, star < 17 ? 8 : 12).frame(height: 40)
         .background(Capsule().fill(Color.white.opacity(0.9)).shadow(color: Theme.shadow, radius: 4, y: 2))
         .accessibilityElement(children: .ignore).accessibilityLabel("Game progress: \(done) of \(total)")
     }

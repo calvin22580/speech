@@ -314,9 +314,8 @@ fun HubScreen(app: AppState, profileId: String) {
         // The child's own panel with their friend, rainbow, stars and sticker book.
         val childPanel: @Composable (Modifier) -> Unit = { m ->
             if (upright) Row(m.panel().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.widthIn(max = 84.dp), horizontalAlignment = Alignment.CenterHorizontally) { friend() }
-                rainbow()
-                stars()
+                Column(Modifier.widthIn(max = 68.dp), horizontalAlignment = Alignment.CenterHorizontally) { friend() }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { rainbow(); stars() }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { buttons() }
             } else Column(m.panel().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 friend()
@@ -333,7 +332,7 @@ fun HubScreen(app: AppState, profileId: String) {
                     WORLD_NAMES.forEachIndexed { i, name ->
                         val open = i < worlds
                         Box(
-                            Modifier.padding(end = 10.dp).size(64.dp).shadow(4.dp, CircleShape)
+                            Modifier.padding(end = 10.dp).size(if (upright) 54.dp else 64.dp).shadow(4.dp, CircleShape)
                                 .background(if (open) Theme.worldTint[i] else Color(0xFFC5CCD5), CircleShape)
                                 .border(4.dp, if (i == reward.currentWorld) Color.White else Color.Transparent, CircleShape).clip(CircleShape)
                                 .clickable(enabled = open) { app.voice.effect(Effect.TAP); app.repo.saveRewards(reward.copy(currentWorld = i)); app.changed() }
@@ -345,8 +344,7 @@ fun HubScreen(app: AppState, profileId: String) {
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    Pip(if (today >= goal) "cheer" else "wave", 72.dp, calm)
-                    Spacer(Modifier.width(8.dp))
+                    if (!upright) { Pip(if (today >= goal) "cheer" else "wave", 72.dp, calm); Spacer(Modifier.width(8.dp)) }
                     AdultsButton({ gated.run { app.go(Screen.ProfileDetail(profileId)) } })
                 }
                 if (today >= goal) Text("Practice done for today. Time for a break!", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Theme.ink,

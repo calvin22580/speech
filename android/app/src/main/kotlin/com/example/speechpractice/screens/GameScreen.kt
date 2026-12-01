@@ -284,7 +284,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
             Row(Modifier.width(gameW).systemBarsPadding().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RoundButton("pause", "Pause", { paused = true })
                 RoundButton("help", "How to play", { help = true })
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { StarProgress(host.stepsDone, host.runner.steps) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { StarProgress(host.stepsDone, host.runner.steps, star = if (below && gameW < 420.dp) 12.dp else 17.dp) }
             }
             if (help) HelpOverlay(gameId, calm) { help = false; app.voice.stop() }
             if (paused) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { paused = false }, contentAlignment = Alignment.Center) {
@@ -352,7 +352,7 @@ private fun finishGame(app: AppState, host: GameHostState, finishedAllTrials: Bo
 }
 
 @Composable
-fun StarProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
+fun StarProgress(done: Int, total: Int, modifier: Modifier = Modifier, star: Dp = 17.dp) {
     // Up to 12 stars shown; with more steps each star stands for several.
     val shown = total.coerceIn(1, 12)
     val filled = if (total == 0) 0 else (done * shown) / total
@@ -361,7 +361,7 @@ fun StarProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
             .clearAndSetSemantics { contentDescription = "Game progress: $done of $total" },
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        repeat(shown) { i -> Star(17.dp, filled = i < filled) }
+        repeat(shown) { i -> Star(star, filled = i < filled) }
     }
 }
 

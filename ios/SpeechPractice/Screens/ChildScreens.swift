@@ -280,7 +280,7 @@ struct WhoIsPlayingScreen: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
                     Pip(pose: .wave, size: 84, calm: calm)
-                    Text("Who's playing?").font(.brand(36, .black)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.5)
+                    Text("Who's playing?").font(.brand(36, .black)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.5).layoutPriority(1)
                         .onTapGesture { app.voice.speak(S.whoIsPlaying) }
                     Spacer()
                     AdultsButton { gated.run(app) { app.go(.adultHome) } }
@@ -376,11 +376,13 @@ struct HubScreen: View {
                         AvatarBubble(avatar: app.avatar(profile.avatarId), size: upright ? 60 : 92, item: reward.equippedItem)
                         Text(profile.nickname).font(.brand(upright ? 15 : 22, .black)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
                     }
-                    .frame(maxWidth: upright ? 84 : nil)
+                    .frame(maxWidth: upright ? 68 : nil)
+                    VStack(spacing: upright ? 2 : 8) {
                     RainbowGoal(progress: Double(today) / Double(max(goal, 1))).frame(width: upright ? 84 : 150)
                         .onTapGesture { app.voice.speak(today >= goal ? "Your rainbow is full!" : "Keep going to fill your rainbow!") }
                     HStack(spacing: 6) { Star(size: 26); Text("\(reward.stars)").font(.brand(24, .black)).foregroundColor(Theme.ink) }
                         .accessibilityElement(children: .ignore).accessibilityLabel("\(reward.stars) stars")
+                    }
                     if !upright { Spacer(minLength: 0) }
                     VStack(spacing: upright ? 2 : 8) {
                     Button { app.voice.effect(.tap); app.go(.stickers(profileId)) } label: {
@@ -418,7 +420,7 @@ struct HubScreen: View {
                             .accessibilityLabel(open ? worldNames[i].0 : "\(worldNames[i].0), locked")
                         }
                         Spacer()
-                        Pip(pose: today >= goal ? .cheer : .wave, size: 70, calm: calm)
+                        if !upright || geo.size.width > 440 { Pip(pose: today >= goal ? .cheer : .wave, size: 70, calm: calm) }
                         AdultsButton { gated.run(app) { app.go(.profileDetail(profileId)) } }
                     }
                     if today >= goal {
@@ -839,7 +841,7 @@ struct StickerBookScreen: View {
                     }
                 }
             }
-            .padding(12).frame(width: upright ? nil : 236, height: upright ? 250 : nil)
+            .padding(12).frame(width: upright ? nil : 236, height: upright ? 280 : nil)
             .frame(maxWidth: upright ? .infinity : nil, maxHeight: upright ? nil : .infinity).card(radius: 28)
         }
         }
