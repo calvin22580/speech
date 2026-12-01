@@ -638,4 +638,18 @@ final class DemoDataTests: XCTestCase {
         XCTAssertFalse(run([(-34, 8), (-30, 20)]))
         XCTAssertTrue(run([(-12, 8), (-34, 10)]))
     }
+
+    func testVehiclesUnlockEveryTwoHundredWords() {
+        XCTAssertEqual(VehicleRules.unlocked(199), 0)
+        XCTAssertEqual(VehicleRules.unlocked(200), 1)
+        XCTAssertEqual(VehicleRules.unlocked(2200), 11)
+        XCTAssertEqual(VehicleRules.unlocked(9999), 11)
+        XCTAssertEqual(VehicleRules.paintsUnlocked(2399), 0)
+        XCTAssertEqual(VehicleRules.paintsUnlocked(2400), 1)
+        XCTAssertEqual(VehicleRules.backgroundsUnlocked(2400), 0)
+        XCTAssertEqual(VehicleRules.backgroundsUnlocked(2600), 1)
+        XCTAssertEqual(VehicleRules.paintsUnlocked(2800), 2)
+        XCTAssertEqual(VehicleRules.wordsToNext(150), 50)
+        XCTAssertNil(VehicleRules.wordsToNext(2200 + 200 * 20))
+    }
 }

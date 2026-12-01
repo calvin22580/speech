@@ -292,3 +292,37 @@ data class HomeProgramme(
         }
     }
 }
+
+/**
+ * Vehicles for the map: a new one for every 200 words practised, eleven in all. After the last one, every further 200
+ * words unlocks a paint colour or a map background, turn about.
+ */
+object VehicleRules {
+    const val WORDS_EACH = 200
+    val ids = listOf("v_skates", "v_skateboard", "v_scooter", "v_bicycle", "v_car2", "v_car4", "v_jeep", "v_racecar", "v_helicopter", "v_plane", "v_rocket")
+    val names = listOf("Roller skates", "Skateboard", "Scooter", "Bicycle", "Little car", "Big car", "Jeep", "Racing car", "Helicopter", "Plane", "Rocket")
+    const val PAINTS = 6
+    const val BACKGROUNDS = 4
+    /** How many vehicles a child with this many words has. */
+    fun unlocked(words: Int) = (words.coerceAtLeast(0) / WORDS_EACH).coerceAtMost(ids.size)
+    private fun extras(words: Int) = ((words - ids.size * WORDS_EACH) / WORDS_EACH).coerceAtLeast(0)
+    /** Paint colours unlocked (the 1st, 3rd, 5th... reward after the last vehicle). */
+    fun paintsUnlocked(words: Int) = ((extras(words) + 1) / 2).coerceAtMost(PAINTS)
+    /** Map backgrounds unlocked (the 2nd, 4th, 6th... reward after the last vehicle). */
+    fun backgroundsUnlocked(words: Int) = (extras(words) / 2).coerceAtMost(BACKGROUNDS)
+    /** Words still to go until the next reward, or null when everything is unlocked. */
+    fun wordsToNext(words: Int): Int? {
+        if (paintsUnlocked(words) >= PAINTS && backgroundsUnlocked(words) >= BACKGROUNDS) return null
+        return WORDS_EACH - words.coerceAtLeast(0) % WORDS_EACH
+    }
+}
+
+/**
+ * The caterpillar grows one part for every word. At these lengths the child is asked whether to add the tail or keep
+ * going; at the last one the tail goes on by itself.
+ */
+object CaterpillarRules {
+    val askAt = listOf(50, 70, 100)
+    const val TAIL_AT = 150
+    const val STYLES = 6
+}

@@ -605,4 +605,18 @@ class DemoDataTest {
         assertFalse(run(listOf(-34f to 8, -30f to 20)))
         assertTrue(run(listOf(-12f to 8, -34f to 10)))
     }
+
+    @Test fun vehiclesUnlockEveryTwoHundredWords() {
+        assertEquals(0, VehicleRules.unlocked(199))
+        assertEquals(1, VehicleRules.unlocked(200))
+        assertEquals(11, VehicleRules.unlocked(2200))
+        assertEquals(11, VehicleRules.unlocked(9999))
+        assertEquals(0, VehicleRules.paintsUnlocked(2399))
+        assertEquals(1, VehicleRules.paintsUnlocked(2400))
+        assertEquals(0, VehicleRules.backgroundsUnlocked(2400))
+        assertEquals(1, VehicleRules.backgroundsUnlocked(2600))
+        assertEquals(2, VehicleRules.paintsUnlocked(2800))
+        assertEquals(50, VehicleRules.wordsToNext(150))
+        assertEquals(null, VehicleRules.wordsToNext(2200 + 200 * 20))
+    }
 }

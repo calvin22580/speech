@@ -196,6 +196,42 @@ class AppState(context: Context) {
     fun mapPlace(profileId: String): String? = repo.setting("place_$profileId")
     fun setMapPlace(profileId: String, gameId: String) = repo.setSetting("place_$profileId", gameId)
 
+    // ---- vehicles (a new one for every 200 words said)
+    /** Set by the smoke test so the garage can be photographed with everything collected. */
+    var bonusWords = 0
+    var showGarageOnOpen = false
+    /** Every word the child has ever practised. */
+    fun totalWords(profileId: String): Int = repo.trialsSince(profileId, 0) + bonusWords
+    /** The vehicle the child rides on the map: the one they chose, else their newest. Null means on foot. */
+    fun vehicle(profileId: String): String? {
+        val open = com.example.speechpractice.core.VehicleRules.unlocked(totalWords(profileId))
+        if (open <= 0) return null
+        val chosen = repo.setting("vehicle_$profileId")
+        if (chosen == "walk") return null
+        val ids = com.example.speechpractice.core.VehicleRules.ids
+        val i = ids.indexOf(chosen)
+        return if (i in 0 until open) chosen else ids[open - 1]
+    }
+    fun setVehicle(profileId: String, id: String?) { repo.setSetting("vehicle_$profileId", id ?: "walk"); changed() }
+    fun paint(profileId: String): Int =
+        (repo.setting("paint_$profileId")?.toIntOrNull() ?: 0).coerceIn(0, com.example.speechpractice.core.VehicleRules.paintsUnlocked(totalWords(profileId)))
+    fun setPaint(profileId: String, paint: Int) { repo.setSetting("paint_$profileId", paint.toString()); changed() }
+    fun mapStyle(profileId: String): Int =
+        (repo.setting("mapstyle_$profileId")?.toIntOrNull() ?: 0).coerceIn(0, com.example.speechpractice.core.VehicleRules.backgroundsUnlocked(totalWords(profileId)))
+    fun setMapStyle(profileId: String, style: Int) { repo.setSetting("mapstyle_$profileId", style.toString()); changed() }
+    /** The newest vehicle the child has earned but not been shown yet, if any. */
+    fun newVehicle(profileId: String): Int? {
+        val open = com.example.speechpractice.core.VehicleRules.unlocked(totalWords(profileId))
+        val seen = repo.setting("vehseen_$profileId")?.toIntOrNull() ?: 0
+        return if (open > seen) open - 1 else null
+    }
+    /** Showing a new vehicle also puts the child on it. */
+    fun sawVehicle(profileId: String, index: Int) {
+        repo.setSetting("vehseen_$profileId", (index + 1).toString())
+        repo.setSetting("vehicle_$profileId", com.example.speechpractice.core.VehicleRules.ids[index])
+        changed()
+    }
+
     /** Set by the smoke test so the plans page can be photographed without the store. */
     var showPlansOnOpen = false
 

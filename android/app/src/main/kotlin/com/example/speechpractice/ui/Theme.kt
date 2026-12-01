@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -147,6 +148,12 @@ fun iconFor(name: String): ImageVector = when (name) {
     "gift" -> Icons.Rounded.CardGiftcard
     "mic" -> Icons.Rounded.Mic
     "ear" -> Icons.Rounded.Hearing
+    "camera" -> Icons.Rounded.PhotoCamera
+    "leaf" -> Icons.Rounded.Spa
+    "walk" -> Icons.AutoMirrored.Rounded.DirectionsWalk
+    "box" -> Icons.Rounded.Inventory2
+    "place" -> Icons.Rounded.Place
+    "garage" -> Icons.Rounded.DirectionsCar
     else -> Icons.Rounded.Star
 }
 

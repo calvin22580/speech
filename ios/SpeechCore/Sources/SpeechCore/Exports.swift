@@ -3,10 +3,11 @@ import Foundation
 // CSV exports (EXP-03, Appendix B) and the HTML used for the PDF report (EXP-01, Appendix B.3).
 
 public enum Games {
-    public static let ids = ["ladder", "balloon", "monster", "dig", "rocket", "pairs"]
+    public static let ids = ["ladder", "balloon", "monster", "dig", "rocket", "pairs", "hide", "caterpillar", "sentences"]
     public static let names: [String: String] = [
         "ladder": "Ladder Climb", "balloon": "Balloon Pop", "monster": "Feed the Monster",
         "dig": "Treasure Dig", "rocket": "Rocket Builder", "pairs": "Pairs",
+        "hide": "Hide and Seek", "caterpillar": "Caterpillar", "sentences": "Silly Sentences",
     ]
     public static func name(_ id: String) -> String { names[id] ?? id }
 }

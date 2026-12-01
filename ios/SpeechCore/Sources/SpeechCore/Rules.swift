@@ -350,3 +350,33 @@ public struct HomeProgramme: Equatable, Sendable {
                              trialsPerGame: clamped.trialsPerGame, repetitions: clamped.repetitions, note: note)
     }
 }
+
+/// Vehicles for the map: a new one for every 200 words practised, eleven in all. After the last one, every further 200
+/// words unlocks a paint colour or a map background, turn about.
+public enum VehicleRules {
+    public static let wordsEach = 200
+    public static let ids = ["v_skates", "v_skateboard", "v_scooter", "v_bicycle", "v_car2", "v_car4", "v_jeep", "v_racecar", "v_helicopter", "v_plane", "v_rocket"]
+    public static let names = ["Roller skates", "Skateboard", "Scooter", "Bicycle", "Little car", "Big car", "Jeep", "Racing car", "Helicopter", "Plane", "Rocket"]
+    public static let paints = 6
+    public static let backgrounds = 4
+    /// How many vehicles a child with this many words has.
+    public static func unlocked(_ words: Int) -> Int { min(max(words, 0) / wordsEach, ids.count) }
+    private static func extras(_ words: Int) -> Int { max(0, (words - ids.count * wordsEach) / wordsEach) }
+    /// Paint colours unlocked (the 1st, 3rd, 5th... reward after the last vehicle).
+    public static func paintsUnlocked(_ words: Int) -> Int { min((extras(words) + 1) / 2, paints) }
+    /// Map backgrounds unlocked (the 2nd, 4th, 6th... reward after the last vehicle).
+    public static func backgroundsUnlocked(_ words: Int) -> Int { min(extras(words) / 2, backgrounds) }
+    /// Words still to go until the next reward, or nil when everything is unlocked.
+    public static func wordsToNext(_ words: Int) -> Int? {
+        if paintsUnlocked(words) >= paints && backgroundsUnlocked(words) >= backgrounds { return nil }
+        return wordsEach - max(words, 0) % wordsEach
+    }
+}
+
+/// The caterpillar grows one part for every word. At these lengths the child is asked whether to add the tail or keep
+/// going; at the last one the tail goes on by itself.
+public enum CaterpillarRules {
+    public static let askAt = [50, 70, 100]
+    public static let tailAt = 150
+    public static let styles = 6
+}

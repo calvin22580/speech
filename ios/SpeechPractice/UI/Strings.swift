@@ -31,6 +31,9 @@ enum S {
         "dig": "Tap a sand hill to dig and say the word. Three diamonds in a line wins a bonus!",
         "rocket": "Say the word, then choose the next piece. Finish your rocket to fly to a new planet!",
         "pairs": "Turn over two cards and say both words. Find all the pairs!",
+        "hide": "Your friend is hiding behind a picture. Tap one, say the word, and look!",
+        "caterpillar": "Say the word, then choose the next part of your caterpillar. How long can it grow?",
+        "sentences": "Pick a word from each box to make a silly sentence. Say your words as you go!",
     ]
     static func hello(_ name: String) -> String { String(format: hubHello, name) }
 }

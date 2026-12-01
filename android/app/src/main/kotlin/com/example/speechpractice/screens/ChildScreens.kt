@@ -4,6 +4,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -271,9 +272,12 @@ fun HubScreen(app: AppState, profileId: String) {
     var setupGame by remember { mutableStateOf<String?>(null) }
     val ent = remember(v) { app.entitlements() }
     val world = reward.currentWorld % 3
+    val ride = remember(v) { app.vehicle(profileId) }
+    val fresh = remember(v) { app.newVehicle(profileId) }
+    var garage by remember { mutableStateOf(app.showGarageOnOpen.also { app.showGarageOnOpen = false }) }
     LaunchedEffect(profileId) {
         app.applyVolumes(profile)
-        app.voice.speak(if (targets.isEmpty()) S.noTargets else if (today >= goal) S.goalReached else if (app.voice.hasRecording(S.hubHello.format(profile.nickname))) S.hubHello.format(profile.nickname) else "Hello! Let's play.")
+        if (fresh != null) app.voice.speak("You got a new vehicle!") else app.voice.speak(if (targets.isEmpty()) S.noTargets else if (today >= goal) S.goalReached else if (app.voice.hasRecording(S.hubHello.format(profile.nickname))) S.hubHello.format(profile.nickname) else "Hello! Let's play.")
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -343,6 +347,16 @@ fun HubScreen(app: AppState, profileId: String) {
                             else Icon(iconFor("lock"), contentDescription = null, tint = Color.White)
                         }
                     }
+                    // The garage: every vehicle the child has earned.
+                    Box(
+                        Modifier.size(if (upright) 54.dp else 64.dp).shadow(4.dp, CircleShape).background(Color.White, CircleShape)
+                            .border(3.dp, Theme.sun, CircleShape).clip(CircleShape)
+                            .clickable { app.voice.effect(Effect.TAP); garage = true }.semantics { contentDescription = "My garage" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (ride != null) VehicleArt(ride, app.paint(profileId), Modifier.fillMaxSize().padding(6.dp))
+                        else Icon(iconFor("garage"), contentDescription = null, tint = Theme.sky)
+                    }
                     Spacer(Modifier.weight(1f))
                     if (!upright) { Pip(if (today >= goal) "cheer" else "wave", 72.dp, calm); Spacer(Modifier.width(8.dp)) }
                     AdultsButton({ gated.run { app.go(Screen.ProfileDetail(profileId)) } })
@@ -354,7 +368,8 @@ fun HubScreen(app: AppState, profileId: String) {
                         Text(S.noTargets, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.panel().padding(24.dp))
                     }
                 } else {
-                    GameMap(app, profileId, { ent.canPlay(it) }, app.avatar(profile.avatarId), reward.equippedItem, calm, Modifier.fillMaxSize()) { g -> setupGame = g }
+                    GameMap(app, profileId, { ent.canPlay(it) }, app.avatar(profile.avatarId), reward.equippedItem, calm, Modifier.fillMaxSize().padding(top = 8.dp),
+                        vehicle = ride, paint = app.paint(profileId), style = app.mapStyle(profileId)) { g -> setupGame = g }
                 }
             }
         }
@@ -366,105 +381,147 @@ fun HubScreen(app: AppState, profileId: String) {
             childPanel(Modifier.width(196.dp).fillMaxHeight())
             mapSide(Modifier.weight(1f).fillMaxHeight())
         }
+        if (fresh != null) NewVehicleCard(fresh, calm) { app.voice.effect(Effect.POP); app.sawVehicle(profileId, fresh) }
     }
+    if (garage) GarageDialog(app, profile) { garage = false }
     setupGame?.let { g -> GameSetupDialog(app, profile, targets, g, gated, onDismiss = { setupGame = null }) }
     gated.Host()
 }
 
-/** The map: each game is a place, and the child's friend walks to the one they tap. Finished rockets are parked by the rocket place. */
+/**
+ * The map: a land bigger than the screen to drag around. Each game is a place on a winding road, and the child's friend
+ * rides along the road to the one they tap. Finished rockets are parked by the rocket place.
+ */
 @Composable
 fun GameMap(
     app: AppState, profileId: String, allowed: (String) -> Boolean, avatar: Avatar, item: String?, calm: Boolean,
-    modifier: Modifier = Modifier, onArrive: (String) -> Unit,
+    modifier: Modifier = Modifier, vehicle: String? = null, paint: Int = 0, style: Int = 0, onArrive: (String) -> Unit,
 ) {
     val games = remember { Games.names.keys.toList() }
-    var at by remember { mutableStateOf(app.mapPlace(profileId) ?: games.firstOrNull(allowed) ?: games.first()) }
+    var at by remember { mutableStateOf(app.mapPlace(profileId)?.takeIf { it in games } ?: games.firstOrNull(allowed) ?: games.first()) }
     var walking by remember { mutableStateOf(false) }
+    var left by remember { mutableStateOf(false) }
     val rockets = remember(app.version) { app.parkedRockets(profileId).takeLast(3) }
     val scope = rememberCoroutineScope()
+    val each = if (vehicle == null) 300 else 220
 
     fun walk(g: String) {
         if (walking) return
         app.voice.effect(Effect.TAP)
         app.setMapPlace(profileId, g)
-        if (at == g || calm) { at = g; onArrive(g); return }
+        val from = games.indexOf(at)
+        val to = games.indexOf(g)
+        if (from == to || from < 0 || calm) { at = g; onArrive(g); return }
         walking = true
-        at = g
-        scope.launch { kotlinx.coroutines.delay(750); walking = false; onArrive(g) }
+        left = to < from
+        scope.launch {
+            var k = from
+            while (k != to) { k += if (to > from) 1 else -1; at = games[k]; delay(each.toLong()) }
+            delay(120)
+            walking = false
+            left = false
+            onArrive(g)
+        }
     }
 
-    BoxWithConstraints(modifier) {
-        val w = maxWidth
-        val h = maxHeight
-        val wide = w >= h
+    BoxWithConstraints(modifier.clip(RoundedCornerShape(30.dp))) {
         val n = games.size
-        val rows = (n + 1) / 2
-        // Places zigzag along a path: one row of stepping stones when wide, two columns when tall.
-        val pts: List<Pair<Dp, Dp>> = List(n) { i ->
-            if (wide) Pair(w * ((i + 0.5f) / n), h * (if (i % 2 == 0) 0.3f else 0.7f))
-            else {
-                val row = i / 2
-                val left = (i % 2 == 0) == (row % 2 == 0)
-                Pair(w * (if (left) 0.28f else 0.72f), h * ((row + 0.5f) / rows))
-            }
-        }
+        // The land is always wider and taller than the space it is shown in, so there is somewhere to explore.
+        val w = maxOf(maxWidth * 1.5f, 132.dp * n)
+        val h = maxOf(maxHeight * 1.2f, 500.dp)
+        val pts: List<Pair<Dp, Dp>> = List(n) { i -> Pair(w * ((i + 0.5f) / n), h * (if (i % 2 == 0) 0.29f else 0.71f)) }
         // Sized so a place name never touches the circle in the row below, and the last place stays clear of the edge.
-        val fit = if (wide) minOf((h * 0.4f - 30.dp) / 0.78f, w / n * 1.1f) else minOf(w * 0.36f, h / rows * 0.72f)
-        val d = fit.coerceAtLeast(64.dp)
+        val d = minOf((h * 0.42f - 30.dp) / 0.78f, w / n * 1.5f, 200.dp).coerceAtLeast(64.dp)
+        val look = style.coerceIn(0, MapStyle.ground.size - 1)
+        val idx = games.indexOf(at).coerceAtLeast(0)
 
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            val path = androidx.compose.ui.graphics.Path()
-            for (i in pts.indices) {
-                val bx = pts[i].first.toPx()
-                val by = pts[i].second.toPx()
-                if (i == 0) { path.moveTo(bx, by); continue }
-                val ax = pts[i - 1].first.toPx()
-                val ay = pts[i - 1].second.toPx()
-                if (wide) path.cubicTo((ax + bx) / 2, ay, (ax + bx) / 2, by, bx, by) else path.cubicTo(ax, (ay + by) / 2, bx, (ay + by) / 2, bx, by)
-            }
-            drawPath(
-                path, Color.White.copy(alpha = 0.92f),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                    width = (d * 0.07f).toPx().coerceAtLeast(6.dp.toPx()), cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(1f, (d * 0.16f).toPx().coerceAtLeast(14.dp.toPx()))),
-                ),
-            )
+        // The view follows the child's friend, and can be dragged anywhere.
+        val hs = rememberScrollState()
+        val vs = rememberScrollState()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        var placed by remember { mutableStateOf(false) }
+        val viewW = maxWidth
+        val viewH = maxHeight
+        LaunchedEffect(idx, w, h) {
+            val x = with(density) { (pts[idx].first - viewW / 2).roundToPx() }.coerceAtLeast(0)
+            val y = with(density) { (pts[idx].second - viewH / 2).roundToPx() }.coerceAtLeast(0)
+            if (!placed || calm) { hs.scrollTo(x); vs.scrollTo(y); placed = true }
+            else { launch { hs.animateScrollTo(x, tween(300, easing = LinearEasing)) }; launch { vs.animateScrollTo(y, tween(300, easing = LinearEasing)) } }
         }
 
-        for (i in games.indices) {
-            val g = games[i]
-            val ok = allowed(g)
-            Column(
-                Modifier.offset(pts[i].first - d * 0.8f, pts[i].second - d * 0.5f).width(d * 1.6f)
-                    .squish(enabled = ok && !walking) { walk(g) }
-                    .semantics { contentDescription = if (ok) Games.name(g) else "${Games.name(g)}, locked" },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Art("game_$g", Modifier.size(d * 0.78f).shadow(6.dp, CircleShape).clip(CircleShape).background(Color.White)
-                        .border((d * 0.05f).coerceAtLeast(4.dp), Color.White, CircleShape), androidx.compose.ui.layout.ContentScale.Crop)
-                    if (!ok) Box(Modifier.size(d * 0.78f).clip(CircleShape).background(Color.White.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
-                        Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(d * 0.24f))
+        Box(Modifier.fillMaxSize().horizontalScroll(hs).verticalScroll(vs)) {
+            Box(Modifier.size(w, h)) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    drawRoundRect(MapStyle.ground[look].copy(alpha = 0.62f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(36.dp.toPx()))
+                    val dp = d.toPx()
+                    // Trees and ponds, always in the same spots, kept clear of the places.
+                    for (k in 0 until 34) {
+                        val x = ((k * 0.618034f + 0.07f) % 1f) * size.width
+                        val y = ((k * 0.381966f + 0.19f) % 1f) * size.height
+                        if (pts.any { kotlin.math.hypot(it.first.toPx() - x, it.second.toPx() - y) < dp * 0.8f }) continue
+                        val r = dp * (if (k % 3 == 0) 0.13f else 0.1f)
+                        if (k % 7 == 3) {
+                            drawOval(Color(0xFF6CC3F0).copy(alpha = 0.8f), androidx.compose.ui.geometry.Offset(x - r * 1.8f, y - r), androidx.compose.ui.geometry.Size(r * 3.6f, r * 2f))
+                        } else {
+                            drawRect(Color(0xFF8A5A3C), androidx.compose.ui.geometry.Offset(x - r * 0.16f, y), androidx.compose.ui.geometry.Size(r * 0.32f, r * 1.1f))
+                            drawCircle(MapStyle.tree[look], r, androidx.compose.ui.geometry.Offset(x, y - r * 0.3f))
+                            drawCircle(Color.White.copy(alpha = 0.18f), r * 0.4f, androidx.compose.ui.geometry.Offset(x - r * 0.15f, y - r * 0.75f))
+                        }
+                    }
+                    // The road between places.
+                    val path = androidx.compose.ui.graphics.Path()
+                    for (i in pts.indices) {
+                        val bx = pts[i].first.toPx()
+                        val by = pts[i].second.toPx()
+                        if (i == 0) { path.moveTo(0f, by); path.lineTo(bx, by); continue }
+                        val ax = pts[i - 1].first.toPx()
+                        val ay = pts[i - 1].second.toPx()
+                        path.cubicTo((ax + bx) / 2, ay, (ax + bx) / 2, by, bx, by)
+                    }
+                    pts.lastOrNull()?.let { path.lineTo(size.width, it.second.toPx()) }
+                    drawPath(path, MapStyle.road[look], style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = (dp * 0.26f).coerceAtLeast(26.dp.toPx()), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    drawPath(path, Color.White.copy(alpha = 0.92f), style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = (dp * 0.035f).coerceAtLeast(4.dp.toPx()), cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf((dp * 0.09f).coerceAtLeast(10.dp.toPx()), (dp * 0.13f).coerceAtLeast(14.dp.toPx())))))
+                }
+
+                for (i in games.indices) {
+                    val g = games[i]
+                    val ok = allowed(g)
+                    Column(
+                        Modifier.offset(pts[i].first - d * 0.8f, pts[i].second - d * 0.5f).width(d * 1.6f)
+                            .squish(enabled = ok && !walking) { walk(g) }
+                            .semantics { contentDescription = if (ok) Games.name(g) else "${Games.name(g)}, locked" },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Art("game_$g", Modifier.size(d * 0.78f).shadow(6.dp, CircleShape).clip(CircleShape).background(Color.White)
+                                .border((d * 0.05f).coerceAtLeast(4.dp), Color.White, CircleShape), androidx.compose.ui.layout.ContentScale.Crop)
+                            if (!ok) Box(Modifier.size(d * 0.78f).clip(CircleShape).background(Color.White.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
+                                Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(d * 0.24f))
+                            }
+                        }
+                        Text(Games.name(g), fontSize = if (Games.name(g).length > 12) 12.sp else 14.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1, softWrap = false,
+                            modifier = Modifier.padding(top = 4.dp).background(Color.White.copy(alpha = 0.92f), CircleShape).padding(horizontal = 10.dp, vertical = 2.dp))
                     }
                 }
-                Text(Games.name(g), fontSize = if (Games.name(g).length > 12) 12.sp else 14.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1, softWrap = false,
-                    modifier = Modifier.padding(top = 4.dp).background(Color.White.copy(alpha = 0.92f), CircleShape).padding(horizontal = 10.dp, vertical = 2.dp))
+
+                val rocketAt = games.indexOf("rocket")
+                if (rocketAt >= 0) rockets.forEachIndexed { k, colours ->
+                    val map = colours.take(com.example.speechpractice.core.RocketRules.PARTS_PER_ROCKET)
+                        .mapIndexed { i, c -> i to com.example.speechpractice.games.ROCKET_PALETTE[kotlin.math.abs(c) % com.example.speechpractice.games.ROCKET_PALETTE.size] }.toMap()
+                    com.example.speechpractice.games.RocketView(map, Modifier.offset(pts[rocketAt].first + d * (0.36f + 0.17f * k), pts[rocketAt].second - d * 0.06f).size(d * 0.2f, d * 0.36f))
+                }
+
+                // The child's friend waits at the place they last chose and rides along the road to the next one.
+                val ms = if (calm) 0 else each
+                val riderW = d * (if (vehicle == null) 0.42f else 0.6f)
+                val fx by animateDpAsState(pts[idx].first - d * 0.4f - riderW / 2, tween(ms, easing = LinearEasing), label = "friendX")
+                val fy by animateDpAsState(pts[idx].second - d * (if (vehicle == null) 0.51f else 0.6f), tween(ms, easing = LinearEasing), label = "friendY")
+                VehicleRider(avatar, item, vehicle, paint, if (vehicle == null) d * 0.68f else d * 0.6f, left, Modifier.offset(fx, fy))
             }
         }
-
-        val rocketAt = games.indexOf("rocket")
-        if (rocketAt >= 0) rockets.forEachIndexed { k, colours ->
-            val map = colours.take(com.example.speechpractice.core.RocketRules.PARTS_PER_ROCKET)
-                .mapIndexed { i, c -> i to com.example.speechpractice.games.ROCKET_PALETTE[kotlin.math.abs(c) % com.example.speechpractice.games.ROCKET_PALETTE.size] }.toMap()
-            com.example.speechpractice.games.RocketView(map, Modifier.offset(pts[rocketAt].first + d * (0.36f + 0.17f * k), pts[rocketAt].second - d * 0.06f).size(d * 0.2f, d * 0.36f))
-        }
-
-        // The child's friend stands at the place they last chose and walks to the next one.
-        val idx = games.indexOf(at).coerceAtLeast(0)
-        val ms = if (calm) 0 else 700
-        val fx by androidx.compose.animation.core.animateDpAsState(pts[idx].first - d * 0.57f, androidx.compose.animation.core.tween(ms), label = "friendX")
-        val fy by androidx.compose.animation.core.animateDpAsState(pts[idx].second - d * 0.51f, androidx.compose.animation.core.tween(ms), label = "friendY")
-        AvatarBubble(avatar, d * 0.42f, item, Modifier.offset(fx, fy))
     }
 }
 

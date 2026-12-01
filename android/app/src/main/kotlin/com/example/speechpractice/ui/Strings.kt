@@ -32,6 +32,9 @@ object S {
         "dig" to "Tap a sand hill to dig and say the word. Three diamonds in a line wins a bonus!",
         "rocket" to "Say the word, then choose the next piece. Finish your rocket to fly to a new planet!",
         "pairs" to "Turn over two cards and say both words. Find all the pairs!",
+        "hide" to "Your friend is hiding behind a picture. Tap one, say the word, and look!",
+        "caterpillar" to "Say the word, then choose the next part of your caterpillar. How long can it grow?",
+        "sentences" to "Pick a word from each box to make a silly sentence. Say your words as you go!",
     )
 
     // Adult area

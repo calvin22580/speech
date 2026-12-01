@@ -137,7 +137,7 @@ struct WelcomeScreen: View {
     }
 }
 
-// MARK: - The map: each game is a place, and the child's friend walks to the one they tap
+// MARK: - The map: a land bigger than the screen to drag around; each game is a place, and the child's friend rides to it
 
 struct GameMap: View {
     @EnvironmentObject var app: AppState
@@ -148,33 +148,31 @@ struct GameMap: View {
     let rockets: [[Int]]
     let start: String?
     let calm: Bool
+    var vehicle: String? = nil
+    var paint = 0
+    var style = 0
     let onArrive: (String) -> Void
     @State private var at: String?
     @State private var walking = false
+    @State private var left = false
 
-    /// Places zigzag along a path: one row of stepping stones when wide, two columns when tall.
+    /// The land is always wider and taller than the space it is shown in, so there is somewhere to explore.
+    private func land(_ size: CGSize) -> CGSize {
+        CGSize(width: max(size.width * 1.5, CGFloat(max(games.count, 1)) * 132), height: max(size.height * 1.2, 500))
+    }
+
+    /// Places zigzag along a winding road.
     private func points(_ size: CGSize) -> [CGPoint] {
         let n = games.count
-        if size.width >= size.height {
-            return (0..<n).map { i in
-                CGPoint(x: size.width * (CGFloat(i) + 0.5) / CGFloat(n), y: size.height * (i % 2 == 0 ? 0.3 : 0.7))
-            }
-        }
-        let rows = (n + 1) / 2
         return (0..<n).map { i in
-            let row = i / 2
-            let left = (i % 2 == 0) == (row % 2 == 0)
-            return CGPoint(x: size.width * (left ? 0.28 : 0.72), y: size.height * (CGFloat(row) + 0.5) / CGFloat(rows))
+            CGPoint(x: size.width * (CGFloat(i) + 0.5) / CGFloat(n), y: size.height * (i % 2 == 0 ? 0.29 : 0.71))
         }
     }
 
+    /// Sized so a place name never touches the circle in the row below, and the last place stays clear of the edge.
     private func diameter(_ size: CGSize) -> CGFloat {
         let n = CGFloat(max(games.count, 1))
-        let fit: CGFloat
-        // Sized so a place name never touches the circle in the row below, and the last place stays clear of the edge.
-        if size.width >= size.height { fit = min((size.height * 0.4 - 30) / 0.78, size.width / n * 1.1) }
-        else { fit = min(size.width * 0.36, size.height / ((n + 1) / 2).rounded(.down) * 0.72) }
-        return max(64, fit)
+        return max(64, min((size.height * 0.42 - 30) / 0.78, size.width / n * 1.5, 200))
     }
 
     private func rocketColours(_ numbers: [Int]) -> [Int: Color] {
@@ -183,82 +181,130 @@ struct GameMap: View {
         return out
     }
 
+    private var here: String { at ?? start ?? games.first(where: allowed) ?? games.first ?? "" }
+
     var body: some View {
         GeometryReader { geo in
-            let pts = points(geo.size)
-            let wide = geo.size.width >= geo.size.height
-            let d = diameter(geo.size)
-            let here = at ?? start ?? games.first(where: allowed) ?? games.first ?? ""
+            let size = land(geo.size)
+            let pts = points(size)
+            let d = diameter(size)
             let hereIdx = games.firstIndex(of: here) ?? 0
-            ZStack {
-                // The path between places.
-                Path { p in
-                    guard let first = pts.first else { return }
-                    p.move(to: first)
-                    for i in 1..<pts.count {
-                        let a = pts[i - 1], b = pts[i]
-                        if wide { p.addCurve(to: b, control1: CGPoint(x: (a.x + b.x) / 2, y: a.y), control2: CGPoint(x: (a.x + b.x) / 2, y: b.y)) }
-                        else { p.addCurve(to: b, control1: CGPoint(x: a.x, y: (a.y + b.y) / 2), control2: CGPoint(x: b.x, y: (a.y + b.y) / 2)) }
-                    }
-                }
-                .stroke(Color.white.opacity(0.92), style: StrokeStyle(lineWidth: max(6, d * 0.07), lineCap: .round, dash: [1, max(14, d * 0.16)]))
+            let look = min(max(style, 0), MapStyle.ground.count - 1)
+            ScrollViewReader { proxy in
+                ScrollView([.horizontal, .vertical], showsIndicators: false) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 36, style: .continuous).fill(MapStyle.ground[look].opacity(0.62))
 
-                ForEach(Array(games.enumerated()), id: \.element) { i, g in
-                    let ok = allowed(g)
-                    Button { walk(to: g) } label: {
-                        VStack(spacing: 4) {
-                            ZStack(alignment: .topTrailing) {
-                                Art(name: "game_" + g).frame(width: d * 0.78, height: d * 0.78)
-                                    .background(Color.white).clipShape(Circle())
-                                    .overlay(Circle().stroke(Color.white, lineWidth: max(4, d * 0.05)))
-                                    .shadow(color: Theme.shadow, radius: 6, y: 4)
-                                    .saturation(ok ? 1 : 0)
-                                if !ok {
-                                    Image(systemName: "lock.fill").font(.system(size: max(12, d * 0.13), weight: .heavy)).foregroundColor(.white)
-                                        .padding(d * 0.06).background(Circle().fill(Theme.inkSoft))
+                        // Trees and ponds, always in the same spots, kept clear of the places.
+                        Canvas { ctx, sz in
+                            for k in 0..<34 {
+                                let x: CGFloat = (CGFloat(k) * 0.618034 + 0.07).truncatingRemainder(dividingBy: 1) * sz.width
+                                let y: CGFloat = (CGFloat(k) * 0.381966 + 0.19).truncatingRemainder(dividingBy: 1) * sz.height
+                                let near = pts.contains { p in hypot(p.x - x, p.y - y) < d * 0.8 }
+                                if near { continue }
+                                let r: CGFloat = d * (k % 3 == 0 ? 0.13 : 0.1)
+                                if k % 7 == 3 {
+                                    ctx.fill(Path(ellipseIn: CGRect(x: x - r * 1.8, y: y - r, width: r * 3.6, height: r * 2)), with: .color(Color(hex: 0x6CC3F0).opacity(0.8)))
+                                } else {
+                                    ctx.fill(Path(CGRect(x: x - r * 0.16, y: y, width: r * 0.32, height: r * 1.1)), with: .color(Color(hex: 0x8A5A3C)))
+                                    ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r * 1.3, width: r * 2, height: r * 2)), with: .color(MapStyle.tree[look]))
+                                    ctx.fill(Path(ellipseIn: CGRect(x: x - r * 0.55, y: y - r * 1.15, width: r * 0.8, height: r * 0.8)), with: .color(Color.white.opacity(0.18)))
                                 }
                             }
-                            Text(Games.name(g)).font(.brand(max(12, min(17, d * 0.13)), .black)).foregroundColor(Theme.ink)
-                                .lineLimit(1).minimumScaleFactor(0.6)
-                                .padding(.horizontal, 10).padding(.vertical, 3)
-                                .background(Capsule().fill(Color.white.opacity(0.92)))
-                                .frame(maxWidth: d * 1.15)
                         }
-                        .opacity(ok ? 1 : 0.75)
-                    }
-                    .buttonStyle(SquishStyle())
-                    .disabled(!ok || walking)
-                    .accessibilityLabel(ok ? Games.name(g) : "\(Games.name(g)), locked")
-                    .position(pts[i])
-                }
+                        .allowsHitTesting(false)
 
-                // Rockets the child has built are parked beside the rocket place.
-                if let ri = games.firstIndex(of: "rocket") {
-                    ForEach(Array(rockets.suffix(3).enumerated()), id: \.offset) { k, colours in
-                        RocketView(colors: rocketColours(colours))
-                            .frame(width: d * 0.2, height: d * 0.36)
-                            .position(x: pts[ri].x + d * (0.46 + 0.17 * CGFloat(k)), y: pts[ri].y + d * 0.12)
+                        // The road between places.
+                        let road = Path { p in
+                            guard let first = pts.first else { return }
+                            p.move(to: CGPoint(x: 0, y: first.y))
+                            p.addLine(to: first)
+                            for i in 1..<pts.count {
+                                let a = pts[i - 1], b = pts[i]
+                                p.addCurve(to: b, control1: CGPoint(x: (a.x + b.x) / 2, y: a.y), control2: CGPoint(x: (a.x + b.x) / 2, y: b.y))
+                            }
+                            if let last = pts.last { p.addLine(to: CGPoint(x: size.width, y: last.y)) }
+                        }
+                        road.stroke(MapStyle.road[look], style: StrokeStyle(lineWidth: max(26, d * 0.26), lineCap: .round, lineJoin: .round))
+                        road.stroke(Color.white.opacity(0.92), style: StrokeStyle(lineWidth: max(4, d * 0.035), lineCap: .round, dash: [max(10, d * 0.09), max(14, d * 0.13)]))
+
+                        ForEach(Array(games.enumerated()), id: \.element) { i, g in
+                            let ok = allowed(g)
+                            Button { walk(to: g) } label: {
+                                VStack(spacing: 4) {
+                                    ZStack(alignment: .topTrailing) {
+                                        Art(name: "game_" + g).frame(width: d * 0.78, height: d * 0.78)
+                                            .background(Color.white).clipShape(Circle())
+                                            .overlay(Circle().stroke(Color.white, lineWidth: max(4, d * 0.05)))
+                                            .shadow(color: Theme.shadow, radius: 6, y: 4)
+                                            .saturation(ok ? 1 : 0)
+                                        if !ok {
+                                            Image(systemName: "lock.fill").font(.system(size: max(12, d * 0.13), weight: .heavy)).foregroundColor(.white)
+                                                .padding(d * 0.06).background(Circle().fill(Theme.inkSoft))
+                                        }
+                                    }
+                                    Text(Games.name(g)).font(.brand(max(12, min(17, d * 0.13)), .black)).foregroundColor(Theme.ink)
+                                        .lineLimit(1).minimumScaleFactor(0.6)
+                                        .padding(.horizontal, 10).padding(.vertical, 3)
+                                        .background(Capsule().fill(Color.white.opacity(0.92)))
+                                        .frame(maxWidth: d * 1.15)
+                                }
+                                .opacity(ok ? 1 : 0.75)
+                            }
+                            .buttonStyle(SquishStyle())
+                            .disabled(!ok || walking)
+                            .accessibilityLabel(ok ? Games.name(g) : "\(Games.name(g)), locked")
+                            .id("place_" + g)
+                            .position(pts[i])
+                        }
+
+                        // Rockets the child has built are parked beside the rocket place.
+                        if let ri = games.firstIndex(of: "rocket") {
+                            ForEach(Array(rockets.suffix(3).enumerated()), id: \.offset) { k, colours in
+                                RocketView(colors: rocketColours(colours))
+                                    .frame(width: d * 0.2, height: d * 0.36)
+                                    .position(x: pts[ri].x + d * (0.46 + 0.17 * CGFloat(k)), y: pts[ri].y + d * 0.12)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+
+                        // The child's friend waits at the place they last chose and rides along the road to the next one.
+                        VehicleRider(avatar: avatar, item: item, vehicle: vehicle, paint: paint, size: d * (vehicle == nil ? 0.68 : 0.6), left: left)
+                            .position(x: pts[hereIdx].x - d * 0.4, y: pts[hereIdx].y - d * (vehicle == nil ? 0.3 : 0.2))
                             .allowsHitTesting(false)
                     }
+                    .frame(width: size.width, height: size.height)
                 }
-
-                // The child's friend stands at the place they last chose and walks to the next one.
-                AvatarBubble(avatar: avatar, size: d * 0.42, item: item)
-                    .position(x: pts[hereIdx].x - d * 0.36, y: pts[hereIdx].y - d * 0.3)
-                    .allowsHitTesting(false)
-                    .animation(calm ? nil : .easeInOut(duration: 0.7), value: hereIdx)
+                .onAppear { proxy.scrollTo("place_" + here, anchor: .center) }
+                .onChange(of: here) { g in
+                    if calm { proxy.scrollTo("place_" + g, anchor: .center) }
+                    else { withAnimation(.linear(duration: 0.3)) { proxy.scrollTo("place_" + g, anchor: .center) } }
+                }
             }
+            .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         }
     }
 
+    /// Rides along the road, one place at a time, then opens the game.
     private func walk(to g: String) {
-        guard !walking else { return }
+        guard !walking, let to = games.firstIndex(of: g) else { return }
         app.voice.effect(.tap)
-        let current = at ?? start
-        if current == g || calm { at = g; onArrive(g); return }
+        let from = games.firstIndex(of: here) ?? to
+        if from == to || calm { at = g; onArrive(g); return }
         walking = true
-        at = g
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) { walking = false; onArrive(g) }
+        left = to < from
+        let stops = Array(stride(from: from, through: to, by: to > from ? 1 : -1).dropFirst())
+        let each = vehicle == nil ? 300 : 220
+        Task { @MainActor in
+            for k in stops {
+                withAnimation(.linear(duration: Double(each) / 1000)) { at = games[k] }
+                await sleepMs(each)
+            }
+            await sleepMs(120)
+            walking = false
+            left = false
+            onArrive(g)
+        }
     }
 }
 
@@ -350,6 +396,7 @@ struct HubScreen: View {
     let profileId: String
     @StateObject private var gated = Gated()
     @State private var setupGame: String?
+    @State private var garage = false
 
     var body: some View {
         let _ = app.version
@@ -369,7 +416,10 @@ struct HubScreen: View {
         let calm = app.calm(profile)
         let ent = app.entitlements()
         let world = reward.currentWorld % 3
+        let ride = app.vehicle(profileId)
+        let fresh = app.newVehicle(profileId)
         GeometryReader { geo in
+        let knob: CGFloat = geo.size.width < 430 ? 50 : 60
         // Held upright, the child's panel becomes a strip across the top and the map runs down the screen.
         let upright = geo.size.height > geo.size.width
         let arrange = upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
@@ -417,8 +467,8 @@ struct HubScreen: View {
                             Button {
                                 if open { var r = reward; r.currentWorld = i; app.repo.saveRewards(r); app.voice.effect(.tap); app.changed() }
                             } label: {
-                                Image(systemName: open ? worldSymbols[i] : "lock.fill").font(.system(size: 24, weight: .heavy)).foregroundColor(.white)
-                                    .frame(width: 60, height: 60)
+                                Image(systemName: open ? worldSymbols[i] : "lock.fill").font(.system(size: knob * 0.4, weight: .heavy)).foregroundColor(.white)
+                                    .frame(width: knob, height: knob)
                                     .background(Circle().fill(open ? Theme.worldDeep[i] : Color(hex: 0x9AA5B1)))
                                     .overlay(Circle().stroke(Color.white, lineWidth: i == reward.currentWorld ? 5 : 0))
                                     .shadow(color: Theme.shadow, radius: 5, y: 3)
@@ -426,8 +476,21 @@ struct HubScreen: View {
                             .buttonStyle(SquishStyle())
                             .accessibilityLabel(open ? worldNames[i].0 : "\(worldNames[i].0), locked")
                         }
+                        // The garage: every vehicle the child has earned.
+                        Button { app.voice.effect(.tap); garage = true } label: {
+                            Group {
+                                if let ride { Art(name: ride).hueRotation(paintTurn(app.paint(profileId))).padding(5) }
+                                else { Image(systemName: "car.fill").font(.system(size: knob * 0.4, weight: .heavy)).foregroundColor(Theme.sky) }
+                            }
+                            .frame(width: knob, height: knob)
+                            .background(Circle().fill(Color.white))
+                            .overlay(Circle().stroke(Theme.sun, lineWidth: 3))
+                            .shadow(color: Theme.shadow, radius: 5, y: 3)
+                        }
+                        .buttonStyle(SquishStyle())
+                        .accessibilityLabel("My garage")
                         Spacer()
-                        if !upright || geo.size.width > 440 { Pip(pose: today >= goal ? .cheer : .wave, size: 70, calm: calm) }
+                        if !upright || geo.size.width > 520 { Pip(pose: today >= goal ? .cheer : .wave, size: 70, calm: calm) }
                         AdultsButton { gated.run(app) { app.go(.profileDetail(profileId)) } }
                     }
                     if today >= goal {
@@ -440,7 +503,8 @@ struct HubScreen: View {
                         Spacer()
                     } else {
                         GameMap(games: Games.ids, allowed: { ent.canPlay($0) }, avatar: app.avatar(profile.avatarId), item: reward.equippedItem,
-                                rockets: app.parkedRockets(profileId), start: app.mapPlace(profileId), calm: calm) { g in
+                                rockets: app.parkedRockets(profileId), start: app.mapPlace(profileId), calm: calm,
+                                vehicle: ride, paint: app.paint(profileId), style: app.mapStyle(profileId)) { g in
                             app.setMapPlace(profileId, g)
                             setupGame = g
                         }
@@ -449,12 +513,20 @@ struct HubScreen: View {
                 }
             }
             .padding(12)
+            if let fresh {
+                NewVehicleCard(vehicle: fresh, calm: calm) { app.voice.effect(.pop); app.sawVehicle(profileId, fresh) }
+                    .onAppear { app.voice.speak("You got a new vehicle!") }
+            }
         }
         .frame(width: geo.size.width, height: geo.size.height)
         }
         .onAppear {
             app.applyVolumes(profile)
-            app.voice.speak(targets.isEmpty ? S.noTargets : (today >= goal ? S.goalReached : "Hello! Let's play."))
+            if fresh == nil { app.voice.speak(targets.isEmpty ? S.noTargets : (today >= goal ? S.goalReached : "Hello! Let's play.")) }
+            if app.showGarageOnOpen { app.showGarageOnOpen = false; garage = true }
+        }
+        .sheet(isPresented: $garage) {
+            GarageView(profile: profile) { garage = false }.environmentObject(app)
         }
         .sheet(item: Binding(get: { setupGame.map { GameId(id: $0) } }, set: { setupGame = $0?.id })) { g in
             GameSetupView(profile: profile, targets: targets, gameId: g.id, gated: gated) { setupGame = nil }

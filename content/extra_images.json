@@ -912,5 +912,117 @@
   "aspect": "1:1",
   "size": "512",
   "raw": false
+ },
+ "game_hide": {
+  "subject": "a cheeky little fox peeping out from behind a big blank picture card standing in a meadow, playing hide and seek, filling the frame, soft green background",
+  "emoji": null,
+  "cut": false,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "game_caterpillar": {
+  "subject": "a long smiling caterpillar made of round segments in different bright colours, crawling along a big leaf, filling the frame, soft yellow background",
+  "emoji": null,
+  "cut": false,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "game_sentences": {
+  "subject": "four blank coloured paper cards in a row, red, blue, yellow and green, with a laughing speech bubble above them and a pencil beside them, filling the frame, soft sky blue background",
+  "emoji": null,
+  "cut": false,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "v_skates": {
+  "subject": "a pair of bright red roller skates with yellow wheels, seen exactly from the side, facing right, no people, no shadow",
+  "emoji": null,
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "v_skateboard": {
+  "subject": "a chunky blue skateboard with orange wheels, seen exactly from the side, facing right, no people, no shadow",
+  "emoji": null,
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "v_scooter": {
+  "subject": "a child's green kick scooter with two wheels, seen exactly from the side, facing right, no people, no shadow",
+  "emoji": null,
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "v_bicycle": {
+  "subject": "a child's yellow bicycle, seen exactly from the side, facing right, no people, no shadow",
+  "emoji": null,
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "v_car2": {
+  "subject": "a small rounded red two-door car, seen exactly from the side, facing right, no people, no shadow",
+  "emoji": null,
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "v_car4": {
+  "subject": "a bigger blue four-door family car, seen exactly from the side, facing right, no people, no shadow",
+  "emoji": null,
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "v_jeep": {
+  "subject": "a chunky green jeep with big tyres and an open top, seen exactly from the side, facing right, no people, no shadow",
+  "emoji": null,
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "v_racecar": {
+  "subject": "a sleek orange racing car with a spoiler, seen exactly from the side, facing right, no people, no shadow",
+  "emoji": null,
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "v_helicopter": {
+  "subject": "a friendly yellow helicopter, seen exactly from the side, facing right, no people, no shadow",
+  "emoji": null,
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "v_plane": {
+  "subject": "a small red and white aeroplane with a propeller, seen exactly from the side, facing right, no people, no shadow",
+  "emoji": null,
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "v_rocket": {
+  "subject": "a shiny purple space rocket with fins flying sideways, seen exactly from the side, facing right, no people, no shadow",
+  "emoji": null,
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
  }
 }

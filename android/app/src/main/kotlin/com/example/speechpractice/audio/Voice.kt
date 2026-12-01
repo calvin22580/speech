@@ -58,7 +58,16 @@ class Voice(context: Context) {
         if (ready) {
             val r = tts.setLanguage(Locale.UK)
             if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) tts.language = Locale.ENGLISH
-            tts.setSpeechRate(0.85f)
+            tts.setSpeechRate(0.88f)
+            tts.setPitch(1.08f)
+            // Only used for text with no recording. A woman's British voice is preferred, to sit beside the recorded one.
+            runCatching {
+                val women = listOf("female", "en-gb-x-gba", "en-gb-x-gbc", "en-gb-x-gbg", "en-gb-x-fis")
+                tts.voices?.filter { v ->
+                    v.locale == Locale.UK && !v.isNetworkConnectionRequired && women.any { v.name.lowercase().contains(it) } &&
+                        v.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true
+                }?.maxByOrNull { it.quality }?.let { tts.voice = it }
+            }
             tts.setAudioAttributes(attrs)
             pending?.let { (t, cb) -> speakWithDevice(t, cb) }
             pending = null

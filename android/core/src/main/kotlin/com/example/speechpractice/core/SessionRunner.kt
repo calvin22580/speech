@@ -56,12 +56,12 @@ class SessionRunner(
     /** Words used up by grown-ups joining in. They count towards the length of the game, not towards anyone's practice. */
     private var guestTrials = 0
 
-    /** Open-ended games (Pairs, the caterpillar) carry on past the usual practice amount until the game itself says it is over. */
+    /** Open-ended games (Pairs) carry on past the usual practice amount until the game itself says it is over. */
     var openEnded = false
     private var closed = false
-    /** Ends an open-ended game. */
+    /** Ends the game now: an open-ended game that is over, or a game that finishes early (the caterpillar gets its tail). */
     fun finishNow() { closed = true }
-    val isFinished get() = if (openEnded) closed else countedTrials + guestTrials >= trialsTarget
+    val isFinished get() = closed || (!openEnded && countedTrials + guestTrials >= trialsTarget)
     /** How many steps a player takes before the turn passes on (Pairs: two cards). One in most games. */
     var stepsPerTurn = 1
     private var stepsThisTurn = 0

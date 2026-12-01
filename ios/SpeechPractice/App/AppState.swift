@@ -231,6 +231,43 @@ final class AppState: ObservableObject {
     func mapPlace(_ profileId: String) -> String? { repo.setting("place_" + profileId) }
     func setMapPlace(_ profileId: String, _ gameId: String) { repo.setSetting("place_" + profileId, gameId) }
 
+    // MARK: vehicles (a new one for every 200 words said)
+
+    /// Set by the smoke test so the garage can be photographed with everything collected.
+    var bonusWords = 0
+    var showGarageOnOpen = false
+    /// Every word the child has ever practised.
+    func totalWords(_ profileId: String) -> Int { repo.trialsSince(profileId, 0) + bonusWords }
+    /// The vehicle the child rides on the map: the one they chose, else their newest. Nil means on foot.
+    func vehicle(_ profileId: String) -> String? {
+        let open = VehicleRules.unlocked(totalWords(profileId))
+        guard open > 0 else { return nil }
+        let chosen = repo.setting("vehicle_" + profileId)
+        if chosen == "walk" { return nil }
+        if let chosen, let i = VehicleRules.ids.firstIndex(of: chosen), i < open { return chosen }
+        return VehicleRules.ids[open - 1]
+    }
+    func setVehicle(_ profileId: String, _ id: String?) { repo.setSetting("vehicle_" + profileId, id ?? "walk"); changed() }
+    func paint(_ profileId: String) -> Int {
+        min(Int(repo.setting("paint_" + profileId) ?? "") ?? 0, VehicleRules.paintsUnlocked(totalWords(profileId)))
+    }
+    func setPaint(_ profileId: String, _ paint: Int) { repo.setSetting("paint_" + profileId, String(paint)); changed() }
+    func mapStyle(_ profileId: String) -> Int {
+        min(Int(repo.setting("mapstyle_" + profileId) ?? "") ?? 0, VehicleRules.backgroundsUnlocked(totalWords(profileId)))
+    }
+    func setMapStyle(_ profileId: String, _ style: Int) { repo.setSetting("mapstyle_" + profileId, String(style)); changed() }
+    /// The newest vehicle the child has earned but not been shown yet, if any. Showing it also puts them on it.
+    func newVehicle(_ profileId: String) -> Int? {
+        let open = VehicleRules.unlocked(totalWords(profileId))
+        let seen = Int(repo.setting("vehseen_" + profileId) ?? "") ?? 0
+        return open > seen ? open - 1 : nil
+    }
+    func sawVehicle(_ profileId: String, _ index: Int) {
+        repo.setSetting("vehseen_" + profileId, String(index + 1))
+        repo.setSetting("vehicle_" + profileId, VehicleRules.ids[index])
+        changed()
+    }
+
     /// Set by the smoke test so the plans page can be photographed without the store.
     var showPlansOnOpen = false
 

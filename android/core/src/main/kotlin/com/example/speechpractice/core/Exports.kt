@@ -10,6 +10,9 @@ object Games {
         "dig" to "Treasure Dig",
         "rocket" to "Rocket Builder",
         "pairs" to "Pairs",
+        "hide" to "Hide and Seek",
+        "caterpillar" to "Caterpillar",
+        "sentences" to "Silly Sentences",
     )
 
     fun name(id: String) = names[id] ?: id

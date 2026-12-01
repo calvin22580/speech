@@ -59,21 +59,24 @@ val GAMES: Map<String, @Composable (GameController) -> Unit> = mapOf(
     "dig" to { c -> TreasureDig(c) },
     "rocket" to { c -> RocketBuilder(c) },
     "pairs" to { c -> Pairs(c) },
+    "hide" to { c -> HideAndSeek(c) },
+    "caterpillar" to { c -> CaterpillarGame(c) },
+    "sentences" to { c -> SillySentences(c) },
 )
 
 /** Space under the pause button and star row. */
-private val TOP_BAR = 84.dp
+internal val TOP_BAR = 84.dp
 
 /** Tablets have far more room, so the fixed sizes in the games grow there rather than sitting small in a big sky. */
 @Composable
-private fun big(): Float = if (androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) 1.6f else 1f
+internal fun big(): Float = if (androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) 1.6f else 1f
 
 /** Reaction pacing (GAM-06): reactions last 3 seconds or less. */
-private suspend fun pause(c: GameController, ms: Long) = delay(if (c.calm) ms / 3 else ms)
+internal suspend fun pause(c: GameController, ms: Long) = delay(if (c.calm) ms / 3 else ms)
 
 /** The child's animal friend as a playing piece. */
 @Composable
-private fun Token(c: GameController, size: Dp, modifier: Modifier = Modifier) = AvatarBubble(c.avatar, size, item = c.item, modifier = modifier)
+internal fun Token(c: GameController, size: Dp, modifier: Modifier = Modifier) = AvatarBubble(c.avatar, size, item = c.item, modifier = modifier)
 
 /** A dice face drawn with dots. */
 @Composable
@@ -103,7 +106,7 @@ class ResultRow(val player: Player, val count: Int, val bonus: Int = 0)
 
 /** The end-of-game cheer shown over the board, with the results when the game has some (who won, how many each player found). */
 @Composable
-private fun Finale(c: GameController, art: String, modifier: Modifier = Modifier, title: String? = null, rows: List<ResultRow> = emptyList(), icon: String = "star") {
+internal fun Finale(c: GameController, art: String, modifier: Modifier = Modifier, title: String? = null, rows: List<ResultRow> = emptyList(), icon: String = "star") {
     val compact = title != null || rows.isNotEmpty()
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         ConfettiBurst(1, c.calm, 48)
@@ -132,7 +135,7 @@ private fun Finale(c: GameController, art: String, modifier: Modifier = Modifier
 
 /** A short message that pops up over a game (a present, a bonus). */
 @Composable
-private fun GameNote(text: String, modifier: Modifier = Modifier) {
+internal fun GameNote(text: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(text, fontSize = 22.sp, fontWeight = FontWeight.Black, color = Color.White, textAlign = TextAlign.Center,
             modifier = Modifier.padding(16.dp).background(Theme.grape, CircleShape).padding(horizontal = 18.dp, vertical = 10.dp))

@@ -42,7 +42,12 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate 
 
     private lazy var voice: AVSpeechSynthesisVoice? = {
         let gb = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == "en-GB" }
-        return gb.first(where: { $0.quality == .enhanced }) ?? gb.first ?? AVSpeechSynthesisVoice(language: "en-GB")
+        // Only used for text with no recording. A woman's voice is preferred, to sit beside the recorded one, and the
+        // best quality the device has installed.
+        let women = gb.filter { $0.gender == .female }
+        let pool = women.isEmpty ? gb : women
+        return pool.first(where: { $0.quality == .premium }) ?? pool.first(where: { $0.quality == .enhanced }) ?? pool.first
+            ?? AVSpeechSynthesisVoice(language: "en-GB")
     }()
 
     private func file(_ text: String) -> URL? {
@@ -89,7 +94,8 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate 
         let text = lines.joined(separator: " ")
         let u = AVSpeechUtterance(string: text)
         u.voice = voice
-        u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.85
+        u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.88
+        u.pitchMultiplier = 1.08
         u.volume = Float(voiceVolume)
         current = u
         synth.speak(u)

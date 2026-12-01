@@ -94,6 +94,9 @@ class GameController(
     /** Words for the player whose turn it is to choose between. */
     fun drawForTurn(n: Int): List<PracticeItem> = host.runner.drawForTurn(n)
     val isGroup: Boolean get() = host.isGroup
+    /** For the few games that keep something between sessions (the caterpillar) or need the word list's categories. */
+    val app: AppState get() = host.app
+    val profile: Profile get() = host.profile
     /** Everyone taking turns, in seat order. */
     val players: List<Player> get() = host.players
     /** Who took the step that has just finished (the turn may already have moved on to the next player). */
@@ -246,9 +249,8 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
             )
             app.repo.startSession(session)
             val runner = SessionRunner(session, seats, app.repo, tzOffsetMin = { app.tzOffsetMin() }, newId = app.repo::newId)
-            // Pairs: two cards each turn, and the game runs until the board is empty. The caterpillar grows for as long as the child likes.
-            if (gameId == "pairs") runner.stepsPerTurn = 2
-            if (gameId == "pairs" || gameId == "caterpillar") runner.openEnded = true
+            // Pairs: two cards each turn, and the game runs until the board is empty.
+            if (gameId == "pairs") { runner.stepsPerTurn = 2; runner.openEnded = true }
             lateinit var h: GameHostState
             h = GameHostState(app, runner, profile, players) { finished -> finishGame(app, h, finished) }
             h

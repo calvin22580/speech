@@ -12,7 +12,7 @@ enum AutoPlay {
     static func on(_ c: GameHost) -> Bool { steps > 0 && c.stepsDone <= steps && !c.finished }
 }
 
-private func sleepMs(_ ms: Int) async { try? await Task.sleep(nanoseconds: UInt64(max(ms, 0)) * 1_000_000) }
+func sleepMs(_ ms: Int) async { try? await Task.sleep(nanoseconds: UInt64(max(ms, 0)) * 1_000_000) }
 
 /// Space under the pause button and star row.
 private let topBar: CGFloat = 78
@@ -20,7 +20,7 @@ private let topBar: CGFloat = 78
 private let big: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 1.7 : 1
 
 /// The child's animal friend as a playing piece.
-private struct Token: View {
+struct Token: View {
     let c: GameHost
     let size: CGFloat
     var body: some View { AvatarBubble(avatar: c.avatar, size: size, item: c.item) }
@@ -73,7 +73,7 @@ struct ResultRow: Identifiable {
 }
 
 /// The end-of-game cheer shown over the board, with the results when the game has some (who won, how many each player found).
-private struct Finale: View {
+struct Finale: View {
     let c: GameHost
     let art: String
     var title: String?
@@ -116,7 +116,7 @@ private struct Finale: View {
 }
 
 /// A short message that pops up over a game (a present, a bonus).
-private struct GameNote: View {
+struct GameNote: View {
     let text: String
     var body: some View {
         Text(text).font(.brand(22, .black)).foregroundColor(.white).multilineTextAlignment(.center)

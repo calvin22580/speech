@@ -65,12 +65,12 @@ public final class SessionRunner {
     /// Words used up by grown-ups joining in. They count towards the length of the game, not towards anyone's practice.
     private var guestTrials = 0
 
-    /// Open-ended games (Pairs, the caterpillar) carry on past the usual practice amount until the game itself says it is over.
+    /// Open-ended games (Pairs) carry on past the usual practice amount until the game itself says it is over.
     public var openEnded = false
     private var closed = false
-    /// Ends an open-ended game.
+    /// Ends the game now: an open-ended game that is over, or a game that finishes early (the caterpillar gets its tail).
     public func finishNow() { closed = true }
-    public var isFinished: Bool { openEnded ? closed : countedTrials + guestTrials >= trialsTarget }
+    public var isFinished: Bool { closed || (!openEnded && countedTrials + guestTrials >= trialsTarget) }
     /// How many steps a player takes before the turn passes on (Pairs: two cards). One in most games.
     public var stepsPerTurn = 1
     private var stepsThisTurn = 0

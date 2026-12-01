@@ -229,9 +229,8 @@ struct GameScreen: View {
         app.repo.startSession(session)
         let runner = SessionRunner(session: session, seats: seats, sink: app.repo,
                                    tzOffsetMin: { [app] in app.tzOffsetMin() }, newId: { [app] in app.repo.newId() })
-        // Pairs: two cards each turn, and the game runs until the board is empty. The caterpillar grows for as long as the child likes.
-        if gameId == "pairs" { runner.stepsPerTurn = 2 }
-        if ["pairs", "caterpillar"].contains(gameId) { runner.openEnded = true }
+        // Pairs: two cards each turn, and the game runs until the board is empty.
+        if gameId == "pairs" { runner.stepsPerTurn = 2; runner.openEnded = true }
         let appRef = app
         var hostRef: GameHost?
         let h = GameHost(app: app, runner: runner, profile: profile, players: players, theme: reward.currentWorld % 3) { finished in
@@ -409,6 +408,9 @@ struct GamePlayView: View {
         case "monster": FeedTheMonster(c: host)
         case "dig": TreasureDig(c: host)
         case "rocket": RocketBuilder(c: host)
+        case "hide": HideAndSeek(c: host)
+        case "caterpillar": CaterpillarGame(c: host)
+        case "sentences": SillySentences(c: host)
         default: PairsGame(c: host)
         }
     }
