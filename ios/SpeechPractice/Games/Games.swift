@@ -5,6 +5,13 @@ import SwiftUI
 // Every game: asks for the shared prompt, plays a short reaction (GAM-06), and calls c.gameEnded() after its ending.
 // Each game is drawn over the child's current world (meadow, ocean or space) using the cut-out pictures in media/images.
 
+/// For store screenshots only: launched with "-smokeAuto 4", a game plays its first few turns by itself so the picture
+/// shows a game in progress. Zero (off) in normal use.
+enum AutoPlay {
+    static let steps = UserDefaults.standard.integer(forKey: "smokeAuto")
+    static func on(_ c: GameHost) -> Bool { steps > 0 && c.stepsDone <= steps && !c.finished }
+}
+
 private func sleepMs(_ ms: Int) async { try? await Task.sleep(nanoseconds: UInt64(max(ms, 0)) * 1_000_000) }
 
 /// Space under the pause button and star row.
@@ -205,7 +212,7 @@ struct LadderClimb: View {
         .task(id: idle) {
             // If nobody taps for a while the game takes the next step itself, so it can never get stuck.
             guard phase == .roll || phase == .hop else { return }
-            try? await Task.sleep(nanoseconds: 7_000_000_000)
+            try? await Task.sleep(nanoseconds: AutoPlay.on(c) ? 500_000_000 : 7_000_000_000)
             if Task.isCancelled { return }
             if phase == .roll { roll() } else if phase == .hop { hop() }
         }
@@ -335,6 +342,11 @@ struct BalloonPop: View {
             .padding(.top, topBar)
         }
         .onAppear { if wave.isEmpty { wave = makeWave(waveSize, base: 0) } }
+        .task(id: popped + wave.count) {
+            guard AutoPlay.on(c) else { return }
+            await sleepMs(1000)
+            if let b = wave.first(where: { !gone.contains($0.id) }), c.prompt == nil { pop(b) }
+        }
     }
 
     private func pop(_ b: Balloon) {
@@ -437,6 +449,7 @@ struct FeedTheMonster: View {
                 if !next.contains(where: { $0.identity == item.identity }) { next.append(item) }
             }
             withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) { hand = next }
+            if AutoPlay.on(c) { await sleepMs(1200); if let f = hand.first { pick(f) } }
         }
     }
 
@@ -545,6 +558,11 @@ struct TreasureDig: View {
             if chest { Finale(c: c, art: "sp_chest_open") }
         }
         .frame(width: geo.size.width, height: geo.size.height)
+        .task(id: bag) {
+            guard AutoPlay.on(c) else { return }
+            await sleepMs(1000)
+            if let idx = (0..<moundsHere).first(where: { found[b * 100 + $0] == nil }), digging == nil { dig(b * 100 + idx, moundsHere: moundsHere) }
+        }
         }
     }
 
@@ -701,7 +719,7 @@ struct RocketBuilder: View {
         }
         .task(id: choosing) {
             guard !options.isEmpty else { return }
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            try? await Task.sleep(nanoseconds: AutoPlay.on(c) ? 800_000_000 : 5_000_000_000)
             if Task.isCancelled { return }
             if let first = options.first { choose(first) }
         }
@@ -813,6 +831,11 @@ struct PairsGame: View {
             }
         }
         .onAppear { if cards.isEmpty { dealCards() } }
+        .task(id: c.stepsDone + cards.count * 100) {
+            guard AutoPlay.on(c) else { return }
+            await sleepMs(1400)
+            if let card = cards.first(where: { !up.contains($0.id) && !matched.contains($0.id) }), c.prompt == nil { flip(card) }
+        }
     }
 
     private func flip(_ card: PairCard) {

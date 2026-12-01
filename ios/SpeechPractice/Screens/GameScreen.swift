@@ -308,6 +308,12 @@ struct GamePlayView: View {
             }
         }
         .onChange(of: help) { if $0 { app.voice.speak(S.rules[gameId] ?? "") } }
+        .task(id: host.prompt?.key) {
+            // Store screenshots only (see AutoPlay): the first few words are answered automatically.
+            guard AutoPlay.steps > 0, let key = host.prompt?.key, host.stepsDone < AutoPlay.steps else { return }
+            try? await Task.sleep(nanoseconds: 2_800_000_000)
+            if host.prompt?.key == key && !host.retryOffer { host.complete(.unscored, by: .childTap) }
+        }
         .onChange(of: host.stepsDone) { _ in
             // Safety net in case a game's ending never reports back. Long, because the child may still be taking their last turn.
             guard host.runner.isFinished else { return }

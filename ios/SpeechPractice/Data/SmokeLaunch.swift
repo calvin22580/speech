@@ -7,7 +7,15 @@ extension AppState {
     /// screen and take a screenshot (`xcrun simctl launch <device> <bundle id> -smoke progress`).
     func openForSmokeTest(_ name: String) {
         repo.setSetting(SettingKey.setupDone, "1")
-        let demo = repo.profiles().first { $0.nickname == DemoData.nickname } ?? addDemoChild()
+        // Store screenshots can give the demo child a friendlier name and drop the test notes ("-smokeName Mia").
+        let wanted = UserDefaults.standard.string(forKey: "smokeName")
+        var demo = repo.profiles().first { $0.nickname == DemoData.nickname || $0.nickname == wanted } ?? addDemoChild()
+        if let wanted, demo.nickname != wanted {
+            demo.nickname = wanted
+            demo.notes = ""
+            demo.group = nil
+            repo.saveProfile(demo)
+        }
         let target = repo.targets(demo.id).first
         // Screenshots should show the games themselves, not the first-time "how to play" card.
         for g in Games.ids { repo.setSetting(SettingKey.seenGame(demo.id, g), "1") }
