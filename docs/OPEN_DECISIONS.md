@@ -112,3 +112,13 @@ The person the app is for tried the first build and sent a list of changes. What
 - **Home programme:** a therapist can send a child's active sounds, words per game, repetitions, a weekly aim (3 to 7 days) and a short note to a family as a code that starts with `SP1-`. The family pastes it under the child's page, Home programme, Add a code. The code holds no name and no history. Applying it switches off sounds that are not in the programme (never deletes them). No accounts and no server are involved.
 - **Not built yet from the therapist package:** sending progress back as a file that the therapist's app can read in (families can already share the PDF or spreadsheet report), and keeping recordings of a child's speech. Keeping recordings would change the privacy promise ("never saved"), so it needs Calvin's decision before any work.
 - **Portrait:** still to do. Each game needs its own tall layout, checked on a real simulator.
+
+## Upright (portrait) play
+
+Testers asked to play with the device held upright. Decisions made on Calvin's behalf:
+
+- Every screen now turns with the device, on phones and tablets. The earlier rule (child area sideways only) is dropped.
+- Upright, the word card sits in a strip under the game instead of at the side, and the grown-up's scoring buttons run along the bottom.
+- The home screen, sticker book, end screen and game set-up stack their panels when upright. The map runs down the screen in two columns.
+- The sticker book keeps sticker positions as a share of the page, so a page looks slightly different upright and sideways.
+- A family that wants one orientation can use the device's own rotation lock. There is no separate setting in the app.

@@ -494,10 +494,11 @@ fun TreasureDig(c: GameController) {
                 for (r in 0 until rows) Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     for (k in 0 until cols) {
                         val idx = r * cols + k
-                        if (idx >= moundsHere) { Spacer(Modifier.size(if (upright) 52.dp else 72.dp)); continue }
+                        if (idx >= moundsHere) { Spacer(if (upright) Modifier.weight(1f) else Modifier.size(72.dp)); continue }
                         val key = beach * 100 + idx
                         Box(
-                            Modifier.sizeIn(minWidth = if (upright) 48.dp else 64.dp, minHeight = if (upright) 48.dp else 64.dp, maxWidth = 96.dp * big, maxHeight = 96.dp * big).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
+                            (if (upright) Modifier.weight(1f).padding(horizontal = 2.dp).sizeIn(maxWidth = 96.dp * big, maxHeight = 96.dp * big).aspectRatio(1f)
+                            else Modifier.sizeIn(minWidth = 64.dp, minHeight = 64.dp, maxWidth = 96.dp * big, maxHeight = 96.dp * big).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true))
                                 .squish(enabled = !c.busy && key !in found && digging == null && !chest) {
                                     digging = key
                                     c.effect(Effect.TAP)
