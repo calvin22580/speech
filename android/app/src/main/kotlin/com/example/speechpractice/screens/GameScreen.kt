@@ -264,17 +264,21 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
     val gated = rememberGated(app)
 
     val barLeft = app.barOnLeft
-    Row(Modifier.fillMaxSize().background(Theme.cream)) {
-        if (scored && barLeft) ScoringBar(app, host, profile.settings.scoringButtons)
-        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-            // The word card lives in a panel at the side, so the game and its progress stay in view while a word is up.
-            val dock = (maxWidth * 0.27f).coerceIn(172.dp, 230.dp)
-            val gameW = (maxWidth - dock).coerceAtLeast(80.dp)
-            Row(Modifier.fillMaxSize()) {
+    // Held upright, the word card sits under the game and the grown-up's buttons run along the bottom.
+    val upright = isUpright()
+    val play: @Composable (Modifier, Boolean) -> Unit = { mod, below ->
+        BoxWithConstraints(mod) {
+            // The word card lives in a panel at the side (or underneath when upright), so the game stays in view while a word is up.
+            val dock = if (below) (maxHeight * 0.32f).coerceIn(240.dp, 340.dp) else (maxWidth * 0.27f).coerceIn(172.dp, 230.dp)
+            val gameW = if (below) maxWidth else (maxWidth - dock).coerceAtLeast(80.dp)
+            if (below) Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().consumeWindowInsets(WindowInsets.navigationBars)) { GAMES.getValue(gameId).invoke(controller) }
+                DockIdle(host, calm, Modifier.height(dock).fillMaxWidth(), below = true)
+            } else Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) { GAMES.getValue(gameId).invoke(controller) }
                 DockIdle(host, calm, Modifier.width(dock).fillMaxHeight())
             }
-            host.prompt?.let { p -> key(p.key) { PracticePrompt(app, host, p, profile, scored, calm, dock, gated) } }
+            host.prompt?.let { p -> key(p.key) { PracticePrompt(app, host, p, profile, scored, calm, dock, gated, below) } }
             // GAM-04 shell: pause in a corner and progress as a row of stars, never numbers.
             // Drawn above the word card so pausing and going home always work, even while a word is showing.
             Row(Modifier.width(gameW).systemBarsPadding().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -284,7 +288,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
             }
             if (help) HelpOverlay(gameId, calm) { help = false; app.voice.stop() }
             if (paused) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { paused = false }, contentAlignment = Alignment.Center) {
-                Column(Modifier.width(360.dp).card(32.dp).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.padding(horizontal = 12.dp).widthIn(max = 360.dp).card(32.dp).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Paused", fontSize = 30.sp, fontWeight = FontWeight.Black, color = Theme.ink)
                     BigButton("Keep playing", "ic:play", { paused = false }, Modifier.fillMaxWidth(), color = Theme.brand, height = 60.dp)
                     BigButton("Home", "ic:home", { paused = false; scope.launch { quitToHub(app, host) } }, Modifier.fillMaxWidth(), color = Theme.sky, height = 60.dp)
@@ -292,6 +296,13 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
                 }
             }
         }
+    }
+    if (upright) Column(Modifier.fillMaxSize().background(Theme.cream)) {
+        play(Modifier.weight(1f).fillMaxWidth(), true)
+        if (scored) ScoringBar(app, host, profile.settings.scoringButtons, wide = true)
+    } else Row(Modifier.fillMaxSize().background(Theme.cream)) {
+        if (scored && barLeft) ScoringBar(app, host, profile.settings.scoringButtons)
+        play(Modifier.weight(1f).fillMaxHeight(), false)
         if (scored && !barLeft) ScoringBar(app, host, profile.settings.scoringButtons)
     }
     gated.Host()
@@ -356,11 +367,15 @@ fun StarProgress(done: Int, total: Int, modifier: Modifier = Modifier) {
 
 /** The side panel between words: Pip waits there, so the panel never jumps in and out. */
 @Composable
-fun DockIdle(host: GameHostState, calm: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier.background(Theme.cream).drawBehind { drawRect(Theme.line, size = Size(1.dp.toPx(), size.height)) }.systemBarsPadding(), contentAlignment = Alignment.Center) {
+fun DockIdle(host: GameHostState, calm: Boolean, modifier: Modifier = Modifier, below: Boolean = false) {
+    Box(
+        modifier.background(Theme.cream).drawBehind { drawRect(Theme.line, size = if (below) Size(size.width, 1.dp.toPx()) else Size(1.dp.toPx(), size.height)) }
+            .then(if (below) Modifier.navigationBarsPadding() else Modifier.systemBarsPadding()),
+        contentAlignment = Alignment.Center,
+    ) {
         if (host.prompt == null) {
             val done = host.runner.isFinished
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Flow(below, spacing = if (below) 14.dp else 6.dp) {
                 if (host.isGroup && !done) TurnBanner(host.currentPlayer)
                 Pip(if (done) "cheer" else "wave", if (host.isGroup) 84.dp else 110.dp, calm)
                 Text(if (done) "You did it!" else "Your go!", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Theme.brand)
@@ -471,7 +486,7 @@ fun WordPicture(item: PracticeItem, size: Dp, calm: Boolean, modifier: Modifier 
  * side panel with "Say it!" and the child's button, leaving the game in view. Tapping the docked picture zooms it again.
  */
 @Composable
-fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile: Profile, scored: Boolean, calm: Boolean, dock: Dp, gated: Gated) {
+fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile: Profile, scored: Boolean, calm: Boolean, dock: Dp, gated: Gated, below: Boolean = false) {
     var ready by remember { mutableStateOf(false) }
     var big by remember { mutableStateOf(p.intro) }
     val item = p.item
@@ -514,11 +529,14 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
         listenForVoice()
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val gameW = (maxWidth - dock).coerceAtLeast(80.dp)
-        val bigSide = minOf(maxHeight * 0.66f, gameW * 0.62f, 320.dp).coerceAtLeast(48.dp)
-        val small = minOf(dock - 28.dp, maxHeight * (if (showText) 0.36f else 0.42f) - (if (host.isGroup) 30.dp else 0.dp)).coerceAtLeast(48.dp)
+        val fullW = maxWidth
+        val gameW = if (below) maxWidth else (maxWidth - dock).coerceAtLeast(80.dp)
+        val gameH = if (below) (maxHeight - dock).coerceAtLeast(80.dp) else maxHeight
+        val bigSide = minOf(gameH * 0.66f, gameW * (if (below) 0.8f else 0.62f), 320.dp).coerceAtLeast(48.dp)
+        val small = (if (below) minOf(maxWidth * 0.4f, dock - (if (showText) 120.dp else 80.dp) - (if (host.isGroup) 44.dp else 0.dp))
+            else minOf(dock - 28.dp, maxHeight * (if (showText) 0.36f else 0.42f) - (if (host.isGroup) 30.dp else 0.dp))).coerceAtLeast(48.dp)
         // Zoomed: over the game, lightly dimmed. A tap sends it to the side straight away.
-        AnimatedVisibility(big, Modifier.width(gameW).fillMaxHeight(), enter = if (calm) EnterTransition.None else fadeIn() + scaleIn(initialScale = 0.3f),
+        AnimatedVisibility(big, Modifier.width(gameW).height(gameH), enter = if (calm) EnterTransition.None else fadeIn() + scaleIn(initialScale = 0.3f),
             exit = if (calm) ExitTransition.None else fadeOut() + scaleOut(targetScale = 0.3f, transformOrigin = TransformOrigin(1f, 0.5f))) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { big = false },
                 contentAlignment = Alignment.Center) {
@@ -530,10 +548,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
                 }
             }
         }
-        Column(
-            Modifier.align(Alignment.TopEnd).width(dock).fillMaxHeight().systemBarsPadding().padding(start = 10.dp, end = 10.dp, top = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        val picturePart: @Composable () -> Unit = {
             if (host.isGroup) TurnBanner(host.currentPlayer)
             if (!big) {
                 WordPicture(item, small, calm, Modifier.squish { big = true; playModel { big = false } }.semantics { contentDescription = item.word })
@@ -542,6 +557,8 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
             } else {
                 Pip("listen", minOf(small, 120.dp), calm)
             }
+        }
+        val controlsPart: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (big && listen) "Listen!" else S.sayIt, fontSize = 23.sp, fontWeight = FontWeight.Black, color = Theme.brand, maxLines = 1)
                 RoundButton("speaker", "Hear it again", { playModel() }, color = Theme.sky, tint = Color.White, size = if (recordOn) 40.dp else 46.dp)
@@ -578,6 +595,19 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
                     enabled = ready, color = Theme.brand, height = 62.dp, pad = 8.dp)
             }
         }
+        if (below) Row(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().height(dock).navigationBarsPadding().padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.widthIn(max = fullW * 0.46f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) { picturePart() }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) { controlsPart() }
+        } else Column(
+            Modifier.align(Alignment.TopEnd).width(dock).fillMaxHeight().systemBarsPadding().padding(start = 10.dp, end = 10.dp, top = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            picturePart()
+            controlsPart()
+        }
         if (host.canHideWord) {
             // For the grown-up: hide a word the child doesn't know, straight from the card (behind the adult gate).
             Box(Modifier.align(Alignment.BottomEnd).systemBarsPadding().size(48.dp).clip(CircleShape).clickable { gated.run { host.hideCurrentWord() } }
@@ -590,21 +620,33 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
 
 /** SCR-02: on the left or right edge, three buttons at least 64 points tall, each with icon, word and colour. */
 @Composable
-fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode) {
+fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode, wide: Boolean = false) {
     var undo by remember { mutableStateOf(false) }
     val active = host.prompt != null && !host.retryOffer && !host.freeTurn
-    Column(Modifier.width(150.dp).fillMaxHeight().background(Color.White).systemBarsPadding().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Grown-up", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft, modifier = Modifier.align(Alignment.CenterHorizontally))
-        ScoreButton("check", "Correct", Palette.correct, active) { host.complete(Result.CORRECT, CompletedBy.ADULT_SCORE) }
-        if (mode == ScoringMode.THREE) ScoreButton("thumb", "With help", Palette.help, active) { host.complete(Result.WITH_HELP, CompletedBy.ADULT_SCORE) }
-        ScoreButton("again", "Not yet", Palette.notYet, active) { host.complete(Result.NOT_YET, CompletedBy.ADULT_SCORE) }
-        Spacer(Modifier.weight(1f))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val scores: @Composable (Modifier) -> Unit = { m ->
+        ScoreButton("check", "Correct", Palette.correct, active, m) { host.complete(Result.CORRECT, CompletedBy.ADULT_SCORE) }
+        if (mode == ScoringMode.THREE) ScoreButton("thumb", "With help", Palette.help, active, m) { host.complete(Result.WITH_HELP, CompletedBy.ADULT_SCORE) }
+        ScoreButton("again", "Not yet", Palette.notYet, active, m) { host.complete(Result.NOT_YET, CompletedBy.ADULT_SCORE) }
+    }
+    val minis: @Composable (Modifier) -> Unit = { m ->
+        Row(m, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(onClick = { host.complete(Result.SKIPPED, CompletedBy.ADULT_SCORE) }, enabled = active, contentPadding = PaddingValues(4.dp),
                 modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Skip", fontSize = 13.sp) }
             OutlinedButton(onClick = { undo = true }, enabled = host.runner.lastScored != null, contentPadding = PaddingValues(4.dp),
                 modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Undo", fontSize = 13.sp) }
         }
+    }
+    if (wide) Row(
+        Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        scores(Modifier.weight(1f))
+        minis(Modifier.width(124.dp))
+    } else Column(Modifier.width(150.dp).fillMaxHeight().background(Color.White).systemBarsPadding().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Grown-up", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft, modifier = Modifier.align(Alignment.CenterHorizontally))
+        scores(Modifier.fillMaxWidth())
+        Spacer(Modifier.weight(1f))
+        minis(Modifier)
     }
     if (undo) {
         val last = host.runner.lastScored
@@ -625,8 +667,8 @@ fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode) {
 }
 
 @Composable
-private fun ScoreButton(icon: String, label: String, color: Color, enabled: Boolean, onClick: () -> Unit) {
-    ChunkyBox(onClick, Modifier.fillMaxWidth().heightIn(min = 70.dp).semantics { contentDescription = label }, color = color, radius = 18.dp, depth = 4.dp, enabled = enabled) {
+private fun ScoreButton(icon: String, label: String, color: Color, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    ChunkyBox(onClick, modifier.heightIn(min = 70.dp).semantics { contentDescription = label }, color = color, radius = 18.dp, depth = 4.dp, enabled = enabled) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(iconFor(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
             Text(label, fontSize = 15.sp, color = Color.White, fontWeight = FontWeight.Black)
@@ -640,15 +682,16 @@ fun HelpOverlay(gameId: String, calm: Boolean, onClose: () -> Unit) {
     val t = rememberInfiniteTransition(label = "hand")
     val y by t.animateFloat(0f, if (calm) 0f else 20f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "y")
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}, contentAlignment = Alignment.Center) {
-        Row(Modifier.padding(16.dp).card(36.dp, Theme.cream).padding(22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        val upright = isUpright()
+        Flow(!upright, Modifier.padding(16.dp).card(36.dp, Theme.cream).padding(if (upright) 16.dp else 22.dp), spacing = if (upright) 14.dp else 20.dp) {
             Box(contentAlignment = Alignment.BottomEnd) {
-                Art("game_$gameId", Modifier.size(180.dp).clip(RoundedCornerShape(30.dp)))
+                Art("game_$gameId", Modifier.size(if (upright) 150.dp else 180.dp).clip(RoundedCornerShape(30.dp)))
                 Icon(iconFor("tap"), contentDescription = null, tint = Color.White, modifier = Modifier.size(60.dp).offset(y = (y - 10f).dp))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Pip("wave", 72.dp, calm)
-                    Text(S.rules.getValue(gameId), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = Theme.ink, modifier = Modifier.widthIn(max = 300.dp))
+                    Text(S.rules.getValue(gameId), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = Theme.ink, modifier = Modifier.widthIn(max = 260.dp))
                 }
                 BigButton("Got it", "ic:thumb", onClose, color = Theme.brand)
             }

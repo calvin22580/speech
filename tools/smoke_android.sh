@@ -6,6 +6,7 @@
 set -uo pipefail
 APK=$1; OUT=$2; PKG=uk.speechpractice.app  # applicationId; Kotlin classes stay in com.example.speechpractice
 SCREENS="who hub game-ladder game-balloon game-monster game-dig game-rocket game-pairs together scored stickers adult profile target progress words group settings plans about bulk"
+CHILD_SCREENS="who hub game-ladder game-balloon game-monster game-dig game-rocket game-pairs together scored stickers"
 mkdir -p "$OUT"
 adb install -r "$APK" || exit 1
 fail=0
@@ -27,10 +28,13 @@ run() {
 
 run phone-welcome                       # fresh install: first-run setup
 for s in $SCREENS; do run "phone-$s" --es smoke "$s"; done
+# The child's screens once more, pinned sideways (the emulator starts upright, so the pass above is the upright one).
+for s in $CHILD_SCREENS; do run "phone-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
 
 adb shell wm size 1600x2560             # tablet-sized display
 adb shell wm density 320
 for s in $SCREENS; do run "tablet-$s" --es smoke "$s"; done
+for s in $CHILD_SCREENS; do run "tablet-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
 adb shell wm size reset
 adb shell wm density reset
 

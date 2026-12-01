@@ -32,9 +32,10 @@ class MainActivity : ComponentActivity() {
             AppTheme {
               CompositionLocalProvider(LocalAppState provides app, com.example.speechpractice.ui.LocalStore provides store) {
                 val screen = app.screen
-                // UX-04: landscape for the child area on phones and tablets; the adult area also works in portrait.
+                // Every screen works upright or sideways (testers asked for upright play). The smoke test can pin the child area sideways.
+                val pinSideways = remember { intent?.getBooleanExtra("smokeLandscape", false) == true }
                 LaunchedEffect(screen.child) {
-                    requestedOrientation = if (screen.child) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+                    requestedOrientation = if (screen.child && pinSideways) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_FULL_USER
                 }
                 // ADL-04 inactivity lock.
                 LaunchedEffect(Unit) { while (true) { delay(15_000); app.checkAdultLock() } }

@@ -319,3 +319,16 @@ fun CardBox(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, conten
 }
 
 fun Modifier.tapTarget(onClick: () -> Unit) = this.sizeIn(minWidth = 64.dp, minHeight = 64.dp).clickable(onClick = onClick)
+
+/** True when the screen is held upright (taller than it is wide). */
+@Composable
+fun isUpright(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenHeightDp > it.screenWidthDp }
+
+/** Lays its children side by side when [sideways], otherwise stacked, centred both ways. Lets a screen rearrange itself when the device turns. */
+@Composable
+fun Flow(sideways: Boolean, modifier: Modifier = Modifier, spacing: androidx.compose.ui.unit.Dp = 12.dp, content: @Composable () -> Unit) {
+    if (sideways) androidx.compose.foundation.layout.Row(modifier, verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)) { content() }
+    else androidx.compose.foundation.layout.Column(modifier, horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing, Alignment.CenterVertically)) { content() }
+}

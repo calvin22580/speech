@@ -205,9 +205,11 @@ fun WhoIsPlayingScreen(app: AppState) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Pip("wave", 84.dp, modifier = Modifier.clickable { app.voice.speak(S.whoIsPlaying) })
                 Spacer(Modifier.width(8.dp))
-                Text("Who's playing?", fontSize = 36.sp, fontWeight = FontWeight.Black, color = Theme.ink,
-                    modifier = Modifier.panel(24.dp).clickable { app.voice.speak(S.whoIsPlaying) }.padding(horizontal = 20.dp, vertical = 8.dp))
-                Spacer(Modifier.weight(1f))
+                val upright = isUpright()
+                Box(Modifier.weight(1f)) {
+                    Text("Who's playing?", fontSize = if (upright) 24.sp else 36.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1,
+                        modifier = Modifier.panel(24.dp).clickable { app.voice.speak(S.whoIsPlaying) }.padding(horizontal = if (upright) 12.dp else 20.dp, vertical = 8.dp))
+                }
                 AdultsButton({ gated.run { app.go(Screen.AdultHome) } })
             }
             if (groups.isNotEmpty() && locked == null) {
@@ -276,36 +278,57 @@ fun HubScreen(app: AppState, profileId: String) {
 
     Box(Modifier.fillMaxSize()) {
         WorldBackground(world)
-        Row(Modifier.fillMaxSize().systemBarsPadding().padding(12.dp)) {
-            // Left: the child's own panel with their friend, rainbow, stars and sticker book.
-            Column(Modifier.width(196.dp).fillMaxHeight().panel().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                AvatarBubble(app.avatar(profile.avatarId), 84.dp, item = reward.equippedItem)
-                Text(profile.nickname, fontSize = 22.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1)
-                Box(Modifier.size(150.dp, 80.dp).clickable { app.voice.speak(if (today >= goal) "Your rainbow is full!" else "Keep going to fill your rainbow!") }) {
-                    RainbowGoal(today / goal.toFloat(), Modifier.size(150.dp))
-                }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { contentDescription = "${reward.stars} stars" }) {
-                    Star(26.dp); Spacer(Modifier.width(6.dp))
-                    Text("${reward.stars}", fontSize = 24.sp, fontWeight = FontWeight.Black, color = Theme.ink)
-                }
-                Spacer(Modifier.weight(1f))
-                BigButton("Stickers", "ic:book", { app.go(Screen.Stickers(profileId)) }, Modifier.fillMaxWidth(), color = Theme.sky, height = 58.dp)
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable {
-                        val go = { app.resetTo(Screen.WhoIsPlaying) }
-                        if (app.adultsSwitch || app.lockedProfileId != null) gated.run(go) else go()
-                    }.padding(horizontal = 12.dp).semantics { contentDescription = "Change player" },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(iconFor("people"), contentDescription = null, tint = Theme.inkSoft)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Change player", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft)
-                }
+        // Held upright, the child's panel becomes a strip across the top and the map runs down the screen.
+        val upright = isUpright()
+        val friend: @Composable () -> Unit = {
+            AvatarBubble(app.avatar(profile.avatarId), if (upright) 58.dp else 84.dp, item = reward.equippedItem)
+            Text(profile.nickname, fontSize = if (upright) 15.sp else 22.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1)
+        }
+        val rainbow: @Composable () -> Unit = {
+            val w = if (upright) 84.dp else 150.dp
+            Box(Modifier.size(w, w * 0.54f).clickable { app.voice.speak(if (today >= goal) "Your rainbow is full!" else "Keep going to fill your rainbow!") }) {
+                RainbowGoal(today / goal.toFloat(), Modifier.size(w))
             }
-            Spacer(Modifier.width(12.dp))
-            // Right: worlds along the top, then the games.
-            Column(Modifier.weight(1f).fillMaxHeight()) {
+        }
+        val stars: @Composable () -> Unit = {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics { contentDescription = "${reward.stars} stars" }) {
+                Star(26.dp); Spacer(Modifier.width(6.dp))
+                Text("${reward.stars}", fontSize = 24.sp, fontWeight = FontWeight.Black, color = Theme.ink)
+            }
+        }
+        val buttons: @Composable () -> Unit = {
+            BigButton("Stickers", "ic:book", { app.go(Screen.Stickers(profileId)) }, Modifier.fillMaxWidth(), color = Theme.sky, height = if (upright) 52.dp else 58.dp)
+            Spacer(Modifier.height(if (upright) 2.dp else 6.dp))
+            Row(
+                Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable {
+                    val go = { app.resetTo(Screen.WhoIsPlaying) }
+                    if (app.adultsSwitch || app.lockedProfileId != null) gated.run(go) else go()
+                }.padding(horizontal = 12.dp).semantics { contentDescription = "Change player" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(iconFor("people"), contentDescription = null, tint = Theme.inkSoft)
+                Spacer(Modifier.width(6.dp))
+                Text("Change player", fontSize = if (upright) 13.sp else 15.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft, maxLines = 1)
+            }
+        }
+        // The child's own panel with their friend, rainbow, stars and sticker book.
+        val childPanel: @Composable (Modifier) -> Unit = { m ->
+            if (upright) Row(m.panel().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.widthIn(max = 84.dp), horizontalAlignment = Alignment.CenterHorizontally) { friend() }
+                rainbow()
+                stars()
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { buttons() }
+            } else Column(m.panel().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                friend()
+                rainbow()
+                stars()
+                Spacer(Modifier.weight(1f))
+                buttons()
+            }
+        }
+        val mapSide: @Composable (Modifier) -> Unit = { m ->
+            // Worlds along the top, then the games.
+            Column(m) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WORLD_NAMES.forEachIndexed { i, name ->
                         val open = i < worlds
@@ -336,6 +359,14 @@ fun HubScreen(app: AppState, profileId: String) {
                     GameMap(app, profileId, { ent.canPlay(it) }, app.avatar(profile.avatarId), reward.equippedItem, calm, Modifier.fillMaxSize()) { g -> setupGame = g }
                 }
             }
+        }
+        val frame = Modifier.fillMaxSize().systemBarsPadding().padding(12.dp)
+        if (upright) Column(frame, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            childPanel(Modifier.fillMaxWidth())
+            mapSide(Modifier.weight(1f).fillMaxWidth())
+        } else Row(frame, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            childPanel(Modifier.width(196.dp).fillMaxHeight())
+            mapSide(Modifier.weight(1f).fillMaxHeight())
         }
     }
     setupGame?.let { g -> GameSetupDialog(app, profile, targets, g, gated, onDismiss = { setupGame = null }) }
@@ -448,10 +479,9 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
     val friends = remember { if (app.lockedProfileId == null) app.repo.profiles().filter { it.id != profile.id }.take(12) else emptyList() }
     LaunchedEffect(gameId) { app.voice.speak(S.rules.getValue(gameId)) }
     androidx.compose.ui.window.Dialog(onDismissRequest = { app.voice.stop(); onDismiss() }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Row(Modifier.padding(16.dp).widthIn(max = 620.dp).card(34.dp, Theme.cream).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Art("game_$gameId", Modifier.size(170.dp).clip(RoundedCornerShape(26.dp)))
-            Spacer(Modifier.width(18.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+        val upright = isUpright()
+        val details: @Composable (Modifier) -> Unit = { m ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = m) {
                 Text(Games.name(gameId), fontSize = 28.sp, fontWeight = FontWeight.Black, color = Theme.ink)
                 Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (t in targets.take(5)) {
@@ -510,6 +540,14 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                 }
             }
         }
+        val card = Modifier.padding(16.dp).widthIn(max = 620.dp).card(34.dp, Theme.cream).padding(18.dp)
+        if (upright) Column(card, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Art("game_$gameId", Modifier.size(130.dp).clip(RoundedCornerShape(26.dp)))
+            details(Modifier.fillMaxWidth())
+        } else Row(card, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Art("game_$gameId", Modifier.size(170.dp).clip(RoundedCornerShape(26.dp)))
+            details(Modifier.weight(1f))
+        }
     }
 }
 
@@ -542,7 +580,7 @@ fun RewardScreen(app: AppState, profileId: String, r: GameFinish) {
         Column(Modifier.align(Alignment.Center).systemBarsPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.scale(scale).panel(24.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val starCount = r.trials.coerceAtMost(10)
-                repeat(starCount) { Star(34.dp, modifier = Modifier.padding(horizontal = 2.dp)) }
+                repeat(starCount) { Star(if (isUpright()) 24.dp else 34.dp, modifier = Modifier.padding(horizontal = 2.dp)) }
                 if (r.trials > 10) Text("+", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Theme.sunDark)
             }
             if (r.words.isNotEmpty()) {
@@ -553,11 +591,16 @@ fun RewardScreen(app: AppState, profileId: String, r: GameFinish) {
                     items(r.words) { w -> PictureCard(w, 66.dp) }
                 }
             } else Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Pip("cheer", if (r.words.isEmpty()) 130.dp else 92.dp, calm)
-                r.sticker?.let { StickerView(it, if (r.words.isEmpty()) 120.dp else 84.dp, Modifier.scale(scale)) }
-                r.goalSticker?.let { StickerView(it, if (r.words.isEmpty()) 120.dp else 84.dp, Modifier.scale(scale)) }
-                Box(Modifier.size(150.dp, 84.dp).panel(20.dp).padding(6.dp)) { RainbowGoal(today / profile.settings.dailyGoal.toFloat(), Modifier.size(138.dp)) }
+            // Upright there is less room across, so Pip stands on a line of its own and the stickers are a little smaller.
+            val upright = isUpright()
+            val stickerSize = if (upright) 72.dp else if (r.words.isEmpty()) 120.dp else 84.dp
+            if (upright) Pip("cheer", 92.dp, calm)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (upright) 10.dp else 14.dp)) {
+                if (!upright) Pip("cheer", if (r.words.isEmpty()) 130.dp else 92.dp, calm)
+                r.sticker?.let { StickerView(it, stickerSize, Modifier.scale(scale)) }
+                r.goalSticker?.let { StickerView(it, stickerSize, Modifier.scale(scale)) }
+                val rw = if (upright) 120.dp else 150.dp
+                Box(Modifier.size(rw, rw * 0.56f).panel(20.dp).padding(6.dp)) { RainbowGoal(today / profile.settings.dailyGoal.toFloat(), Modifier.size(rw - 12.dp)) }
             }
             if (r.newWorld) Text("New world!", fontSize = 28.sp, fontWeight = FontWeight.Black, color = Theme.ink, modifier = Modifier.padding(top = 6.dp).panel(18.dp).padding(horizontal = 16.dp, vertical = 4.dp))
             Spacer(Modifier.height(8.dp))
@@ -624,11 +667,13 @@ fun StickerBookScreen(app: AppState, profileId: String) {
         app.changed()
     }
 
-    Row(Modifier.fillMaxSize().background(Theme.cream).systemBarsPadding().padding(12.dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight()) {
+    // Held upright, the sticker tray sits under the page.
+    val upright = isUpright()
+    val pagePart: @Composable (Modifier) -> Unit = { m ->
+        Column(m) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RoundButton("home", "Home", { app.back() }, size = 56.dp)
-                Text("My sticker book", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1, modifier = Modifier.weight(1f))
+                Text(if (upright) "" else "My sticker book", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1, modifier = Modifier.weight(1f))
                 if (history.isNotEmpty()) RoundButton("undo", "Undo", {
                     val last = history.removeAt(history.lastIndex)
                     app.repo.saveRewards(reward.copy(placements = last))
@@ -690,14 +735,16 @@ fun StickerBookScreen(app: AppState, profileId: String) {
                 )
             }
         }
-        Column(Modifier.width(232.dp).fillMaxHeight().padding(start = 12.dp).card(28.dp).padding(10.dp)) {
+    }
+    val trayPart: @Composable (Modifier) -> Unit = { m ->
+        Column(m.card(28.dp).padding(10.dp)) {
             Text("My stickers", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Theme.ink)
             if (reward.stickers.isEmpty()) Text("Play a game to win your first sticker!", fontSize = 15.sp, color = Theme.inkSoft)
             else if (tray.isEmpty() && holding == null) Text("All stuck in! Play again tomorrow to win more.", fontSize = 15.sp, color = Theme.inkSoft)
             // A sticker just picked up from the page waits at the front until it is stuck down again.
             val picked = holding?.takeIf { it !in tray }
             val cells = listOfNotNull(picked) + tray
-            LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f)) {
+            LazyVerticalGrid(if (upright) GridCells.Adaptive(68.dp) else GridCells.Fixed(3), Modifier.weight(1f)) {
                 items(cells.withIndex().toList()) { (i, s) ->
                     val fromPage = picked != null && i == 0
                     val held = fromPage || (holding == s && cells.indexOf(s) == i)
@@ -725,6 +772,14 @@ fun StickerBookScreen(app: AppState, profileId: String) {
                 }
             }
         }
+    }
+    val frame = Modifier.fillMaxSize().background(Theme.cream).systemBarsPadding().padding(12.dp)
+    if (upright) Column(frame, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        pagePart(Modifier.weight(1f).fillMaxWidth())
+        trayPart(Modifier.fillMaxWidth().height(250.dp))
+    } else Row(frame, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        pagePart(Modifier.weight(1f).fillMaxHeight())
+        trayPart(Modifier.width(220.dp).fillMaxHeight())
     }
     LaunchedEffect(open) { if (page > open - 1) page = open - 1 }
 }

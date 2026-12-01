@@ -193,15 +193,19 @@ fun LadderClimb(c: GameController) {
         WorldBackground(c.theme, dim = 0.15f)
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
             val big = big()
-            val side = 96.dp * big
+            // Upright, the board takes the full width: the die sits above it and the start square below.
+            val upright = maxHeight > maxWidth
+            val side = if (upright) 0.dp else 96.dp * big
+            val head = if (upright) 92.dp * big else 0.dp
+            val foot = if (upright) 64.dp * big else 0.dp
             val cols = LadderPlan.columns(plan.squares)
             val rows = (plan.squares + cols - 1) / cols
             // Never below a few points, so a very narrow moment (such as mid-rotation) can't produce a negative size.
-            val cell = minOf((maxWidth - side - 16.dp) / cols, (maxHeight - TOP_BAR - 12.dp) / rows).coerceAtLeast(6.dp)
+            val cell = minOf((maxWidth - side - 16.dp) / cols, (maxHeight - TOP_BAR - head - foot - 12.dp) / rows).coerceAtLeast(6.dp)
             val ox = side + (maxWidth - side - cell * cols) / 2
-            val oy = TOP_BAR + (maxHeight - TOP_BAR - 8.dp - cell * rows) / 2
+            val oy = TOP_BAR + head + (maxHeight - TOP_BAR - head - foot - 8.dp - cell * rows) / 2
             fun centre(sq: Int): Pair<Dp, Dp> {
-                if (sq <= 0) return (side / 2 + 4.dp) to (oy + cell * (rows - 0.5f))
+                if (sq <= 0) return if (upright) (ox + cell / 2) to (oy + cell * rows + foot / 2 + 4.dp) else (side / 2 + 4.dp) to (oy + cell * (rows - 0.5f))
                 val i = sq - 1
                 val r = i / cols
                 val k = i % cols
@@ -261,12 +265,12 @@ fun LadderClimb(c: GameController) {
             Token(c, tokenSize, Modifier.offset(tx - tokenSize / 2, ty - tokenSize / 2).scale(if (celebrate) 1.35f else if (phase == LadderPhase.HOP) pulse else 1f))
             // The whole board is the tap target for hopping, so small fingers don't have to hit the counter exactly.
             Box(
-                Modifier.offset(side, TOP_BAR).size(maxWidth - side, maxHeight - TOP_BAR)
+                Modifier.offset(side, TOP_BAR + head).size(maxWidth - side, (maxHeight - TOP_BAR - head).coerceAtLeast(1.dp))
                     .clickable(enabled = phase == LadderPhase.HOP, interactionSource = remember { MutableInteractionSource() }, indication = null) { hop() }
                     .semantics { contentDescription = "Tap to hop to the next square" },
             )
             Box(
-                Modifier.offset(side / 2 + 4.dp - 39.dp * big, TOP_BAR + 11.dp)
+                Modifier.offset(if (upright) maxWidth / 2 - 39.dp * big else side / 2 + 4.dp - 39.dp * big, TOP_BAR + (if (upright) 4.dp else 11.dp))
                     .scale(if (phase == LadderPhase.ROLL) pulse else 1f)
                     .alpha(if (phase == LadderPhase.ROLL || phase == LadderPhase.HOP || phase == LadderPhase.ROLLING) 1f else 0.55f)
                     .squish(enabled = phase == LadderPhase.ROLL) { roll() },
@@ -483,8 +487,10 @@ fun TreasureDig(c: GameController) {
 
     Box(Modifier.fillMaxSize()) {
         WorldBackground(c.theme, dim = 0.15f)
-        Row(Modifier.fillMaxSize().systemBarsPadding().padding(top = TOP_BAR, start = 12.dp, end = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceEvenly) {
+        // Upright, the chest sits in a strip under the beach.
+        val upright = isUpright()
+        val beachGrid: @Composable (Modifier) -> Unit = { gridMod ->
+            Column(gridMod, verticalArrangement = Arrangement.SpaceEvenly) {
                 for (r in 0 until rows) Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     for (k in 0 until cols) {
                         val idx = r * cols + k
@@ -525,14 +531,23 @@ fun TreasureDig(c: GameController) {
                     }
                 }
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.width(140.dp).panel().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Art(if (chest) "sp_chest_open" else "sp_chest", Modifier.size(110.dp))
+        }
+        val chestPanel: @Composable () -> Unit = {
+            Flow(upright, Modifier.width(if (upright) 220.dp else 140.dp).panel().padding(10.dp), spacing = 6.dp) {
+                Art(if (chest) "sp_chest_open" else "sp_chest", Modifier.size(if (upright) 72.dp else 110.dp))
                 // The chest fills as a picture, not a number (GAM-04).
                 Row(Modifier.height(32.dp)) {
                     repeat((bag * 5 / c.steps.coerceAtLeast(1)).coerceAtMost(5)) { Art("sp_coin", Modifier.size(24.dp)) }
                 }
             }
+        }
+        val pad = Modifier.fillMaxSize().systemBarsPadding().padding(top = TOP_BAR, start = 12.dp, end = 12.dp, bottom = 10.dp)
+        if (upright) Column(pad, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            beachGrid(Modifier.weight(1f).fillMaxWidth())
+            chestPanel()
+        } else Row(pad, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            beachGrid(Modifier.weight(1f).fillMaxHeight())
+            chestPanel()
         }
         if (chest) Finale(c, "sp_chest_open")
     }
@@ -703,13 +718,15 @@ fun Pairs(c: GameController) {
     var confetti by remember { mutableIntStateOf(0) }
     var revealAll by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val cols = if (cards.size <= 8) 4 else 6
+    // Upright, the cards use the full width and the star pile sits in a strip underneath.
+    val upright = isUpright()
+    val cols = if (cards.size <= 8 || upright) 4 else 6
     val rowCount = ((cards.size + cols - 1) / cols).coerceAtLeast(1)
 
     Box(Modifier.fillMaxSize()) {
         WorldBackground(c.theme, dim = 0.2f)
-        Row(Modifier.fillMaxSize().systemBarsPadding().padding(top = TOP_BAR, start = 12.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+        val cardGrid: @Composable (Modifier) -> Unit = { gridMod ->
+            BoxWithConstraints(gridMod) {
                 val side = minOf((maxWidth - 10.dp * (cols - 1)) / cols, (maxHeight - 10.dp * (rowCount - 1)) / rowCount, 150.dp * big()).coerceAtLeast(56.dp)
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
                     cards.chunked(cols).forEach { row ->
@@ -753,13 +770,21 @@ fun Pairs(c: GameController) {
                     }
                 }
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.width(126.dp).panel().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Token(c, 70.dp)
-                Spacer(Modifier.height(8.dp))
+        }
+        val pilePanel: @Composable () -> Unit = {
+            Flow(upright, Modifier.width(if (upright) 260.dp else 126.dp).panel().padding(10.dp), spacing = 8.dp) {
+                Token(c, if (upright) 56.dp else 70.dp)
                 // Matched pairs stack up as stars, not a number.
-                for (line in (0 until pile.coerceAtMost(12)).chunked(3)) Row { line.forEach { _ -> Star(22.dp, modifier = Modifier.padding(2.dp)) } }
+                Column { for (line in (0 until pile.coerceAtMost(12)).chunked(if (upright) 6 else 3)) Row { line.forEach { _ -> Star(22.dp, modifier = Modifier.padding(2.dp)) } } }
             }
+        }
+        val pad = Modifier.fillMaxSize().systemBarsPadding().padding(top = TOP_BAR, start = 12.dp, end = 12.dp, bottom = 8.dp)
+        if (upright) Column(pad, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            cardGrid(Modifier.weight(1f).fillMaxWidth())
+            pilePanel()
+        } else Row(pad, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            cardGrid(Modifier.weight(1f).fillMaxHeight())
+            pilePanel()
         }
         ConfettiBurst(confetti, c.calm, 20)
         if (revealAll) Finale(c, "game_pairs")
