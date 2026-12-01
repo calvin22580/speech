@@ -222,10 +222,73 @@ object PracticeDays {
         while (Dates.localDay(nowMs - k * DAY, offsetMin) in days) { n++; k++ }
         return n
     }
-    fun summary(days: Set<String>, nowMs: Long, offsetMin: Int): String {
+    fun summary(days: Set<String>, nowMs: Long, offsetMin: Int, goalDays: Int? = null): String {
         val week = lastWeek(days, nowMs, offsetMin).count { it }
         val run = inARow(days, nowMs, offsetMin)
-        val a = if (week == 0) "No practice in the last 7 days" else "Practised on $week of the last 7 days"
+        var a = if (week == 0) "No practice in the last 7 days" else "Practised on $week of the last 7 days"
+        if (goalDays != null) a += " (aim: $goalDays)"
         return if (run >= 2) "$a, $run days in a row" else a
+    }
+}
+
+/**
+ * A home programme: the sounds and settings a therapist wants a child to practise at home, packed into a short code
+ * that can be sent by message or email and typed or pasted into the family's app. It holds no name and nothing about
+ * the child, only what to practise.
+ */
+data class ProgrammeTarget(val soundId: String, val position: Position, val level: Level, val mode: PromptMode)
+
+data class HomeProgramme(
+    val targets: List<ProgrammeTarget>,
+    val daysPerWeek: Int = 5,
+    val trialsPerGame: Int = 20,
+    val repetitions: Int = 1,
+    val note: String = "",
+) {
+    fun encode(): String {
+        val lines = mutableListOf("v1", "days=${daysPerWeek.coerceIn(1, 7)}", "words=$trialsPerGame", "reps=$repetitions")
+        if (note.isNotBlank()) lines += "note=" + note.trim().take(MAX_NOTE).replace("%", "%25").replace("\n", "%0A")
+        for (t in targets.take(Target.MAX_ACTIVE)) lines += "t=${t.soundId}/${t.position.code}/${t.level.code}/${t.mode.code}"
+        return PREFIX + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(lines.joinToString("\n").toByteArray(Charsets.UTF_8)) + END
+    }
+
+    companion object {
+        const val PREFIX = "SP1-"
+        const val END = "."
+        const val MAX_NOTE = 200
+
+        /** Reads a code however it was pasted (spaces, line breaks or words around it). Null if it is not a programme. */
+        fun decode(text: String): HomeProgramme? {
+            val start = text.indexOf(PREFIX)
+            if (start < 0) return null
+            // The code ends at its full stop, so a line break in the middle or words after it do no harm.
+            val body = text.substring(start + PREFIX.length).substringBefore(END).filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+            val plain = try { String(java.util.Base64.getUrlDecoder().decode(body), Charsets.UTF_8) } catch (e: IllegalArgumentException) { return null }
+            val lines = plain.split("\n")
+            if (lines.firstOrNull() != "v1") return null
+            var days = 5; var words = 20; var reps = 1; var note = ""
+            val targets = mutableListOf<ProgrammeTarget>()
+            for (line in lines.drop(1)) {
+                val key = line.substringBefore("=", "")
+                val value = line.substringAfter("=", "")
+                when (key) {
+                    "days" -> days = value.toIntOrNull() ?: days
+                    "words" -> words = value.toIntOrNull() ?: words
+                    "reps" -> reps = value.toIntOrNull() ?: reps
+                    "note" -> note = value.replace("%0A", "\n").replace("%25", "%").take(MAX_NOTE)
+                    "t" -> {
+                        val p = value.split("/")
+                        if (p.size != 4) return null
+                        val position = Position.entries.firstOrNull { it.code == p[1] } ?: return null
+                        val level = Level.entries.firstOrNull { it.code == p[2] } ?: return null
+                        val mode = PromptMode.entries.firstOrNull { it.code == p[3] } ?: return null
+                        targets += ProgrammeTarget(p[0], position, level, mode)
+                    }
+                }
+            }
+            if (targets.isEmpty()) return null
+            val clamped = ProfileSettings(trialsPerGame = words, repetitions = reps).clamped()
+            return HomeProgramme(targets.take(Target.MAX_ACTIVE), days.coerceIn(1, 7), clamped.trialsPerGame, clamped.repetitions, note)
+        }
     }
 }

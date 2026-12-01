@@ -260,10 +260,93 @@ public enum PracticeDays {
         while days.contains(Dates.localDay(nowMs - k * day, offsetMin)) { n += 1; k += 1 }
         return n
     }
-    public static func summary(_ days: Set<String>, nowMs: Int64, offsetMin: Int) -> String {
+    public static func summary(_ days: Set<String>, nowMs: Int64, offsetMin: Int, goalDays: Int? = nil) -> String {
         let week = lastWeek(days, nowMs: nowMs, offsetMin: offsetMin).filter { $0 }.count
         let run = inARow(days, nowMs: nowMs, offsetMin: offsetMin)
-        let a = week == 0 ? "No practice in the last 7 days" : "Practised on \(week) of the last 7 days"
+        var a = week == 0 ? "No practice in the last 7 days" : "Practised on \(week) of the last 7 days"
+        if let goalDays { a += " (aim: \(goalDays))" }
         return run >= 2 ? "\(a), \(run) days in a row" : a
+    }
+}
+
+/// A home programme: the sounds and settings a therapist wants a child to practise at home, packed into a short code
+/// that can be sent by message or email and typed or pasted into the family's app. It holds no name and nothing about
+/// the child, only what to practise.
+public struct ProgrammeTarget: Equatable, Sendable {
+    public let soundId: String
+    public let position: Position
+    public let level: Level
+    public let mode: PromptMode
+    public init(soundId: String, position: Position, level: Level, mode: PromptMode) {
+        self.soundId = soundId; self.position = position; self.level = level; self.mode = mode
+    }
+}
+
+public struct HomeProgramme: Equatable, Sendable {
+    public static let prefix = "SP1-"
+    public static let end = "."
+    public static let maxNote = 200
+
+    public let targets: [ProgrammeTarget]
+    public let daysPerWeek: Int
+    public let trialsPerGame: Int
+    public let repetitions: Int
+    public let note: String
+
+    public init(targets: [ProgrammeTarget], daysPerWeek: Int = 5, trialsPerGame: Int = 20, repetitions: Int = 1, note: String = "") {
+        self.targets = targets; self.daysPerWeek = daysPerWeek; self.trialsPerGame = trialsPerGame; self.repetitions = repetitions; self.note = note
+    }
+
+    public func encode() -> String {
+        var lines = ["v1", "days=\(min(max(daysPerWeek, 1), 7))", "words=\(trialsPerGame)", "reps=\(repetitions)"]
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            lines.append("note=" + String(trimmed.prefix(HomeProgramme.maxNote)).replacingOccurrences(of: "%", with: "%25").replacingOccurrences(of: "\n", with: "%0A"))
+        }
+        for t in targets.prefix(Target.maxActive) {
+            lines.append("t=\(t.soundId)/\(t.position.rawValue)/\(t.level.rawValue)/\(t.mode.rawValue)")
+        }
+        let b64 = Data(lines.joined(separator: "\n").utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        return HomeProgramme.prefix + b64 + HomeProgramme.end
+    }
+
+    /// Reads a code however it was pasted (spaces, line breaks or words around it). Nil if it is not a programme.
+    public static func decode(_ text: String) -> HomeProgramme? {
+        guard let start = text.range(of: prefix) else { return nil }
+        var rest = text[start.upperBound...]
+        // The code ends at its full stop, so a line break in the middle or words after it do no harm.
+        if let stop = rest.range(of: end) { rest = rest[..<stop.lowerBound] }
+        var body = String(rest.filter { ($0.isASCII && ($0.isLetter || $0.isNumber)) || $0 == "-" || $0 == "_" })
+            .replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while body.count % 4 != 0 { body += "=" }
+        guard let data = Data(base64Encoded: body), let plain = String(data: data, encoding: .utf8) else { return nil }
+        let lines = plain.components(separatedBy: "\n")
+        guard lines.first == "v1" else { return nil }
+        var days = 5, words = 20, reps = 1, note = ""
+        var targets: [ProgrammeTarget] = []
+        for line in lines.dropFirst() {
+            guard let eq = line.firstIndex(of: "=") else { continue }
+            let key = String(line[..<eq])
+            let value = String(line[line.index(after: eq)...])
+            switch key {
+            case "days": days = Int(value) ?? days
+            case "words": words = Int(value) ?? words
+            case "reps": reps = Int(value) ?? reps
+            case "note": note = String(value.replacingOccurrences(of: "%0A", with: "\n").replacingOccurrences(of: "%25", with: "%").prefix(maxNote))
+            case "t":
+                let p = value.components(separatedBy: "/")
+                guard p.count == 4, let position = Position(rawValue: p[1]), let level = Level(rawValue: p[2]), let mode = PromptMode(rawValue: p[3]) else { return nil }
+                targets.append(ProgrammeTarget(soundId: p[0], position: position, level: level, mode: mode))
+            default: break
+            }
+        }
+        guard !targets.isEmpty else { return nil }
+        var settings = ProfileSettings()
+        settings.trialsPerGame = words
+        settings.repetitions = reps
+        let clamped = settings.clamped()
+        return HomeProgramme(targets: Array(targets.prefix(Target.maxActive)), daysPerWeek: min(max(days, 1), 7),
+                             trialsPerGame: clamped.trialsPerGame, repetitions: clamped.repetitions, note: note)
     }
 }

@@ -441,6 +441,26 @@ class GamesTest {
         assertEquals("No practice in the last 7 days", PracticeDays.summary(emptySet(), now, 0))
     }
 
+    @Test fun homeProgrammeCode() {
+        val plan = HomeProgramme(
+            listOf(ProgrammeTarget("k", Position.INITIAL, Level.WORDS, PromptMode.LISTEN_AND_COPY), ProgrammeTarget("s", Position.FINAL, Level.TWO_WORD, PromptMode.SAY_IT_YOURSELF)),
+            daysPerWeek = 4, trialsPerGame = 30, repetitions = 3, note = "5 minutes after tea.\n100% effort!",
+        )
+        val code = plan.encode()
+        assertTrue(code.startsWith("SP1-"))
+        assertEquals(plan, HomeProgramme.decode(code))
+        // Pasted from a message with words around it and a line break in the middle.
+        val messy = "Here is the plan: " + code.substring(0, 20) + "\n " + code.substring(20) + " thanks"
+        assertEquals(plan, HomeProgramme.decode(messy))
+        assertNull(HomeProgramme.decode("hello"))
+        assertNull(HomeProgramme.decode("SP1-!!!!."))
+        // A fixed code, so both platforms are known to read the same thing.
+        assertEquals("SP1-djEKZGF5cz01CndvcmRzPTIwCnJlcHM9MQp0PWsvaW5pdGlhbC93b3Jkcy9saXN0ZW5fYW5kX2NvcHk.",
+            HomeProgramme(listOf(ProgrammeTarget("k", Position.INITIAL, Level.WORDS, PromptMode.LISTEN_AND_COPY))).encode())
+        assertEquals("Practised on 4 of the last 7 days (aim: 5), 3 days in a row", PracticeDays.summary(
+            (1..5).filter { it != 4 }.map { Dates.localDay(20_000L * 86_400_000L - it * 86_400_000L, 0) }.toSet(), 20_000L * 86_400_000L, 0, 5))
+    }
+
     @Test fun entitlements() {
         val trial = Entitlements(FeatureFlags(enforceTrial = true), emptyList())
         assertFalse(trial.canAddProfile(1)); assertFalse(trial.canPlay("pairs"))

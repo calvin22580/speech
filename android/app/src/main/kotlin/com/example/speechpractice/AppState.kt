@@ -153,6 +153,37 @@ class AppState(context: Context) {
 
     fun avatar(id: String) = pack.avatarById[id] ?: pack.avatars.first()
 
+    // ---- home programme (the therapist's plan for practice at home, sent as a short code)
+    fun weeklyAim(profileId: String): Int? = repo.setting("aim_days_$profileId")?.toIntOrNull()
+    fun programmeNote(profileId: String): String? = repo.setting("plan_note_$profileId")
+
+    /** The child's current sounds and settings as a programme to send home. */
+    fun programmeFor(profile: Profile, daysPerWeek: Int, note: String) = HomeProgramme(
+        repo.targets(profile.id).filter { it.active }.map { ProgrammeTarget(it.soundId, it.position, it.level, it.promptMode) },
+        daysPerWeek, profile.settings.trialsPerGame, profile.settings.repetitions, note,
+    )
+
+    /**
+     * Makes a received programme this child's current plan. Sounds already there are kept and updated, others are
+     * switched off (never deleted, so history stays). Returns how many sounds were set.
+     */
+    fun applyProgramme(plan: HomeProgramme, profile: Profile): Int {
+        val wanted = plan.targets.filter { pack.soundById[it.soundId]?.targetable == true }
+        if (wanted.isEmpty()) return 0
+        val existing = repo.targets(profile.id)
+        for (t in existing) if (t.active && wanted.none { it.soundId == t.soundId && it.position == t.position }) repo.setTargetActive(t, false)
+        for (w in wanted) {
+            val t = existing.firstOrNull { it.soundId == w.soundId && it.position == w.position }
+            if (t != null) repo.saveTarget(t.copy(level = w.level, promptMode = w.mode, active = true, endedAt = null))
+            else repo.newTarget(profile.id, w.soundId, w.position, w.level, w.mode)
+        }
+        repo.saveProfile(profile.copy(settings = profile.settings.copy(trialsPerGame = plan.trialsPerGame, repetitions = plan.repetitions)))
+        repo.setSetting("aim_days_" + profile.id, plan.daysPerWeek.toString())
+        repo.setSetting("plan_note_" + profile.id, plan.note.ifEmpty { null })
+        changed()
+        return wanted.size
+    }
+
     // ---- the child's map
     /** Rockets the child has finished building, newest last, each as ten colour numbers. The map shows the last few. */
     fun parkedRockets(profileId: String): List<List<Int>> =

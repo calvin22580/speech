@@ -175,6 +175,48 @@ final class AppState: ObservableObject {
 
     func avatar(_ id: String) -> Avatar { pack.avatarById[id] ?? pack.avatars[0] }
 
+    // MARK: home programme (the therapist's plan for practice at home, sent as a short code)
+
+    func weeklyAim(_ profileId: String) -> Int? { repo.setting("aim_days_" + profileId).flatMap { Int($0) } }
+    func programmeNote(_ profileId: String) -> String? { repo.setting("plan_note_" + profileId) }
+
+    /// The child's current sounds and settings as a programme to send home.
+    func programme(for profile: Profile, daysPerWeek: Int, note: String) -> HomeProgramme {
+        let active = repo.targets(profile.id).filter(\.active)
+        return HomeProgramme(targets: active.map { ProgrammeTarget(soundId: $0.soundId, position: $0.position, level: $0.level, mode: $0.promptMode) },
+                             daysPerWeek: daysPerWeek, trialsPerGame: profile.settings.trialsPerGame, repetitions: profile.settings.repetitions, note: note)
+    }
+
+    /// Makes a received programme this child's current plan. Sounds already there are kept and updated, others are
+    /// switched off (never deleted, so history stays). Returns how many sounds were set.
+    @discardableResult
+    func apply(_ plan: HomeProgramme, to profile: Profile) -> Int {
+        let wanted = plan.targets.filter { pack.soundById[$0.soundId]?.targetable == true }
+        guard !wanted.isEmpty else { return 0 }
+        let existing = repo.targets(profile.id)
+        for t in existing where t.active && !wanted.contains(where: { $0.soundId == t.soundId && $0.position == t.position }) {
+            repo.setTargetActive(t, false)
+        }
+        for w in wanted {
+            if var t = existing.first(where: { $0.soundId == w.soundId && $0.position == w.position }) {
+                if !t.active { repo.setTargetActive(t, true); t = repo.targets(profile.id).first { $0.id == t.id } ?? t }
+                t.level = w.level
+                t.promptMode = w.mode
+                repo.saveTarget(t)
+            } else {
+                _ = repo.newTarget(profile.id, sound: w.soundId, position: w.position, level: w.level, mode: w.mode)
+            }
+        }
+        var p = profile
+        p.settings.trialsPerGame = plan.trialsPerGame
+        p.settings.repetitions = plan.repetitions
+        repo.saveProfile(p)
+        repo.setSetting("aim_days_" + profile.id, String(plan.daysPerWeek))
+        repo.setSetting("plan_note_" + profile.id, plan.note.isEmpty ? nil : plan.note)
+        changed()
+        return wanted.count
+    }
+
     // MARK: the child's map
 
     /// Rockets the child has finished building, newest last, each as ten colour numbers. The map shows the last few.

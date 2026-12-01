@@ -487,6 +487,24 @@ final class GamesTests: XCTestCase {
         XCTAssertEqual(PracticeDays.summary([], nowMs: now, offsetMin: 0), "No practice in the last 7 days")
     }
 
+    func testHomeProgrammeCode() {
+        let plan = HomeProgramme(
+            targets: [ProgrammeTarget(soundId: "k", position: .initial, level: .words, mode: .listenAndCopy),
+                      ProgrammeTarget(soundId: "s", position: .final, level: .twoWord, mode: .sayItYourself)],
+            daysPerWeek: 4, trialsPerGame: 30, repetitions: 3, note: "5 minutes after tea.\n100% effort!")
+        let code = plan.encode()
+        XCTAssertTrue(code.hasPrefix("SP1-"))
+        XCTAssertEqual(HomeProgramme.decode(code), plan)
+        let cut = code.index(code.startIndex, offsetBy: 20)
+        let messy = "Here is the plan: \(code[..<cut])\n \(code[cut...]) thanks"
+        XCTAssertEqual(HomeProgramme.decode(messy), plan)
+        XCTAssertNil(HomeProgramme.decode("hello"))
+        XCTAssertNil(HomeProgramme.decode("SP1-!!!!."))
+        // A fixed code, so both platforms are known to read the same thing.
+        XCTAssertEqual(HomeProgramme(targets: [ProgrammeTarget(soundId: "k", position: .initial, level: .words, mode: .listenAndCopy)]).encode(),
+                       "SP1-djEKZGF5cz01CndvcmRzPTIwCnJlcHM9MQp0PWsvaW5pdGlhbC93b3Jkcy9saXN0ZW5fYW5kX2NvcHk.")
+    }
+
     func testEntitlements() {
         let trial = Entitlements(flags: FeatureFlags(enforceTrial: true), owned: [])
         XCTAssertFalse(trial.canAddProfile(existing: 1))
