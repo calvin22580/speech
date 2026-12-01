@@ -175,6 +175,20 @@ final class AppState: ObservableObject {
 
     func avatar(_ id: String) -> Avatar { pack.avatarById[id] ?? pack.avatars[0] }
 
+    // MARK: the child's map
+
+    /// Rockets the child has finished building, newest last, each as ten colour numbers. The map shows the last few.
+    func parkedRockets(_ profileId: String) -> [[Int]] {
+        (repo.setting("rockets_" + profileId) ?? "").split(separator: ";").map { $0.split(separator: ",").compactMap { Int($0) } }.filter { !$0.isEmpty }
+    }
+    func parkRocket(_ profileId: String, _ colours: [Int]) {
+        let all = (parkedRockets(profileId) + [colours]).suffix(4)
+        repo.setSetting("rockets_" + profileId, all.map { $0.map(String.init).joined(separator: ",") }.joined(separator: ";"))
+    }
+    /// Where the child's friend is standing on the map: the game they last walked to.
+    func mapPlace(_ profileId: String) -> String? { repo.setting("place_" + profileId) }
+    func setMapPlace(_ profileId: String, _ gameId: String) { repo.setSetting("place_" + profileId, gameId) }
+
     /// Set by the smoke test so the plans page can be photographed without the store.
     var showPlansOnOpen = false
 

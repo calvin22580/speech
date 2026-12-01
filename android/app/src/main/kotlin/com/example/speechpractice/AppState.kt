@@ -153,6 +153,18 @@ class AppState(context: Context) {
 
     fun avatar(id: String) = pack.avatarById[id] ?: pack.avatars.first()
 
+    // ---- the child's map
+    /** Rockets the child has finished building, newest last, each as ten colour numbers. The map shows the last few. */
+    fun parkedRockets(profileId: String): List<List<Int>> =
+        (repo.setting("rockets_$profileId") ?: "").split(";").map { r -> r.split(",").mapNotNull { it.toIntOrNull() } }.filter { it.isNotEmpty() }
+    fun parkRocket(profileId: String, colours: List<Int>) {
+        val all = (parkedRockets(profileId) + listOf(colours)).takeLast(4)
+        repo.setSetting("rockets_$profileId", all.joinToString(";") { it.joinToString(",") })
+    }
+    /** Where the child's friend is standing on the map: the game they last walked to. */
+    fun mapPlace(profileId: String): String? = repo.setting("place_$profileId")
+    fun setMapPlace(profileId: String, gameId: String) = repo.setSetting("place_$profileId", gameId)
+
     /** Set by the smoke test so the plans page can be photographed without the store. */
     var showPlansOnOpen = false
 

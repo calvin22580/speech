@@ -558,7 +558,7 @@ struct TreasureDig: View {
 // MARK: - 5. Rocket Builder
 
 /// The rocket is drawn from ten parts so the child can choose the colour of each one as they build it.
-private enum RocketPart {
+enum RocketPart {
     static let count = RocketRules.partsPerRocket
     static let palette: [Color] = [Theme.coral, Theme.sky, Theme.sun, Theme.brand, Theme.grape, Color(hex: 0xFF8FB1), Color(hex: 0xF5821F), Color(hex: 0x21B8B0)]
 
@@ -595,7 +595,7 @@ private enum RocketPart {
 }
 
 /// The rocket so far: chosen parts in their colours, the rest as a faint outline to show what is still to come.
-private struct RocketView: View {
+struct RocketView: View {
     let colors: [Int: Color]
     var preview: (part: Int, color: Color)?
     var body: some View {
@@ -711,6 +711,10 @@ struct RocketBuilder: View {
             await sleepMs(c.calm ? 200 : 1600)
             c.effect(.cheer)
             countdown = nil
+            // A finished rocket is parked on the child's map.
+            if built == RocketPart.count {
+                c.app.parkRocket(c.profile.id, (0..<RocketPart.count).map { i in colors[i].flatMap { RocketPart.palette.firstIndex(of: $0) } ?? 0 })
+            }
             if lastStep { c.gameEnded(); return }
             colors = [:]
             lift = 0

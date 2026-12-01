@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.speechpractice.AppState
@@ -46,6 +47,7 @@ import com.example.speechpractice.core.Target
 import com.example.speechpractice.data.Settings
 import com.example.speechpractice.ui.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 val WORLD_NAMES = listOf("Sunny Meadow", "Ocean Bay", "Starry Space")
 
@@ -331,32 +333,109 @@ fun HubScreen(app: AppState, profileId: String) {
                         Text(S.noTargets, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.panel().padding(24.dp))
                     }
                 } else {
-                    LazyRow(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        contentPadding = PaddingValues(vertical = 8.dp)) {
-                        items(Games.names.keys.toList()) { g ->
-                            val allowed = ent.canPlay(g)
-                            Column(
-                                Modifier.width(176.dp).squish(enabled = allowed) { app.voice.effect(Effect.TAP); setupGame = g }.card(30.dp)
-                                    .padding(10.dp).semantics { contentDescription = Games.name(g) },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Art("game_$g", Modifier.size(156.dp).clip(RoundedCornerShape(22.dp)))
-                                    if (!allowed) Box(Modifier.size(156.dp).clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
-                                        Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(40.dp))
-                                    }
-                                }
-                                Text(Games.name(g), fontSize = 16.sp, fontWeight = FontWeight.Black, color = Theme.ink, textAlign = TextAlign.Center, maxLines = 1,
-                                    modifier = Modifier.padding(top = 6.dp))
-                            }
-                        }
-                    }
+                    GameMap(app, profileId, { ent.canPlay(it) }, app.avatar(profile.avatarId), reward.equippedItem, calm, Modifier.fillMaxSize()) { g -> setupGame = g }
                 }
             }
         }
     }
     setupGame?.let { g -> GameSetupDialog(app, profile, targets, g, gated, onDismiss = { setupGame = null }) }
     gated.Host()
+}
+
+/** The map: each game is a place, and the child's friend walks to the one they tap. Finished rockets are parked by the rocket place. */
+@Composable
+fun GameMap(
+    app: AppState, profileId: String, allowed: (String) -> Boolean, avatar: Avatar, item: String?, calm: Boolean,
+    modifier: Modifier = Modifier, onArrive: (String) -> Unit,
+) {
+    val games = remember { Games.names.keys.toList() }
+    var at by remember { mutableStateOf(app.mapPlace(profileId) ?: games.firstOrNull(allowed) ?: games.first()) }
+    var walking by remember { mutableStateOf(false) }
+    val rockets = remember(app.version) { app.parkedRockets(profileId).takeLast(3) }
+    val scope = rememberCoroutineScope()
+
+    fun walk(g: String) {
+        if (walking) return
+        app.voice.effect(Effect.TAP)
+        app.setMapPlace(profileId, g)
+        if (at == g || calm) { at = g; onArrive(g); return }
+        walking = true
+        at = g
+        scope.launch { kotlinx.coroutines.delay(750); walking = false; onArrive(g) }
+    }
+
+    BoxWithConstraints(modifier) {
+        val w = maxWidth
+        val h = maxHeight
+        val wide = w >= h
+        val n = games.size
+        val rows = (n + 1) / 2
+        // Places zigzag along a path: one row of stepping stones when wide, two columns when tall.
+        val pts: List<Pair<Dp, Dp>> = List(n) { i ->
+            if (wide) Pair(w * ((i + 0.5f) / n), h * (if (i % 2 == 0) 0.33f else 0.67f))
+            else {
+                val row = i / 2
+                val left = (i % 2 == 0) == (row % 2 == 0)
+                Pair(w * (if (left) 0.28f else 0.72f), h * ((row + 0.5f) / rows))
+            }
+        }
+        val fit = if (wide) minOf(h * 0.42f, w / n * 1.25f) else minOf(w * 0.36f, h / rows * 0.72f)
+        val d = fit.coerceAtLeast(64.dp)
+
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val path = androidx.compose.ui.graphics.Path()
+            for (i in pts.indices) {
+                val bx = pts[i].first.toPx()
+                val by = pts[i].second.toPx()
+                if (i == 0) { path.moveTo(bx, by); continue }
+                val ax = pts[i - 1].first.toPx()
+                val ay = pts[i - 1].second.toPx()
+                if (wide) path.cubicTo((ax + bx) / 2, ay, (ax + bx) / 2, by, bx, by) else path.cubicTo(ax, (ay + by) / 2, bx, (ay + by) / 2, bx, by)
+            }
+            drawPath(
+                path, Color.White.copy(alpha = 0.92f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = (d * 0.07f).toPx().coerceAtLeast(6.dp.toPx()), cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(1f, (d * 0.16f).toPx().coerceAtLeast(14.dp.toPx()))),
+                ),
+            )
+        }
+
+        for (i in games.indices) {
+            val g = games[i]
+            val ok = allowed(g)
+            Column(
+                Modifier.offset(pts[i].first - d * 0.6f, pts[i].second - d * 0.5f).width(d * 1.2f)
+                    .squish(enabled = ok && !walking) { walk(g) }
+                    .semantics { contentDescription = if (ok) Games.name(g) else "${Games.name(g)}, locked" },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Art("game_$g", Modifier.size(d * 0.78f).shadow(6.dp, CircleShape).clip(CircleShape).background(Color.White)
+                        .border((d * 0.05f).coerceAtLeast(4.dp), Color.White, CircleShape), androidx.compose.ui.layout.ContentScale.Crop)
+                    if (!ok) Box(Modifier.size(d * 0.78f).clip(CircleShape).background(Color.White.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
+                        Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(d * 0.24f))
+                    }
+                }
+                Text(Games.name(g), fontSize = 14.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1,
+                    modifier = Modifier.padding(top = 4.dp).background(Color.White.copy(alpha = 0.92f), CircleShape).padding(horizontal = 10.dp, vertical = 2.dp))
+            }
+        }
+
+        val rocketAt = games.indexOf("rocket")
+        if (rocketAt >= 0) rockets.forEachIndexed { k, colours ->
+            val map = colours.take(com.example.speechpractice.core.RocketRules.PARTS_PER_ROCKET)
+                .mapIndexed { i, c -> i to com.example.speechpractice.games.ROCKET_PALETTE[kotlin.math.abs(c) % com.example.speechpractice.games.ROCKET_PALETTE.size] }.toMap()
+            com.example.speechpractice.games.RocketView(map, Modifier.offset(pts[rocketAt].first + d * (0.36f + 0.17f * k), pts[rocketAt].second - d * 0.06f).size(d * 0.2f, d * 0.36f))
+        }
+
+        // The child's friend stands at the place they last chose and walks to the next one.
+        val idx = games.indexOf(at).coerceAtLeast(0)
+        val ms = if (calm) 0 else 700
+        val fx by androidx.compose.animation.core.animateDpAsState(pts[idx].first - d * 0.57f, androidx.compose.animation.core.tween(ms), label = "friendX")
+        val fy by androidx.compose.animation.core.animateDpAsState(pts[idx].second - d * 0.51f, androidx.compose.animation.core.tween(ms), label = "friendY")
+        AvatarBubble(avatar, d * 0.42f, item, Modifier.offset(fx, fy))
+    }
 }
 
 /** The game setup pop-up: big "Let's play", today's targets as pictures, and the gated scoring switch. */

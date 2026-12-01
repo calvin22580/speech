@@ -534,7 +534,7 @@ fun TreasureDig(c: GameController) {
 // ------------------------------------------------------------------ 5. Rocket Builder
 
 /** The rocket is drawn from ten parts so the child can choose the colour of each one as they build it. */
-private val ROCKET_PALETTE = listOf(Theme.coral, Theme.sky, Theme.sun, Theme.brand, Theme.grape, Color(0xFFFF8FB1), Color(0xFFF5821F), Color(0xFF21B8B0))
+val ROCKET_PALETTE = listOf(Theme.coral, Theme.sky, Theme.sun, Theme.brand, Theme.grape, Color(0xFFFF8FB1), Color(0xFFF5821F), Color(0xFF21B8B0))
 
 /** Part [i] in a box of [s] (built from the bottom up: engine, fins, body, window, stripe, nose, star). */
 private fun rocketPart(i: Int, s: Size): Path {
@@ -570,7 +570,7 @@ private fun rocketPart(i: Int, s: Size): Path {
 
 /** The rocket so far: chosen parts in their colours, the rest as a faint outline to show what is still to come. */
 @Composable
-private fun RocketView(colors: Map<Int, Color>, modifier: Modifier = Modifier, preview: Pair<Int, Color>? = null) {
+fun RocketView(colors: Map<Int, Color>, modifier: Modifier = Modifier, preview: Pair<Int, Color>? = null) {
     Canvas(modifier) {
         // Draw order keeps the window and stripe on top of the body.
         for (i in listOf(1, 2, 0, 3, 4, 6, 8, 7, 5, 9)) {
@@ -590,6 +590,7 @@ private fun RocketView(colors: Map<Int, Color>, modifier: Modifier = Modifier, p
 
 @Composable
 fun RocketBuilder(c: GameController) {
+    val appState = com.example.speechpractice.ui.LocalAppState.current
     val colors = remember { mutableStateMapOf<Int, Color>() }
     var options by remember { mutableStateOf<List<Color>>(emptyList()) }
     var countdown by remember { mutableStateOf<String?>(null) }
@@ -616,6 +617,11 @@ fun RocketBuilder(c: GameController) {
                 lift.animateTo(1f, tween(if (c.calm) 200 else 1600, easing = FastOutLinearInEasing))
                 c.effect(Effect.CHEER)
                 countdown = null
+                // A finished rocket is parked on the child's map.
+                if (colors.size == RocketRules.PARTS_PER_ROCKET) {
+                    val playing = (appState?.screen as? com.example.speechpractice.Screen.Play)?.profileId
+                    if (playing != null) appState?.parkRocket(playing, (0 until RocketRules.PARTS_PER_ROCKET).map { ROCKET_PALETTE.indexOf(colors[it]).coerceAtLeast(0) })
+                }
                 if (lastStep) { c.ended(); return@launch }
                 colors.clear()
                 lift.snapTo(0f)
