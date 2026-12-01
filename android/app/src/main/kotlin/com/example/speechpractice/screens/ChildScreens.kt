@@ -405,7 +405,7 @@ fun GameMap(
             val g = games[i]
             val ok = allowed(g)
             Column(
-                Modifier.offset(pts[i].first - d * 0.6f, pts[i].second - d * 0.5f).width(d * 1.2f)
+                Modifier.offset(pts[i].first - d * 0.8f, pts[i].second - d * 0.5f).width(d * 1.6f)
                     .squish(enabled = ok && !walking) { walk(g) }
                     .semantics { contentDescription = if (ok) Games.name(g) else "${Games.name(g)}, locked" },
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -417,7 +417,7 @@ fun GameMap(
                         Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(d * 0.24f))
                     }
                 }
-                Text(Games.name(g), fontSize = 14.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1,
+                Text(Games.name(g), fontSize = if (Games.name(g).length > 12) 12.sp else 14.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1, softWrap = false,
                     modifier = Modifier.padding(top = 4.dp).background(Color.White.copy(alpha = 0.92f), CircleShape).padding(horizontal = 10.dp, vertical = 2.dp))
             }
         }
