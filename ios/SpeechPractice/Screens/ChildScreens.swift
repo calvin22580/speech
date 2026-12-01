@@ -157,7 +157,7 @@ struct GameMap: View {
         let n = games.count
         if size.width >= size.height {
             return (0..<n).map { i in
-                CGPoint(x: size.width * (CGFloat(i) + 0.5) / CGFloat(n), y: size.height * (i % 2 == 0 ? 0.33 : 0.67))
+                CGPoint(x: size.width * (CGFloat(i) + 0.5) / CGFloat(n), y: size.height * (i % 2 == 0 ? 0.3 : 0.7))
             }
         }
         let rows = (n + 1) / 2
@@ -171,7 +171,8 @@ struct GameMap: View {
     private func diameter(_ size: CGSize) -> CGFloat {
         let n = CGFloat(max(games.count, 1))
         let fit: CGFloat
-        if size.width >= size.height { fit = min(size.height * 0.42, size.width / n * 1.25) }
+        // Sized so a place name never touches the circle in the row below, and the last place stays clear of the edge.
+        if size.width >= size.height { fit = min((size.height * 0.4 - 30) / 0.78, size.width / n * 1.1) }
         else { fit = min(size.width * 0.36, size.height / ((n + 1) / 2).rounded(.down) * 0.72) }
         return max(64, fit)
     }

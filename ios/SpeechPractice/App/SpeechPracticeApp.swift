@@ -46,6 +46,7 @@ struct RootView: View {
             .id(app.screen) // fresh state per screen, like a navigation push
             .simultaneousGesture(TapGesture().onEnded { app.adultInput() })
             .onReceive(lockTimer) { _ in app.checkAdultLock() }
+            .statusBarHidden(app.screen.child) // the clock is unreadable over the dark worlds, and a child does not need it
             .onAppear { applyOrientation(app.screen.child) }
             .onChange(of: app.screen.child) { applyOrientation($0) }
     }

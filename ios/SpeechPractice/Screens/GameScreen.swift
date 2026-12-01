@@ -332,12 +332,12 @@ struct GamePlayView: View {
             ZStack(alignment: .topLeading) {
                 if below {
                     VStack(spacing: 0) {
-                        gameView.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+                        gameView.frame(maxWidth: .infinity, maxHeight: .infinity).clipped().background(edgeFill)
                         DockIdle(host: host, below: true).frame(height: dock)
                     }
                 } else {
                     HStack(spacing: 0) {
-                        gameView.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
+                        gameView.frame(maxWidth: .infinity, maxHeight: .infinity).clipped().background(edgeFill)
                         DockIdle(host: host).frame(width: dock)
                     }
                 }
@@ -358,6 +358,13 @@ struct GamePlayView: View {
                 if help { HelpOverlay(gameId: gameId, calm: host.calm) { help = false; app.voice.stop() } }
                 if paused { pauseCard }
             }
+        }
+    }
+
+    /// The world carries on under the notch and status area, so no plain strip shows beside or above the game.
+    @ViewBuilder private var edgeFill: some View {
+        if scored && app.barOnLeft { Color.clear } else {
+            WorldBackground(world: gameId == "rocket" ? 2 : host.theme).ignoresSafeArea(.container, edges: [.top, .leading])
         }
     }
 

@@ -401,14 +401,15 @@ fun GameMap(
         val rows = (n + 1) / 2
         // Places zigzag along a path: one row of stepping stones when wide, two columns when tall.
         val pts: List<Pair<Dp, Dp>> = List(n) { i ->
-            if (wide) Pair(w * ((i + 0.5f) / n), h * (if (i % 2 == 0) 0.33f else 0.67f))
+            if (wide) Pair(w * ((i + 0.5f) / n), h * (if (i % 2 == 0) 0.3f else 0.7f))
             else {
                 val row = i / 2
                 val left = (i % 2 == 0) == (row % 2 == 0)
                 Pair(w * (if (left) 0.28f else 0.72f), h * ((row + 0.5f) / rows))
             }
         }
-        val fit = if (wide) minOf(h * 0.42f, w / n * 1.25f) else minOf(w * 0.36f, h / rows * 0.72f)
+        // Sized so a place name never touches the circle in the row below, and the last place stays clear of the edge.
+        val fit = if (wide) minOf((h * 0.4f - 30.dp) / 0.78f, w / n * 1.1f) else minOf(w * 0.36f, h / rows * 0.72f)
         val d = fit.coerceAtLeast(64.dp)
 
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
