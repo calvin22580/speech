@@ -456,10 +456,10 @@ struct HubScreen: View {
         let ride = app.vehicle(profileId)
         let fresh = app.newVehicle(profileId)
         GeometryReader { geo in
-        let knob: CGFloat = geo.size.width < 430 ? 44 : 60
-        let mapWidth = upright ? geo.size.width : geo.size.width - 216
         // Held upright, the child's panel becomes a strip across the top and the map runs down the screen.
         let upright = geo.size.height > geo.size.width
+        let knob: CGFloat = geo.size.width < 430 ? 44 : 60
+        let mapWidth = upright ? geo.size.width : geo.size.width - 216
         let arrange = upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
         let panelRow = upright ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 8))
         ZStack {
