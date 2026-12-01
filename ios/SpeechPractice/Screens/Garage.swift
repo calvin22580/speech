@@ -154,11 +154,13 @@ struct NewVehicleCard: View {
     @State private var big = false
 
     var body: some View {
+        // Smaller on a phone held sideways, so the whole card fits.
+        let side: CGFloat = UIScreen.main.bounds.height < 480 ? 96 : 170
         ZStack {
             Color.black.opacity(0.35).ignoresSafeArea()
             VStack(spacing: 10) {
                 Text("A new vehicle!").font(.brand(30, .black)).foregroundColor(Theme.ink)
-                Art(name: VehicleRules.ids[vehicle]).frame(width: 170, height: 170)
+                Art(name: VehicleRules.ids[vehicle]).frame(width: side, height: side)
                     .scaleEffect(big || calm ? 1 : 0.4)
                 Text(VehicleRules.names[vehicle]).font(.brand(24, .black)).foregroundColor(Theme.sky)
                 Button { done() } label: { Text("Let's go!").font(.brand(22, .black)).foregroundColor(Theme.ink).padding(.horizontal, 34).frame(minHeight: 60) }

@@ -5,8 +5,8 @@
 # Usage: tools/smoke_android.sh path/to/app-debug.apk output-folder
 set -uo pipefail
 APK=$1; OUT=$2; PKG=uk.speechpractice.app  # applicationId; Kotlin classes stay in com.example.speechpractice
-SCREENS="who hub hub-car garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences together scored stickers adult profile target progress words group settings plans about bulk"
-CHILD_SCREENS="who hub hub-car garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences together scored stickers"
+SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences together scored stickers adult profile target progress words group settings plans about bulk"
+CHILD_SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences together scored stickers"
 mkdir -p "$OUT"
 adb install -r "$APK" || exit 1
 fail=0
@@ -15,7 +15,10 @@ run() {
   local label=$1; shift
   adb logcat -c
   adb shell am start -S -W -n "$PKG/com.example.speechpractice.MainActivity" "$@" > /dev/null
-  sleep 6
+  sleep 5
+  # The emulator's own home screen sometimes hangs and puts a "not responding" box over the app: put it away.
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
+  sleep 1
   adb exec-out screencap -p > "$OUT/$label.png"
   if ! adb shell pidof "$PKG" > /dev/null || adb logcat -d | grep -q "FATAL EXCEPTION"; then
     echo "::error::App crashed or stopped on screen '$label'"

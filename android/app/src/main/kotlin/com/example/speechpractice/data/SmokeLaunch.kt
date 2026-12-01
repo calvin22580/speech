@@ -19,19 +19,20 @@ fun AppState.openForSmokeTest(name: String) {
     for (g in Games.names.keys) repo.setSetting(Settings.seenGame(demo.id, g), "1")
     unlockAdult()
     bonusWords = 0
+    // Screenshots should show the map, not the "new vehicle" card ("newvehicle" shows the card on purpose).
+    repo.setSetting("vehseen_${demo.id}", if (name == "newvehicle") "0" else "11")
     val who = Screen.WhoIsPlaying
     val hub = Screen.Hub(demo.id)
     val adult = Screen.AdultHome
     val detail = Screen.ProfileDetail(demo.id)
     val stack: List<Screen> = when {
-        name == "hub" -> listOf(who, hub)
+        name == "hub" || name == "newvehicle" -> listOf(who, hub)
         name == "garage" -> {
             bonusWords = 3000
-            repo.setSetting("vehseen_${demo.id}", "11")
             showGarageOnOpen = true
             listOf(who, hub)
         }
-        name == "hub-car" -> { bonusWords = 1000; repo.setSetting("vehseen_${demo.id}", "5"); listOf(who, hub) }
+        name == "hub-car" -> { bonusWords = 1000; listOf(who, hub) }
         name == "scored" -> listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true))
         name == "together" -> { setParty(listOf(com.example.speechpractice.GROWN_UP), demo.id); listOf(who, hub, Screen.Play(demo.id, "monster", scored = false)) }
         name.startsWith("game-") -> listOf(who, hub, Screen.Play(demo.id, name.removePrefix("game-"), scored = false))

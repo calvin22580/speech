@@ -20,18 +20,18 @@ extension AppState {
         // Screenshots should show the games themselves, not the first-time "how to play" card.
         for g in Games.ids { repo.setSetting(SettingKey.seenGame(demo.id, g), "1") }
         unlockAdult()
+        // Screenshots should show the map, not the "new vehicle" card ("newvehicle" shows the card on purpose).
+        repo.setSetting("vehseen_" + demo.id, name == "newvehicle" ? "0" : "11")
         let who = Screen.whoIsPlaying, hub = Screen.hub(demo.id), adult = Screen.adultHome, detail = Screen.profileDetail(demo.id)
         let stack: [Screen]
         switch name {
-        case "hub": stack = [who, hub]
+        case "hub", "newvehicle": stack = [who, hub]
         case "garage":
             bonusWords = 3000
-            repo.setSetting("vehseen_" + demo.id, String(VehicleRules.ids.count))
             showGarageOnOpen = true
             stack = [who, hub]
         case "hub-car":
             bonusWords = 1000
-            repo.setSetting("vehseen_" + demo.id, "5")
             stack = [who, hub]
         case "scored": stack = [who, adult, detail, .play(demo.id, "ladder", true)]
         case "together": setParty([AppState.grownUp], for: demo.id); stack = [who, hub, .play(demo.id, "monster", false)]

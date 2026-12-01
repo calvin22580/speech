@@ -178,7 +178,9 @@ fun NewVehicleCard(vehicle: Int, calm: Boolean, onDone: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).pointerInput(Unit) { detectTapGestures { } }, contentAlignment = Alignment.Center) {
         Column(Modifier.padding(24.dp).card(34.dp).padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("A new vehicle!", fontSize = 30.sp, fontWeight = FontWeight.Black, color = Theme.ink, textAlign = TextAlign.Center)
-            VehicleArt(VehicleRules.ids[vehicle], 0, Modifier.size(170.dp).scale(s))
+            // Smaller on a phone held sideways, so the whole card fits.
+            val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+            VehicleArt(VehicleRules.ids[vehicle], 0, Modifier.size(if (short) 96.dp else 170.dp).scale(s))
             Text(VehicleRules.names[vehicle], fontSize = 24.sp, fontWeight = FontWeight.Black, color = Theme.sky)
             Spacer(Modifier.height(10.dp))
             BigButton("Let's go!", "", onDone, height = 60.dp)
