@@ -115,7 +115,7 @@ struct LadderClimb: View {
             GeometryReader { g in
                 if let plan {
                     // Upright, the board takes the full width: the die sits above it and the start square below.
-                    let upright = g.size.height > g.size.width
+                    let upright = g.size.height > g.size.width * 1.2
                     let side: CGFloat = upright ? 0 : 96 * big
                     let head: CGFloat = upright ? 92 * big : 0
                     let foot: CGFloat = upright ? 64 * big : 0

@@ -279,9 +279,15 @@ struct WhoIsPlayingScreen: View {
             WorldBackground(world: 0, dim: 0.25)
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
-                    Pip(pose: .wave, size: 84, calm: calm)
-                    Text("Who's playing?").font(.brand(36, .black)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.5).layoutPriority(1)
-                        .onTapGesture { app.voice.speak(S.whoIsPlaying) }
+                    Pip(pose: .wave, size: 64, calm: calm)
+                    // The title steps down in size on narrow phones rather than being cut short.
+                    ViewThatFits(in: .horizontal) {
+                        Text("Who's playing?").font(.brand(36, .black)).lineLimit(1).fixedSize()
+                        Text("Who's playing?").font(.brand(26, .black)).lineLimit(1).fixedSize()
+                        Text("Who's playing?").font(.brand(19, .black)).lineLimit(1).fixedSize()
+                    }
+                    .foregroundColor(Theme.ink)
+                    .onTapGesture { app.voice.speak(S.whoIsPlaying) }
                     Spacer()
                     AdultsButton { gated.run(app) { app.go(.adultHome) } }
                 }

@@ -194,7 +194,7 @@ fun LadderClimb(c: GameController) {
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
             val big = big()
             // Upright, the board takes the full width: the die sits above it and the start square below.
-            val upright = maxHeight > maxWidth
+            val upright = maxHeight > maxWidth * 1.2f
             val side = if (upright) 0.dp else 96.dp * big
             val head = if (upright) 92.dp * big else 0.dp
             val foot = if (upright) 64.dp * big else 0.dp
@@ -494,10 +494,10 @@ fun TreasureDig(c: GameController) {
                 for (r in 0 until rows) Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     for (k in 0 until cols) {
                         val idx = r * cols + k
-                        if (idx >= moundsHere) { Spacer(Modifier.size(72.dp)); continue }
+                        if (idx >= moundsHere) { Spacer(Modifier.size(if (upright) 52.dp else 72.dp)); continue }
                         val key = beach * 100 + idx
                         Box(
-                            Modifier.sizeIn(minWidth = 64.dp, minHeight = 64.dp, maxWidth = 96.dp * big, maxHeight = 96.dp * big).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
+                            Modifier.sizeIn(minWidth = if (upright) 48.dp else 64.dp, minHeight = if (upright) 48.dp else 64.dp, maxWidth = 96.dp * big, maxHeight = 96.dp * big).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
                                 .squish(enabled = !c.busy && key !in found && digging == null && !chest) {
                                     digging = key
                                     c.effect(Effect.TAP)

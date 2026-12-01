@@ -203,11 +203,11 @@ fun WhoIsPlayingScreen(app: AppState) {
         WorldBackground(0, dim = 0.1f)
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Pip("wave", 84.dp, modifier = Modifier.clickable { app.voice.speak(S.whoIsPlaying) })
+                Pip("wave", if (isUpright()) 56.dp else 84.dp, modifier = Modifier.clickable { app.voice.speak(S.whoIsPlaying) })
                 Spacer(Modifier.width(8.dp))
                 val upright = isUpright()
                 Box(Modifier.weight(1f)) {
-                    Text("Who's playing?", fontSize = if (upright) 24.sp else 36.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1,
+                    Text("Who's playing?", fontSize = if (upright) 19.sp else 36.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1,
                         modifier = Modifier.panel(24.dp).clickable { app.voice.speak(S.whoIsPlaying) }.padding(horizontal = if (upright) 12.dp else 20.dp, vertical = 8.dp))
                 }
                 AdultsButton({ gated.run { app.go(Screen.AdultHome) } })
@@ -281,7 +281,7 @@ fun HubScreen(app: AppState, profileId: String) {
         // Held upright, the child's panel becomes a strip across the top and the map runs down the screen.
         val upright = isUpright()
         val friend: @Composable () -> Unit = {
-            AvatarBubble(app.avatar(profile.avatarId), if (upright) 58.dp else 84.dp, item = reward.equippedItem)
+            AvatarBubble(app.avatar(profile.avatarId), if (upright) 58.dp else 70.dp, item = reward.equippedItem)
             Text(profile.nickname, fontSize = if (upright) 15.sp else 22.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1)
         }
         val rainbow: @Composable () -> Unit = {
