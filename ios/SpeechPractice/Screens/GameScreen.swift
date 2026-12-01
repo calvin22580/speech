@@ -41,6 +41,12 @@ final class GameHost: ObservableObject {
     /// Whose turn it is (an index into `players`). It changes when the next word comes up, so the banner still shows
     /// the player who is finishing their move in the game.
     @Published var turn = 0
+    /// Who took the step that has just finished (the turn may already have moved on to the next player).
+    private(set) var stepPlayer = 0
+    /// How many steps fill the row of stars. Open-ended games set their own.
+    @Published var goal: Int
+    /// Stars filled in the row, when a game counts something other than words said (Pairs: pairs found).
+    @Published var shown: Int?
 
     @Published var prompt: PromptRequest?
     @Published var stepsDone = 0
@@ -55,6 +61,7 @@ final class GameHost: ObservableObject {
     init(app: AppState, runner: SessionRunner, profile: Profile, players: [Player], theme: Int, onEnd: @escaping (Bool) -> Void) {
         self.app = app; self.runner = runner; self.profile = profile; self.onEnd = onEnd; self.players = players
         steps = runner.steps
+        goal = runner.steps
         calm = app.calm(profile)
         self.theme = theme
         ageBand = profile.ageBand
@@ -89,6 +96,11 @@ final class GameHost: ObservableObject {
     /// In these games the player makes their move after saying the word, so the turn banner changes with the next word.
     private var movesAfterWord: Bool { ["ladder", "rocket"].contains(runner.session.gameId) }
 
+    /// Open-ended games (Pairs, the caterpillar) decide for themselves when they are over.
+    func finishNow() { runner.finishNow(); ending = true; objectWillChange.send() }
+    /// A player's name, for end-of-game results.
+    func name(_ i: Int) -> String { players[min(max(i, 0), players.count - 1)].name }
+
     /// The game calls this when its ending animation has finished.
     func gameEnded() { endGame(finished: true) }
 
@@ -100,8 +112,8 @@ final class GameHost: ObservableObject {
 
     func complete(_ result: TrialResult, by: CompletedBy) {
         if freeTurn {
-            // Said, but nobody's practice: only the player's own button moves the game on.
-            guard by == .childTap, let p = prompt, runner.completeUnlogged() else { return }
+            // Said, but nobody's practice: the player's own button or any of the grown-up's buttons moves the game on.
+            guard by == .childTap || by == .adultScore, let p = prompt, runner.completeUnlogged() else { return }
             app.voice.effect(.pop)
             closeStep(p)
             return
@@ -124,6 +136,7 @@ final class GameHost: ObservableObject {
         runner.dismissRetry()
         prompt = nil
         stepsDone = runner.stepsDone
+        stepPlayer = turn
         if !movesAfterWord && turn != runner.seatIndex { turn = runner.seatIndex }
         if !said.contains(p.item.image) { said.append(p.item.image) }
         p.onStep(p.item)
@@ -216,6 +229,9 @@ struct GameScreen: View {
         app.repo.startSession(session)
         let runner = SessionRunner(session: session, seats: seats, sink: app.repo,
                                    tzOffsetMin: { [app] in app.tzOffsetMin() }, newId: { [app] in app.repo.newId() })
+        // Pairs: two cards each turn, and the game runs until the board is empty. The caterpillar grows for as long as the child likes.
+        if gameId == "pairs" { runner.stepsPerTurn = 2 }
+        if ["pairs", "caterpillar"].contains(gameId) { runner.openEnded = true }
         let appRef = app
         var hostRef: GameHost?
         let h = GameHost(app: app, runner: runner, profile: profile, players: players, theme: reward.currentWorld % 3) { finished in
@@ -328,7 +344,7 @@ struct GamePlayView: View {
     private func play(below: Bool) -> some View {
         GeometryReader { geo in
             // The word card lives in a panel at the side (or underneath when upright), so the game stays in view while a word is up.
-            let dock = below ? min(max(geo.size.height * 0.3, 216), 320) : min(max(geo.size.width * 0.27, 172), 230)
+            let dock = below ? min(max(geo.size.height * 0.3, 216), 320) : min(max(geo.size.width * 0.27, scored ? 156 : 172), 230)
             ZStack(alignment: .topLeading) {
                 if below {
                     VStack(spacing: 0) {
@@ -350,7 +366,7 @@ struct GamePlayView: View {
                     RoundButton(symbol: "pause.fill", label: "Pause") { paused = true }
                     RoundButton(symbol: "questionmark", label: "How to play") { help = true }
                     Spacer(minLength: 4)
-                    StarProgress(done: host.stepsDone, total: host.steps, star: below && geo.size.width < 420 ? 11 : 17)
+                    StarProgress(done: host.shown ?? host.stepsDone, total: host.goal, star: below && geo.size.width < 420 ? 11 : 17)
                     Spacer(minLength: 4)
                 }
                 .padding(10)
@@ -752,7 +768,8 @@ struct ScoringBar: View {
     @State private var undo = false
 
     var body: some View {
-        let active = host.prompt != nil && !host.retryOffer && !host.freeTurn
+        // The buttons work on every turn. On a turn that is nobody's practice (a grown-up joining in), any of them moves the game on.
+        let active = host.prompt != nil && !host.retryOffer
         let three = host.profile.settings.scoringButtons == .three
         let arrange = wide ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
         arrange {
@@ -768,7 +785,7 @@ struct ScoringBar: View {
             .frame(width: wide ? 112 : nil)
         }
         .padding(8)
-        .frame(width: wide ? nil : 150)
+        .frame(width: wide ? nil : (UIDevice.current.userInterfaceIdiom == .pad ? 150 : 118))
         .frame(maxWidth: wide ? .infinity : nil, maxHeight: wide ? nil : .infinity)
         .background(Color.white.shadow(color: Theme.shadow, radius: 6).ignoresSafeArea())
         .confirmationDialog("Change the last score", isPresented: $undo, titleVisibility: .visible) {

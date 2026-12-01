@@ -329,7 +329,31 @@ final class GamesTests: XCTestCase {
                 XCTAssertTrue(plan.rolls.allSatisfy { (1...6).contains($0) })
                 XCTAssertEqual(plan.path.last, plan.squares)
                 XCTAssertTrue(plan.path.dropLast().allSatisfy { $0 < plan.squares }, "reached the top early: \(steps)")
-                XCTAssertLessThanOrEqual(zip(plan.path, plan.path.dropFirst()).filter { $1 < $0 }.count, 1, "slides should be rare: \(steps)")
+                let before = [0] + plan.path.dropLast()
+                XCTAssertLessThanOrEqual(zip(before, plan.rolls).filter { plan.slides[$0 + $1] != nil }.count, 1, "slides should be rare: \(steps)")
+            }
+        }
+    }
+
+    func testLadderSharedBoardHasOneWinner() {
+        for turns in [[10, 10], [7, 7, 6], [5, 5, 5, 5], [3, 2]] {
+            for seed in 0..<5 {
+                for w in turns.indices {
+                    var rng = Rng(seed: UInt64(seed))
+                    let plans = LadderPlan.createShared(turns: turns, winner: w, rng: &rng)
+                    XCTAssertEqual(plans.count, turns.count)
+                    for (i, p) in plans.enumerated() {
+                        XCTAssertEqual(p.squares, plans[w].squares)
+                        XCTAssertEqual(p.rolls.count, turns[i])
+                        if i == w { XCTAssertEqual(p.path.last, p.squares) } else { XCTAssertTrue(p.path.allSatisfy { $0 < p.squares }, "only the winner reaches the top") }
+                        var pos = 0
+                        for (d, q) in zip(p.rolls, p.path) {
+                            let raw = pos + d
+                            XCTAssertEqual(p.ladders[raw] ?? p.slides[raw] ?? p.presents[raw] ?? raw, q)
+                            pos = q
+                        }
+                    }
+                }
             }
         }
     }

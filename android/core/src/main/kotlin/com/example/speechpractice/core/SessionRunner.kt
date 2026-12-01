@@ -56,7 +56,20 @@ class SessionRunner(
     /** Words used up by grown-ups joining in. They count towards the length of the game, not towards anyone's practice. */
     private var guestTrials = 0
 
-    val isFinished get() = countedTrials + guestTrials >= trialsTarget
+    /** Open-ended games (Pairs, the caterpillar) carry on past the usual practice amount until the game itself says it is over. */
+    var openEnded = false
+    private var closed = false
+    /** Ends an open-ended game. */
+    fun finishNow() { closed = true }
+    val isFinished get() = if (openEnded) closed else countedTrials + guestTrials >= trialsTarget
+    /** How many steps a player takes before the turn passes on (Pairs: two cards). One in most games. */
+    var stepsPerTurn = 1
+    private var stepsThisTurn = 0
+    /** Passes the turn on early. */
+    fun endTurn() {
+        stepsThisTurn = 0
+        if (seats.size > 1 && currentItem == null) currentSeat = (currentSeat + 1) % seats.size
+    }
     val seat get() = seats[currentSeat]
     val seatIndex get() = currentSeat
     val seatCount get() = seats.size
@@ -80,7 +93,7 @@ class SessionRunner(
     }
 
     /** Repetitions for the current step: the last step may be shorter so the total is exact. */
-    private fun repsThisStep() = minOf(repetitions, trialsTarget - stepsDone * repetitions).coerceAtLeast(1)
+    private fun repsThisStep() = if (openEnded) repetitions else minOf(repetitions, trialsTarget - stepsDone * repetitions).coerceAtLeast(1)
 
     /** The item for the next step (or the same item again for a repetition or retry). */
     fun currentOrNext(): PracticeItem {
@@ -177,7 +190,11 @@ class SessionRunner(
     private fun finishStep() {
         stepsDone++
         currentItem = null
-        if (seats.size > 1) currentSeat = (currentSeat + 1) % seats.size
+        stepsThisTurn++
+        if (stepsThisTurn >= stepsPerTurn) {
+            stepsThisTurn = 0
+            if (seats.size > 1) currentSeat = (currentSeat + 1) % seats.size
+        }
     }
 
     /** SCR-05: re-mark the last scored trial. */
@@ -198,7 +215,11 @@ class SessionRunner(
 }
 
 /** GAM-02 for Ladder Climb: natural dice values that land the token on the top square on the last step. */
-class LadderPlan(val squares: Int, val ladders: Map<Int, Int>, val slides: Map<Int, Int>, val rolls: List<Int>, val path: List<Int>) {
+class LadderPlan(
+    val squares: Int, val ladders: Map<Int, Int>, val slides: Map<Int, Int>, val rolls: List<Int>, val path: List<Int>,
+    /** Presents: landing on one moves the counter a few squares on (or, now and then, back). */
+    val presents: Map<Int, Int> = emptyMap(),
+) {
     companion object {
         /** About 30 squares at the default practice amount; scales with the number of rolls (7.3). */
         fun boardSize(steps: Int) = if (steps <= 4) steps * 5 else (((steps * 2.2) / 10).toInt() * 10).coerceIn(20, 100)
@@ -225,6 +246,35 @@ class LadderPlan(val squares: Int, val ladders: Map<Int, Int>, val slides: Map<I
             return if (s in 2..n - 2 && s != a && (s > a) == up) s else b
         }
 
+        /**
+         * One plan for each player on the same board. The winner lands on the top square on their last roll; the others
+         * finish their rolls somewhere below it. [turns] is how many rolls each player gets.
+         */
+        fun createShared(turns: List<Int>, winner: Int, random: Random = Random.Default): List<LadderPlan> {
+            val w = winner.coerceIn(0, turns.size - 1)
+            val lead = create(turns[w].coerceAtLeast(1), random)
+            return turns.mapIndexed { i, t ->
+                if (i == w) lead
+                else tryCreate(t.coerceAtLeast(1), lead.squares, random, maxSlides = t.coerceAtLeast(1), finish = false)
+                    ?: LadderPlan(lead.squares, lead.ladders, lead.slides, List(t.coerceAtLeast(1)) { 1 }, (1..t.coerceAtLeast(1)).toList())
+            }
+        }
+
+        /** Where the presents sit and where each one sends the counter. The same for every plan on a board of this size. */
+        internal fun presentsFor(n: Int, ladders: Map<Int, Int>, slides: Map<Int, Int>): Map<Int, Int> {
+            if (n < 16) return emptyMap()
+            val taken = (ladders.keys + ladders.values + slides.keys + slides.values).toMutableSet()
+            val out = LinkedHashMap<Int, Int>()
+            for ((f, d) in listOf(0.18 to 2, 0.30 to -1, 0.47 to 3, 0.60 to 2, 0.76 to -2, 0.86 to 1)) {
+                val a = (n * f).toInt().coerceIn(3, n - 3)
+                val b = a + d
+                if (b < 2 || b > n - 1 || a in taken || b in taken) continue
+                out[a] = b
+                taken.add(a); taken.add(b)
+            }
+            return out
+        }
+
         fun create(steps: Int, random: Random = Random.Default): LadderPlan {
             // Shrink the board until the plan needs at most one slide (slides are gentle and rare, GAM-03).
             var size = boardSize(steps)
@@ -235,22 +285,23 @@ class LadderPlan(val squares: Int, val ladders: Map<Int, Int>, val slides: Map<I
             }
         }
 
-        private fun tryCreate(steps: Int, n: Int, random: Random, maxSlides: Int): LadderPlan? {
+        private fun tryCreate(steps: Int, n: Int, random: Random, maxSlides: Int, finish: Boolean = true): LadderPlan? {
             // Three ladders and two slides, spaced along the board (scaled from a 30-square board).
             fun at(f: Double) = (n * f).toInt().coerceIn(2, n - 2)
             fun link(from: Double, to: Double) = at(from).let { a -> a to straighten(a, at(to), n) }
             val ladders = mapOf(link(0.10, 0.37), link(0.43, 0.63), link(0.70, 0.90)).filter { (a, b) -> b > a }
             val slides = mapOf(link(0.53, 0.33), link(0.83, 0.60)).filter { (a, b) -> b < a && a !in ladders }
-            fun land(p: Int) = ladders[p] ?: slides[p] ?: p
+            val presents = presentsFor(n, ladders, slides)
+            fun land(p: Int) = ladders[p] ?: slides[p] ?: presents[p] ?: p
             fun cost(p: Int, d: Int) = if (slides.containsKey(p + d)) 1 else 0
             val inf = Int.MAX_VALUE / 2
             // best[r][p]: fewest slides on a path landing exactly on n from p in exactly r rolls.
             val best = Array(steps + 1) { IntArray(n + 1) { inf } }
-            best[0][n] = 0
+            if (finish) best[0][n] = 0 else for (p in 0 until n) best[0][p] = 0
             for (r in 1..steps) for (p in 0 until n) for (d in 1..6) {
                 if (p + d > n) continue
                 val q = land(p + d)
-                if ((q == n) != (r == 1)) continue
+                if ((q == n) != (finish && r == 1)) continue
                 val c = cost(p, d) + best[r - 1][q]
                 if (c < best[r][p]) best[r][p] = c
             }
@@ -261,15 +312,16 @@ class LadderPlan(val squares: Int, val ladders: Map<Int, Int>, val slides: Map<I
             var p = 0
             for (r in steps downTo 1) {
                 val options = (1..6).filter { d ->
-                    p + d <= n && land(p + d).let { q -> (q == n) == (r == 1) && cost(p, d) + best[r - 1][q] <= budget }
+                    p + d <= n && land(p + d).let { q -> (q == n) == (finish && r == 1) && cost(p, d) + best[r - 1][q] <= budget }
                 }
+                if (options.isEmpty()) return null
                 val pick = options.random(random)
                 budget -= cost(p, pick)
                 rolls.add(pick)
                 p = land(p + pick)
                 path.add(p)
             }
-            return LadderPlan(n, ladders, slides, rolls, path)
+            return LadderPlan(n, ladders, slides, rolls, path, presents)
         }
     }
 }

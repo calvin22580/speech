@@ -122,3 +122,17 @@ Testers asked to play with the device held upright. Decisions made on Calvin's b
 - The home screen, sticker book, end screen and game set-up stack their panels when upright. The map runs down the screen in two columns.
 - The sticker book keeps sticker positions as a share of the page, so a page looks slightly different upright and sideways.
 - A family that wants one orientation can use the device's own rotation lock. There is no separate setting in the app.
+
+## Round three tester feedback (December 2026)
+
+Decisions made on Calvin's behalf while working through the sixteen points. Each can be changed.
+
+- **Grown-up buttons when playing together.** The score buttons now work on every turn. On a turn that is nobody's practice (a grown-up joining in, or a card from another child's sounds) any button simply moves the game on and nothing is recorded.
+- **Names under the pictures** on the "who is playing" row, in small letters. "A grown-up" is shortened to "Grown-up" so it fits.
+- **Ladder.** Every player, the grown-up included, has their own counter on the same board. One player, picked at random each game, is quietly steered to the star; the others finish below it. The game still ends after the usual number of words, so everyone gets their turns. An arrow points at the dice when it is time to roll. The next square lights up and that square is tapped to hop (if nobody taps for nine seconds the game hops for them, so it cannot get stuck). Presents move the counter on two or three squares, or now and then back one or two. An extra roll was not used, because it would change how many words are practised.
+- **Bigger ladder with adult scoring on.** On phones the scoring bar is slimmer (118 points instead of 150), the word panel is a little narrower and the dice strip shrinks, which makes each square about a third bigger.
+- **Pairs.** Each player turns two cards, then the turn passes, match or not. The board has half as many pairs as the practice amount (ten pairs, twenty cards, at the default of twenty words; never more than ten pairs) and the game runs until every pair is found, however many words that takes. The row of stars counts pairs found. On small screens the star pile at the side makes way so the cards stay big enough to tap.
+- **Results at the end.** Treasure dig shows the diamonds each player found; the ladder says who reached the star first; pairs shows who found the most. Treasure dig: about four in ten finds are diamonds, and three diamonds in a line (across, down or slanting) earn three bonus points.
+- **Balloon pop.** Balloons now float up and sway, so they have to be caught. Every pop drops a prize into a tray, and every fifth balloon is golden and sets off a shower of stars.
+- **Rocket.** The sky shows where the rocket is going. After blast-off the rocket lands on that planet and the game says so, then explains that a new rocket is built there to fly on to the next one. Each new rocket has a different shape (classic, slim, chunky) and the ground changes to the planet it stands on. Planets in order: the Moon, the red planet, the ringed planet, the ice planet, the green planet.
+- **Lowering the keyboard.** A "Done" button sits just above the keyboard everywhere in the app; on iPhone a tap outside a text box lowers it too.

@@ -65,7 +65,20 @@ public final class SessionRunner {
     /// Words used up by grown-ups joining in. They count towards the length of the game, not towards anyone's practice.
     private var guestTrials = 0
 
-    public var isFinished: Bool { countedTrials + guestTrials >= trialsTarget }
+    /// Open-ended games (Pairs, the caterpillar) carry on past the usual practice amount until the game itself says it is over.
+    public var openEnded = false
+    private var closed = false
+    /// Ends an open-ended game.
+    public func finishNow() { closed = true }
+    public var isFinished: Bool { openEnded ? closed : countedTrials + guestTrials >= trialsTarget }
+    /// How many steps a player takes before the turn passes on (Pairs: two cards). One in most games.
+    public var stepsPerTurn = 1
+    private var stepsThisTurn = 0
+    /// Passes the turn on early (Pairs: a player who finds a match does not get stuck half way through a turn).
+    public func endTurn() {
+        stepsThisTurn = 0
+        if seats.count > 1 && currentItem == nil { currentSeat = (currentSeat + 1) % seats.count }
+    }
     public var seat: Seat { seats[currentSeat] }
     public var seatIndex: Int { currentSeat }
     public var seatCount: Int { seats.count }
@@ -92,7 +105,7 @@ public final class SessionRunner {
     }
 
     /// Repetitions for the current step: the last step may be shorter so the total is exact.
-    private func repsThisStep() -> Int { max(min(repetitions, trialsTarget - stepsDone * repetitions), 1) }
+    private func repsThisStep() -> Int { openEnded ? repetitions : max(min(repetitions, trialsTarget - stepsDone * repetitions), 1) }
 
     /// The item for the next step (or the same item again for a repetition or retry).
     public func currentOrNext() -> PracticeItem {
@@ -187,7 +200,11 @@ public final class SessionRunner {
     private func finishStep() {
         stepsDone += 1
         currentItem = nil
-        if seats.count > 1 { currentSeat = (currentSeat + 1) % seats.count }
+        stepsThisTurn += 1
+        if stepsThisTurn >= stepsPerTurn {
+            stepsThisTurn = 0
+            if seats.count > 1 { currentSeat = (currentSeat + 1) % seats.count }
+        }
     }
 
     /// SCR-05: re-mark the last scored trial.
@@ -215,6 +232,8 @@ public struct LadderPlan {
     public let slides: [Int: Int]
     public let rolls: [Int]
     public let path: [Int]
+    /// Presents: landing on one moves the counter a few squares on (or, now and then, back).
+    public var presents: [Int: Int] = [:]
 
     /// About 30 squares at the default practice amount; scales with the number of rolls (7.3).
     public static func boardSize(_ steps: Int) -> Int {
@@ -242,6 +261,19 @@ public struct LadderPlan {
         return (s >= 2 && s <= n - 2 && s != a && (s > a) == up) ? s : b
     }
 
+    /// One plan for each player on the same board. The winner lands on the top square on their last roll; the others
+    /// finish their rolls somewhere below it. `turns` is how many rolls each player gets.
+    public static func createShared(turns: [Int], winner: Int, rng: inout Rng) -> [LadderPlan] {
+        let w = min(max(winner, 0), turns.count - 1)
+        let lead = create(max(turns[w], 1), rng: &rng)
+        return turns.enumerated().map { i, t in
+            if i == w { return lead }
+            return tryCreate(max(t, 1), lead.squares, &rng, maxSlides: max(t, 1), finish: false)
+                ?? LadderPlan(squares: lead.squares, ladders: lead.ladders, slides: lead.slides, rolls: Array(repeating: 1, count: max(t, 1)),
+                              path: Array(1...max(t, 1)), presents: [:])
+        }
+    }
+
     public static func create(_ steps: Int, rng: inout Rng) -> LadderPlan {
         // Shrink the board until the plan needs at most one slide (slides are gentle and rare, GAM-03).
         var size = boardSize(steps)
@@ -250,12 +282,26 @@ public struct LadderPlan {
             size -= 1
             if size < steps {
                 return tryCreate(steps, steps, &rng, maxSlides: steps)
-                    ?? LadderPlan(squares: steps, ladders: [:], slides: [:], rolls: Array(repeating: 1, count: steps), path: Array(1...max(steps, 1)))
+                    ?? LadderPlan(squares: steps, ladders: [:], slides: [:], rolls: Array(repeating: 1, count: steps), path: Array(1...max(steps, 1)), presents: [:])
             }
         }
     }
 
-    private static func tryCreate(_ steps: Int, _ n: Int, _ rng: inout Rng, maxSlides: Int) -> LadderPlan? {
+    /// Where the presents sit and where each one sends the counter. The same for every plan on a board of this size.
+    static func presentsFor(_ n: Int, ladders: [Int: Int], slides: [Int: Int]) -> [Int: Int] {
+        guard n >= 16 else { return [:] }
+        var taken = Set(ladders.keys).union(ladders.values).union(slides.keys).union(slides.values)
+        var out: [Int: Int] = [:]
+        for (f, d) in [(0.18, 2), (0.30, -1), (0.47, 3), (0.60, 2), (0.76, -2), (0.86, 1)] {
+            let a = min(max(Int(Double(n) * f), 3), n - 3), b = a + d
+            if b < 2 || b > n - 1 || taken.contains(a) || taken.contains(b) { continue }
+            out[a] = b
+            taken.insert(a); taken.insert(b)
+        }
+        return out
+    }
+
+    private static func tryCreate(_ steps: Int, _ n: Int, _ rng: inout Rng, maxSlides: Int, finish: Bool = true) -> LadderPlan? {
         guard n >= 4 else { return nil }
         func at(_ f: Double) -> Int { min(max(Int(Double(n) * f), 2), n - 2) }
         var ladders: [Int: Int] = [:]
@@ -263,18 +309,19 @@ public struct LadderPlan {
         for (a, b) in [link(0.10, 0.37), link(0.43, 0.63), link(0.70, 0.90)] where b > a && ladders[a] == nil { ladders[a] = b }
         var slides: [Int: Int] = [:]
         for (a, b) in [link(0.53, 0.33), link(0.83, 0.60)] where b < a && ladders[a] == nil && slides[a] == nil { slides[a] = b }
-        func land(_ p: Int) -> Int { ladders[p] ?? slides[p] ?? p }
+        let presents = presentsFor(n, ladders: ladders, slides: slides)
+        func land(_ p: Int) -> Int { ladders[p] ?? slides[p] ?? presents[p] ?? p }
         func cost(_ p: Int, _ d: Int) -> Int { slides[p + d] != nil ? 1 : 0 }
         let inf = Int.max / 2
         // best[r][p]: fewest slides on a path landing exactly on n from p in exactly r rolls.
         var best = Array(repeating: Array(repeating: inf, count: n + 1), count: steps + 1)
-        best[0][n] = 0
+        if finish { best[0][n] = 0 } else { for p in 0..<n { best[0][p] = 0 } }
         if steps >= 1 {
             for r in 1...steps {
                 for p in 0..<n {
                     for d in 1...6 where p + d <= n {
                         let q = land(p + d)
-                        if (q == n) != (r == 1) { continue }
+                        if (q == n) != (finish && r == 1) { continue }
                         let c = cost(p, d) + best[r - 1][q]
                         if c < best[r][p] { best[r][p] = c }
                     }
@@ -291,7 +338,7 @@ public struct LadderPlan {
             let options = (1...6).filter { d in
                 guard p + d <= n else { return false }
                 let q = land(p + d)
-                return (q == n) == (r == 1) && cost(p, d) + best[r - 1][q] <= budget
+                return (q == n) == (finish && r == 1) && cost(p, d) + best[r - 1][q] <= budget
             }
             guard let pick = options.randomElement(using: &rng) else { return nil }
             budget -= cost(p, pick)
@@ -300,7 +347,7 @@ public struct LadderPlan {
             path.append(p)
             r -= 1
         }
-        return LadderPlan(squares: n, ladders: ladders, slides: slides, rolls: rolls, path: path)
+        return LadderPlan(squares: n, ladders: ladders, slides: slides, rolls: rolls, path: path, presents: presents)
     }
 }
 

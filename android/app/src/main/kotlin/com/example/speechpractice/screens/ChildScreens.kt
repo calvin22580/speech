@@ -493,14 +493,19 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                     Icon(iconFor("people"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // Each player's name sits in small letters under their picture, so it is clear who is being added.
                         item {
-                            Box(Modifier.size(48.dp).border(4.dp, Theme.sun, CircleShape).semantics { contentDescription = profile.nickname + ", playing" }, contentAlignment = Alignment.Center) {
-                                AvatarBubble(app.avatar(profile.avatarId), 40.dp)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.size(48.dp).border(4.dp, Theme.sun, CircleShape).semantics { contentDescription = profile.nickname + ", playing" }, contentAlignment = Alignment.Center) {
+                                    AvatarBubble(app.avatar(profile.avatarId), 40.dp)
+                                }
+                                PlayerName(profile.nickname, on = true)
                             }
                         }
                         items(listOf(GROWN_UP) + friends.map { it.id }) { id ->
                             val friend = friends.firstOrNull { it.id == id }
                             val on = id in others
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
                                 Modifier.size(48.dp).squish {
                                     others = if (on) others - id else if (others.size < MAX_PLAYERS - 1) others + id else others
@@ -517,6 +522,8 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                                 }
                                 if (on) Icon(iconFor("check"), contentDescription = null, tint = Color.White,
                                     modifier = Modifier.align(Alignment.BottomEnd).size(18.dp).background(Theme.brand, CircleShape).padding(2.dp))
+                            }
+                            PlayerName(friend?.nickname ?: "Grown-up", on)
                             }
                         }
                     }
@@ -781,4 +788,10 @@ fun StickerBookScreen(app: AppState, profileId: String) {
         trayPart(Modifier.width(220.dp).fillMaxHeight())
     }
     LaunchedEffect(open) { if (page > open - 1) page = open - 1 }
+}
+
+@Composable
+private fun PlayerName(name: String, on: Boolean) {
+    Text(name, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = if (on) Theme.ink else Theme.inkSoft, maxLines = 1,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.width(58.dp))
 }

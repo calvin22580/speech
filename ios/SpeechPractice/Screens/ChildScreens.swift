@@ -487,6 +487,7 @@ struct GameSetupView: View {
     private func playerButton(_ id: String, name: String, avatar: Avatar?) -> some View {
         let on = others.contains(id)
         return Button { toggle(id) } label: {
+          VStack(spacing: 1) {
             ZStack {
                 if let avatar { AvatarBubble(avatar: avatar, size: 42, item: nil) } else {
                     Image(systemName: "person.fill").font(.system(size: 19, weight: .bold)).foregroundColor(.white)
@@ -499,9 +500,17 @@ struct GameSetupView: View {
                 if on { Image(systemName: "checkmark.circle.fill").font(.system(size: 16)).foregroundColor(Theme.brand).background(Circle().fill(Color.white)) }
             }
             .frame(width: 48, height: 48)
+            playerName(name, on: on)
+          }
         }
         .buttonStyle(SquishStyle())
         .accessibilityLabel(name).accessibilityValue(on ? "Playing" : "Not playing").accessibilityHint("Tap to add or take out of this game")
+    }
+
+    /// The player's name in small letters under their picture, so it is clear who is being added.
+    private func playerName(_ name: String, on: Bool) -> some View {
+        Text(name).font(.brand(11, .bold)).foregroundColor(on ? Theme.ink : Theme.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
+            .frame(width: 58)
     }
 
     /// "Who's playing?": this child, then other children and a grown-up to tap in. Up to four take turns.
@@ -511,9 +520,13 @@ struct GameSetupView: View {
             Image(systemName: "person.2.fill").font(.system(size: 15, weight: .bold)).foregroundColor(Theme.inkSoft).accessibilityHidden(true)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
-                    AvatarBubble(avatar: app.avatar(profile.avatarId), size: 42, item: nil).overlay(Circle().stroke(Theme.sun, lineWidth: 4))
-                        .frame(width: 48, height: 48).accessibilityLabel(profile.nickname + ", playing")
-                    playerButton(AppState.grownUp, name: "A grown-up", avatar: nil)
+                    VStack(spacing: 1) {
+                        AvatarBubble(avatar: app.avatar(profile.avatarId), size: 42, item: nil).overlay(Circle().stroke(Theme.sun, lineWidth: 4))
+                            .frame(width: 48, height: 48)
+                        playerName(profile.nickname, on: true)
+                    }
+                    .accessibilityElement(children: .ignore).accessibilityLabel(profile.nickname + ", playing")
+                    playerButton(AppState.grownUp, name: "Grown-up", avatar: nil)
                     ForEach(Array(friends)) { p in playerButton(p.id, name: p.nickname, avatar: app.avatar(p.avatarId)) }
                 }
                 .padding(.vertical, 2).padding(.horizontal, 2)

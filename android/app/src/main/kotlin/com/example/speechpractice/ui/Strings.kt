@@ -26,12 +26,12 @@ object S {
 
     // Game rules: one spoken sentence each (GAM-05)
     val rules = mapOf(
-        "ladder" to "Say the word, roll the dice, then tap your friend to hop up the board.",
-        "balloon" to "Tap a balloon, say the word, and pop it!",
+        "ladder" to "Say the word, roll the dice, then tap the next square to hop up the board.",
+        "balloon" to "Catch a balloon, say the word, and pop it!",
         "monster" to "Pick a card, say the word, then feed it to the monster.",
-        "dig" to "Tap a sand hill to dig up a picture, say it, and find the treasure.",
-        "rocket" to "Say the word, then choose the next piece for your rocket.",
-        "pairs" to "Turn over two cards and say both words.",
+        "dig" to "Tap a sand hill to dig and say the word. Three diamonds in a line wins a bonus!",
+        "rocket" to "Say the word, then choose the next piece. Finish your rocket to fly to a new planet!",
+        "pairs" to "Turn over two cards and say both words. Find all the pairs!",
     )
 
     // Adult area

@@ -28,12 +28,12 @@
     "Keep going to fill your rainbow!",
     "Your rainbow is full!",
     "All done for today. See you tomorrow!",
-    "Say the word, roll the dice, then tap your friend to hop up the board.",
-    "Tap a balloon, say the word, and pop it!",
+    "Say the word, roll the dice, then tap the next square to hop up the board.",
+    "Catch a balloon, say the word, and pop it!",
     "Pick a card, say the word, then feed it to the monster.",
-    "Tap a sand hill to dig up a picture, say it, and find the treasure.",
-    "Say the word, then choose the next piece for your rocket.",
-    "Turn over two cards and say both words.",
+    "Tap a sand hill to dig and say the word. Three diamonds in a line wins a bonus!",
+    "Say the word, then choose the next piece. Finish your rocket to fly to a new planet!",
+    "Turn over two cards and say both words. Find all the pairs!",
     "Three.",
     "Two.",
     "One.",
@@ -48,6 +48,11 @@
     "Ask a grown-up to help.",
     "Look at all the words you said!",
     "Fill this page to open the next one.",
-    "Your go!"
+    "Your go!",
+    "A present!",
+    "First to the star!",
+    "Three in a line!",
+    "You landed on a new planet!",
+    "You landed! Now build a new rocket to fly even further."
   ]
 }

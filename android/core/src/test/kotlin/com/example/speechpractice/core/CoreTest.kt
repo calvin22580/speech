@@ -292,8 +292,53 @@ class GamesTest {
             assertTrue(plan.rolls.all { it in 1..6 })
             assertEquals(plan.squares, plan.path.last())
             assertTrue(plan.path.dropLast(1).all { it < plan.squares }, "reached the top early: $steps")
-            assertTrue(plan.path.zipWithNext().count { (a, b) -> b < a } <= 1, "slides should be rare: $steps")
+            val before = listOf(0) + plan.path.dropLast(1)
+            assertTrue(before.zip(plan.rolls).count { (p, d) -> (p + d) in plan.slides } <= 1, "slides should be rare: $steps")
         }
+    }
+
+    @Test fun ladderSharedBoardHasOneWinner() {
+        for (turns in listOf(listOf(10, 10), listOf(7, 7, 6), listOf(5, 5, 5, 5), listOf(3, 2))) repeat(5) { seed ->
+            for (w in turns.indices) {
+                val plans = LadderPlan.createShared(turns, w, Random(seed))
+                assertEquals(turns.size, plans.size)
+                plans.forEachIndexed { i, p ->
+                    assertEquals(plans[w].squares, p.squares)
+                    assertEquals(turns[i], p.rolls.size)
+                    assertTrue(p.rolls.all { it in 1..6 })
+                    if (i == w) assertEquals(p.squares, p.path.last()) else assertTrue(p.path.all { it < p.squares }, "only the winner reaches the top")
+                    // Every landing follows the board's own ladders, slides and presents.
+                    var pos = 0
+                    p.rolls.zip(p.path).forEach { (d, q) ->
+                        val raw = pos + d
+                        assertEquals(p.ladders[raw] ?: p.slides[raw] ?: p.presents[raw] ?: raw, q)
+                        pos = q
+                    }
+                }
+            }
+        }
+    }
+
+    @Test fun pairsTakesTwoCardsPerTurnAndRunsUntilTheGameEndsIt() {
+        val sink = MemorySink()
+        val a = profile()
+        val seats = listOf(Seat(a, PracticeEngine(pack).sequencer(listOf(target("a", "k", Position.INITIAL)), a.ageBand, emptyList(), Random(1))),
+            Seat(a, PracticeEngine(pack).sequencer(listOf(target("a", "k", Position.INITIAL)), a.ageBand, emptyList(), Random(2)), guest = true))
+        val session = Session("s1", "pairs", "jungle", 0, scored = false, scoringMode = ScoringMode.THREE, appVersion = "1.0.0", contentVersion = pack.version, players = listOf(a.id))
+        var n = 0
+        val r = SessionRunner(session, seats, sink, newId = { "t${++n}" })
+        r.stepsPerTurn = 2
+        r.openEnded = true
+        val order = ArrayList<Int>()
+        repeat(60) {
+            order.add(r.seatIndex)
+            r.currentOrNext()
+            if (r.turnIsLogged) r.complete(Result.UNSCORED, CompletedBy.CHILD_TAP, false, 0) else r.completeUnlogged()
+        }
+        assertEquals(listOf(0, 0, 1, 1, 0, 0, 1, 1), order.take(8))
+        assertFalse(r.isFinished, "an open-ended game does not stop at the practice amount")
+        r.finishNow()
+        assertTrue(r.isFinished)
     }
 
     @Test fun digLayout() {

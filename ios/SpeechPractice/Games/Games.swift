@@ -50,21 +50,79 @@ private struct DieView: View {
     }
 }
 
-/// The end-of-game cheer shown over the board.
+/// Any player's playing piece: a child's animal friend, or a grown-up joining in.
+struct PlayerToken: View {
+    let player: Player
+    let size: CGFloat
+    var body: some View {
+        if let a = player.avatar { AvatarBubble(avatar: a, size: size, item: player.item) } else {
+            Image(systemName: "person.fill").font(.system(size: size * 0.5, weight: .bold)).foregroundColor(.white)
+                .frame(width: size, height: size).background(Circle().fill(Theme.inkSoft))
+                .overlay(Circle().stroke(Color.white, lineWidth: max(2, size * 0.07)))
+                .accessibilityLabel(player.name)
+        }
+    }
+}
+
+/// One player's line in the end-of-game results.
+struct ResultRow: Identifiable {
+    let id: Int
+    let player: Player
+    let count: Int
+    var bonus = 0
+}
+
+/// The end-of-game cheer shown over the board, with the results when the game has some (who won, how many each player found).
 private struct Finale: View {
     let c: GameHost
     let art: String
+    var title: String?
+    var rows: [ResultRow] = []
+    /// What the numbers count: "star" or the name of a picture.
+    var icon = "star"
     var body: some View {
+        let compact = title != nil || !rows.isEmpty
         ZStack {
             ConfettiBurst(key: 1, calm: c.calm, count: 48)
-            HStack(spacing: 8) {
-                Pip(pose: .cheer, size: 130, calm: c.calm)
-                Art(name: art).frame(width: 150, height: 150)
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    Pip(pose: .cheer, size: compact ? 84 : 130, calm: c.calm)
+                    Art(name: art).frame(width: compact ? 92 : 150, height: compact ? 92 : 150)
+                }
+                if let title {
+                    Text(title).font(.brand(21, .black)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
+                        .lineLimit(2).minimumScaleFactor(0.6)
+                }
+                ForEach(rows) { r in
+                    HStack(spacing: 8) {
+                        PlayerToken(player: r.player, size: 30)
+                        Text(r.player.name).font(.brand(17, .bold)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+                        Spacer(minLength: 8)
+                        if icon == "star" { Star(size: 22) } else { Art(name: icon).frame(width: 26, height: 26) }
+                        Text("\(r.count)").font(.brand(20, .black)).foregroundColor(Theme.ink)
+                        if r.bonus > 0 { Text("+\(r.bonus)").font(.brand(17, .black)).foregroundColor(Theme.grape) }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(r.player.name): \(r.count)" + (r.bonus > 0 ? ", bonus \(r.bonus)" : ""))
+                }
             }
-            .padding(20)
+            .padding(compact ? 16 : 20)
+            .frame(maxWidth: compact ? 330 : nil)
             .panel(radius: 36)
+            .padding(.horizontal, 10)
         }
         .transition(.scale.combined(with: .opacity))
+    }
+}
+
+/// A short message that pops up over a game (a present, a bonus).
+private struct GameNote: View {
+    let text: String
+    var body: some View {
+        Text(text).font(.brand(22, .black)).foregroundColor(.white).multilineTextAlignment(.center)
+            .padding(.horizontal, 18).padding(.vertical, 10)
+            .background(Capsule().fill(Theme.grape).shadow(color: Theme.shadow, radius: 6, y: 3))
+            .transition(.scale.combined(with: .opacity))
     }
 }
 
@@ -104,9 +162,10 @@ private struct SlideShape: Shape {
 struct LadderClimb: View {
     @ObservedObject var c: GameHost
     private enum Phase { case word, roll, rolling, hop, moving, done }
-    @State private var plan: LadderPlan?
-    @State private var surprises: Set<Int> = []
-    @State private var pos = 0
+    /// One plan for each player, all on the same board.
+    @State private var plans: [LadderPlan] = []
+    @State private var pos: [Int] = []
+    @State private var winner = 0
     @State private var turn = 0
     @State private var die = 6
     @State private var hopsLeft = 0
@@ -115,20 +174,30 @@ struct LadderClimb: View {
     @State private var pulse = false
     @State private var confetti = 0
     @State private var celebrate = false
+    @State private var note: String?
+
+    private var count: Int { max(c.players.count, 1) }
+    /// Whose counter moves on this turn, and which of their rolls it is.
+    private var who: Int { turn % count }
+    private var rollIndex: Int { turn / count }
+    private func place(_ i: Int) -> Int { i < pos.count ? pos[i] : 0 }
 
     var body: some View {
         ZStack {
             WorldBackground(world: c.theme, dim: 0.15)
             GeometryReader { g in
-                if let plan {
+                if let plan = plans.first {
                     // Upright, the board takes the full width: the die sits above it and the start square below.
                     let upright = g.size.height > g.size.width * 1.2
-                    let side: CGFloat = upright ? 0 : 96 * big
+                    // With the grown-up's buttons at the side there is less room, so the die strip slims down and the board grows.
+                    let tight = !upright && g.size.width < 430
+                    let dieSize: CGFloat = (tight ? 62 : 78) * big
+                    let side: CGFloat = upright ? 0 : dieSize + 16
                     let head: CGFloat = upright ? 92 * big : 0
                     let foot: CGFloat = upright ? 64 * big : 0
                     let cols = LadderPlan.columns(plan.squares)
                     let rows = (plan.squares + cols - 1) / cols
-                    let cell = min((g.size.width - side - 16) / CGFloat(cols), (g.size.height - topBar - head - foot - 12) / CGFloat(rows))
+                    let cell = min((g.size.width - side - 12) / CGFloat(cols), (g.size.height - topBar - head - foot - 12) / CGFloat(rows))
                     let ox = side + (g.size.width - side - cell * CGFloat(cols)) / 2
                     let oy = topBar + head + (g.size.height - topBar - head - foot - 8 - cell * CGFloat(rows)) / 2
                     let centre: (Int) -> CGPoint = { sq in
@@ -140,22 +209,11 @@ struct LadderClimb: View {
                         let col = r % 2 == 0 ? k : cols - 1 - k // the path winds up the board
                         return CGPoint(x: ox + (CGFloat(col) + 0.5) * cell, y: oy + (CGFloat(rows - 1 - r) + 0.5) * cell)
                     }
+                    let diePoint = CGPoint(x: upright ? g.size.width / 2 : side / 2 + 4, y: topBar + (upright ? 44 * big : dieSize / 2 + 8))
                     ZStack(alignment: .topLeading) {
                         RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.worldDeep[c.theme % 3].opacity(0.5))
                             .frame(width: cell * CGFloat(cols) + 10, height: cell * CGFloat(rows) + 10).offset(x: ox - 5, y: oy - 5)
-                        ForEach(1...plan.squares, id: \.self) { sq in
-                            let pt = centre(sq)
-                            ZStack {
-                                RoundedRectangle(cornerRadius: cell * 0.22, style: .continuous)
-                                    .fill(sq == plan.squares ? Theme.sun : Color.white.opacity(sq % 2 == 0 ? 0.94 : 0.76))
-                                if sq == plan.squares { Star(size: cell * 0.62) }
-                                else if surprises.contains(sq) {
-                                    Image(systemName: "gift.fill").font(.system(size: cell * 0.4, weight: .bold)).foregroundColor(Theme.grape)
-                                }
-                            }
-                            .frame(width: cell - 4, height: cell - 4)
-                            .position(pt)
-                        }
+                        squares(plan, cell: cell, centre: centre)
                         // Slides and ladders join the two squares they link, so the child can see where they lead.
                         ForEach(plan.slides.keys.sorted(), id: \.self) { a in
                             let shape = SlideShape(from: centre(a), to: centre(plan.slides[a] ?? a))
@@ -166,45 +224,48 @@ struct LadderClimb: View {
                             LadderShape(from: centre(a), to: centre(plan.ladders[a] ?? a), width: cell * 0.34)
                                 .stroke(Color(hex: 0x9A5A1E), style: StrokeStyle(lineWidth: cell * 0.085, lineCap: .round))
                         }
-                        Token(c: c, size: cell * 0.92)
-                            .scaleEffect(celebrate ? 1.35 : (phase == .hop && pulse && !c.calm ? 1.14 : 1))
-                            .position(centre(pos))
-                            .shadow(color: Theme.shadow, radius: 4, y: 3)
-                        // The whole board is the tap target for hopping, so small fingers don't have to hit the counter exactly.
-                        Color.clear.contentShape(Rectangle())
-                            .frame(width: g.size.width - side, height: g.size.height - topBar - head).offset(x: side, y: topBar + head)
-                            .onTapGesture { hop() }
-                            .allowsHitTesting(phase == .hop)
-                            .accessibilityLabel("Hop").accessibilityHint("Tap to hop to the next square")
+                        counters(cell: cell, centre: centre)
+                        if phase == .hop { nextSquare(plan, cell: cell, centre: centre) }
                         Button { roll() } label: {
-                            DieView(value: phase == .hop ? hopsLeft : die, size: 78 * big)
+                            DieView(value: phase == .hop ? hopsLeft : die, size: dieSize)
                                 .scaleEffect(phase == .roll && pulse && !c.calm ? 1.12 : 1)
                                 .opacity(phase == .roll || phase == .hop || phase == .rolling ? 1 : 0.55)
                         }
                         .buttonStyle(SquishStyle())
                         .disabled(phase != .roll)
                         .accessibilityHint("Tap to roll")
-                        .position(x: upright ? g.size.width / 2 : side / 2 + 4, y: topBar + (upright ? 44 : 50) * big)
+                        .position(diePoint)
+                        if phase == .roll {
+                            // An arrow points at the dice when it is time to roll.
+                            Image(systemName: upright ? "arrow.left" : "arrow.up").font(.system(size: 30 * big, weight: .black))
+                                .foregroundColor(Theme.sun).shadow(color: .black.opacity(0.35), radius: 3, y: 2)
+                                .offset(x: upright ? (pulse ? 0 : 12) : 0, y: upright ? 0 : (pulse ? 0 : 12))
+                                .position(x: diePoint.x + (upright ? dieSize / 2 + 30 * big : 0), y: diePoint.y + (upright ? 0 : dieSize / 2 + 26 * big))
+                                .accessibilityHidden(true)
+                        }
                     }
                 }
             }
             ConfettiBurst(key: confetti, calm: c.calm, count: 22)
-            if celebrate { Finale(c: c, art: "game_ladder") }
+            if let note { GameNote(text: note) }
+            if celebrate {
+                Finale(c: c, art: "game_ladder", title: c.isGroup ? "\(c.name(winner)) got to the star first!" : nil)
+            }
         }
         .onAppear {
-            if plan == nil {
+            if plans.isEmpty {
                 var rng = Rng()
-                let made = LadderPlan.create(c.steps, rng: &rng)
-                plan = made
-                // A few surprise squares that sparkle when landed on (never on a ladder, a slide or the last square).
-                let taken = Set(made.ladders.keys).union(made.ladders.values).union(made.slides.keys).union(made.slides.values)
-                let free = (2..<max(made.squares, 3)).filter { !taken.contains($0) }
-                surprises = Set(free.shuffled().prefix(max(2, made.squares / 8)))
+                // Everyone gets the same number of rolls where they can. One player, picked at random, is steered to the star.
+                let turns = (0..<count).map { i in (c.steps - i + count - 1) / count }
+                let able = (0..<count).filter { turns[$0] > 0 }
+                winner = able.randomElement() ?? 0
+                plans = LadderPlan.createShared(turns: turns, winner: winner, rng: &rng)
+                pos = Array(repeating: 0, count: count)
             }
             withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { pulse = true }
         }
         .task(id: turn) {
-            guard turn < c.steps, plan != nil else { return }
+            guard turn < c.steps, !plans.isEmpty else { return }
             phase = .word
             await c.pause(400)
             c.showPrompt(label: "I said it!", emoji: "sf:checkmark") { _ in phase = .roll; idle += 1 }
@@ -212,18 +273,71 @@ struct LadderClimb: View {
         .task(id: idle) {
             // If nobody taps for a while the game takes the next step itself, so it can never get stuck.
             guard phase == .roll || phase == .hop else { return }
-            try? await Task.sleep(nanoseconds: AutoPlay.on(c) ? 500_000_000 : 7_000_000_000)
+            try? await Task.sleep(nanoseconds: AutoPlay.on(c) ? 500_000_000 : 9_000_000_000)
             if Task.isCancelled { return }
             if phase == .roll { roll() } else if phase == .hop { hop() }
         }
     }
 
+    @ViewBuilder private func squares(_ plan: LadderPlan, cell: CGFloat, centre: @escaping (Int) -> CGPoint) -> some View {
+        ForEach(1...max(plan.squares, 1), id: \.self) { sq in
+            ZStack {
+                RoundedRectangle(cornerRadius: cell * 0.22, style: .continuous)
+                    .fill(sq == plan.squares ? Theme.sun : Color.white.opacity(sq % 2 == 0 ? 0.94 : 0.76))
+                if sq == plan.squares { Star(size: cell * 0.62) }
+                else if plan.presents[sq] != nil {
+                    Image(systemName: "gift.fill").font(.system(size: cell * 0.42, weight: .bold)).foregroundColor(Theme.grape)
+                }
+            }
+            .frame(width: cell - 4, height: cell - 4)
+            .position(centre(sq))
+        }
+    }
+
+    /// Everyone's counter. The player whose turn it is sits on top and a little bigger.
+    @ViewBuilder private func counters(cell: CGFloat, centre: @escaping (Int) -> CGPoint) -> some View {
+        let size = cell * (count > 1 ? 0.74 : 0.92)
+        ForEach(0..<count, id: \.self) { i in
+            let mine = i == who
+            let spread = count > 1 ? (CGFloat(i) - CGFloat(count - 1) / 2) * cell * 0.2 : 0
+            let pt = centre(place(i))
+            Group {
+                if count > 1 { PlayerToken(player: c.players[i], size: size) } else { Token(c: c, size: size) }
+            }
+            .scaleEffect(celebrate && i == winner ? 1.35 : (mine && phase == .hop && pulse && !c.calm ? 1.14 : 1))
+            .shadow(color: Theme.shadow, radius: 4, y: 3)
+            .position(x: pt.x + spread, y: pt.y - (mine && count > 1 ? cell * 0.08 : 0))
+            .zIndex(mine ? 2 : 1)
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// The square to hop to next lights up, and that is the one to tap.
+    private func nextSquare(_ plan: LadderPlan, cell: CGFloat, centre: (Int) -> CGPoint) -> some View {
+        let next = min(place(who) + 1, plan.squares)
+        return Button { hop() } label: {
+            ZStack {
+                RoundedRectangle(cornerRadius: cell * 0.22, style: .continuous).fill(Theme.sun.opacity(pulse && !c.calm ? 0.6 : 0.3))
+                RoundedRectangle(cornerRadius: cell * 0.22, style: .continuous).stroke(Theme.sunDark, lineWidth: 4)
+                Image(systemName: "hand.tap.fill").font(.system(size: cell * 0.4, weight: .bold)).foregroundColor(Theme.ink.opacity(0.75))
+            }
+            .frame(width: cell - 2, height: cell - 2)
+            .frame(width: max(cell, 58), height: max(cell, 58))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(SquishStyle())
+        .position(centre(next))
+        .zIndex(3)
+        .accessibilityLabel("Next square").accessibilityHint("Tap to hop")
+    }
+
     private func roll() {
-        guard phase == .roll, let plan else { return }
+        guard phase == .roll, who < plans.count else { return }
+        let rolls = plans[who].rolls
         phase = .rolling
         Task {
             if !c.calm { for _ in 0..<6 { die = Int.random(in: 1...6); c.effect(.tap); await sleepMs(80) } }
-            die = plan.rolls[turn] // the dice are quietly steered so the game ends at the top on the last word
+            die = rolls.isEmpty ? 1 : rolls[min(rollIndex, rolls.count - 1)] // the dice are quietly steered so one player ends on the star
             hopsLeft = die
             c.effect(.ding); Haptics.thud()
             phase = .hop
@@ -232,35 +346,49 @@ struct LadderClimb: View {
     }
 
     private func hop() {
-        guard phase == .hop, hopsLeft > 0, let plan else { return }
+        guard phase == .hop, hopsLeft > 0, who < plans.count, who < pos.count else { return }
+        let plan = plans[who]
         hopsLeft -= 1
-        withAnimation(.spring(response: 0.25, dampingFraction: 0.55)) { pos = min(pos + 1, plan.squares) }
+        withAnimation(.spring(response: 0.25, dampingFraction: 0.55)) { pos[who] = min(pos[who] + 1, plan.squares) }
         c.effect(.step); Haptics.tap()
         if hopsLeft > 0 { idle += 1; return }
         phase = .moving
-        Task { await land(plan) }
+        Task { await land(plan, who) }
     }
 
-    private func land(_ plan: LadderPlan) async {
-        let landed = plan.path[turn]
-        if landed != pos {
+    private func land(_ plan: LadderPlan, _ w: Int) async {
+        let landed = plan.path.isEmpty ? pos[w] : plan.path[min(rollIndex, plan.path.count - 1)]
+        if landed != pos[w] {
             await sleepMs(350)
-            c.effect(landed > pos ? .climb : .slide)
-            withAnimation(.easeInOut(duration: c.calm ? 0.2 : 0.9)) { pos = landed }
+            if plan.presents[pos[w]] != nil {
+                // A present: a few squares on, or now and then a square or two back.
+                let d = landed - pos[w]
+                confetti += 1
+                c.effect(.sparkle); Haptics.success()
+                c.say("A present!")
+                withAnimation(.spring()) { note = d > 0 ? "A present! Jump on \(d)!" : "A present! Hop back \(-d)." }
+                await c.pause(1100)
+            } else {
+                c.effect(landed > pos[w] ? .climb : .slide)
+            }
+            withAnimation(.easeInOut(duration: c.calm ? 0.2 : 0.9)) { pos[w] = landed }
             await sleepMs(c.calm ? 200 : 900)
-        } else if surprises.contains(pos) {
-            confetti += 1
-            c.effect(.sparkle); Haptics.success()
-            await c.pause(700)
+            withAnimation { note = nil }
         }
-        if turn == c.steps - 1 {
+        if turn >= c.steps - 1 {
             phase = .done
             withAnimation(.spring()) { celebrate = true }
             c.effect(.cheer); Haptics.success()
-            c.say("You made it to the top!")
-            await c.pause(2600)
+            c.say(c.isGroup ? "First to the star!" : "You made it to the top!")
+            await c.pause(c.isGroup ? 4200 : 2600)
             c.gameEnded()
         } else {
+            if landed >= plan.squares {
+                // Someone is on the star while the others still have a roll to take.
+                confetti += 1
+                c.effect(.cheer); Haptics.success()
+                await c.pause(700)
+            }
             turn += 1
         }
     }
@@ -268,9 +396,10 @@ struct LadderClimb: View {
 
 // MARK: - 2. Balloon Pop
 
-/// A balloon drawn in any colour, with a shine and a string.
+/// A balloon drawn in any colour, with a shine and a string. A golden one carries a star.
 private struct BalloonView: View {
     let color: Color
+    var gold = false
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
@@ -285,85 +414,116 @@ private struct BalloonView: View {
                     .frame(width: w * 0.86, height: h * 0.74).position(x: w * 0.5, y: h * 0.37)
                 Ellipse().fill(Color.white.opacity(0.55)).frame(width: w * 0.16, height: h * 0.2)
                     .rotationEffect(.degrees(28)).position(x: w * 0.33, y: h * 0.22)
+                if gold { Star(size: w * 0.36).position(x: w * 0.52, y: h * 0.4) }
             }
         }
     }
 }
 
+/// Balloons float up the screen and sway, so the child has to catch one. Each pop drops a prize into the tray, and a golden
+/// balloon now and then sets off a shower of stars.
 struct BalloonPop: View {
     @ObservedObject var c: GameHost
-    private struct Balloon: Identifiable { let id: Int; let color: Color; let phase: Double }
-    private let colors = [Theme.coral, Theme.sky, Theme.brand, Theme.sun, Theme.grape, Color(hex: 0xFF8FB1)]
-    @State private var wave: [Balloon] = []
-    @State private var gone: Set<Int> = []
+    private struct Balloon: Identifiable {
+        let id: Int; let color: Color; let lane: Double; let speed: Double; let phase: Double; let scale: CGFloat; let gold: Bool
+        /// Where it started (a share of the way up) and when.
+        let start: Double; let born: Double
+    }
+    private let colors = [Theme.coral, Theme.sky, Theme.brand, Theme.grape, Color(hex: 0xFF8FB1), Color(hex: 0x21B8B0)]
+    private let prizeArt = ["sp_gem", "sp_coin", "sp_shell", "star"]
+    @State private var live: [Balloon] = []
+    @State private var made = 0
     @State private var popped = 0
+    @State private var prizes: [String] = []
     @State private var confetti = 0
+    @State private var shower = 0
     @State private var ending = false
+    @State private var held: Int?
+    /// The balloons hold still while a word is up; the time spent waiting is taken off the clock.
+    @State private var pausedAt: Date?
+    @State private var lost: TimeInterval = 0
 
-    private var waveSize: Int { min(15, c.steps) }
+    private func clock(_ d: Date) -> Double { (pausedAt ?? d).timeIntervalSinceReferenceDate - lost }
 
-    private func makeWave(_ n: Int, base: Int) -> [Balloon] {
-        (0..<n).map { Balloon(id: base + $0, color: colors[$0 % colors.count], phase: Double.random(in: 0...6)) }
+    private func make(fresh: Bool) -> Balloon {
+        let n = made
+        made += 1
+        let gold = n % 5 == 4
+        return Balloon(id: n, color: gold ? Theme.sun : colors[n % colors.count], lane: (Double(n % 5) + 0.5) / 5 + Double.random(in: -0.05...0.05),
+                       speed: Double.random(in: 24...40), phase: Double.random(in: 0...6), scale: [0.85, 1, 1.15].randomElement() ?? 1, gold: gold,
+                       start: fresh && !c.calm ? 0 : Double.random(in: 0.2...0.8), born: clock(Date()))
     }
 
     var body: some View {
         ZStack {
             WorldBackground(world: c.theme)
-            VStack(spacing: 0) {
-                ZStack {
-                    TimelineView(.animation(minimumInterval: 1 / 30, paused: c.calm)) { tl in
-                        let t = tl.date.timeIntervalSinceReferenceDate
-                        let rows = stride(from: 0, to: wave.count, by: 5).map { Array(wave[$0..<min($0 + 5, wave.count)]) }
-                        VStack(spacing: 4) {
-                            ForEach(rows.indices, id: \.self) { ri in
-                                HStack {
-                                    ForEach(rows[ri]) { b in
-                                        let dy = c.calm ? 0 : sin(t * 1.05 + b.phase) * 7
-                                        ZStack {
-                                            if !gone.contains(b.id) {
-                                                Button { pop(b) } label: { BalloonView(color: b.color).frame(width: 64 * big, height: 84 * big).contentShape(Rectangle()) }
-                                                    .buttonStyle(SquishStyle()).disabled(c.busy || ending)
-                                                    .accessibilityLabel("Balloon").accessibilityHint("Tap to pop it")
-                                                    .transition(.scale(scale: 1.5).combined(with: .opacity))
-                                            }
-                                        }
-                                        .frame(width: 68 * big, height: 86 * big).offset(y: dy).frame(maxWidth: .infinity)
-                                    }
-                                }
-                            }
+            GeometryReader { g in
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: c.calm || pausedAt != nil)) { tl in
+                    let t = clock(tl.date)
+                    ZStack {
+                        ForEach(live) { b in
+                            let bh = min(96 * big * b.scale, (g.size.height - topBar) * 0.42)
+                            let bw = bh * 0.76
+                            let d = Double(g.size.height - topBar + bh)
+                            let prog = (max(t - b.born, 0) * b.speed + b.start * d).truncatingRemainder(dividingBy: max(d, 1))
+                            let sway = c.calm ? 0 : sin(t * 0.9 + b.phase) * 16
+                            let x = min(max(CGFloat(b.lane) * g.size.width + CGFloat(sway), bw / 2), g.size.width - bw / 2)
+                            Button { pop(b) } label: { BalloonView(color: b.color, gold: b.gold).frame(width: bw, height: bh).contentShape(Rectangle()) }
+                                .buttonStyle(SquishStyle()).disabled(c.busy || ending)
+                                .scaleEffect(held == b.id ? 1.2 : 1)
+                                .accessibilityLabel(b.gold ? "Golden balloon" : "Balloon").accessibilityHint("Tap to catch it")
+                                .position(x: x, y: g.size.height + bh / 2 - CGFloat(prog))
                         }
-                        .padding(.horizontal, 16)
                     }
-                    ConfettiBurst(key: confetti, calm: c.calm, count: 24)
-                    if ending { Finale(c: c, art: "game_balloon") }
                 }
-                .frame(maxHeight: .infinity)
+                // The prize tray: something drops in with every pop.
+                HStack(spacing: -8) {
+                    ForEach(Array(prizes.suffix(10).enumerated()), id: \.offset) { _, p in
+                        if p == "star" { Star(size: 24) } else { Art(name: p).frame(width: 26, height: 26) }
+                    }
+                }
+                .padding(.horizontal, 14).frame(minWidth: 60, minHeight: 40)
+                .panel(radius: 20)
+                .position(x: g.size.width / 2, y: g.size.height - 30)
+                .opacity(prizes.isEmpty ? 0 : 1)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
-            .padding(.top, topBar)
+            ConfettiBurst(key: confetti, calm: c.calm, count: 24)
+            ConfettiBurst(key: shower, calm: c.calm, count: 60)
+            if ending { Finale(c: c, art: "game_balloon") }
         }
-        .onAppear { if wave.isEmpty { wave = makeWave(waveSize, base: 0) } }
-        .task(id: popped + wave.count) {
+        .onAppear { if live.isEmpty { live = (0..<min(7, c.steps)).map { _ in make(fresh: false) } } }
+        .task(id: popped + live.count) {
             guard AutoPlay.on(c) else { return }
             await sleepMs(1000)
-            if let b = wave.first(where: { !gone.contains($0.id) }), c.prompt == nil { pop(b) }
+            if let b = live.first, c.prompt == nil { pop(b) }
         }
     }
 
     private func pop(_ b: Balloon) {
+        guard held == nil else { return }
+        held = b.id
+        pausedAt = Date()
         c.effect(.tap)
         c.showPrompt(label: "Pop!", emoji: "sf:hand.tap.fill") { _ in
-            withAnimation(.easeOut(duration: 0.18)) { _ = gone.insert(b.id) }
+            withAnimation(.easeOut(duration: 0.18)) { live.removeAll { $0.id == b.id } }
+            if let p = pausedAt { lost += Date().timeIntervalSince(p) }
+            pausedAt = nil
+            held = nil
             c.effect(.pop); Haptics.thud()
             confetti += 1
             popped += 1
+            withAnimation(.spring()) {
+                if b.gold { prizes += ["star", "star", "star"] } else { prizes.append(prizeArt.randomElement() ?? "star") }
+            }
+            if b.gold { shower += 1; c.effect(.sparkle); c.say("Wow!") }
             Task {
-                if popped >= c.steps {
+                if popped >= c.steps || c.finished {
                     withAnimation(.spring()) { ending = true }
                     c.effect(.cheer); Haptics.success(); await c.pause(2600); c.gameEnded()
-                } else if gone.count == wave.count {
-                    await c.pause(600)
-                    gone = []
-                    wave = makeWave(min(waveSize, c.steps - popped), base: 1000 * popped)
+                } else if made < c.steps {
+                    live.append(make(fresh: true))
                 }
             }
         }
@@ -496,7 +656,43 @@ struct TreasureDig: View {
     @State private var digging: Int?
     @State private var bag = 0
     @State private var chest = false
-    private let treasures = ["sp_coin", "sp_shell", "sp_gem"]
+    /// Diamonds found and lines of three made, for each player.
+    @State private var gems: [Int: Int] = [:]
+    @State private var lines: [Int: Int] = [:]
+    @State private var note: String?
+    @State private var sparkle = 0
+    /// Points for three diamonds in a line.
+    private let lineBonus = 3
+
+    private func treasure() -> String {
+        let r = Int.random(in: 0..<10)
+        return r < 4 ? "sp_gem" : (r < 7 ? "sp_coin" : "sp_shell")
+    }
+
+    /// How many new lines of three diamonds (across, down or slanting) the diamond at `idx` has just finished.
+    private func newLines(_ idx: Int, rows: Int, cols: Int, beach b: Int) -> Int {
+        func gem(_ r: Int, _ k: Int) -> Bool { r >= 0 && r < rows && k >= 0 && k < cols && found[b * 100 + r * cols + k] == "sp_gem" }
+        let r = idx / cols, k = idx % cols
+        var n = 0
+        for (dr, dk) in [(0, 1), (1, 0), (1, 1), (1, -1)] {
+            for s in -2...0 where (0..<3).allSatisfy({ gem(r + (s + $0) * dr, k + (s + $0) * dk) }) { n += 1 }
+        }
+        return n
+    }
+
+    private var rows: [ResultRow] {
+        c.players.enumerated().map { i, p in ResultRow(id: i, player: p, count: gems[i] ?? 0, bonus: (lines[i] ?? 0) * lineBonus) }
+    }
+
+    private var resultTitle: String {
+        if !c.isGroup {
+            let n = rows.first?.count ?? 0
+            return n == 1 ? "You found 1 diamond!" : "You found \(n) diamonds!"
+        }
+        let best = rows.map { $0.count + $0.bonus }.max() ?? 0
+        let top = rows.filter { $0.count + $0.bonus == best }
+        return top.count == 1 ? "\(top[0].player.name) found the most!" : "It's a draw!"
+    }
 
     var body: some View {
         let beaches = DigLayout.beaches(c.steps)
@@ -507,11 +703,11 @@ struct TreasureDig: View {
         GeometryReader { geo in
         // Upright, the chest sits in a strip under the beach.
         let upright = geo.size.height > geo.size.width
-        let arrange = upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
+        let stack = upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
         let chestRow = upright ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 6))
         ZStack {
             WorldBackground(world: c.theme, dim: 0.15)
-            arrange {
+            stack {
                 VStack(spacing: 4) {
                     ForEach(0..<rows, id: \.self) { r in
                         HStack(spacing: 4) {
@@ -519,7 +715,7 @@ struct TreasureDig: View {
                                 let idx = r * cols + k
                                 let key = b * 100 + idx
                                 if idx < moundsHere {
-                                    Button { dig(key, moundsHere: moundsHere) } label: {
+                                    Button { dig(key, idx: idx, rows: rows, cols: cols, moundsHere: moundsHere) } label: {
                                         ZStack {
                                             if let t = found[key] {
                                                 Art(name: "sp_hole")
@@ -545,41 +741,68 @@ struct TreasureDig: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 chestRow {
-                    Art(name: chest ? "sp_chest_open" : "sp_chest").frame(width: upright ? 72 : 110, height: upright ? 72 : 110)
-                    // The chest fills as a picture, not a number (GAM-04).
-                    HStack(spacing: -10) {
-                        ForEach(0..<min(bag * 5 / max(c.steps, 1), 5), id: \.self) { _ in Art(name: "sp_coin").frame(width: 30, height: 30) }
+                    Art(name: chest ? "sp_chest_open" : "sp_chest").frame(width: upright ? 64 : 92, height: upright ? 64 : 92)
+                    // Diamonds found so far, for each player.
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(Array(c.players.enumerated()), id: \.offset) { i, p in
+                            HStack(spacing: 5) {
+                                if c.isGroup { PlayerToken(player: p, size: 24) }
+                                Art(name: "sp_gem").frame(width: 24, height: 24)
+                                Text("\(gems[i] ?? 0)").font(.brand(18, .black)).foregroundColor(Theme.ink)
+                                if (lines[i] ?? 0) > 0 { Text("+\((lines[i] ?? 0) * lineBonus)").font(.brand(15, .black)).foregroundColor(Theme.grape) }
+                            }
+                            .accessibilityElement(children: .ignore).accessibilityLabel("\(p.name): \(gems[i] ?? 0) diamonds")
+                        }
                     }
-                    .frame(height: 32)
                 }
-                .padding(10).frame(width: upright ? 220 : 140).panel()
+                .padding(10).frame(width: upright ? 230 : 136).panel()
             }
             .padding(EdgeInsets(top: topBar, leading: 12, bottom: 10, trailing: 12))
-            if chest { Finale(c: c, art: "sp_chest_open") }
+            ConfettiBurst(key: sparkle, calm: c.calm, count: 26)
+            if let note { GameNote(text: note) }
+            if chest { Finale(c: c, art: "sp_chest_open", title: resultTitle, rows: self.rows, icon: "sp_gem") }
         }
         .frame(width: geo.size.width, height: geo.size.height)
         .task(id: bag) {
             guard AutoPlay.on(c) else { return }
             await sleepMs(1000)
-            if let idx = (0..<moundsHere).first(where: { found[b * 100 + $0] == nil }), digging == nil { dig(b * 100 + idx, moundsHere: moundsHere) }
+            if let idx = (0..<moundsHere).first(where: { found[b * 100 + $0] == nil }), digging == nil {
+                dig(b * 100 + idx, idx: idx, rows: rows, cols: cols, moundsHere: moundsHere)
+            }
         }
         }
     }
 
-    private func dig(_ key: Int, moundsHere: Int) {
+    private func dig(_ key: Int, idx: Int, rows: Int, cols: Int, moundsHere: Int) {
         withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) { digging = key }
         c.effect(.tap)
         Task {
             await c.pause(400)
             c.showPrompt(label: "Dig!", emoji: "sf:hand.tap.fill") { _ in
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { found[key] = treasures.randomElement()! }
+                let t = treasure()
+                let who = c.stepPlayer
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { found[key] = t }
                 digging = nil
                 bag += 1
                 c.effect(.coin); Haptics.thud()
+                var bonus = 0
+                if t == "sp_gem" {
+                    gems[who, default: 0] += 1
+                    bonus = newLines(idx, rows: rows, cols: cols, beach: key / 100)
+                    if bonus > 0 { lines[who, default: 0] += bonus }
+                }
                 Task {
-                    if bag >= c.steps {
+                    if bonus > 0 {
+                        sparkle += 1
+                        c.effect(.sparkle); Haptics.success()
+                        c.say("Three in a line!")
+                        withAnimation(.spring()) { note = "Three diamonds in a line! Bonus!" }
+                        await c.pause(1400)
+                        withAnimation { note = nil }
+                    }
+                    if bag >= c.steps || c.finished {
                         withAnimation(.spring()) { chest = true }
-                        c.effect(.cheer); Haptics.success(); c.say("You found the treasure!"); await c.pause(2600); c.gameEnded()
+                        c.effect(.cheer); Haptics.success(); c.say("You found the treasure!"); await c.pause(4200); c.gameEnded()
                     } else if found.keys.filter({ $0 / 100 == beach }).count >= moundsHere {
                         await c.pause(700); beach += 1
                     }
@@ -591,35 +814,58 @@ struct TreasureDig: View {
 
 // MARK: - 5. Rocket Builder
 
-/// The rocket is drawn from ten parts so the child can choose the colour of each one as they build it.
+/// The rocket is drawn from ten parts so the child can choose the colour of each one as they build it. Each new rocket in a
+/// game has a different shape (style 0, 1 or 2).
 enum RocketPart {
     static let count = RocketRules.partsPerRocket
     static let palette: [Color] = [Theme.coral, Theme.sky, Theme.sun, Theme.brand, Theme.grape, Color(hex: 0xFF8FB1), Color(hex: 0xF5821F), Color(hex: 0x21B8B0)]
 
     /// Part `i` in a box `r` (built from the bottom up: engine, fins, body, window, stripe, nose, star).
-    static func path(_ i: Int, in r: CGRect) -> Path {
+    static func path(_ i: Int, in r: CGRect, style: Int = 0) -> Path {
+        let st = ((style % 3) + 3) % 3
+        // Half the width of the body: classic, slim or chunky.
+        let bw: CGFloat = [0.22, 0.17, 0.26][st]
+        let l = 0.5 - bw, rt = 0.5 + bw
         func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * r.width, y: r.minY + y * r.height) }
         func box(_ x0: CGFloat, _ y0: CGFloat, _ x1: CGFloat, _ y1: CGFloat) -> CGRect {
             CGRect(x: r.minX + x0 * r.width, y: r.minY + y0 * r.height, width: (x1 - x0) * r.width, height: (y1 - y0) * r.height)
         }
+        /// A fin on the left (`m` = 1) or mirrored to the right (`m` = -1).
+        func fin(_ m: CGFloat) -> Path {
+            func f(_ x: CGFloat, _ y: CGFloat) -> CGPoint { pt(0.5 + m * (x - 0.5), y) }
+            var p = Path()
+            switch st {
+            case 1: // swept back
+                p.move(to: f(l, 0.5)); p.addLine(to: f(0.1, 0.93)); p.addLine(to: f(l, 0.8))
+            case 2: // square and sturdy
+                p.move(to: f(l, 0.62)); p.addLine(to: f(0.04, 0.7)); p.addLine(to: f(0.04, 0.9)); p.addLine(to: f(l, 0.84))
+            default:
+                p.move(to: f(l + 0.01, 0.6)); p.addQuadCurve(to: f(0.05, 0.9), control: f(0.08, 0.66)); p.addLine(to: f(l + 0.01, 0.83))
+            }
+            p.closeSubpath()
+            return p
+        }
         var p = Path()
         switch i {
         case 0: // engine
-            p.move(to: pt(0.34, 0.84)); p.addLine(to: pt(0.66, 0.84)); p.addLine(to: pt(0.6, 0.93)); p.addLine(to: pt(0.4, 0.93)); p.closeSubpath()
-        case 1: // left fin
-            p.move(to: pt(0.29, 0.6)); p.addQuadCurve(to: pt(0.05, 0.9), control: pt(0.08, 0.66)); p.addLine(to: pt(0.29, 0.83)); p.closeSubpath()
-        case 2: // right fin
-            p.move(to: pt(0.71, 0.6)); p.addQuadCurve(to: pt(0.95, 0.9), control: pt(0.92, 0.66)); p.addLine(to: pt(0.71, 0.83)); p.closeSubpath()
-        case 3: p.addRect(box(0.28, 0.64, 0.72, 0.84)) // lower body
-        case 4: p.addRect(box(0.28, 0.44, 0.72, 0.64)) // middle body
+            p.move(to: pt(l + 0.06, 0.84)); p.addLine(to: pt(rt - 0.06, 0.84)); p.addLine(to: pt(rt - 0.12, 0.93)); p.addLine(to: pt(l + 0.12, 0.93)); p.closeSubpath()
+        case 1: p = fin(1)
+        case 2: p = fin(-1)
+        case 3: p.addRect(box(l, 0.64, rt, 0.84)) // lower body
+        case 4: p.addRect(box(l, 0.44, rt, 0.64)) // middle body
         case 5: // window
-            let d = 0.26 * r.width
+            let d = [0.26, 0.2, 0.3][st] * r.width
             p.addEllipse(in: CGRect(x: r.midX - d / 2, y: r.minY + 0.54 * r.height - d / 2, width: d, height: d))
-        case 6: p.addRect(box(0.28, 0.24, 0.72, 0.44)) // upper body
-        case 7: p.addRect(box(0.28, 0.3, 0.72, 0.36)) // stripe
-        case 8: // nose cone
-            p.move(to: pt(0.28, 0.24)); p.addQuadCurve(to: pt(0.5, 0.03), control: pt(0.3, 0.1))
-            p.addQuadCurve(to: pt(0.72, 0.24), control: pt(0.7, 0.1)); p.closeSubpath()
+        case 6: p.addRect(box(l, 0.24, rt, 0.44)) // upper body
+        case 7: p.addRect(box(l, 0.3, rt, 0.36)) // stripe
+        case 8: // nose cone: rounded, pointed or a dome
+            p.move(to: pt(l, 0.24))
+            switch st {
+            case 1: p.addLine(to: pt(0.5, 0.02)); p.addLine(to: pt(rt, 0.24))
+            case 2: p.addQuadCurve(to: pt(0.5, 0.09), control: pt(l, 0.09)); p.addQuadCurve(to: pt(rt, 0.24), control: pt(rt, 0.09))
+            default: p.addQuadCurve(to: pt(0.5, 0.03), control: pt(l + 0.02, 0.1)); p.addQuadCurve(to: pt(rt, 0.24), control: pt(rt - 0.02, 0.1))
+            }
+            p.closeSubpath()
         default: // star on top
             let d = 0.24 * r.width
             p = StarShape().path(in: CGRect(x: r.midX - d / 2, y: r.minY, width: d, height: d))
@@ -632,16 +878,17 @@ enum RocketPart {
 struct RocketView: View {
     let colors: [Int: Color]
     var preview: (part: Int, color: Color)?
+    var style = 0
     var body: some View {
         GeometryReader { g in
             let r = CGRect(origin: .zero, size: g.size)
             // Draw order keeps the window and stripe on top of the body.
             ForEach([1, 2, 0, 3, 4, 6, 8, 7, 5, 9], id: \.self) { i in
-                let path = RocketPart.path(i, in: r)
+                let path = RocketPart.path(i, in: r, style: style)
                 if let col = preview?.part == i ? preview?.color : colors[i] {
                     path.fill(col)
                     path.stroke(Color.black.opacity(0.18), lineWidth: 1.5)
-                    if i == 5 { RocketPart.path(5, in: r).scale(0.62).fill(Color.white.opacity(0.75)) }
+                    if i == 5 { RocketPart.path(5, in: r, style: style).scale(0.62).fill(Color.white.opacity(0.75)) }
                 } else {
                     path.fill(Color.white.opacity(0.16))
                     path.stroke(Color.white.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
@@ -651,6 +898,40 @@ struct RocketView: View {
     }
 }
 
+/// The places a rocket flies to, one after another.
+enum Planet {
+    static let all: [(name: String, color: Color, ring: Bool)] = [
+        ("the Moon", Color(hex: 0xD9DEE8), false), ("the red planet", Color(hex: 0xE2603F), false),
+        ("the ringed planet", Color(hex: 0xF2C14E), true), ("the ice planet", Color(hex: 0x7FD3F7), false),
+        ("the green planet", Color(hex: 0x6CCB5F), false),
+    ]
+    static func at(_ i: Int) -> (name: String, color: Color, ring: Bool) { all[((i % all.count) + all.count) % all.count] }
+}
+
+struct PlanetView: View {
+    let index: Int
+    var body: some View {
+        let p = Planet.at(index)
+        GeometryReader { g in
+            let d = min(g.size.width, g.size.height) * (p.ring ? 0.72 : 0.96)
+            ZStack {
+                Circle().fill(RadialGradient(colors: [p.color.opacity(0.75), p.color], center: UnitPoint(x: 0.32, y: 0.28), startRadius: 1, endRadius: d * 0.7))
+                    .frame(width: d, height: d)
+                // Craters and patches
+                Circle().fill(Color.black.opacity(0.12)).frame(width: d * 0.24, height: d * 0.24).offset(x: -d * 0.16, y: d * 0.1)
+                Circle().fill(Color.black.opacity(0.1)).frame(width: d * 0.15, height: d * 0.15).offset(x: d * 0.2, y: -d * 0.14)
+                Circle().fill(Color.black.opacity(0.1)).frame(width: d * 0.1, height: d * 0.1).offset(x: d * 0.12, y: d * 0.24)
+                if p.ring {
+                    Ellipse().stroke(Color.white.opacity(0.85), lineWidth: d * 0.07).frame(width: d * 1.36, height: d * 0.34).rotationEffect(.degrees(-16))
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height)
+        }
+        .accessibilityLabel(p.name)
+    }
+}
+
+/// Build a rocket and fly it to a planet. Land, and the next rocket (a new shape each time) is built there to fly on to the next one.
 struct RocketBuilder: View {
     @ObservedObject var c: GameHost
     @State private var colors: [Int: Color] = [:]
@@ -660,6 +941,9 @@ struct RocketBuilder: View {
     @State private var turn = 0
     @State private var sparkle = 0
     @State private var choosing = 0
+    /// Which rocket of this game is being built: it sets the shape, where it stands and where it is going.
+    @State private var rocket = 0
+    @State private var landed: Int?
 
     private var built: Int { colors.count }
 
@@ -668,17 +952,30 @@ struct RocketBuilder: View {
             let h = min(geo.size.height - topBar - 24, 320 * big)
             let w = h * 0.56
             let rocketX = geo.size.width * (options.isEmpty ? 0.5 : 0.34)
+            let goal = Planet.at(rocket)
             ZStack {
                 WorldBackground(world: 2)
-                // Launch pad
-                Ellipse().fill(Color.white.opacity(0.25)).frame(width: w * 1.5, height: 24)
-                    .position(x: rocketX, y: geo.size.height - 14)
+                // Where the rocket is heading, up in the sky.
+                VStack(spacing: 2) {
+                    PlanetView(index: rocket).frame(width: 64 * big, height: 64 * big)
+                    Text("Fly to\n\(goal.name)").font(.brand(13 * big, .bold)).foregroundColor(.white).multilineTextAlignment(.center)
+                        .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                }
+                .position(x: min(geo.size.width * 0.13, 70 * big) + 8, y: topBar + 54 * big)
+                .accessibilityElement(children: .ignore).accessibilityLabel("Flying to \(goal.name)")
+                // The ground: a launch pad at home, then the planet the last rocket landed on.
+                if rocket == 0 {
+                    Ellipse().fill(Color.white.opacity(0.25)).frame(width: w * 1.5, height: 24).position(x: rocketX, y: geo.size.height - 14)
+                } else {
+                    Ellipse().fill(Planet.at(rocket - 1).color).frame(width: geo.size.width * 1.5, height: 110)
+                        .position(x: geo.size.width / 2, y: geo.size.height + 22)
+                }
                 ZStack {
                     if lift > 0 {
                         Ellipse().fill(LinearGradient(colors: [Theme.sun, Theme.coral], startPoint: .top, endPoint: .bottom))
                             .frame(width: w * 0.3, height: h * 0.22).offset(y: h * 0.52)
                     }
-                    RocketView(colors: colors)
+                    RocketView(colors: colors, style: rocket)
                     ConfettiBurst(key: sparkle, calm: c.calm, count: 12)
                 }
                 .frame(width: w, height: h)
@@ -689,7 +986,7 @@ struct RocketBuilder: View {
                     VStack(spacing: 12) {
                         ForEach(Array(options.enumerated()), id: \.offset) { _, col in
                             Button { choose(col) } label: {
-                                RocketView(colors: colors, preview: (built, col))
+                                RocketView(colors: colors, preview: (built, col), style: rocket)
                                     .frame(width: 62 * big, height: 110 * big)
                                     .padding(.horizontal, 26).padding(.vertical, 8)
                                     .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color(hex: 0x1B2A3A, alpha: 0.55)))
@@ -707,6 +1004,7 @@ struct RocketBuilder: View {
                         .shadow(color: .black.opacity(0.4), radius: 6, y: 3)
                         .position(x: geo.size.width * 0.5, y: geo.size.height * 0.45)
                 }
+                if let landed { arrival(landed, last: c.finished || turn >= c.steps - 1) }
             }
         }
         .task(id: turn) {
@@ -723,6 +1021,26 @@ struct RocketBuilder: View {
             if Task.isCancelled { return }
             if let first = options.first { choose(first) }
         }
+    }
+
+    /// The rocket has landed: the planet, where it is, and what happens next.
+    private func arrival(_ planet: Int, last: Bool) -> some View {
+        VStack(spacing: 8) {
+            ZStack(alignment: .top) {
+                PlanetView(index: planet).frame(width: 130, height: 130)
+                RocketView(colors: colors, style: rocket).frame(width: 34, height: 60).offset(y: -22)
+            }
+            .padding(.top, 22)
+            Text("You landed on \(Planet.at(planet).name)!").font(.brand(22, .black)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
+            if !last {
+                Text("Now build a new rocket to fly to \(Planet.at(planet + 1).name).").font(.brand(17, .bold)).foregroundColor(Theme.inkSoft)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .padding(18).frame(maxWidth: 330)
+        .panel(radius: 32)
+        .padding(.horizontal, 10)
+        .transition(.scale.combined(with: .opacity))
     }
 
     private func choose(_ col: Color) {
@@ -749,9 +1067,15 @@ struct RocketBuilder: View {
             if built == RocketPart.count {
                 c.app.parkRocket(c.profile.id, (0..<RocketPart.count).map { i in colors[i].flatMap { RocketPart.palette.firstIndex(of: $0) } ?? 0 })
             }
+            // Touch down on the planet, and say what comes next.
+            withAnimation(.spring()) { landed = rocket }
+            c.say(lastStep ? "You landed on a new planet!" : "You landed! Now build a new rocket to fly even further.")
+            await c.pause(lastStep ? 2800 : 3600)
             if lastStep { c.gameEnded(); return }
+            withAnimation { landed = nil }
             colors = [:]
             lift = 0
+            rocket += 1
         }
         turn += 1
     }
@@ -759,75 +1083,72 @@ struct RocketBuilder: View {
 
 // MARK: - 6. Pairs
 
+/// Each player turns over two cards, then the turn passes on. The game runs until every pair has been found.
 struct PairsGame: View {
     @ObservedObject var c: GameHost
     private struct PairCard: Identifiable { let id: Int; let item: PracticeItem }
-    @State private var deal = 0
     @State private var cards: [PairCard] = []
     @State private var up: Set<Int> = []
     @State private var matched: Set<Int> = []
     @State private var first: PairCard?
-    @State private var pile = 0
+    /// Pairs found by each player.
+    @State private var piles: [Int: Int] = [:]
     @State private var revealAll = false
     @State private var confetti = 0
 
     private func dealCards() {
-        let items = c.drawBoard(PairsRules.pairsFor(c.ageBand))
-        cards = (items + items).enumerated().map { PairCard(id: deal * 100 + $0.offset, item: $0.element) }.shuffled()
+        // Enough pairs for the usual amount of practice: every card turned is a word said. Ten pairs (twenty cards) at most.
+        let pairs = min(max(c.steps / 2, 3), 10)
+        let items = c.drawBoard(pairs)
+        cards = (items + items).enumerated().map { PairCard(id: $0.offset, item: $0.element) }.shuffled()
         up = []; matched = []; first = nil
+        c.goal = max(items.count, 1)
+        c.shown = 0
+    }
+
+    /// The number of columns that gives the biggest cards in this space.
+    private func layout(_ size: CGSize, upright: Bool, panel: Bool) -> (cols: Int, side: CGFloat) {
+        var best = (cols: 4, side: CGFloat(0))
+        for cols in 3...7 {
+            let rows = max(1, (cards.count + cols - 1) / cols)
+            let w = size.width - (panel && !upright ? 150 : 0) - 24 - CGFloat(cols - 1) * 8
+            let h = size.height - topBar - 16 - CGFloat(rows - 1) * 8 - (panel && upright ? 104 : 0)
+            let side = min(w / CGFloat(cols), h / CGFloat(rows), 150 * big)
+            if side > best.side { best = (cols, side) }
+        }
+        return best
+    }
+
+    private var rows: [ResultRow] { c.players.enumerated().map { i, p in ResultRow(id: i, player: p, count: piles[i] ?? 0) } }
+    private var resultTitle: String? {
+        guard c.isGroup else { return nil }
+        let best = rows.map(\.count).max() ?? 0
+        let top = rows.filter { $0.count == best }
+        return top.count == 1 ? "\(top[0].player.name) found the most pairs!" : "It's a draw!"
     }
 
     var body: some View {
         GeometryReader { geo in
             // Upright, the cards use the full width and the star pile sits in a strip underneath.
             let upright = geo.size.height > geo.size.width
-            let cols = cards.count <= 8 || upright ? 4 : 6
-            let rows = max(1, (cards.count + cols - 1) / cols)
-            let availW = geo.size.width - (upright ? 0 : 150) - 24 - CGFloat(cols - 1) * 10
-            let availH = geo.size.height - topBar - 16 - CGFloat(rows - 1) * 10 - (upright ? 104 : 0)
+            let roomy = layout(geo.size, upright: upright, panel: true)
+            // With lots of cards on a small screen the pile makes way, so the cards stay big enough to tap.
+            let showPile = roomy.side >= 64
+            let fit = showPile ? roomy : layout(geo.size, upright: upright, panel: false)
+            let side = max(44, fit.side)
             let arrange = upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
-            let pileRow = upright ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 8))
-            let side = max(56, min(availW / CGFloat(cols), availH / CGFloat(rows), 150 * big))
             ZStack {
                 WorldBackground(world: c.theme, dim: 0.2)
                 arrange {
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: 10), count: cols), spacing: 10) {
-                        ForEach(cards) { card in
-                            let faceUp = up.contains(card.id) || matched.contains(card.id) || revealAll
-                            Button { flip(card) } label: {
-                                ZStack {
-                                    if faceUp {
-                                        PictureCard(ref: card.item.image, size: side).opacity(matched.contains(card.id) && !revealAll ? 0.45 : 1)
-                                    } else {
-                                        RoundedRectangle(cornerRadius: side * 0.2, style: .continuous).fill(Theme.worldDeep[c.theme % 3])
-                                            .overlay(RoundedRectangle(cornerRadius: side * 0.2, style: .continuous).stroke(Color.white, lineWidth: 4).padding(5))
-                                            .overlay(Star(size: side * 0.4))
-                                            .shadow(color: Theme.shadow, radius: 4, y: 3)
-                                    }
-                                }
-                                .frame(width: side, height: side)
-                                .rotation3DEffect(.degrees(faceUp ? 0 : 180), axis: (x: 0, y: 1, z: 0))
-                                .animation(c.calm ? nil : .spring(response: 0.35, dampingFraction: 0.75), value: faceUp)
-                            }
-                            .buttonStyle(SquishStyle())
-                            .disabled(faceUp || c.busy || c.finished || up.count >= 2)
-                            .accessibilityLabel(matched.contains(card.id) ? "Matched: \(card.item.word)" : (faceUp ? card.item.word : "Face-down card"))
-                            .accessibilityHint("Tap to turn over")
-                        }
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: 8), count: fit.cols), spacing: 8) {
+                        ForEach(cards) { card in cardView(card, side: side) }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    pileRow {
-                        Token(c: c, size: upright ? 56 : 70)
-                        // Matched pairs stack up as stars, not a number.
-                        LazyVGrid(columns: Array(repeating: GridItem(.fixed(24), spacing: 4), count: upright ? 6 : 3), spacing: 4) {
-                            ForEach(0..<min(pile, 12), id: \.self) { _ in Star(size: 22) }
-                        }
-                    }
-                    .padding(10).frame(width: upright ? 260 : 126).panel()
+                    if showPile { pile(upright: upright) }
                 }
                 .padding(EdgeInsets(top: topBar, leading: 12, bottom: 8, trailing: 12))
                 ConfettiBurst(key: confetti, calm: c.calm, count: 20)
-                if revealAll { Finale(c: c, art: "game_pairs") }
+                if revealAll { Finale(c: c, art: "game_pairs", title: resultTitle, rows: c.isGroup ? rows : []) }
             }
         }
         .onAppear { if cards.isEmpty { dealCards() } }
@@ -838,15 +1159,57 @@ struct PairsGame: View {
         }
     }
 
+    private func cardView(_ card: PairCard, side: CGFloat) -> some View {
+        let faceUp = up.contains(card.id) || matched.contains(card.id) || revealAll
+        return Button { flip(card) } label: {
+            ZStack {
+                if faceUp {
+                    PictureCard(ref: card.item.image, size: side).opacity(matched.contains(card.id) && !revealAll ? 0.45 : 1)
+                } else {
+                    RoundedRectangle(cornerRadius: side * 0.2, style: .continuous).fill(Theme.worldDeep[c.theme % 3])
+                        .overlay(RoundedRectangle(cornerRadius: side * 0.2, style: .continuous).stroke(Color.white, lineWidth: 4).padding(5))
+                        .overlay(Star(size: side * 0.4))
+                        .shadow(color: Theme.shadow, radius: 4, y: 3)
+                }
+            }
+            .frame(width: side, height: side)
+            .rotation3DEffect(.degrees(faceUp ? 0 : 180), axis: (x: 0, y: 1, z: 0))
+            .animation(c.calm ? nil : .spring(response: 0.35, dampingFraction: 0.75), value: faceUp)
+        }
+        .buttonStyle(SquishStyle())
+        .disabled(faceUp || c.busy || c.finished || up.count >= 2)
+        .accessibilityLabel(matched.contains(card.id) ? "Matched: \(card.item.word)" : (faceUp ? card.item.word : "Face-down card"))
+        .accessibilityHint("Tap to turn over")
+    }
+
+    /// Pairs found so far, as stars: one row for each player.
+    private func pile(upright: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(c.players.enumerated()), id: \.offset) { i, p in
+                HStack(spacing: 4) {
+                    if c.isGroup { PlayerToken(player: p, size: 30) } else { Token(c: c, size: upright ? 48 : 56) }
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(16), spacing: 2), count: upright ? 8 : (c.isGroup ? 4 : 3)), spacing: 2) {
+                        ForEach(0..<min(piles[i] ?? 0, 12), id: \.self) { _ in Star(size: 15) }
+                    }
+                }
+                .accessibilityElement(children: .ignore).accessibilityLabel("\(p.name): \(piles[i] ?? 0) pairs")
+            }
+        }
+        .padding(10).frame(width: upright ? 260 : 126).panel()
+    }
+
     private func flip(_ card: PairCard) {
         up.insert(card.id)
         c.effect(.flip)
         c.showPrompt(card.item, label: "I said it!", emoji: "sf:checkmark") { _ in
+            let who = c.stepPlayer
             Task {
                 if let f = first {
                     first = nil
                     if f.item.identity == card.item.identity {
-                        await c.pause(400); matched.insert(f.id); matched.insert(card.id); pile += 1; confetti += 1
+                        await c.pause(400); matched.insert(f.id); matched.insert(card.id); confetti += 1
+                        piles[who, default: 0] += 1
+                        c.shown = matched.count / 2
                         c.effect(.match); Haptics.success()
                     } else {
                         await c.pause(900) // both flip back gently
@@ -856,11 +1219,11 @@ struct PairsGame: View {
                 } else {
                     first = card
                 }
-                if c.finished {
+                if matched.count == cards.count && !cards.isEmpty {
+                    // The board is empty: that is the end of the game.
+                    c.finishNow()
                     withAnimation(.spring()) { revealAll = true }
-                    c.effect(.cheer); Haptics.success(); await c.pause(2600); c.gameEnded()
-                } else if matched.count == cards.count {
-                    await c.pause(600); deal += 1; dealCards() // a cleared board deals a new one
+                    c.effect(.cheer); Haptics.success(); await c.pause(c.isGroup ? 4200 : 2600); c.gameEnded()
                 }
             }
         }

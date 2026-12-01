@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
  * trial completes; they never touch the engine, the database or reports.
  */
 /** Someone taking turns in a game: a child with their own sounds, or a grown-up joining in. */
-class Player(val name: String, val avatar: Avatar?, val guest: Boolean)
+class Player(val name: String, val avatar: Avatar?, val guest: Boolean, val item: String? = null)
 
 class GameController(
     val steps: Int,
@@ -94,6 +94,16 @@ class GameController(
     /** Words for the player whose turn it is to choose between. */
     fun drawForTurn(n: Int): List<PracticeItem> = host.runner.drawForTurn(n)
     val isGroup: Boolean get() = host.isGroup
+    /** Everyone taking turns, in seat order. */
+    val players: List<Player> get() = host.players
+    /** Who took the step that has just finished (the turn may already have moved on to the next player). */
+    val stepPlayer: Int get() = host.stepPlayer
+    fun name(i: Int): String = host.players[i.coerceIn(0, host.players.lastIndex)].name
+    /** How many steps fill the row of stars, and how many are filled, when a game counts something other than words said. */
+    var goal: Int get() = host.goal; set(v) { host.goal = v }
+    var shown: Int? get() = host.shown; set(v) { host.shown = v }
+    /** Open-ended games (Pairs, the caterpillar) decide for themselves when they are over. */
+    fun finishNow() = host.finishNow()
 
     /** The game calls this when its ending animation has finished. */
     fun ended() = host.endGame(finished = true)
@@ -111,6 +121,10 @@ data class PromptRequest(
 class GameHostState(val app: AppState, val runner: SessionRunner, val profile: Profile, val players: List<Player>, private val onEnd: (Boolean) -> Unit) {
     /** Whose turn it is (an index into [players]). */
     var turn by mutableIntStateOf(0)
+    var stepPlayer = 0; private set
+    var goal by mutableIntStateOf(runner.steps)
+    var shown by mutableStateOf<Int?>(null)
+    fun finishNow() { runner.finishNow(); ending = true }
     val isGroup: Boolean get() = players.size > 1
     val currentPlayer: Player get() = players[turn.coerceAtMost(players.lastIndex)]
     /** True when this turn is not scored or logged: a grown-up joining in, or a card from another child's sounds. */
@@ -137,8 +151,8 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
     fun complete(result: Result, by: CompletedBy) {
         val p = prompt ?: return
         if (freeTurn) {
-            // Said, but nobody's practice: only the player's own button moves the game on.
-            if (by != CompletedBy.CHILD_TAP || !runner.completeUnlogged()) return
+            // Said, but nobody's practice: the player's own button or any of the grown-up's buttons moves the game on.
+            if ((by != CompletedBy.CHILD_TAP && by != CompletedBy.ADULT_SCORE) || !runner.completeUnlogged()) return
             app.voice.effect(Effect.POP)
             closeStep(p)
             return
@@ -159,6 +173,7 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
         runner.dismissRetry()
         prompt = null
         stepsDone = runner.stepsDone
+        stepPlayer = turn
         if (!movesAfterWord) turn = runner.seatIndex
         if (p.item.image !in said) said.add(p.item.image)
         p.onStep(p.item)
@@ -209,7 +224,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
         if (seq.isEmpty) null else {
             // Seats: this child first, then anyone chosen on the "Who's playing?" row (other children, or a grown-up joining in).
             val seats = arrayListOf(Seat(profile, seq))
-            val players = arrayListOf(Player(profile.nickname, app.avatar(profile.avatarId), guest = false))
+            val players = arrayListOf(Player(profile.nickname, app.avatar(profile.avatarId), guest = false, item = reward.equippedItem))
             for (other in app.party(profileId)) {
                 if (seats.size >= MAX_PLAYERS) break
                 if (other == GROWN_UP) {
@@ -221,7 +236,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
                     val s = app.engine.sequencer(app.repo.targets(p.id).filter { it.active }, p.ageBand, app.repo.customItems(p.id))
                     if (s.isEmpty) continue
                     seats.add(Seat(p, s))
-                    players.add(Player(p.nickname, app.avatar(p.avatarId), guest = false))
+                    players.add(Player(p.nickname, app.avatar(p.avatarId), guest = false, item = app.repo.rewards(p.id).equippedItem))
                 }
             }
             val session = Session(
@@ -231,6 +246,9 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
             )
             app.repo.startSession(session)
             val runner = SessionRunner(session, seats, app.repo, tzOffsetMin = { app.tzOffsetMin() }, newId = app.repo::newId)
+            // Pairs: two cards each turn, and the game runs until the board is empty. The caterpillar grows for as long as the child likes.
+            if (gameId == "pairs") runner.stepsPerTurn = 2
+            if (gameId == "pairs" || gameId == "caterpillar") runner.openEnded = true
             lateinit var h: GameHostState
             h = GameHostState(app, runner, profile, players) { finished -> finishGame(app, h, finished) }
             h
@@ -269,7 +287,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
     val play: @Composable (Modifier, Boolean) -> Unit = { mod, below ->
         BoxWithConstraints(mod) {
             // The word card lives in a panel at the side (or underneath when upright), so the game stays in view while a word is up.
-            val dock = if (below) (maxHeight * 0.32f).coerceIn(240.dp, 340.dp) else (maxWidth * 0.27f).coerceIn(172.dp, 230.dp)
+            val dock = if (below) (maxHeight * 0.32f).coerceIn(240.dp, 340.dp) else (maxWidth * 0.27f).coerceIn(if (scored) 156.dp else 172.dp, 230.dp)
             val gameW = if (below) maxWidth else (maxWidth - dock).coerceAtLeast(80.dp)
             if (below) Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().consumeWindowInsets(WindowInsets.navigationBars)) { GAMES.getValue(gameId).invoke(controller) }
@@ -284,7 +302,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
             Row(Modifier.width(gameW).systemBarsPadding().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RoundButton("pause", "Pause", { paused = true })
                 RoundButton("help", "How to play", { help = true })
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { StarProgress(host.stepsDone, host.runner.steps, star = if (below && gameW < 420.dp) 12.dp else 17.dp) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { StarProgress(host.shown ?: host.stepsDone, host.goal, star = if (below && gameW < 420.dp) 12.dp else 17.dp) }
             }
             if (help) HelpOverlay(gameId, calm) { help = false; app.voice.stop() }
             if (paused) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { paused = false }, contentAlignment = Alignment.Center) {
@@ -622,7 +640,8 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
 @Composable
 fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode, wide: Boolean = false) {
     var undo by remember { mutableStateOf(false) }
-    val active = host.prompt != null && !host.retryOffer && !host.freeTurn
+    // The buttons work on every turn. On a turn that is nobody's practice (a grown-up joining in), any of them moves the game on.
+    val active = host.prompt != null && !host.retryOffer
     val scores: @Composable (Modifier) -> Unit = { m ->
         ScoreButton("check", "Correct", Palette.correct, active, m) { host.complete(Result.CORRECT, CompletedBy.ADULT_SCORE) }
         if (mode == ScoringMode.THREE) ScoreButton("thumb", "With help", Palette.help, active, m) { host.complete(Result.WITH_HELP, CompletedBy.ADULT_SCORE) }
@@ -642,7 +661,7 @@ fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode, wide: Bool
     ) {
         scores(Modifier.weight(1f))
         minis(Modifier.width(124.dp))
-    } else Column(Modifier.width(150.dp).fillMaxHeight().background(Color.White).systemBarsPadding().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    } else Column(Modifier.width(if (androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) 150.dp else 118.dp).fillMaxHeight().background(Color.White).systemBarsPadding().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Grown-up", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft, modifier = Modifier.align(Alignment.CenterHorizontally))
         scores(Modifier.fillMaxWidth())
         Spacer(Modifier.weight(1f))

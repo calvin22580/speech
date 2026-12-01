@@ -6,8 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
                     awaitPointerEventScope { while (true) { awaitPointerEvent(); if (app.adultUnlocked) app.adultInput() } }
                 }) {
                     Route(app, screen)
+                    KeyboardDone()
                 }
               }
             }
@@ -76,4 +77,17 @@ fun Route(app: AppState, screen: Screen) {
         Screen.About -> AboutScreen(app)
         is Screen.CustomWords -> CustomWordsScreen(app, screen.profileId)
     }
+}
+
+/** A way to put the keyboard away on any screen: a "Done" button sits just above it while it is up. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BoxScope.KeyboardDone() {
+    if (!WindowInsets.isImeVisible) return
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    androidx.compose.material3.Button(
+        onClick = { keyboard?.hide(); focus.clearFocus() },
+        modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd).imePadding().padding(10.dp),
+    ) { androidx.compose.material3.Text("Done") }
 }

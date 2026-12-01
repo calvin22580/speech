@@ -25,12 +25,12 @@ enum S {
     static let draftContent = "Development build: the word list is a draft that has not yet been checked by a speech and language therapist."
     static let praise = ["Great trying!", "Well done!", "Brilliant!", "Nice one!", "Super!", "Fantastic!"]
     static let rules: [String: String] = [
-        "ladder": "Say the word, roll the dice, then tap your friend to hop up the board.",
-        "balloon": "Tap a balloon, say the word, and pop it!",
+        "ladder": "Say the word, roll the dice, then tap the next square to hop up the board.",
+        "balloon": "Catch a balloon, say the word, and pop it!",
         "monster": "Pick a card, say the word, then feed it to the monster.",
-        "dig": "Tap a sand hill to dig up a picture, say it, and find the treasure.",
-        "rocket": "Say the word, then choose the next piece for your rocket.",
-        "pairs": "Turn over two cards and say both words.",
+        "dig": "Tap a sand hill to dig and say the word. Three diamonds in a line wins a bonus!",
+        "rocket": "Say the word, then choose the next piece. Finish your rocket to fly to a new planet!",
+        "pairs": "Turn over two cards and say both words. Find all the pairs!",
     ]
     static func hello(_ name: String) -> String { String(format: hubHello, name) }
 }

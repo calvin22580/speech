@@ -17,7 +17,10 @@ struct SpeechPracticeApp: App {
     @StateObject private var store = Store()
     @Environment(\.scenePhase) private var scenePhase
 
-    init() { Theme.registerFonts() }
+    init() {
+        Theme.registerFonts()
+        KeyboardLowering.shared.start()
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -80,4 +83,72 @@ struct RootView: View {
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: AppDelegate.orientations)) { _ in }
         scene.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
     }
+}
+
+/// A way to put the keyboard away, everywhere in the app: a "Done" button sits just above it, and a tap anywhere outside a
+/// text box lowers it too.
+final class KeyboardLowering: NSObject, UIGestureRecognizerDelegate {
+    static let shared = KeyboardLowering()
+    private var button: UIButton?
+    private weak var tapped: UIWindow?
+
+    func start() {
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(shown(_:)), name: UIResponder.keyboardWillShowNotification, object: nil)
+        nc.addObserver(self, selector: #selector(hidden), name: UIResponder.keyboardWillHideNotification, object: nil)
+    }
+
+    private var window: UIWindow? {
+        let all = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return all.first(where: \.isKeyWindow) ?? all.first
+    }
+
+    @objc private func shown(_ note: Notification) {
+        guard let w = window, let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
+        if tapped !== w {
+            let tap = UITapGestureRecognizer(target: self, action: #selector(lower))
+            tap.cancelsTouchesInView = false
+            tap.delegate = self
+            w.addGestureRecognizer(tap)
+            tapped = w
+        }
+        let frame = w.convert(end, from: nil)
+        // Nothing to lower when a hardware keyboard is in use and only a thin bar shows.
+        guard frame.minY < w.bounds.height - 60 else { button?.removeFromSuperview(); return }
+        let b = button ?? makeButton()
+        button = b
+        b.frame = CGRect(x: w.bounds.width - 118 - max(w.safeAreaInsets.right, 10), y: frame.minY - 50, width: 118, height: 42)
+        w.addSubview(b)
+        w.bringSubviewToFront(b)
+    }
+
+    @objc private func hidden() { button?.removeFromSuperview() }
+
+    @objc private func lower() { window?.endEditing(true) }
+
+    private func makeButton() -> UIButton {
+        var config = UIButton.Configuration.filled()
+        config.title = "Done"
+        config.image = UIImage(systemName: "keyboard.chevron.compact.down")
+        config.imagePadding = 6
+        config.cornerStyle = .capsule
+        config.baseBackgroundColor = UIColor(Theme.brand)
+        config.baseForegroundColor = .white
+        let b = UIButton(configuration: config)
+        b.addTarget(self, action: #selector(lower), for: .touchUpInside)
+        b.accessibilityLabel = "Hide the keyboard"
+        return b
+    }
+
+    /// Taps on a text box (or on the Done button itself) are left alone.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var v = touch.view
+        while let view = v {
+            if view is UITextField || view is UITextView || view is UIControl { return false }
+            v = view.superview
+        }
+        return true
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }
