@@ -41,6 +41,7 @@ import com.example.speechpractice.audio.Effect
 import com.example.speechpractice.core.Avatar
 import com.example.speechpractice.core.Profile
 import com.example.speechpractice.core.VehicleRules
+import com.example.speechpractice.core.VehicleSeats
 import com.example.speechpractice.ui.*
 
 /** The looks a child can give their map once every vehicle is collected. The first is the everyday one. */
@@ -80,9 +81,14 @@ fun VehicleArt(id: String, paint: Int, modifier: Modifier = Modifier, left: Bool
 @Composable
 fun VehicleRider(avatar: Avatar, item: String?, vehicle: String?, paint: Int, size: Dp, left: Boolean, modifier: Modifier = Modifier) {
     if (vehicle == null) { AvatarBubble(avatar, size * 0.62f, item, modifier); return }
-    Box(modifier.size(size, size * 1.3f), contentAlignment = Alignment.TopCenter) {
+    // The friend sits where the driver would: at the window, on the saddle, or standing on the board.
+    val seat = VehicleSeats.seat(vehicle)
+    val flip = left != (vehicle == "v_helicopter")
+    val x = if (flip) 1f - seat.x else seat.x
+    val head = size * seat.size
+    Box(modifier.size(size, size * 1.3f)) {
         VehicleArt(vehicle, paint, Modifier.padding(top = size * 0.3f).size(size), left)
-        AvatarBubble(avatar, size * 0.5f, item)
+        AvatarBubble(avatar, head, item, Modifier.offset(size * x - head / 2, size * (0.3f + seat.y) - head / 2))
     }
 }
 

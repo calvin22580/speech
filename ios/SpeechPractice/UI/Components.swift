@@ -135,9 +135,18 @@ struct AvatarBubble: View {
             Circle().fill(Color.white)
             Picture(avatar.emoji, size: size * 0.9).clipShape(Circle())
             Circle().stroke(ring, lineWidth: size * 0.07)
-            if let item { WearableItem(emoji: item, size: size * 0.5).offset(y: -size * 0.2) }
         }
         .frame(width: size, height: size)
+        .overlay {
+            // Worn, not balanced on top: glasses over the eyes, hats on the head, the bow by one ear.
+            if let item {
+                let spot = AvatarFit.spot(avatarId: avatar.id, item: item)
+                let pic = size * 0.9, edge = size * 0.05
+                WearableItem(emoji: item, size: pic * spot.width)
+                    .rotationEffect(.degrees(spot.tilt))
+                    .position(x: edge + pic * spot.x, y: edge + pic * spot.y)
+            }
+        }
         .shadow(color: Theme.shadow, radius: size * 0.06, y: size * 0.03)
         .accessibilityLabel(avatar.name)
     }

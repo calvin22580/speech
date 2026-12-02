@@ -25,13 +25,17 @@ struct VehicleRider: View {
         if let v = vehicle {
             // The pictures face right, apart from the helicopter.
             let flip = left != (v == "v_helicopter")
-            ZStack(alignment: .top) {
+            // The friend sits where the driver would: at the window, on the saddle, or standing on the board.
+            let seat = VehicleSeats.seat(v)
+            let x = flip ? 1 - seat.x : seat.x
+            ZStack(alignment: .topLeading) {
                 Art(name: v).hueRotation(paintTurn(paint)).scaleEffect(x: flip ? -1 : 1, y: 1)
                     .frame(width: size, height: size).offset(y: size * 0.3)
                     .shadow(color: Theme.shadow, radius: 4, y: 3)
-                AvatarBubble(avatar: avatar, size: size * 0.5, item: item)
+                AvatarBubble(avatar: avatar, size: size * seat.size, item: item)
+                    .position(x: size * x, y: size * (0.3 + seat.y))
             }
-            .frame(width: size, height: size * 1.3, alignment: .top)
+            .frame(width: size, height: size * 1.3, alignment: .topLeading)
         } else {
             AvatarBubble(avatar: avatar, size: size * 0.62, item: item)
         }

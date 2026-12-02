@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -106,7 +107,14 @@ fun AvatarBubble(avatar: Avatar, size: Dp, item: String? = null, modifier: Modif
         Box(Modifier.fillMaxSize().shadow(size * 0.05f, CircleShape).background(Color.White, CircleShape).border(size * 0.07f, ring, CircleShape).clip(CircleShape), contentAlignment = Alignment.Center) {
             Picture(avatar.emoji, size * 0.86f, Modifier.clip(CircleShape))
         }
-        if (item != null) WearableItem(item, size * 0.5f, Modifier.offset(y = -size * 0.2f))
+        // Worn, not balanced on top: glasses over the eyes, hats on the head, the bow by one ear.
+        if (item != null) {
+            val spot = com.example.speechpractice.core.AvatarFit.spot(avatar.id, item)
+            val pic = size * 0.86f
+            val edge = size * 0.07f
+            val side = pic * spot.width
+            WearableItem(item, side, Modifier.align(Alignment.TopStart).offset(edge + pic * spot.x - side / 2, edge + pic * spot.y - side / 2).rotate(spot.tilt))
+        }
     }
 }
 

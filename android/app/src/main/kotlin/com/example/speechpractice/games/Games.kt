@@ -508,6 +508,10 @@ fun FeedTheMonster(c: GameController) {
     var dancing by remember { mutableStateOf(false) }
     var hearts by remember { mutableIntStateOf(0) }
     var deal by remember { mutableIntStateOf(0) }
+    // True while the monster's mouth is shut on a bite.
+    var chew by remember { mutableStateOf(false) }
+    var crumbs by remember { mutableIntStateOf(0) }
+    var tickled by remember { mutableStateOf(false) }
     val fly = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val t = rememberInfiniteTransition(label = "dance")
@@ -544,17 +548,23 @@ fun FeedTheMonster(c: GameController) {
                 fly.snapTo(0f)
                 flying = item.image
                 c.effect(Effect.WHOOSH)
-                fly.animateTo(1f, tween(if (c.calm) 100 else 500))
+                fly.animateTo(1f, tween(if (c.calm) 100 else 600))
                 flying = null
                 for (other in hand) if (other.identity != item.identity) skips[other.identity] = (skips[other.identity] ?: 0) + 1
                 skips.remove(item.identity)
                 hand.removeAll { it.identity == item.identity }
                 picked = null
-                munch = true
-                hearts++
                 c.effect(Effect.MUNCH)
-                pause(c, 600)
-                munch = false
+                // Chomp, chomp, chomp: the mouth shuts and opens three times and crumbs fly out.
+                repeat(if (c.calm) 1 else 3) {
+                    crumbs++
+                    chew = true; munch = true
+                    delay(170)
+                    chew = false; munch = false
+                    delay(150)
+                }
+                hearts++
+                pause(c, 350)
                 fed++
                 if (fed >= c.steps || c.finished) {
                     dancing = true; c.effect(Effect.CHEER); c.say("Yum yum!"); pause(c, 2600); c.ended()
@@ -564,6 +574,8 @@ fun FeedTheMonster(c: GameController) {
     }
 
     val grow = 0.8f + 0.35f * fed / c.steps.coerceAtLeast(1)
+    // Waiting for its food, the monster leans towards the card the child chose. A tap tickles it.
+    val lean by animateFloatAsState(if (tickled) -8f else if (picked != null && !dancing) 6f else 0f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium), label = "lean")
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val big = big()
         val w = maxWidth
@@ -574,10 +586,28 @@ fun FeedTheMonster(c: GameController) {
         WorldBackground(c.theme, dim = 0.1f)
         // The monster sits on the left and grows a little with every word.
         Box(Modifier.offset(x = w * 0.26f - base / 2, y = h - base - 20.dp).size(base), contentAlignment = Alignment.Center) {
-            Art("sp_monster", Modifier.fillMaxSize().rotate(if (dancing && !c.calm) wiggle else 0f).scale(grow * (2f - squash), grow * squash)
+            Art("sp_monster", Modifier.fillMaxSize().rotate(if (dancing && !c.calm) wiggle else lean).scale(grow * (2f - squash), grow * squash)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Tickle") {
+                    if (!tickled && !dancing && !c.busy) {
+                        c.effect(Effect.POP); tickled = true; hearts++
+                        scope.launch { delay(350); tickled = false }
+                    }
+                }
                 .semantics { contentDescription = "Monster" })
             ConfettiBurst(hearts, c.calm, 14)
         }
+        // The mouth is just above the middle of the monster's picture, and moves up as the monster grows.
+        val mouthX = w * 0.26f
+        val mouthY = h - 20.dp - base * 0.5f + base * grow * 0.02f
+        if (chew) {
+            // Mouth shut: a patch of fur over the open mouth, with a smile line, so the monster is seen to chew.
+            val mw = base * grow * 0.4f
+            val mh = base * grow * 0.25f
+            Box(Modifier.offset(mouthX - mw / 2, mouthY - mh / 2).size(mw, mh).background(Color(0xFF8FB862), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(mw * 0.6f, (mh * 0.1f).coerceAtLeast(4.dp)).background(Color(0xFF4E7A3A), CircleShape))
+            }
+        }
+        Box(Modifier.offset(mouthX - 55.dp, mouthY - 45.dp).size(110.dp)) { ConfettiBurst(crumbs, c.calm, 7) }
         if (!dancing) Column(
             Modifier.offset(x = tableX - cardSide / 2).fillMaxHeight().padding(top = TOP_BAR, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
@@ -595,8 +625,9 @@ fun FeedTheMonster(c: GameController) {
         }
         flying?.let { ref ->
             val x = tableX + (w * 0.26f - tableX) * fly.value
-            val y = h * 0.5f + (h - base * 0.55f - h * 0.5f) * fly.value
-            Box(Modifier.offset(x = x - cardSide / 2, y = y - cardSide / 2).scale(1f - 0.75f * fly.value)) { PictureCard(ref, cardSide) }
+            val y = h * 0.5f + (mouthY - h * 0.5f) * fly.value
+            // The food shrinks right down as it reaches the mouth, so it goes in.
+            Box(Modifier.offset(x = x - cardSide / 2, y = y - cardSide / 2).scale(1f - 0.86f * fly.value).rotate(-40f * fly.value)) { PictureCard(ref, cardSide) }
         }
         if (dancing) Finale(c, "game_monster")
     }

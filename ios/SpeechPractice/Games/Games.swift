@@ -546,6 +546,10 @@ struct FeedTheMonster: View {
     @State private var wiggle = false
     @State private var hearts = 0
     @State private var deal = 0
+    /// True while the monster's mouth is shut on a bite.
+    @State private var chew = false
+    @State private var crumbs = 0
+    @State private var tickled = false
 
     private var handSize: Int { c.ageBand == .older ? 3 : 2 }
 
@@ -553,7 +557,10 @@ struct FeedTheMonster: View {
         GeometryReader { geo in
             let grow = 0.8 + 0.35 * CGFloat(fed) / CGFloat(max(c.steps, 1))
             let base = min(geo.size.height * 0.6, geo.size.width * 0.42, 250 * big)
-            let mouth = CGPoint(x: geo.size.width * 0.26, y: geo.size.height - base * 0.55)
+            // The mouth is just above the middle of the monster's picture, and moves up as the monster grows.
+            let mouth = CGPoint(x: geo.size.width * 0.26, y: geo.size.height - 20 - base * grow * 0.47)
+            // Waiting for its food, the monster leans towards the card the child chose.
+            let hungry = picked != nil && !dancing
             let cardSide = min((geo.size.height - topBar - 30) / CGFloat(max(hand.count, 2)) - 10, geo.size.width * 0.3, 132 * big)
             let tableX = geo.size.width * 0.74
             ZStack {
@@ -562,9 +569,23 @@ struct FeedTheMonster: View {
                 Art(name: "sp_monster")
                     .frame(width: base, height: base)
                     .scaleEffect(x: grow * (munch ? 1.08 : 1), y: grow * (munch ? 0.9 : 1), anchor: .bottom)
-                    .rotationEffect(.degrees(dancing && !c.calm ? (wiggle ? 7 : -7) : 0), anchor: .bottom)
+                    .rotationEffect(.degrees(dancing && !c.calm ? (wiggle ? 7 : -7) : (tickled ? -8 : (hungry ? 6 : 0))), anchor: .bottom)
                     .position(x: geo.size.width * 0.26, y: geo.size.height - base * 0.5 - 20)
-                    .accessibilityLabel("Monster")
+                    .animation(.spring(response: 0.3, dampingFraction: 0.45), value: tickled)
+                    .animation(.spring(response: 0.4, dampingFraction: 0.6), value: hungry)
+                    .onTapGesture { tickle() }
+                    .accessibilityLabel("Monster").accessibilityHint("Tap to tickle")
+                if chew {
+                    // Mouth shut: a patch of fur over the open mouth, with a smile line, so the monster is seen to chew.
+                    ZStack {
+                        Ellipse().fill(Color(hex: 0x8FB862)).frame(width: base * grow * 0.4, height: base * grow * 0.25)
+                        Capsule().fill(Color(hex: 0x4E7A3A)).frame(width: base * grow * 0.24, height: max(4, base * grow * 0.025))
+                    }
+                    .position(mouth)
+                    .allowsHitTesting(false)
+                }
+                ConfettiBurst(key: crumbs, calm: c.calm, count: 7)
+                    .frame(width: 110, height: 110).position(x: mouth.x, y: mouth.y + base * 0.05).allowsHitTesting(false)
                 ConfettiBurst(key: hearts, calm: c.calm, count: 14)
                     .frame(width: 200, height: 200).position(x: geo.size.width * 0.26, y: geo.size.height * 0.4)
                 if !dancing {
@@ -585,8 +606,10 @@ struct FeedTheMonster: View {
                     .position(x: tableX, y: topBar + (geo.size.height - topBar) / 2)
                 }
                 if let flying {
+                    // The food shrinks right down as it reaches the mouth, so it goes in.
                     PictureCard(ref: flying, size: cardSide)
-                        .scaleEffect(1 - 0.75 * fly)
+                        .scaleEffect(1 - 0.86 * fly)
+                        .rotationEffect(.degrees(-40 * Double(fly)))
                         .position(x: tableX + (mouth.x - tableX) * fly, y: geo.size.height * 0.5 + (mouth.y - geo.size.height * 0.5) * fly)
                 }
                 if dancing { Finale(c: c, art: "game_monster").position(x: geo.size.width * 0.68, y: geo.size.height * 0.52) }
@@ -613,6 +636,15 @@ struct FeedTheMonster: View {
         }
     }
 
+    /// Tapping the monster tickles it: it wobbles and giggles.
+    private func tickle() {
+        guard !tickled, !dancing, !c.busy else { return }
+        c.effect(.pop); Haptics.thud()
+        tickled = true
+        hearts += 1
+        Task { await sleepMs(350); tickled = false }
+    }
+
     private func pick(_ item: PracticeItem) {
         guard picked == nil else { return }
         picked = item
@@ -622,18 +654,25 @@ struct FeedTheMonster: View {
                 flying = item.image
                 fly = 0
                 c.effect(.whoosh)
-                withAnimation(.easeIn(duration: c.calm ? 0.1 : 0.5)) { fly = 1 }
-                await sleepMs(c.calm ? 100 : 500)
+                withAnimation(.easeIn(duration: c.calm ? 0.1 : 0.6)) { fly = 1 }
+                await sleepMs(c.calm ? 100 : 600)
                 flying = nil
                 for other in hand where other.identity != item.identity { skips[other.identity, default: 0] += 1 }
                 skips[item.identity] = nil
                 hand.removeAll { $0.identity == item.identity }
                 picked = nil
-                c.effect(.munch); Haptics.thud()
-                withAnimation(.spring(response: 0.2, dampingFraction: 0.4)) { munch = true }
+                c.effect(.munch)
+                // Chomp, chomp, chomp: the mouth shuts and opens three times and crumbs fly out.
+                for _ in 0..<(c.calm ? 1 : 3) {
+                    Haptics.thud()
+                    crumbs += 1
+                    withAnimation(.easeOut(duration: 0.1)) { chew = true; munch = true }
+                    await sleepMs(170)
+                    withAnimation(.easeOut(duration: 0.1)) { chew = false; munch = false }
+                    await sleepMs(150)
+                }
                 hearts += 1
-                await c.pause(600)
-                withAnimation(.spring()) { munch = false }
+                await c.pause(350)
                 fed += 1
                 if fed >= c.steps || c.finished {
                     withAnimation(.spring()) { dancing = true }

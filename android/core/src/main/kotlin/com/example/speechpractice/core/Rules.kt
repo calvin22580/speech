@@ -381,3 +381,75 @@ object SillyRules {
         return text.replaceFirstChar { it.uppercase() } + "."
     }
 }
+
+/**
+ * Where an accessory sits on each animal friend so that it is worn, not balanced on top: glasses over the eyes, hats on
+ * the head, the bow by one ear. All numbers are fractions of the friend's picture.
+ */
+object AvatarFit {
+    /** Centre ([x], [y]) and [width] of the accessory's square picture, and how far it is tilted in degrees. */
+    class Spot(val x: Float, val y: Float, val width: Float, val tilt: Float)
+    /** For each friend: how far down the eyes are, how far apart they are, and where the top of the head is. */
+    private val faces = mapOf(
+        "bear" to floatArrayOf(0.45f, 0.26f, 0.16f),
+        "bee" to floatArrayOf(0.48f, 0.22f, 0.28f),
+        "butterfly" to floatArrayOf(0.52f, 0.22f, 0.33f),
+        "cat" to floatArrayOf(0.45f, 0.28f, 0.22f),
+        "chick" to floatArrayOf(0.43f, 0.26f, 0.19f),
+        "cow" to floatArrayOf(0.4f, 0.21f, 0.19f),
+        "dino" to floatArrayOf(0.42f, 0.19f, 0.23f),
+        "dog" to floatArrayOf(0.36f, 0.21f, 0.21f),
+        "dolphin" to floatArrayOf(0.44f, 0.3f, 0.28f),
+        "dragon" to floatArrayOf(0.42f, 0.23f, 0.22f),
+        "fox" to floatArrayOf(0.45f, 0.22f, 0.24f),
+        "frog" to floatArrayOf(0.31f, 0.3f, 0.21f),
+        "hamster" to floatArrayOf(0.43f, 0.21f, 0.22f),
+        "hedgehog" to floatArrayOf(0.52f, 0.22f, 0.3f),
+        "koala" to floatArrayOf(0.47f, 0.25f, 0.18f),
+        "lion" to floatArrayOf(0.43f, 0.2f, 0.21f),
+        "monkey" to floatArrayOf(0.43f, 0.2f, 0.16f),
+        "mouse" to floatArrayOf(0.42f, 0.22f, 0.21f),
+        "octopus" to floatArrayOf(0.43f, 0.22f, 0.12f),
+        "owl" to floatArrayOf(0.41f, 0.22f, 0.18f),
+        "panda" to floatArrayOf(0.44f, 0.23f, 0.16f),
+        "penguin" to floatArrayOf(0.36f, 0.18f, 0.16f),
+        "pig" to floatArrayOf(0.43f, 0.26f, 0.21f),
+        "rabbit" to floatArrayOf(0.52f, 0.22f, 0.35f),
+        "tiger" to floatArrayOf(0.42f, 0.24f, 0.21f),
+        "turtle" to floatArrayOf(0.35f, 0.26f, 0.18f),
+        "unicorn" to floatArrayOf(0.46f, 0.2f, 0.22f),
+        "whale" to floatArrayOf(0.43f, 0.4f, 0.19f),
+    )
+    private val ids = mapOf("🧢" to "cap", "🎀" to "bow", "🕶️" to "glasses", "🎩" to "tophat", "👑" to "crown", "🥳" to "party")
+
+    /** [item] is the accessory's id or its emoji. */
+    fun spot(avatarId: String, item: String): Spot {
+        val f = faces[avatarId] ?: floatArrayOf(0.43f, 0.23f, 0.2f)
+        return when (ids[item] ?: item) {
+            "glasses" -> Spot(0.5f, f[0], (f[1] * 2.5f).coerceIn(0.45f, 0.8f), 0f)
+            "bow" -> Spot(0.5f + f[1] * 0.95f, f[2] + 0.04f, 0.34f, 16f)
+            "crown" -> Spot(0.5f, f[2] - 0.08f, 0.46f, 0f)
+            "party" -> Spot(0.5f, f[2] - 0.13f, 0.44f, 8f)
+            else -> Spot(0.5f, f[2] - 0.1f, 0.56f, 0f)
+        }
+    }
+}
+
+/** Where the child's friend sits in each vehicle, so they look as if they are driving it. Fractions of the vehicle's picture. */
+object VehicleSeats {
+    class Seat(val x: Float, val y: Float, val size: Float)
+    private val seats = mapOf(
+        "v_skates" to Seat(0.45f, 0.14f, 0.42f),
+        "v_skateboard" to Seat(0.5f, 0.36f, 0.44f),
+        "v_scooter" to Seat(0.52f, 0.3f, 0.36f),
+        "v_bicycle" to Seat(0.4f, 0.24f, 0.34f),
+        "v_car2" to Seat(0.47f, 0.38f, 0.27f),
+        "v_car4" to Seat(0.52f, 0.39f, 0.24f),
+        "v_jeep" to Seat(0.42f, 0.37f, 0.27f),
+        "v_racecar" to Seat(0.47f, 0.38f, 0.23f),
+        "v_helicopter" to Seat(0.38f, 0.5f, 0.27f),
+        "v_plane" to Seat(0.62f, 0.41f, 0.21f),
+        "v_rocket" to Seat(0.55f, 0.48f, 0.22f),
+    )
+    fun seat(vehicle: String): Seat = seats[vehicle] ?: Seat(0.5f, 0.3f, 0.4f)
+}

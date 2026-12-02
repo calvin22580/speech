@@ -441,3 +441,77 @@ public enum SillyRules {
         return text.prefix(1).uppercased() + String(text.dropFirst()) + "."
     }
 }
+
+/// Where an accessory sits on each animal friend so that it is worn, not balanced on top: glasses over the eyes, hats on
+/// the head, the bow by one ear. All numbers are fractions of the friend's picture.
+public enum AvatarFit {
+    /// Centre (x, y) and width of the accessory's square picture, and how far it is tilted in degrees.
+    public struct Spot: Equatable, Sendable {
+        public let x: Double, y: Double, width: Double, tilt: Double
+    }
+    /// For each friend: how far down the eyes are, how far apart they are, and where the top of the head is.
+    private static let faces: [String: [Double]] = [
+        "bear": [0.45, 0.26, 0.16],
+        "bee": [0.48, 0.22, 0.28],
+        "butterfly": [0.52, 0.22, 0.33],
+        "cat": [0.45, 0.28, 0.22],
+        "chick": [0.43, 0.26, 0.19],
+        "cow": [0.4, 0.21, 0.19],
+        "dino": [0.42, 0.19, 0.23],
+        "dog": [0.36, 0.21, 0.21],
+        "dolphin": [0.44, 0.3, 0.28],
+        "dragon": [0.42, 0.23, 0.22],
+        "fox": [0.45, 0.22, 0.24],
+        "frog": [0.31, 0.3, 0.21],
+        "hamster": [0.43, 0.21, 0.22],
+        "hedgehog": [0.52, 0.22, 0.3],
+        "koala": [0.47, 0.25, 0.18],
+        "lion": [0.43, 0.2, 0.21],
+        "monkey": [0.43, 0.2, 0.16],
+        "mouse": [0.42, 0.22, 0.21],
+        "octopus": [0.43, 0.22, 0.12],
+        "owl": [0.41, 0.22, 0.18],
+        "panda": [0.44, 0.23, 0.16],
+        "penguin": [0.36, 0.18, 0.16],
+        "pig": [0.43, 0.26, 0.21],
+        "rabbit": [0.52, 0.22, 0.35],
+        "tiger": [0.42, 0.24, 0.21],
+        "turtle": [0.35, 0.26, 0.18],
+        "unicorn": [0.46, 0.2, 0.22],
+        "whale": [0.43, 0.4, 0.19],
+    ]
+    private static let ids = ["🧢": "cap", "🎀": "bow", "🕶️": "glasses", "🎩": "tophat", "👑": "crown", "🥳": "party"]
+
+    /// `item` is the accessory's id or its emoji.
+    public static func spot(avatarId: String, item: String) -> Spot {
+        let f = faces[avatarId] ?? [0.43, 0.23, 0.2]
+        switch ids[item] ?? item {
+        case "glasses": return Spot(x: 0.5, y: f[0], width: min(max(f[1] * 2.5, 0.45), 0.8), tilt: 0)
+        case "bow": return Spot(x: 0.5 + f[1] * 0.95, y: f[2] + 0.04, width: 0.34, tilt: 16)
+        case "crown": return Spot(x: 0.5, y: f[2] - 0.08, width: 0.46, tilt: 0)
+        case "party": return Spot(x: 0.5, y: f[2] - 0.13, width: 0.44, tilt: 8)
+        default: return Spot(x: 0.5, y: f[2] - 0.1, width: 0.56, tilt: 0)
+        }
+    }
+}
+
+/// Where the child's friend sits in each vehicle, so they look as if they are driving it. Fractions of the vehicle's picture.
+public enum VehicleSeats {
+    public struct Seat: Equatable, Sendable {
+        public let x: Double, y: Double, size: Double
+    }
+    private static let seats: [String: Seat] = [
+        "v_skates": Seat(x: 0.45, y: 0.14, size: 0.42),
+        "v_skateboard": Seat(x: 0.5, y: 0.36, size: 0.44),
+        "v_scooter": Seat(x: 0.52, y: 0.3, size: 0.36),
+        "v_bicycle": Seat(x: 0.4, y: 0.24, size: 0.34),
+        "v_car2": Seat(x: 0.47, y: 0.38, size: 0.27),
+        "v_car4": Seat(x: 0.52, y: 0.39, size: 0.24),
+        "v_jeep": Seat(x: 0.42, y: 0.37, size: 0.27),
+        "v_racecar": Seat(x: 0.47, y: 0.38, size: 0.23),
+        "v_helicopter": Seat(x: 0.38, y: 0.5, size: 0.27),
+        "v_plane": Seat(x: 0.62, y: 0.41, size: 0.21),
+        "v_rocket": Seat(x: 0.55, y: 0.48, size: 0.22),
+    ]
+    public static func seat(_ vehicle: String) -> Seat { seats[vehicle] ?? Seat(x: 0.5, y: 0.3, size: 0.4) }
+}
