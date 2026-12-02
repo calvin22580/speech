@@ -626,6 +626,8 @@ fun ListeningPrompt(app: AppState, host: GameHostState, p: PromptRequest, calm: 
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val count = options.size.coerceAtLeast(2)
+        val fullW = maxWidth
+        val fullH = maxHeight
         val heard: @Composable () -> Unit = {
             if (host.isGroup) TurnBanner(host.currentPlayer)
             Box(Modifier.squish { say() }.scale(if (speaking && !calm) 1.06f else 1f).semantics { contentDescription = "Hear it again" }) {
@@ -644,7 +646,7 @@ fun ListeningPrompt(app: AppState, host: GameHostState, p: PromptRequest, calm: 
         ) {
             Column(Modifier.weight(0.38f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) { heard() }
             // Underneath: the sounds in one row.
-            val side = minOf((maxWidth * 0.58f - 8.dp * (count - 1)) / count, dock - 60.dp, 92.dp).coerceAtLeast(44.dp)
+            val side = minOf((fullW * 0.58f - 8.dp * (count - 1)) / count, dock - 60.dp, 92.dp).coerceAtLeast(44.dp)
             Row(Modifier.weight(0.62f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) { for (o in options) Option(o, side) }
         } else Column(
             Modifier.align(Alignment.TopEnd).width(dock).fillMaxHeight().systemBarsPadding().padding(start = 10.dp, end = 10.dp, top = 10.dp),
@@ -653,7 +655,7 @@ fun ListeningPrompt(app: AppState, host: GameHostState, p: PromptRequest, calm: 
             heard()
             // At the side: the sounds two to a row.
             val rows = (count + 1) / 2
-            val side = minOf((dock - 28.dp) / 2, maxHeight * 0.5f / rows - 8.dp, 86.dp).coerceAtLeast(44.dp)
+            val side = minOf((dock - 28.dp) / 2, fullH * 0.5f / rows - 8.dp, 86.dp).coerceAtLeast(44.dp)
             for (pair in options.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (o in pair) Option(o, side) }
         }
     }
