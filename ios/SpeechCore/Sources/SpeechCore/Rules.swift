@@ -380,3 +380,64 @@ public enum CaterpillarRules {
     public static let tailAt = 150
     public static let styles = 6
 }
+
+/// Silly sentences: which box a practice word can go in, so the sentence always reads as real English.
+/// Box 0 is who, 2 is what and 3 is where. Words that are not things (hug, thirty, north) are left out.
+public enum SillyRules {
+    public static let who = 0
+    public static let what = 2
+    public static let wherePlace = 3
+    private static let whoWords: Set<String> = [
+        "girl", "doctor", "chef", "princess", "teacher", "soldier", "magician", "engineer", "author", "athlete",
+        "dragon", "fairy", "witch", "angel", "pirate", "ghost", "creature", "teddy", "robot", "doll", "snowman",
+    ]
+    private static let notThings: Set<String> = [
+        "hug", "laughing", "dancing", "kiss", "juggling", "think", "thank you", "smile", "laugh", "speech", "magic", "wish",
+        "hatching", "washing", "watching", "shopping", "north", "south", "night", "healthy", "half", "thirsty", "cough",
+        "toothache", "breath", "thirteen", "thousand", "thursday", "thirty", "crash", "catch", "hockey", "golf", "yoga",
+        "tennis", "skating", "surf", "fishing", "marathon", "chess", "birthday", "flash", "splash", "thunder", "sunshine",
+        "rain", "froth", "cash", "luggage", "ice", "fire", "shadow",
+    ]
+    private static let whereWords: Set<String> = [
+        "kitchen", "bathroom", "house", "shed", "bath", "bathtub", "shower", "bed", "sofa", "couch", "roof", "sea", "ocean",
+        "volcano", "cliff", "reef", "wood", "bush", "hedge", "galaxy", "cloud", "rock", "bus", "boat", "ship", "slide",
+    ]
+    private static let notPlaces: Set<String> = ["deckchair", "statue"]
+
+    /// The box for a word, or nil when it cannot be used.
+    public static func box(word: String, category: String, plural: Bool) -> Int? {
+        let w = word.lowercased()
+        if notThings.contains(w) { return nil }
+        let animal = category == "animals" && w != "cage"
+        if !plural && (whoWords.contains(w) || animal) { return who }
+        if animal { return nil }
+        if whereWords.contains(w) || (category == "places" && !notPlaces.contains(w)) { return wherePlace }
+        return what
+    }
+
+    /// Puts a describing word in front of the last word of a phrase: "an apple" with "big" is "a big apple".
+    public static func describe(_ phrase: String, _ word: String) -> String {
+        var parts = phrase.split(separator: " ").map(String.init)
+        let adj = word.trimmingCharacters(in: .whitespaces)
+        guard !parts.isEmpty, let first = adj.first else { return phrase }
+        parts.insert(adj, at: parts.count - 1)
+        let at = parts.count - 3
+        if at >= 0, ["a", "an"].contains(parts[at].lowercased()) {
+            let an = "aeiou".contains(first.lowercased())
+            let upper = parts[at].first?.isUppercase == true
+            parts[at] = an ? (upper ? "An" : "an") : (upper ? "A" : "a")
+        }
+        return parts.joined(separator: " ")
+    }
+
+    /// The whole sentence from the four boxes, with the describing word (if any) in front of box `at`.
+    public static func sentence(_ parts: [String?], describing: String?, at: Int) -> String {
+        var out: [String] = []
+        for (i, p) in parts.enumerated() {
+            guard let p else { continue }
+            if let d = describing, i == at { out.append(describe(p, d)) } else { out.append(p) }
+        }
+        let text = out.joined(separator: " ")
+        return text.prefix(1).uppercased() + String(text.dropFirst()) + "."
+    }
+}

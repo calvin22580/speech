@@ -619,4 +619,22 @@ class DemoDataTest {
         assertEquals(50, VehicleRules.wordsToNext(150))
         assertEquals(null, VehicleRules.wordsToNext(2200 + 200 * 20))
     }
+
+    @Test fun sillySentencesUseRealSubjectsAndPlaces() {
+        assertEquals(SillyRules.WHO, SillyRules.box("cat", "animals", false))
+        assertEquals(SillyRules.WHO, SillyRules.box("pirate", "fantasy", false))
+        assertEquals(null, SillyRules.box("hug", "people", false))
+        assertEquals(null, SillyRules.box("Thursday", "school", false))
+        assertEquals(SillyRules.WHAT, SillyRules.box("witches", "fantasy", true))
+        assertEquals(SillyRules.WHERE, SillyRules.box("castle", "places", false))
+        assertEquals(SillyRules.WHERE, SillyRules.box("kitchen", "home", false))
+        assertEquals(SillyRules.WHAT, SillyRules.box("statue", "places", false))
+        assertEquals(SillyRules.WHAT, SillyRules.box("sock", "clothes", false))
+        assertEquals("a big apple", SillyRules.describe("an apple", "big"))
+        assertEquals("an orange sock", SillyRules.describe("a sock", "orange"))
+        assertEquals("next to the tiny castle", SillyRules.describe("next to the castle", "tiny"))
+        assertEquals("shiny grandma", SillyRules.describe("grandma", "shiny"))
+        assertEquals("The cat is hugging a pink sock on the moon.", SillyRules.sentence(listOf("the cat", "is hugging", "a sock", "on the moon"), "pink", 2))
+        assertEquals("The cat is hugging.", SillyRules.sentence(listOf("the cat", "is hugging", null, null), null, 2))
+    }
 }

@@ -93,6 +93,8 @@ final class GameHost: ObservableObject {
     func drawBoard(_ n: Int) -> [PracticeItem] { runner.drawBoard(n) }
     /// Words for the player whose turn it is to choose between.
     func drawForTurn(_ n: Int) -> [PracticeItem] { runner.drawForTurn(n) }
+    /// Hands the go to the next player (silly sentences: a go is a whole sentence).
+    func passTurn() { runner.endTurn(); if turn != runner.seatIndex { turn = runner.seatIndex } }
     /// In these games the player makes their move after saying the word, so the turn banner changes with the next word.
     private var movesAfterWord: Bool { ["ladder", "rocket"].contains(runner.session.gameId) }
 
@@ -241,6 +243,7 @@ struct GameScreen: View {
                                    tzOffsetMin: { [app] in app.tzOffsetMin() }, newId: { [app] in app.repo.newId() })
         // Pairs: two cards each turn, and the game runs until the board is empty.
         if gameId == "pairs" { runner.stepsPerTurn = 2; runner.openEnded = true }
+        if gameId == "sentences" { runner.stepsPerTurn = 9999 }
         // Caterpillar: it grows until the child gives it a tail.
         if gameId == "caterpillar" { runner.openEnded = true }
         let appRef = app
@@ -595,6 +598,49 @@ struct WordPicture: View {
     }
 }
 
+/// Who is talking, shown on the corner of the word picture: Pip while the app says the word, the child when it is their go,
+/// each with a speech bubble that moves while they speak.
+struct TalkerBadge: View {
+    let bird: Bool
+    let avatar: Avatar?
+    let item: String?
+    let size: CGFloat
+    let lively: Bool
+    let recording: Bool
+    let calm: Bool
+    @State private var beat = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: -size * 0.12) {
+            Group {
+                if bird {
+                    Art(name: Pip.Pose.wave.rawValue).frame(width: size, height: size)
+                        .background(Circle().fill(Color.white))
+                } else if let avatar {
+                    AvatarBubble(avatar: avatar, size: size, item: item)
+                } else {
+                    Image(systemName: "person.fill").font(.system(size: size * 0.5, weight: .bold)).foregroundColor(Theme.sky)
+                        .frame(width: size, height: size).background(Circle().fill(Color.white))
+                }
+            }
+            .shadow(color: Theme.shadow, radius: 3, y: 2)
+            ZStack {
+                Image(systemName: "bubble.left.fill").font(.system(size: size * 0.62)).foregroundColor(.white)
+                    .shadow(color: Theme.shadow, radius: 2, y: 1)
+                Image(systemName: recording ? "mic.fill" : "waveform").font(.system(size: size * 0.26, weight: .heavy))
+                    .foregroundColor(bird ? Theme.sky : Theme.coral).offset(y: -size * 0.04)
+            }
+            .scaleEffect(lively && beat && !calm ? 1.18 : 1, anchor: .bottomLeading)
+            .opacity(lively ? 1 : 0.55)
+            .offset(y: -size * 0.18)
+        }
+        .onAppear { withAnimation(.easeInOut(duration: 0.38).repeatForever(autoreverses: true)) { beat = true } }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(bird ? "Pip is saying the word" : "Your turn to talk")
+    }
+}
+
 /// ENG-06/07: the same practice prompt in every game. A new word zooms up in the middle while it is said, then docks in the
 /// side panel with "Say it!" and the child's button, leaving the game in view. Tapping the docked picture zooms it again.
 struct PracticePrompt: View {
@@ -627,7 +673,7 @@ struct PracticePrompt: View {
     private func playModel(_ then: (() -> Void)? = nil) {
         // The microphone is closed while the app talks, so it never mistakes its own voice for the child's.
         let wasListening = mic.state == .listening
-        mic.cancel()
+        mic.stop()
         host.modelPlayed = true
         speaking = true
         app.voice.speak(item.display) {
@@ -646,10 +692,37 @@ struct PracticePrompt: View {
         }
     }
 
-    /// Record and play back: the child hears themselves, then the model again to compare.
-    private func recordAndPlay() {
-        app.voice.stop()
-        mic.record { playModel() }
+    /// The record button: one press starts recording, the next stops it and plays it straight back. The recording stays
+    /// until the word is finished, so the child can listen again or record another go.
+    private func recordPressed() {
+        switch mic.state {
+        case .recording:
+            Haptics.thud()
+            mic.stopRecording()
+            mic.playTake { listenForVoice() }
+        case .playing:
+            mic.stop()
+        default:
+            guard ready else { return }
+            app.voice.stop()
+            speaking = false
+            Haptics.thud()
+            mic.startRecording()
+        }
+    }
+
+    /// True when the picture should show who is talking: recording or the voice trigger is switched on for this child.
+    private var showTalker: Bool { (turnSettings.voiceTrigger || turnSettings.recordPlayback) && !host.freeTurn && Mic.allowed }
+
+    /// Who is talking, at the top left of the picture: Pip while the app says the word, the child while it is their go.
+    @ViewBuilder private func talker(_ size: CGFloat) -> some View {
+        if showTalker {
+            let child = host.currentPlayer
+            TalkerBadge(bird: speaking, avatar: child.avatar, item: child.item, size: size,
+                        lively: speaking || mic.state == .recording || mic.loud, recording: mic.state == .recording, calm: host.calm)
+                .offset(x: -size * 0.3, y: -size * 0.3)
+                .opacity(speaking || ready ? 1 : 0)
+        }
     }
 
     private func setBig(_ on: Bool) {
@@ -676,6 +749,7 @@ struct PracticePrompt: View {
                         .transition(.opacity)
                     VStack(spacing: 8) {
                         WordPicture(item: item, size: bigSide, calm: host.calm)
+                            .overlay(alignment: .topLeading) { talker(min(bigSide * 0.3, 84)) }
                         if showText { wordText(item.level == .sentence ? 24 : 34, width: gameW * 0.8) }
                     }
                     .frame(width: gameW, height: gameH)
@@ -688,6 +762,7 @@ struct PracticePrompt: View {
                     if !big {
                         Button { setBig(true); playModel { setBig(false) } } label: { WordPicture(item: item, size: small, calm: host.calm) }
                             .buttonStyle(SquishStyle())
+                            .overlay(alignment: .topLeading) { talker(max(min(small * 0.42, 56), 34)) }
                             .accessibilityLabel(item.word).accessibilityHint("Tap to see it bigger and hear it")
                             .transition(.scale(scale: 0.6).combined(with: .opacity))
                         if showText { wordText(item.level == .sentence ? 15 : 22, width: textW) }
@@ -699,15 +774,23 @@ struct PracticePrompt: View {
                     HStack(spacing: 8) {
                         Text(big && item.promptMode == .listenAndCopy ? "Listen!" : S.sayIt).font(.brand(24, .black)).foregroundColor(Theme.brand)
                             .lineLimit(1).minimumScaleFactor(0.7)
-                        RoundButton(symbol: "speaker.wave.2.fill", label: "Hear it again", color: Theme.sky, tint: .white, size: recordOn ? 40 : 46) { playModel() }
-                        if recordOn {
-                            RoundButton(symbol: mic.state == .playing ? "ear.fill" : "mic.fill", label: mic.state == .recording ? "Recording" : "Record and listen",
-                                        color: mic.state == .recording ? Theme.coral : (mic.state == .playing ? Theme.grape : .white),
-                                        tint: mic.state == .recording || mic.state == .playing ? .white : Theme.coral, size: 40) {
-                                if mic.state == .recording || mic.state == .playing { mic.cancel() } else if ready { recordAndPlay() }
+                        RoundButton(symbol: "speaker.wave.2.fill", label: "Hear it again", color: Theme.sky, tint: .white, size: 46) { playModel() }
+                    }
+                    if recordOn {
+                        // Press to start recording, press again to stop. "Listen back" stays until the word is finished.
+                        HStack(spacing: 8) {
+                            RoundButton(symbol: mic.state == .recording ? "stop.fill" : "mic.fill", label: mic.state == .recording ? "Stop recording" : (mic.hasTake ? "Record again" : "Record"),
+                                        color: mic.state == .recording ? Theme.coral : .white, tint: mic.state == .recording ? .white : Theme.coral, size: 62) { recordPressed() }
+                                .scaleEffect(mic.state == .recording && mic.loud ? 1.12 : 1)
+                                .animation(.easeOut(duration: 0.1), value: mic.loud)
+                            if mic.state == .recording {
+                                Text("Press to stop").font(.brand(14, .black)).foregroundColor(Theme.coral).lineLimit(2).minimumScaleFactor(0.7)
+                            } else if mic.hasTake {
+                                BigButton("Listen back", mic.state == .playing ? "sf:speaker.wave.2.fill" : "sf:ear.fill", color: Theme.grape, height: 50, fill: true, pad: 6) {
+                                    app.voice.stop(); speaking = false
+                                    mic.playTake { listenForVoice() }
+                                }
                             }
-                            .scaleEffect(mic.state == .recording && mic.loud ? 1.15 : 1)
-                            .animation(.easeOut(duration: 0.1), value: mic.loud)
                         }
                     }
                     if mic.state == .listening {

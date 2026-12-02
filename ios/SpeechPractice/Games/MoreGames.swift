@@ -486,41 +486,56 @@ struct CaterpillarPicture: View {
 
 // MARK: - 9. Silly Sentences
 
-/// One word card in silly sentences: a target word with its picture, or a filler in words only.
+/// One word card in silly sentences: a target word with its picture, a ready-made word with its own picture, or a word
+/// somebody typed in.
 struct SillyTile: Identifiable, Equatable {
     let id: Int
-    /// 0 who, 1 doing, 2 what, 3 where.
+    /// 0 who, 1 doing, 2 what, 3 where, 4 describing word.
     let slot: Int
     let text: String
     let item: PracticeItem?
+    var picture: String? = nil
+    /// The picture to draw, if there is one.
+    var ref: String? { item?.image ?? picture.map { "img:" + $0 } }
     static func == (a: SillyTile, b: SillyTile) -> Bool { a.id == b.id }
 }
 
 enum Silly {
-    static let labels = ["Who?", "Doing what?", "What?", "Where?"]
-    static let symbols = ["person.fill", "figure.walk", "shippingbox.fill", "mappin.and.ellipse"]
-    static let colours: [Color] = [Theme.coral, Theme.sky, Theme.sun, Theme.brand]
-    static let who = ["a pirate", "my teacher", "a monkey", "the queen", "a dinosaur", "a clown", "a robot", "grandma"]
-    static let doing = ["is tickling", "is washing", "is hugging", "is chasing", "is painting", "is kissing", "is juggling", "is hiding", "is carrying", "is licking", "is tidying"]
-    static let what = ["a wobbly jelly", "a smelly sock", "a giant pie", "a pink wig", "a squeaky toy"]
-    static let place = ["on the moon", "in the bath", "under the bed", "at the zoo", "on a bus", "in the jungle"]
+    static let labels = ["Who?", "Doing what?", "What?", "Where?", "What kind?"]
+    static let symbols = ["person.fill", "figure.walk", "shippingbox.fill", "mappin.and.ellipse", "sparkles"]
+    static let colours: [Color] = [Theme.coral, Theme.sky, Theme.sun, Theme.brand, Color(hex: 0xB583E6)]
+    /// What to type in each box, shown as an example.
+    static let hints = ["the cat", "is eating", "a hat", "in the park", "sparkly"]
+    static let who = [("a pirate", "ss_pirate"), ("my teacher", "ss_teacher"), ("a monkey", "ss_monkey"), ("the queen", "ss_queen"),
+                      ("a dinosaur", "ss_dinosaur"), ("a clown", "ss_clown"), ("a robot", "ss_robot"), ("grandma", "ss_grandma")]
+    static let doing = [("is tickling", "ss_tickling"), ("is washing", "ss_washing"), ("is hugging", "ss_hugging"), ("is chasing", "ss_chasing"),
+                        ("is painting", "ss_painting"), ("is kissing", "ss_kissing"), ("is juggling", "ss_juggling"), ("is hiding", "ss_hiding"),
+                        ("is carrying", "ss_carrying"), ("is licking", "ss_licking"), ("is tidying", "ss_tidying")]
+    static let what = [("a jelly", "ss_jelly"), ("a sock", "ss_sock"), ("a pie", "ss_pie"), ("a wig", "ss_wig"), ("a toy", "ss_toy")]
+    static let place = [("on the moon", "ss_moon"), ("in the bath", "ss_bath"), ("under the bed", "ss_bed"), ("at the zoo", "ss_zoo"),
+                        ("on a bus", "ss_bus"), ("in the jungle", "ss_jungle")]
+    /// The boxes a describing word can sit in front of.
+    static let describable = [0, 2, 3]
 
-    static func sentence(_ placed: [SillyTile?]) -> String {
-        let words = placed.compactMap { $0?.text }.joined(separator: " ")
-        return words.prefix(1).uppercased() + String(words.dropFirst()) + "."
+    static func sentence(_ placed: [SillyTile?], at: Int) -> String {
+        SillyRules.sentence((0..<4).map { placed[$0]?.text }, describing: placed.count > 4 ? placed[4]?.text : nil, at: at)
     }
+    static func ownKey(_ slot: Int, _ profileId: String) -> String { "silly_own_\(slot)_\(profileId)" }
 }
 
 /// The finished sentence with its pictures: shown at the end of a round and saved to photos.
 struct SillySentenceCard: View {
     let placed: [SillyTile?]
+    var at = 2
     var width: CGFloat = 320
     var body: some View {
+        let pics = placed.prefix(4).compactMap { $0?.ref }
+        let n = CGFloat(max(pics.count, 1))
         VStack(spacing: 10) {
             HStack(spacing: 8) {
-                ForEach(placed.compactMap { $0 }.filter { $0.item != nil }) { t in PictureCard(ref: t.item?.image ?? "", size: min(84, (width - 40) / 3)) }
+                ForEach(Array(pics.enumerated()), id: \.offset) { _, ref in PictureCard(ref: ref, size: min(84, (width - 32 - 8 * (n - 1)) / n)) }
             }
-            Text(Silly.sentence(placed)).font(.word(24)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
+            Text(Silly.sentence(placed, at: at)).font(.word(24)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16).frame(width: width)
@@ -528,74 +543,130 @@ struct SillySentenceCard: View {
     }
 }
 
-/// Four boxes of words (who, doing what, what, where). The child picks one from each to build a silly sentence, saying each
-/// of their target words as it goes in, then says the whole sentence.
+/// Four boxes of words (who, doing what, what, where) and, if wanted, a fifth of describing words. The child picks one from
+/// each to build a silly sentence, saying each of their target words as it goes in, then says the whole sentence. When
+/// people play together, one player builds a whole sentence before the next player has a go.
 @MainActor struct SillySentences: View {
     @ObservedObject var c: GameHost
-    @State private var trays: [[SillyTile]] = [[], [], [], []]
-    @State private var placed: [SillyTile?] = [nil, nil, nil, nil]
+    @State private var trays: [[SillyTile]] = [[], [], [], [], []]
+    @State private var placed: [SillyTile?] = [nil, nil, nil, nil, nil]
     @State private var round = 0
     @State private var pending: Int?
     @State private var saved = false
     @State private var confetti = 0
-    @State private var made = 0
+    @State private var describing = false
+    /// The box the describing word sits in front of.
+    @State private var at = 2
+    @State private var typing = false
+    @State private var typeSlot = 0
+    @State private var typed = ""
+    @State private var ids = 10_000
 
-    private var done: Bool { !placed.contains(where: { $0 == nil }) }
+    private var done: Bool { !(0..<4).contains(where: { placed[$0] == nil }) && (!describing || placed[4] != nil) }
+    private var order: [Int] {
+        guard describing else { return [0, 1, 2, 3] }
+        var o = [0, 1, 2, 3]
+        o.insert(4, at: o.firstIndex(of: at) ?? 2)
+        return o
+    }
+
+    private func own(_ slot: Int) -> [String] {
+        (c.app.repo.setting(Silly.ownKey(slot, c.profile.id)) ?? "").split(separator: "\n").map(String.init)
+    }
 
     private func deal() {
         var seen: Set<String> = []
-        let items = c.drawBoard(9).filter { !$0.isSoundCard && seen.insert($0.identity).inserted }
-        func category(_ it: PracticeItem) -> String { it.itemId.flatMap { c.app.pack.itemById[$0]?.category } ?? "" }
+        // Playing together, the sentence is made from the words of the player whose go it is.
+        let items = (c.isGroup ? c.drawForTurn(9) : c.drawBoard(9)).filter { !$0.isSoundCard && seen.insert($0.identity).inserted }
+        func info(_ it: PracticeItem) -> PackItem? { it.itemId.flatMap { c.app.pack.itemById[$0] } }
+        // Only real people, animals and things go in the sentence, each in a box where it makes sense.
+        func box(_ it: PracticeItem) -> Int? {
+            guard let i = info(it) else { return SillyRules.what }
+            return SillyRules.box(word: it.word, category: i.category, plural: i.plural ?? false)
+        }
         func article(_ it: PracticeItem) -> String {
-            let a = it.itemId.flatMap { c.app.pack.itemById[$0]?.article } ?? ""
+            let a = info(it)?.article ?? ""
             return ["a", "an", "some"].contains(a) ? a : "the"
         }
-        var who = items.filter { ["animals", "people", "fantasy"].contains(category($0)) }
-        var place = items.filter { ["places", "nature"].contains(category($0)) }
-        var what = items.filter { !who.contains($0) && !place.contains($0) }
-        // Share the words out so every box has some of the child's own words where it can.
-        while what.count > 3, who.count < 2, let x = what.popLast() { who.append(x) }
-        while what.count > 3, place.count < 2, let x = what.popLast() { place.append(x) }
-        while what.isEmpty, who.count > 1, let x = who.popLast() { what.append(x) }
         var id = round * 100
-        func tile(_ slot: Int, _ text: String, _ item: PracticeItem?) -> SillyTile { id += 1; return SillyTile(id: id, slot: slot, text: text, item: item) }
-        func fill(_ slot: Int, _ mine: [SillyTile], _ extra: [String]) -> [SillyTile] {
-            var out = Array(mine.prefix(3))
-            for text in extra.shuffled() where out.count < 3 { out.append(tile(slot, text, nil)) }
-            return out.shuffled()
+        func tile(_ slot: Int, _ text: String, _ item: PracticeItem?, _ picture: String? = nil) -> SillyTile {
+            id += 1
+            return SillyTile(id: id, slot: slot, text: text, item: item, picture: picture)
         }
+        func fill(_ slot: Int, _ mine: [SillyTile], _ extra: [(String, String)]) -> [SillyTile] {
+            var out = Array(mine.prefix(3))
+            for e in extra.shuffled() where out.count < 3 { out.append(tile(slot, e.0, nil, e.1)) }
+            out.shuffle()
+            // Words typed in earlier come back, two at a time.
+            for text in own(slot).shuffled().prefix(2) { out.append(tile(slot, text, nil)) }
+            return out
+        }
+        let who = items.filter { box($0) == SillyRules.who }
+        let what = items.filter { box($0) == SillyRules.what }
+        let place = items.filter { box($0) == SillyRules.wherePlace }
+        var kinds = c.app.pack.describingWords.map(\.text).shuffled().prefix(3).map { tile(4, $0, nil) }
+        for text in own(4).shuffled().prefix(2) { kinds.append(tile(4, text, nil)) }
         trays = [
             fill(0, who.map { tile(0, "the " + $0.word, $0) }, Silly.who),
             fill(1, [], Silly.doing),
             fill(2, what.map { tile(2, article($0) + " " + $0.word, $0) }, Silly.what),
             fill(3, place.map { tile(3, "next to the " + $0.word, $0) }, Silly.place),
+            Array(kinds),
         ]
-        placed = [nil, nil, nil, nil]
+        placed = [nil, nil, nil, nil, nil]
         saved = false
     }
 
     var body: some View {
         GeometryReader { geo in
-            let colW = (geo.size.width - 24 - 18) / 4
+            let n = CGFloat(order.count)
+            let colW = (geo.size.width - 24 - 6 * (n - 1)) / n
             let narrow = colW < 104
+            let upright = geo.size.height > geo.size.width
             ZStack {
                 WorldBackground(world: c.theme, dim: 0.3)
                 VStack(spacing: 8) {
-                    // The page: four spaces that fill up to make the sentence.
+                    // The page: the spaces that fill up to make the sentence.
                     HStack(spacing: 6) {
-                        ForEach(0..<4, id: \.self) { s in slotView(s, width: colW, narrow: narrow) }
+                        ForEach(order, id: \.self) { s in slotView(s, width: colW, narrow: narrow) }
                     }
-                    // The four boxes of words.
+                    // The boxes of words.
                     HStack(alignment: .top, spacing: 6) {
-                        ForEach(0..<4, id: \.self) { s in
-                            VStack(spacing: 5) {
-                                ForEach(trays[s]) { t in tileButton(t, width: colW, narrow: narrow) }
-                                Spacer(minLength: 0)
+                        ForEach(order, id: \.self) { s in
+                            ScrollView(showsIndicators: false) {
+                                VStack(spacing: 5) {
+                                    ForEach(trays[s]) { t in tileButton(t, width: colW, narrow: narrow) }
+                                    ownButton(s, narrow: narrow)
+                                }
+                                .padding(4)
                             }
-                            .padding(4).frame(width: colW)
+                            .frame(width: colW)
                             .frame(maxHeight: .infinity)
                             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Silly.colours[s].opacity(0.28)))
                         }
+                    }
+                    HStack(spacing: 8) {
+                        Button {
+                            c.effect(.tap)
+                            withAnimation(.spring()) {
+                                describing.toggle()
+                                if !describing { placed[4] = nil }
+                            }
+                        } label: {
+                            Label(describing ? "No describing word" : "Add a describing word", systemImage: describing ? "minus.circle.fill" : "plus.circle.fill")
+                                .font(.brand(15, .black)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.7)
+                                .padding(.horizontal, 14).frame(minHeight: 44)
+                                .background(Capsule().fill(Silly.colours[4]))
+                        }
+                        .buttonStyle(SquishStyle())
+                        .disabled(done || pending != nil)
+                        if describing && upright {
+                            Label("Turn your screen sideways for more room", systemImage: "rectangle.landscape.rotate")
+                                .font(.brand(13, .bold)).foregroundColor(Theme.ink).lineLimit(2).minimumScaleFactor(0.7)
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.9)))
+                        }
+                        Spacer(minLength: 0)
                     }
                 }
                 .padding(EdgeInsets(top: topBar, leading: 12, bottom: 8, trailing: 12))
@@ -604,6 +675,13 @@ struct SillySentenceCard: View {
             }
         }
         .onAppear { if trays[1].isEmpty { deal() } }
+        .alert("Type your own word", isPresented: $typing) {
+            TextField(Silly.hints[typeSlot], text: $typed)
+            Button("Add") { addOwn() }
+            Button("Cancel", role: .cancel) { typed = "" }
+        } message: {
+            Text("\(Silly.labels[typeSlot]) For example: \(Silly.hints[typeSlot])")
+        }
         .task(id: placed.compactMap { $0?.id }.reduce(round * 1000, +)) {
             guard AutoPlay.on(c), !done else { return }
             await sleepMs(1200)
@@ -615,24 +693,48 @@ struct SillySentenceCard: View {
         ZStack {
             RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.92))
             RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Silly.colours[s], style: StrokeStyle(lineWidth: 3, dash: placed[s] == nil ? [7, 5] : []))
-            if let t = placed[s] {
-                tileFace(t, narrow: true).padding(4).transition(.scale.combined(with: .opacity))
-            } else {
-                VStack(spacing: 3) {
+            VStack(spacing: 2) {
+                if let t = placed[s] {
+                    tileFace(t, narrow: true).padding(.horizontal, 4).transition(.scale.combined(with: .opacity))
+                } else {
                     Image(systemName: Silly.symbols[s]).font(.system(size: 20, weight: .bold)).foregroundColor(Silly.colours[s])
                     Text(Silly.labels[s]).font(.brand(narrow ? 12 : 14, .bold)).foregroundColor(Theme.inkSoft).lineLimit(1).minimumScaleFactor(0.6)
                 }
+                if s == 4 {
+                    // The describing word can go in front of who, what or where.
+                    HStack(spacing: 4) {
+                        moveButton(-1)
+                        moveButton(1)
+                    }
+                }
             }
         }
-        .frame(width: width, height: narrow ? 86 : 80)
-        .accessibilityElement(children: .ignore)
+        .frame(width: width, height: narrow ? 92 : 86)
+        .accessibilityElement(children: s == 4 ? .contain : .ignore)
         .accessibilityLabel(placed[s].map { "\(Silly.labels[s]) \($0.text)" } ?? "\(Silly.labels[s]) Empty")
+    }
+
+    private func moveButton(_ by: Int) -> some View {
+        let i = Silly.describable.firstIndex(of: at) ?? 1
+        let to = i + by
+        let ok = Silly.describable.indices.contains(to)
+        return Button {
+            guard ok else { return }
+            c.effect(.tap); Haptics.thud()
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) { at = Silly.describable[to] }
+        } label: {
+            Image(systemName: by < 0 ? "arrow.left.circle.fill" : "arrow.right.circle.fill").font(.system(size: 26, weight: .bold))
+                .foregroundColor(Silly.colours[4]).frame(width: 34, height: 30)
+        }
+        .buttonStyle(SquishStyle())
+        .opacity(ok ? 1 : 0.25).disabled(!ok || done)
+        .accessibilityLabel(by < 0 ? "Move the describing word left" : "Move the describing word right")
     }
 
     private func tileFace(_ t: SillyTile, narrow: Bool) -> some View {
         let layout = narrow ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 5))
         return layout {
-            if let item = t.item { Picture(item.image, size: narrow ? 30 : 34) }
+            if let ref = t.ref { Picture(ref, size: narrow ? 30 : 34) }
             Text(t.text).font(.word(narrow ? 12 : 14)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.6)
         }
@@ -654,23 +756,56 @@ struct SillySentenceCard: View {
         .accessibilityLabel(t.text).accessibilityHint("Tap to put this in the sentence")
     }
 
+    /// The pencil at the bottom of each box: type a word of your own.
+    private func ownButton(_ s: Int, narrow: Bool) -> some View {
+        Button {
+            c.effect(.tap)
+            typeSlot = s; typed = ""; typing = true
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "pencil").font(.system(size: 14, weight: .heavy))
+                if !narrow { Text("My word").font(.brand(13, .black)).lineLimit(1).minimumScaleFactor(0.7) }
+            }
+            .foregroundColor(Theme.inkSoft)
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.inkSoft.opacity(0.6), style: StrokeStyle(lineWidth: 2, dash: [5, 4])))
+        }
+        .buttonStyle(SquishStyle())
+        .disabled(done || pending != nil)
+        .accessibilityLabel("Type your own word for \(Silly.labels[s])")
+    }
+
+    private func addOwn() {
+        let text = String(typed.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\n", with: " ").prefix(30))
+        typed = ""
+        guard !text.isEmpty else { return }
+        // The last six typed words for each box are kept for next time.
+        var all = own(typeSlot).filter { $0.caseInsensitiveCompare(text) != .orderedSame }
+        all.append(text)
+        c.app.repo.setSetting(Silly.ownKey(typeSlot, c.profile.id), all.suffix(6).joined(separator: "\n"))
+        ids += 1
+        withAnimation(.spring()) { trays[typeSlot].append(SillyTile(id: ids, slot: typeSlot, text: text, item: nil)) }
+    }
+
     /// The finished sentence, big, with what to do next.
     private func finished(width: CGFloat) -> some View {
         ZStack {
             Color.clear.contentShape(Rectangle()).background(Color.black.opacity(0.35))
             VStack(spacing: 8) {
                 Text("Now say your silly sentence!").font(.brand(20, .black)).foregroundColor(Theme.brand).multilineTextAlignment(.center)
-                SillySentenceCard(placed: placed, width: width - 32)
+                SillySentenceCard(placed: placed, at: at, width: width - 32)
                 HStack(spacing: 8) {
                     SaveButton(saved: saved) {
-                        saved = PhotoSaver.save(SillySentenceCard(placed: placed, width: 360).padding(20).background(Theme.cream))
+                        saved = PhotoSaver.save(SillySentenceCard(placed: placed, at: at, width: 360).padding(20).background(Theme.cream))
                         if saved { c.effect(.sticker); Haptics.success() }
                     }
                     if c.finished {
                         BigButton("Finish", "sf:flag.checkered", color: Theme.sun, height: 56, fill: true, pad: 10) { c.gameEnded() }
                     } else {
-                        BigButton("Another one", "sf:arrow.right", color: Theme.sun, height: 56, fill: true, pad: 10) {
+                        BigButton(c.isGroup ? "Next player" : "Another one", "sf:arrow.right", color: Theme.sun, height: 56, fill: true, pad: 10) {
                             round += 1
+                            // A go is a whole sentence: now it is the next player's.
+                            c.passTurn()
                             withAnimation(.spring()) { deal() }
                         }
                     }
@@ -684,7 +819,7 @@ struct SillySentenceCard: View {
     private func tap(_ t: SillyTile) {
         guard pending == nil, !done else { return }
         c.effect(.tap)
-        // One of the child's own words is said before it goes in. Fillers, and anything after the words run out, go straight in.
+        // One of the child's own words is said before it goes in. Other words, and anything after the words run out, go straight in.
         if let item = t.item, !c.finished {
             pending = t.id
             c.showPrompt(item, label: "I said it!", emoji: "sf:checkmark") { _ in place(t) }
@@ -698,7 +833,6 @@ struct SillySentenceCard: View {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { placed[t.slot] = t }
         c.effect(.pop); Haptics.thud()
         if done {
-            made += 1
             confetti += 1
             c.effect(.cheer); Haptics.success()
             c.say("Now say your silly sentence!")

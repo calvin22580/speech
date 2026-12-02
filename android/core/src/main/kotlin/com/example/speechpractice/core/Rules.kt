@@ -326,3 +326,58 @@ object CaterpillarRules {
     const val TAIL_AT = 150
     const val STYLES = 6
 }
+
+/**
+ * Silly sentences: which box a practice word can go in, so the sentence always reads as real English.
+ * Box 0 is who, 2 is what and 3 is where. Words that are not things (hug, thirty, north) are left out.
+ */
+object SillyRules {
+    const val WHO = 0
+    const val WHAT = 2
+    const val WHERE = 3
+    private val whoWords = setOf(
+        "girl", "doctor", "chef", "princess", "teacher", "soldier", "magician", "engineer", "author", "athlete",
+        "dragon", "fairy", "witch", "angel", "pirate", "ghost", "creature", "teddy", "robot", "doll", "snowman",
+    )
+    private val notThings = setOf(
+        "hug", "laughing", "dancing", "kiss", "juggling", "think", "thank you", "smile", "laugh", "speech", "magic", "wish",
+        "hatching", "washing", "watching", "shopping", "north", "south", "night", "healthy", "half", "thirsty", "cough",
+        "toothache", "breath", "thirteen", "thousand", "thursday", "thirty", "crash", "catch", "hockey", "golf", "yoga",
+        "tennis", "skating", "surf", "fishing", "marathon", "chess", "birthday", "flash", "splash", "thunder", "sunshine",
+        "rain", "froth", "cash", "luggage", "ice", "fire", "shadow",
+    )
+    private val whereWords = setOf(
+        "kitchen", "bathroom", "house", "shed", "bath", "bathtub", "shower", "bed", "sofa", "couch", "roof", "sea", "ocean",
+        "volcano", "cliff", "reef", "wood", "bush", "hedge", "galaxy", "cloud", "rock", "bus", "boat", "ship", "slide",
+    )
+    private val notPlaces = setOf("deckchair", "statue")
+
+    /** The box for a word, or null when it cannot be used. */
+    fun box(word: String, category: String, plural: Boolean): Int? {
+        val w = word.lowercase()
+        if (w in notThings) return null
+        if (!plural && (w in whoWords || (category == "animals" && w != "cage"))) return WHO
+        if (category == "animals" && w != "cage") return null
+        if (w in whereWords || (category == "places" && w !in notPlaces)) return WHERE
+        return WHAT
+    }
+
+    /** Puts a describing word in front of the last word of a phrase: "an apple" with "big" is "a big apple". */
+    fun describe(phrase: String, word: String): String {
+        val parts = phrase.split(" ").toMutableList()
+        if (parts.isEmpty() || word.isBlank()) return phrase
+        parts.add(parts.lastIndex, word.trim())
+        val at = parts.lastIndex - 2
+        if (at >= 0 && parts[at].lowercase() in setOf("a", "an")) {
+            val an = word.trim().first().lowercaseChar() in "aeiou"
+            parts[at] = (if (an) "an" else "a").let { if (parts[at].first().isUpperCase()) it.replaceFirstChar(Char::uppercase) else it }
+        }
+        return parts.joinToString(" ")
+    }
+
+    /** The whole sentence from the four boxes, with the describing word (if any) in front of box [at]. */
+    fun sentence(parts: List<String?>, describing: String?, at: Int): String {
+        val text = parts.mapIndexedNotNull { i, p -> if (p != null && describing != null && i == at) describe(p, describing) else p }.joinToString(" ")
+        return text.replaceFirstChar { it.uppercase() } + "."
+    }
+}

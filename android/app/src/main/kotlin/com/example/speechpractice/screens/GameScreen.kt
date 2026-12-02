@@ -33,6 +33,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -93,6 +94,8 @@ class GameController(
     fun drawBoard(n: Int): List<PracticeItem> = host.runner.drawBoard(n)
     /** Words for the player whose turn it is to choose between. */
     fun drawForTurn(n: Int): List<PracticeItem> = host.runner.drawForTurn(n)
+    /** Hands the go to the next player (silly sentences: a go is a whole sentence). */
+    fun passTurn() { host.runner.endTurn(); host.turn = host.runner.seatIndex }
     val isGroup: Boolean get() = host.isGroup
     /** For the few games that keep something between sessions (the caterpillar) or need the word list's categories. */
     val app: AppState get() = host.app
@@ -257,6 +260,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
             val runner = SessionRunner(session, seats, app.repo, tzOffsetMin = { app.tzOffsetMin() }, newId = app.repo::newId)
             // Pairs: two cards each turn, and the game runs until the board is empty.
             if (gameId == "pairs") { runner.stepsPerTurn = 2; runner.openEnded = true }
+            if (gameId == "sentences") runner.stepsPerTurn = 9999
             // Caterpillar: it grows until the child gives it a tail.
             if (gameId == "caterpillar") runner.openEnded = true
             lateinit var h: GameHostState
@@ -521,6 +525,32 @@ fun WordPicture(item: PracticeItem, size: Dp, calm: Boolean, modifier: Modifier 
 }
 
 /**
+ * Who is talking, shown on the corner of the word picture: Pip while the app says the word, the child when it is their go,
+ * each with a speech bubble that moves while they speak.
+ */
+@Composable
+fun TalkerBadge(bird: Boolean, player: Player, size: Dp, lively: Boolean, recording: Boolean, calm: Boolean, modifier: Modifier = Modifier) {
+    val beat = if (lively && !calm) {
+        val t = rememberInfiniteTransition(label = "talk")
+        val v by t.animateFloat(1f, 1.18f, infiniteRepeatable(tween(380), RepeatMode.Reverse), label = "beat")
+        v
+    } else 1f
+    Row(modifier.clearAndSetSemantics { contentDescription = if (bird) "Pip is saying the word" else "Your turn to talk" }, verticalAlignment = Alignment.Top) {
+        val avatar = player.avatar
+        if (bird) Box(Modifier.size(size).shadow(3.dp, CircleShape).background(Color.White, CircleShape)) { Art("pip_wave", Modifier.fillMaxSize()) }
+        else if (avatar != null) AvatarBubble(avatar, size, player.item)
+        else Box(Modifier.size(size).shadow(3.dp, CircleShape).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(iconFor("person"), contentDescription = null, tint = Theme.sky, modifier = Modifier.size(size * 0.6f))
+        }
+        Box(
+            Modifier.offset(x = -size * 0.1f, y = -size * 0.2f).scale(beat).alpha(if (lively) 1f else 0.55f).size(size * 0.62f)
+                .shadow(2.dp, RoundedCornerShape(50, 50, 50, 10)).background(Color.White, RoundedCornerShape(50, 50, 50, 10)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(iconFor(if (recording) "mic" else "wave"), contentDescription = null, tint = if (bird) Theme.sky else Theme.coral, modifier = Modifier.size(size * 0.36f)) }
+    }
+}
+
+/**
  * ENG-06/07: the same practice prompt in every game. A new word zooms up in the middle while it is said, then docks in the
  * side panel with "Say it!" and the child's button, leaving the game in view. Tapping the docked picture zooms it again.
  */
@@ -528,6 +558,7 @@ fun WordPicture(item: PracticeItem, size: Dp, calm: Boolean, modifier: Modifier 
 fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile: Profile, scored: Boolean, calm: Boolean, dock: Dp, gated: Gated, below: Boolean = false) {
     var ready by remember { mutableStateOf(false) }
     var big by remember { mutableStateOf(p.intro) }
+    var speaking by remember { mutableStateOf(false) }
     val item = p.item
     val listen = item.promptMode == PromptMode.LISTEN_AND_COPY
     val showText = profile.settings.writtenWord || item.level == Level.SENTENCE
@@ -548,9 +579,29 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
     fun playModel(then: (() -> Unit)? = null) {
         // The microphone is closed while the app talks, so it never mistakes its own voice for the child's.
         val wasListening = mic.state == Mic.State.LISTENING
-        mic.cancel()
+        mic.stop()
         host.modelPlayed = true
-        app.voice.speak(item.display) { then?.invoke(); if (wasListening) listenForVoice() }
+        speaking = true
+        app.voice.speak(item.display) { speaking = false; then?.invoke(); if (wasListening) listenForVoice() }
+    }
+    /** The record button: one press starts recording, the next stops it and plays it straight back. */
+    fun recordPressed() {
+        when (mic.state) {
+            Mic.State.RECORDING -> mic.stopRecording()
+            Mic.State.PLAYING -> mic.stop()
+            else -> if (ready) {
+                app.voice.stop(); speaking = false
+                mic.startRecording { mic.playTake { listenForVoice() } }
+            }
+        }
+    }
+    // Who is talking, at the top left of the picture: Pip while the app says the word, the child while it is their go.
+    val showTalker = (turnSettings.voiceTrigger || turnSettings.recordPlayback) && !host.freeTurn && micAllowed
+    val talker: @Composable (Dp) -> Unit = { size ->
+        if (showTalker && (speaking || ready)) TalkerBadge(
+            speaking, host.currentPlayer, size, lively = speaking || mic.state == Mic.State.RECORDING || mic.loud,
+            recording = mic.state == Mic.State.RECORDING, calm = calm, modifier = Modifier.offset(x = -size * 0.3f, y = -size * 0.3f),
+        )
     }
     LaunchedEffect(Unit) {
         if (listen) {
@@ -580,7 +631,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { big = false },
                 contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WordPicture(item, bigSide, calm)
+                    Box { WordPicture(item, bigSide, calm); talker(minOf(bigSide * 0.3f, 84.dp)) }
                     if (showText) Text(item.display, fontSize = if (item.level == Level.SENTENCE) 22.sp else 32.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center, color = Theme.ink, maxLines = 2,
                         modifier = Modifier.widthIn(max = gameW * 0.8f).background(Color.White.copy(alpha = 0.92f), CircleShape).padding(horizontal = 14.dp, vertical = 2.dp))
@@ -590,7 +641,10 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
         val picturePart: @Composable () -> Unit = {
             if (host.isGroup) TurnBanner(host.currentPlayer)
             if (!big) {
-                WordPicture(item, small, calm, Modifier.squish { big = true; playModel { big = false } }.semantics { contentDescription = item.word })
+                Box {
+                    WordPicture(item, small, calm, Modifier.squish { big = true; playModel { big = false } }.semantics { contentDescription = item.word })
+                    talker((small * 0.42f).coerceIn(34.dp, 56.dp))
+                }
                 if (showText) Text(item.display, fontSize = if (item.level == Level.SENTENCE) 14.sp else 20.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center, color = Theme.ink, maxLines = 2)
             } else {
@@ -600,17 +654,20 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
         val controlsPart: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (big && listen) "Listen!" else S.sayIt, fontSize = 23.sp, fontWeight = FontWeight.Black, color = Theme.brand, maxLines = 1)
-                RoundButton("speaker", "Hear it again", { playModel() }, color = Theme.sky, tint = Color.White, size = if (recordOn) 40.dp else 46.dp)
-                if (recordOn) {
-                    // Record and play back: the child hears themselves, then the model again to compare.
-                    val busy = mic.state == Mic.State.RECORDING || mic.state == Mic.State.PLAYING
+                RoundButton("speaker", "Hear it again", { playModel() }, color = Theme.sky, tint = Color.White, size = 46.dp)
+            }
+            if (recordOn) {
+                // Press to start recording, press again to stop. "Listen back" stays until the word is finished.
+                val recording = mic.state == Mic.State.RECORDING
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                     RoundButton(
-                        if (mic.state == Mic.State.PLAYING) "ear" else "mic", if (mic.state == Mic.State.RECORDING) "Recording" else "Record and listen",
-                        { if (busy) mic.cancel() else if (ready) { app.voice.stop(); mic.record { playModel() } } },
-                        Modifier.scale(if (mic.state == Mic.State.RECORDING && mic.loud) 1.15f else 1f),
-                        color = if (mic.state == Mic.State.RECORDING) Theme.coral else if (mic.state == Mic.State.PLAYING) Theme.grape else Color.White,
-                        tint = if (busy) Color.White else Theme.coral, size = 40.dp,
+                        if (recording) "stop" else "mic", if (recording) "Stop recording" else if (mic.hasTake) "Record again" else "Record",
+                        { recordPressed() }, Modifier.scale(if (recording && mic.loud) 1.12f else 1f),
+                        color = if (recording) Theme.coral else Color.White, tint = if (recording) Color.White else Theme.coral, size = 62.dp,
                     )
+                    if (recording) Text("Press to stop", fontSize = 14.sp, fontWeight = FontWeight.Black, color = Theme.coral, maxLines = 2)
+                    else if (mic.hasTake) BigButton("Listen back", if (mic.state == Mic.State.PLAYING) "ic:speaker" else "ic:ear",
+                        { app.voice.stop(); speaking = false; mic.playTake { listenForVoice() } }, Modifier.weight(1f), color = Theme.grape, height = 50.dp, pad = 6.dp)
                 }
             }
             if (mic.state == Mic.State.LISTENING) {

@@ -151,6 +151,8 @@ struct GameMap: View {
     var vehicle: String? = nil
     var paint = 0
     var style = 0
+    /// Which world the map is in: 0 garden (hills and a winding path), 1 water (islands and bridges), 2 space (planets).
+    var world = 0
     let onArrive: (String) -> Void
     @State private var at: String?
     @State private var walking = false
@@ -173,12 +175,103 @@ struct GameMap: View {
         clamp(CGPoint(x: p.x - view.width / 2, y: p.y - view.height / 2), land, view)
     }
 
-    /// Places zigzag along a winding road.
+    /// How far down the land each place sits, so the way between them wanders instead of going up and down evenly.
+    private static let heights: [CGFloat] = [0.3, 0.68, 0.4, 0.72, 0.27, 0.6, 0.36, 0.7, 0.31, 0.64]
+
     private func points(_ size: CGSize) -> [CGPoint] {
         let n = games.count
         return (0..<n).map { i in
-CGPoint(x: size.width * CGFloat(i + 1) / CGFloat(n + 1), y: size.height * (i % 2 == 0 ? 0.29 : 0.71))
+            CGPoint(x: size.width * CGFloat(i + 1) / CGFloat(n + 1), y: size.height * GameMap.heights[i % GameMap.heights.count])
         }
+    }
+
+    /// The winding garden path: it bends one way and then the other between each pair of places.
+    private func gardenPath(_ pts: [CGPoint], _ size: CGSize, _ d: CGFloat) -> Path {
+        Path { p in
+            guard let first = pts.first, let last = pts.last else { return }
+            p.move(to: CGPoint(x: 0, y: first.y + d * 0.3))
+            p.addQuadCurve(to: first, control: CGPoint(x: first.x * 0.5, y: first.y - d * 0.3))
+            for i in 1..<pts.count {
+                let a = pts[i - 1], b = pts[i]
+                let dx = b.x - a.x
+                let w = d * 0.5 * (i % 2 == 0 ? 1 : -1)
+                p.addCurve(to: b, control1: CGPoint(x: a.x + dx * 0.4, y: a.y + w), control2: CGPoint(x: b.x - dx * 0.4, y: b.y - w))
+            }
+            p.addQuadCurve(to: CGPoint(x: size.width, y: last.y - d * 0.3), control: CGPoint(x: (last.x + size.width) / 2, y: last.y + d * 0.3))
+        }
+    }
+
+    /// The ground under the places, different in every world.
+    private func scenery(_ pts: [CGPoint], _ size: CGSize, _ d: CGFloat, _ look: Int) -> some View {
+        let kind = world % 3
+        // The everyday colours belong to the world. A map look earned in the garage recolours the land.
+        let land: Color = look > 0 ? MapStyle.ground[look] : (kind == 1 ? Color(hex: 0xF4DC96) : Color(hex: 0x86D072))
+        let dark: Color = look > 0 ? MapStyle.tree[look] : Color(hex: 0x3F9A4B)
+        let planets: [Color] = [Color(hex: 0xF29E4C), Color(hex: 0x7BC6F2), Color(hex: 0xE87CA8), Color(hex: 0x9C8CF0), Color(hex: 0x6FD3B0), Color(hex: 0xF2D15C)]
+        return Canvas { ctx, sz in
+            func spot(_ k: Int) -> CGPoint {
+                CGPoint(x: (CGFloat(k) * 0.618034 + 0.07).truncatingRemainder(dividingBy: 1) * sz.width,
+                        y: (CGFloat(k) * 0.381966 + 0.19).truncatingRemainder(dividingBy: 1) * sz.height)
+            }
+            switch kind {
+            case 0:
+                // Rolling hills, one under every place, with trees dotted about.
+                for (i, p) in pts.enumerated() {
+                    let w: CGFloat = d * 2.5, h: CGFloat = d * 1.5
+                    let hill = CGRect(x: p.x - w / 2, y: p.y - h * 0.42, width: w, height: h)
+                    ctx.fill(Path(ellipseIn: hill.offsetBy(dx: 0, dy: d * 0.07)), with: .color(dark.opacity(0.55)))
+                    ctx.fill(Path(ellipseIn: hill), with: .color(land.opacity(i % 2 == 0 ? 1 : 0.9)))
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - w * 0.36, y: p.y - h * 0.38, width: w * 0.5, height: h * 0.3)), with: .color(Color.white.opacity(0.14)))
+                }
+                for k in 0..<30 {
+                    let c = spot(k)
+                    let onHill = pts.contains { p in abs(p.x - c.x) < d * 1.1 && abs(p.y + d * 0.3 - c.y) < d * 0.6 }
+                    let near = pts.contains { p in hypot(p.x - c.x, p.y - c.y) < d * 0.75 }
+                    if !onHill || near { continue }
+                    let r: CGFloat = d * (k % 3 == 0 ? 0.12 : 0.09)
+                    ctx.fill(Path(CGRect(x: c.x - r * 0.16, y: c.y, width: r * 0.32, height: r * 1.1)), with: .color(Color(hex: 0x8A5A3C)))
+                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r * 1.3, width: r * 2, height: r * 2)), with: .color(dark))
+                }
+            case 1:
+                // Wooden bridges from island to island, then the islands on top of their ends.
+                for i in 1..<max(pts.count, 1) {
+                    var bridge = Path()
+                    bridge.move(to: pts[i - 1])
+                    bridge.addLine(to: pts[i])
+                    ctx.stroke(bridge, with: .color(Color(hex: 0x7A4E2E)), style: StrokeStyle(lineWidth: d * 0.24, lineCap: .butt))
+                    ctx.stroke(bridge, with: .color(Color(hex: 0xC99A62)), style: StrokeStyle(lineWidth: d * 0.17, lineCap: .butt, dash: [d * 0.07, d * 0.025]))
+                }
+                for p in pts {
+                    let w: CGFloat = d * 1.75, h: CGFloat = d * 1.4
+                    let isle = CGRect(x: p.x - w / 2, y: p.y - h * 0.47, width: w, height: h)
+                    ctx.fill(Path(ellipseIn: isle.insetBy(dx: -d * 0.12, dy: -d * 0.1)), with: .color(Color.white.opacity(0.4)))
+                    ctx.fill(Path(ellipseIn: isle), with: .color(land))
+                    ctx.fill(Path(ellipseIn: isle.insetBy(dx: d * 0.2, dy: d * 0.18)), with: .color(Color.white.opacity(0.16)))
+                }
+            default:
+                // A dotted flight path, then a planet for every place.
+                for i in 1..<max(pts.count, 1) {
+                    var way = Path()
+                    way.move(to: pts[i - 1])
+                    way.addQuadCurve(to: pts[i], control: CGPoint(x: (pts[i - 1].x + pts[i].x) / 2, y: min(pts[i - 1].y, pts[i].y) - d * 0.3))
+                    ctx.stroke(way, with: .color(Color.white.opacity(0.75)), style: StrokeStyle(lineWidth: max(3, d * 0.03), lineCap: .round, dash: [1, max(10, d * 0.1)]))
+                }
+                for (i, p) in pts.enumerated() {
+                    let r: CGFloat = d * 0.62
+                    let colour = look > 0 ? MapStyle.ground[look] : planets[i % planets.count]
+                    if i % 2 == 1 {
+                        var ring = Path(ellipseIn: CGRect(x: -r * 1.5, y: -r * 0.36, width: r * 3, height: r * 0.72))
+                        ring = ring.applying(CGAffineTransform(rotationAngle: -0.3)).applying(CGAffineTransform(translationX: p.x, y: p.y))
+                        ctx.stroke(ring, with: .color(Color.white.opacity(0.7)), lineWidth: max(4, d * 0.05))
+                    }
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)), with: .color(colour))
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - r * 0.8, y: p.y - r * 0.85, width: r * 0.7, height: r * 0.5)), with: .color(Color.white.opacity(0.22)))
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x + r * 0.45, y: p.y + r * 0.5, width: r * 0.3, height: r * 0.22)), with: .color(Color.black.opacity(0.12)))
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - r * 0.75, y: p.y + r * 0.35, width: r * 0.22, height: r * 0.16)), with: .color(Color.black.opacity(0.12)))
+                }
+            }
+        }
+        .allowsHitTesting(false)
     }
 
     /// Sized so a place name never touches the circle in the row below, and the last place stays clear of the edge.
@@ -207,40 +300,13 @@ CGPoint(x: size.width * CGFloat(i + 1) / CGFloat(n + 1), y: size.height * (i % 2
             Group {
                 Group {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 36, style: .continuous).fill(MapStyle.ground[look].opacity(0.62))
-
-                        // Trees and ponds, always in the same spots, kept clear of the places.
-                        Canvas { ctx, sz in
-                            for k in 0..<34 {
-                                let x: CGFloat = (CGFloat(k) * 0.618034 + 0.07).truncatingRemainder(dividingBy: 1) * sz.width
-                                let y: CGFloat = (CGFloat(k) * 0.381966 + 0.19).truncatingRemainder(dividingBy: 1) * sz.height
-                                let near = pts.contains { p in hypot(p.x - x, p.y - y) < d * 0.8 }
-                                if near { continue }
-                                let r: CGFloat = d * (k % 3 == 0 ? 0.13 : 0.1)
-                                if k % 7 == 3 {
-                                    ctx.fill(Path(ellipseIn: CGRect(x: x - r * 1.8, y: y - r, width: r * 3.6, height: r * 2)), with: .color(Color(hex: 0x6CC3F0).opacity(0.8)))
-                                } else {
-                                    ctx.fill(Path(CGRect(x: x - r * 0.16, y: y, width: r * 0.32, height: r * 1.1)), with: .color(Color(hex: 0x8A5A3C)))
-                                    ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r * 1.3, width: r * 2, height: r * 2)), with: .color(MapStyle.tree[look]))
-                                    ctx.fill(Path(ellipseIn: CGRect(x: x - r * 0.55, y: y - r * 1.15, width: r * 0.8, height: r * 0.8)), with: .color(Color.white.opacity(0.18)))
-                                }
-                            }
+                        // No painted board: the world itself is the map, with its own kind of ground under each place.
+                        scenery(pts, size, d, look)
+                        if world % 3 == 0 {
+                            let path = gardenPath(pts, size, d)
+                            path.stroke(Color(hex: 0xB98F5E), style: StrokeStyle(lineWidth: max(20, d * 0.2), lineCap: .round, lineJoin: .round))
+                            path.stroke(look > 0 ? MapStyle.road[look] : Color(hex: 0xE9D9B0), style: StrokeStyle(lineWidth: max(15, d * 0.15), lineCap: .round, lineJoin: .round))
                         }
-                        .allowsHitTesting(false)
-
-                        // The road between places.
-                        let road = Path { p in
-                            guard let first = pts.first else { return }
-                            p.move(to: CGPoint(x: 0, y: first.y))
-                            p.addLine(to: first)
-                            for i in 1..<pts.count {
-                                let a = pts[i - 1], b = pts[i]
-                                p.addCurve(to: b, control1: CGPoint(x: (a.x + b.x) / 2, y: a.y), control2: CGPoint(x: (a.x + b.x) / 2, y: b.y))
-                            }
-                            if let last = pts.last { p.addLine(to: CGPoint(x: size.width, y: last.y)) }
-                        }
-                        road.stroke(MapStyle.road[look], style: StrokeStyle(lineWidth: max(26, d * 0.26), lineCap: .round, lineJoin: .round))
-                        road.stroke(Color.white.opacity(0.92), style: StrokeStyle(lineWidth: max(4, d * 0.035), lineCap: .round, dash: [max(10, d * 0.09), max(14, d * 0.13)]))
 
                         ForEach(Array(games.enumerated()), id: \.element) { i, g in
                             let ok = allowed(g)
@@ -275,15 +341,18 @@ CGPoint(x: size.width * CGFloat(i + 1) / CGFloat(n + 1), y: size.height * (i % 2
                         if let ri = games.firstIndex(of: "rocket") {
                             ForEach(Array(rockets.suffix(3).enumerated()), id: \.offset) { k, colours in
                                 RocketView(colors: rocketColours(colours))
-                                    .frame(width: d * 0.2, height: d * 0.36)
-                                    .position(x: pts[ri].x + d * (0.46 + 0.17 * CGFloat(k)), y: pts[ri].y + d * 0.12)
+                                    .frame(width: d * 0.26, height: d * 0.46)
+                                    .shadow(color: Theme.shadow, radius: 3, y: 2)
+                                    .position(x: pts[ri].x + d * (0.52 + 0.24 * CGFloat(k)), y: pts[ri].y + d * 0.1)
                                     .allowsHitTesting(false)
                             }
                         }
 
                         // The child's friend waits at the place they last chose and rides along the road to the next one.
+                        // In space they fly from planet to planet: tipped forward, and higher off the ground on the way.
                         VehicleRider(avatar: avatar, item: item, vehicle: vehicle, paint: paint, size: d * (vehicle == nil ? 0.68 : 0.6), left: left)
-                            .position(x: pts[hereIdx].x - d * 0.4, y: pts[hereIdx].y - d * (vehicle == nil ? 0.3 : 0.2))
+                            .rotationEffect(.degrees(world % 3 == 2 && walking ? (left ? 14 : -14) : 0))
+                            .position(x: pts[hereIdx].x - d * 0.4, y: pts[hereIdx].y - d * (vehicle == nil ? 0.3 : 0.2) - (world % 3 == 2 && walking ? d * 0.25 : 0))
                             .allowsHitTesting(false)
                     }
                     .frame(width: size.width, height: size.height)
@@ -544,7 +613,7 @@ struct HubScreen: View {
                     } else {
                         GameMap(games: Games.ids, allowed: { ent.canPlay($0) }, avatar: app.avatar(profile.avatarId), item: reward.equippedItem,
                                 rockets: app.parkedRockets(profileId), start: app.mapPlace(profileId), calm: calm,
-                                vehicle: ride, paint: app.paint(profileId), style: app.mapStyle(profileId)) { g in
+                                vehicle: ride, paint: app.paint(profileId), style: app.mapStyle(profileId), world: world) { g in
                             app.setMapPlace(profileId, g)
                             setupGame = g
                         }

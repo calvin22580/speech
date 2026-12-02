@@ -26,7 +26,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -475,28 +478,44 @@ fun CaterpillarGame(c: GameController) {
 
 // ------------------------------------------------------------------ 9. Silly Sentences
 
-/** One word card in silly sentences: a target word with its picture, or a filler in words only. [slot]: 0 who, 1 doing, 2 what, 3 where. */
-private class SillyTile(val id: Int, val slot: Int, val text: String, val item: PracticeItem?)
+/**
+ * One word card in silly sentences: a target word with its picture, a ready-made word with its own picture, or a word
+ * somebody typed in. [slot]: 0 who, 1 doing, 2 what, 3 where, 4 describing word.
+ */
+private class SillyTile(val id: Int, val slot: Int, val text: String, val item: PracticeItem?, val picture: String? = null) {
+    /** The picture to draw, if there is one. */
+    val ref: String? get() = item?.image ?: picture?.let { "img:$it" }
+}
 
 private object Silly {
-    val labels = listOf("Who?", "Doing what?", "What?", "Where?")
-    val icons = listOf("person", "walk", "box", "place")
-    val colours = listOf(Theme.coral, Theme.sky, Theme.sun, Theme.brand)
-    val who = listOf("a pirate", "my teacher", "a monkey", "the queen", "a dinosaur", "a clown", "a robot", "grandma")
-    val doing = listOf("is tickling", "is washing", "is hugging", "is chasing", "is painting", "is kissing", "is juggling", "is hiding", "is carrying", "is licking", "is tidying")
-    val what = listOf("a wobbly jelly", "a smelly sock", "a giant pie", "a pink wig", "a squeaky toy")
-    val place = listOf("on the moon", "in the bath", "under the bed", "at the zoo", "on a bus", "in the jungle")
+    val labels = listOf("Who?", "Doing what?", "What?", "Where?", "What kind?")
+    val icons = listOf("person", "walk", "box", "place", "sparkle")
+    val colours = listOf(Theme.coral, Theme.sky, Theme.sun, Theme.brand, Color(0xFFB583E6))
+    /** What to type in each box, shown as an example. */
+    val hints = listOf("the cat", "is eating", "a hat", "in the park", "sparkly")
+    val who = listOf("a pirate" to "ss_pirate", "my teacher" to "ss_teacher", "a monkey" to "ss_monkey", "the queen" to "ss_queen",
+        "a dinosaur" to "ss_dinosaur", "a clown" to "ss_clown", "a robot" to "ss_robot", "grandma" to "ss_grandma")
+    val doing = listOf("is tickling" to "ss_tickling", "is washing" to "ss_washing", "is hugging" to "ss_hugging", "is chasing" to "ss_chasing",
+        "is painting" to "ss_painting", "is kissing" to "ss_kissing", "is juggling" to "ss_juggling", "is hiding" to "ss_hiding",
+        "is carrying" to "ss_carrying", "is licking" to "ss_licking", "is tidying" to "ss_tidying")
+    val what = listOf("a jelly" to "ss_jelly", "a sock" to "ss_sock", "a pie" to "ss_pie", "a wig" to "ss_wig", "a toy" to "ss_toy")
+    val place = listOf("on the moon" to "ss_moon", "in the bath" to "ss_bath", "under the bed" to "ss_bed", "at the zoo" to "ss_zoo",
+        "on a bus" to "ss_bus", "in the jungle" to "ss_jungle")
+    /** The boxes a describing word can sit in front of. */
+    val describable = listOf(0, 2, 3)
 
-    fun sentence(placed: List<SillyTile?>): String = placed.filterNotNull().joinToString(" ") { it.text }.replaceFirstChar { it.uppercase() } + "."
+    fun sentence(placed: List<SillyTile?>, at: Int): String = SillyRules.sentence((0 until 4).map { placed[it]?.text }, placed.getOrNull(4)?.text, at)
+    fun ownKey(slot: Int, profileId: String) = "silly_own_${slot}_$profileId"
 }
 
 /** The finished sentence with its pictures, for the picture saved to photos. */
-private fun sentencePicture(placed: List<SillyTile?>): Bitmap {
+private fun sentencePicture(placed: List<SillyTile?>, at: Int): Bitmap {
     val width = 900
-    val pics = placed.filterNotNull().mapNotNull { t -> t.item?.let { Media.assetName(it.image) }?.let { Media.image(it) } }
+    val pics = placed.take(4).filterNotNull().mapNotNull { t -> t.ref?.let { Media.assetName(it) }?.let { Media.image(it) } }
     val paint = TextPaint().apply { color = Theme.ink.toArgb(); textSize = 58f; isAntiAlias = true; isFakeBoldText = true }
-    val text = StaticLayout.Builder.obtain(Silly.sentence(placed), 0, Silly.sentence(placed).length, paint, width - 160).setAlignment(Layout.Alignment.ALIGN_CENTER).build()
-    val picSide = 200
+    val words = Silly.sentence(placed, at)
+    val text = StaticLayout.Builder.obtain(words, 0, words.length, paint, width - 160).setAlignment(Layout.Alignment.ALIGN_CENTER).build()
+    val picSide = if (pics.size > 3) 170 else 200
     val top = 80 + (if (pics.isEmpty()) 0 else picSide + 30)
     val height = top + text.height + 80
     return Photos.draw(width, height) {
@@ -515,50 +534,64 @@ private fun sentencePicture(placed: List<SillyTile?>): Bitmap {
 }
 
 /**
- * Four boxes of words (who, doing what, what, where). The child picks one from each to build a silly sentence, saying each
- * of their target words as it goes in, then says the whole sentence.
+ * Four boxes of words (who, doing what, what, where) and, if wanted, a fifth of describing words. The child picks one from
+ * each to build a silly sentence, saying each of their target words as it goes in, then says the whole sentence. When
+ * people play together, one player builds a whole sentence before the next player has a go.
  */
 @Composable
 fun SillySentences(c: GameController) {
     val context = LocalContext.current
     var round by remember { mutableIntStateOf(0) }
+    var ids by remember { mutableIntStateOf(10_000) }
+    fun own(slot: Int): List<String> = (c.app.repo.setting(Silly.ownKey(slot, c.profile.id)) ?: "").split("\n").filter { it.isNotBlank() }
     val trays = remember(round) {
         val seen = HashSet<String>()
-        val items = c.drawBoard(9).filter { !it.isSoundCard && seen.add(it.identity) }
-        fun category(it: PracticeItem) = it.itemId?.let { id -> c.app.pack.itemById[id]?.category } ?: ""
-        fun article(it: PracticeItem) = (it.itemId?.let { id -> c.app.pack.itemById[id]?.article } ?: "").let { a -> if (a in listOf("a", "an", "some")) a else "the" }
-        val who = items.filter { category(it) in listOf("animals", "people", "fantasy") }.toMutableList()
-        val place = items.filter { category(it) in listOf("places", "nature") }.toMutableList()
-        val what = items.filter { it !in who && it !in place }.toMutableList()
-        // Share the words out so every box has some of the child's own words where it can.
-        while (what.size > 3 && who.size < 2) who.add(what.removeAt(what.lastIndex))
-        while (what.size > 3 && place.size < 2) place.add(what.removeAt(what.lastIndex))
-        while (what.isEmpty() && who.size > 1) what.add(who.removeAt(who.lastIndex))
+        // Playing together, the sentence is made from the words of the player whose go it is.
+        val items = (if (c.isGroup) c.drawForTurn(9) else c.drawBoard(9)).filter { !it.isSoundCard && seen.add(it.identity) }
+        fun info(it: PracticeItem) = it.itemId?.let { id -> c.app.pack.itemById[id] }
+        // Only real people, animals and things go in the sentence, each in a box where it makes sense.
+        fun box(it: PracticeItem): Int? = info(it).let { i -> if (i == null) SillyRules.WHAT else SillyRules.box(it.word, i.category, i.plural) }
+        fun article(it: PracticeItem) = (info(it)?.article ?: "").let { a -> if (a in listOf("a", "an", "some")) a else "the" }
         var id = round * 100
-        fun tile(slot: Int, text: String, item: PracticeItem?) = SillyTile(++id, slot, text, item)
-        fun fill(slot: Int, mine: List<SillyTile>, extra: List<String>): List<SillyTile> {
+        fun tile(slot: Int, text: String, item: PracticeItem?, picture: String? = null) = SillyTile(++id, slot, text, item, picture)
+        fun fill(slot: Int, mine: List<SillyTile>, extra: List<Pair<String, String>>): List<SillyTile> {
             val out = mine.take(3).toMutableList()
-            for (text in extra.shuffled()) if (out.size < 3) out.add(tile(slot, text, null))
-            return out.shuffled()
+            for (e in extra.shuffled()) if (out.size < 3) out.add(tile(slot, e.first, null, e.second))
+            out.shuffle()
+            // Words typed in earlier come back, two at a time.
+            for (text in own(slot).shuffled().take(2)) out.add(tile(slot, text, null))
+            return out
         }
+        val who = items.filter { box(it) == SillyRules.WHO }
+        val what = items.filter { box(it) == SillyRules.WHAT }
+        val place = items.filter { box(it) == SillyRules.WHERE }
+        val kinds = c.app.pack.describingWords.map { it.text }.shuffled().take(3).map { tile(4, it, null) } + own(4).shuffled().take(2).map { tile(4, it, null) }
         listOf(
             fill(0, who.map { tile(0, "the " + it.word, it) }, Silly.who),
             fill(1, emptyList(), Silly.doing),
             fill(2, what.map { tile(2, article(it) + " " + it.word, it) }, Silly.what),
             fill(3, place.map { tile(3, "next to the " + it.word, it) }, Silly.place),
-        )
+            kinds,
+        ).map { it.toMutableStateList() }
     }
-    val placed = remember(round) { mutableStateListOf<SillyTile?>(null, null, null, null) }
+    val placed = remember(round) { mutableStateListOf<SillyTile?>(null, null, null, null, null) }
     var pending by remember { mutableStateOf<Int?>(null) }
     var saved by remember(round) { mutableStateOf(false) }
     var confetti by remember { mutableIntStateOf(0) }
-    val done = placed.none { it == null }
+    var describing by remember { mutableStateOf(false) }
+    // The box the describing word sits in front of.
+    var at by remember { mutableIntStateOf(2) }
+    var typeSlot by remember { mutableStateOf<Int?>(null) }
+    var typed by remember { mutableStateOf("") }
+    fun isDone() = (0 until 4).none { placed[it] == null } && (!describing || placed[4] != null)
+    val done = isDone()
+    val order = if (describing) listOf(0, 1, 2, 3).toMutableList().also { it.add(it.indexOf(at), 4) } else listOf(0, 1, 2, 3)
 
     fun place(t: SillyTile) {
         pending = null
         placed[t.slot] = t
         c.effect(Effect.POP)
-        if (placed.none { it == null }) {
+        if (isDone()) {
             confetti++
             c.effect(Effect.CHEER)
             c.say("Now say your silly sentence!")
@@ -567,65 +600,123 @@ fun SillySentences(c: GameController) {
     fun tap(t: SillyTile) {
         if (pending != null || done) return
         c.effect(Effect.TAP)
-        // One of the child's own words is said before it goes in. Fillers, and anything after the words run out, go straight in.
+        // One of the child's own words is said before it goes in. Other words, and anything after the words run out, go straight in.
         val item = t.item
         if (item != null && !c.finished) {
             pending = t.id
             c.prompt(item, actionLabel = "I said it!", actionEmoji = "ic:check") { place(t) }
         } else place(t)
     }
+    fun addOwn() {
+        val slot = typeSlot ?: return
+        val text = typed.replace("\n", " ").trim().take(30)
+        typeSlot = null; typed = ""
+        if (text.isEmpty()) return
+        // The last six typed words for each box are kept for next time.
+        val all = own(slot).filter { !it.equals(text, ignoreCase = true) } + text
+        c.app.repo.setSetting(Silly.ownKey(slot, c.profile.id), all.takeLast(6).joinToString("\n"))
+        ids++
+        trays[slot].add(SillyTile(ids, slot, text, null))
+    }
 
     @Composable
     fun TileFace(t: SillyTile, narrow: Boolean, modifier: Modifier = Modifier) {
         Flow(!narrow, modifier, spacing = if (narrow) 2.dp else 5.dp) {
-            t.item?.let { Picture(it.image, if (narrow) 30.dp else 34.dp) }
+            t.ref?.let { Picture(it, if (narrow) 30.dp else 34.dp) }
             Text(t.text, fontSize = if (narrow) 12.sp else 14.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold, color = Theme.ink, textAlign = TextAlign.Center,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = if (narrow) 14.sp else 16.sp)
         }
+    }
+    @Composable
+    fun MoveButton(by: Int) {
+        val to = Silly.describable.indexOf(at) + by
+        val ok = to in Silly.describable.indices
+        Icon(
+            iconFor(if (by < 0) "back" else "next"), contentDescription = if (by < 0) "Move the describing word left" else "Move the describing word right",
+            tint = Color.White,
+            modifier = Modifier.alpha(if (ok) 1f else 0.25f).size(30.dp).squish(enabled = ok && !done) { c.effect(Effect.TAP); at = Silly.describable[to] }
+                .background(Silly.colours[4], CircleShape).padding(5.dp),
+        )
     }
 
     Box(Modifier.fillMaxSize()) {
         WorldBackground(c.theme, dim = 0.3f)
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().padding(top = TOP_BAR, start = 12.dp, end = 12.dp, bottom = 8.dp)) {
-            val colW = (maxWidth - 18.dp) / 4
+            val colW = (maxWidth - 6.dp * (order.size - 1)) / order.size
             val narrow = colW < 104.dp
+            val upright = maxHeight > maxWidth
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // The page: four spaces that fill up to make the sentence.
+                // The page: the spaces that fill up to make the sentence.
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (s in 0 until 4) {
+                    for (s in order) key(s) {
                         val t = placed[s]
-                        Box(
-                            Modifier.width(colW).height(if (narrow) 86.dp else 80.dp).background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(16.dp))
+                        Column(
+                            Modifier.width(colW).height(if (narrow) 92.dp else 86.dp).background(Color.White.copy(alpha = 0.92f), RoundedCornerShape(16.dp))
                                 .border(3.dp, Silly.colours[s], RoundedCornerShape(16.dp))
-                                .semantics(mergeDescendants = true) { contentDescription = Silly.labels[s] + " " + (t?.text ?: "Empty") },
-                            contentAlignment = Alignment.Center,
+                                .semantics { contentDescription = Silly.labels[s] + " " + (t?.text ?: "Empty") },
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                         ) {
-                            if (t != null) TileFace(t, true, Modifier.padding(4.dp))
-                            else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (t != null) TileFace(t, true, Modifier.padding(horizontal = 4.dp))
+                            else {
                                 Icon(iconFor(Silly.icons[s]), contentDescription = null, tint = Silly.colours[s], modifier = Modifier.size(24.dp))
                                 Text(Silly.labels[s], fontSize = if (narrow) 12.sp else 14.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft, maxLines = 1)
+                            }
+                            // The describing word can go in front of who, what or where.
+                            if (s == 4) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { MoveButton(-1); MoveButton(1) }
+                        }
+                    }
+                }
+                // The boxes of words.
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (s in order) key(s) {
+                        Column(
+                            Modifier.width(colW).fillMaxHeight().background(Silly.colours[s].copy(alpha = 0.28f), RoundedCornerShape(16.dp)).padding(4.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            for (t in trays[s]) key(t.id) {
+                                val used = placed[t.slot]?.id == t.id
+                                Box(
+                                    Modifier.fillMaxWidth().heightIn(min = if (narrow) 58.dp else 48.dp).alpha(if (used) 0.35f else 1f)
+                                        .squish(enabled = !used && !done && !c.busy && pending == null) { tap(t) }
+                                        .background(Color.White, RoundedCornerShape(12.dp))
+                                        .then(if (pending == t.id) Modifier.border(4.dp, Theme.sun, RoundedCornerShape(12.dp)) else Modifier)
+                                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                                        .semantics { contentDescription = t.text + ". Tap to put this in the sentence" },
+                                    contentAlignment = Alignment.Center,
+                                ) { TileFace(t, narrow) }
+                            }
+                            // The pencil at the bottom of each box: type a word of your own.
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 40.dp).squish(enabled = !done && pending == null) { c.effect(Effect.TAP); typed = ""; typeSlot = s }
+                                    .border(2.dp, Theme.inkSoft.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                                    .semantics(mergeDescendants = true) { contentDescription = "Type your own word for " + Silly.labels[s] },
+                                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(iconFor("edit"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(18.dp))
+                                if (!narrow) Text(" My word", fontSize = 13.sp, fontWeight = FontWeight.Black, color = Theme.inkSoft, maxLines = 1)
                             }
                         }
                     }
                 }
-                // The four boxes of words.
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (s in 0 until 4) Column(
-                        Modifier.width(colW).fillMaxHeight().background(Silly.colours[s].copy(alpha = 0.28f), RoundedCornerShape(16.dp)).padding(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.heightIn(min = 44.dp).squish(enabled = !done && pending == null) {
+                            c.effect(Effect.TAP)
+                            describing = !describing
+                            if (!describing) placed[4] = null
+                        }.background(Silly.colours[4], RoundedCornerShape(50)).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        for (t in trays[s]) key(t.id) {
-                            val used = placed[t.slot]?.id == t.id
-                            Box(
-                                Modifier.fillMaxWidth().heightIn(min = if (narrow) 58.dp else 48.dp).alpha(if (used) 0.35f else 1f)
-                                    .squish(enabled = !used && !done && !c.busy && pending == null) { tap(t) }
-                                    .background(Color.White, RoundedCornerShape(12.dp))
-                                    .then(if (pending == t.id) Modifier.border(4.dp, Theme.sun, RoundedCornerShape(12.dp)) else Modifier)
-                                    .padding(horizontal = 4.dp, vertical = 2.dp)
-                                    .semantics { contentDescription = t.text + ". Tap to put this in the sentence" },
-                                contentAlignment = Alignment.Center,
-                            ) { TileFace(t, narrow) }
-                        }
+                        Icon(iconFor(if (describing) "remove" else "add"), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        Text(if (describing) "No describing word" else "Add a describing word", fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1)
+                    }
+                    if (describing && upright) Row(
+                        Modifier.weight(1f).background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(iconFor("rotate"), contentDescription = null, tint = Theme.ink, modifier = Modifier.size(18.dp))
+                        Text("Turn your screen sideways for more room", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Theme.ink, maxLines = 2, lineHeight = 15.sp)
                     }
                 }
             }
@@ -635,17 +726,32 @@ fun SillySentences(c: GameController) {
             // The finished sentence, big, with what to do next.
             Text("Now say your silly sentence!", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Theme.brand, textAlign = TextAlign.Center)
             Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(24.dp)).padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (t in placed) t?.item?.let { PictureCard(it.image, 76.dp) } }
-                Text(Silly.sentence(placed), fontSize = 24.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold, color = Theme.ink, textAlign = TextAlign.Center, lineHeight = 30.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (t in placed.take(4)) t?.ref?.let { PictureCard(it, 66.dp) } }
+                Text(Silly.sentence(placed, at), fontSize = 24.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold, color = Theme.ink, textAlign = TextAlign.Center, lineHeight = 30.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SaveButton(saved, Modifier.weight(1f)) {
-                    saved = Photos.save(context, sentencePicture(placed.toList()), "silly-sentence")
+                    saved = Photos.save(context, sentencePicture(placed.toList(), at), "silly-sentence")
                     if (saved) c.effect(Effect.STICKER)
                 }
                 if (c.finished) BigButton("Finish", "ic:flag", { c.ended() }, Modifier.weight(1f), height = 56.dp, pad = 10.dp)
-                else BigButton("Another one", "ic:next", { round++ }, Modifier.weight(1f), height = 56.dp, pad = 10.dp)
+                // A go is a whole sentence: then it is the next player's.
+                else BigButton(if (c.isGroup) "Next player" else "Another one", "ic:next", { c.passTurn(); round++ }, Modifier.weight(1f), height = 56.dp, pad = 10.dp)
             }
+        }
+        typeSlot?.let { s ->
+            AlertDialog(
+                onDismissRequest = { typeSlot = null },
+                title = { Text("Type your own word") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(Silly.labels[s] + " For example: " + Silly.hints[s])
+                        OutlinedTextField(typed, { typed = it.take(30) }, singleLine = true, placeholder = { Text(Silly.hints[s]) })
+                    }
+                },
+                confirmButton = { TextButton(onClick = { addOwn() }) { Text("Add") } },
+                dismissButton = { TextButton(onClick = { typeSlot = null }) { Text("Cancel") } },
+            )
         }
     }
 }

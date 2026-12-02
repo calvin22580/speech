@@ -1024,5 +1024,245 @@
   "aspect": "1:1",
   "size": "512",
   "raw": false
+ },
+ "ss_pirate": {
+  "subject": "a friendly cartoon pirate with an eye patch and a hat, whole figure",
+  "emoji": "🏴‍☠️",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_teacher": {
+  "subject": "a friendly cartoon teacher holding a book, whole figure",
+  "emoji": "🧑‍🏫",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_monkey": {
+  "subject": "a cheeky cartoon monkey, whole figure",
+  "emoji": "🐒",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_queen": {
+  "subject": "a kind cartoon queen wearing a golden crown and a red cloak, whole figure",
+  "emoji": "👑",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_dinosaur": {
+  "subject": "a friendly green cartoon dinosaur, whole figure",
+  "emoji": "🦖",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_clown": {
+  "subject": "a friendly cartoon clown with a red nose and a colourful costume, whole figure",
+  "emoji": "🤡",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_robot": {
+  "subject": "a friendly cartoon robot with round eyes, whole figure",
+  "emoji": "🤖",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_grandma": {
+  "subject": "a kind cartoon grandmother with grey hair, glasses and a cardigan, whole figure",
+  "emoji": "👵",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_tickling": {
+  "subject": "a single fluffy feather tickling a bare foot",
+  "emoji": "🪶",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_washing": {
+  "subject": "a soapy sponge with lots of bubbles",
+  "emoji": "🧽",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_hugging": {
+  "subject": "two teddy bears hugging each other",
+  "emoji": "🤗",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_chasing": {
+  "subject": "a pair of running trainers with speed lines behind them",
+  "emoji": "👟",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_painting": {
+  "subject": "a paintbrush with paint on it beside a paint palette",
+  "emoji": "🎨",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_kissing": {
+  "subject": "a red lipstick kiss mark with a small heart",
+  "emoji": "💋",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_juggling": {
+  "subject": "two hands juggling three colourful balls in the air",
+  "emoji": "🤹",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_hiding": {
+  "subject": "two eyes peeking out from inside a cardboard box",
+  "emoji": "🙈",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_carrying": {
+  "subject": "two hands carrying a wicker basket",
+  "emoji": "🧺",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_licking": {
+  "subject": "a tongue licking an ice lolly",
+  "emoji": "👅",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_tidying": {
+  "subject": "a broom and a dustpan",
+  "emoji": "🧹",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_jelly": {
+  "subject": "a wobbly red jelly on a plate",
+  "emoji": "🍮",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_sock": {
+  "subject": "a single stripy sock with wavy smell lines above it",
+  "emoji": "🧦",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_pie": {
+  "subject": "a giant golden pie with steam rising",
+  "emoji": "🥧",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_wig": {
+  "subject": "a curly pink wig",
+  "emoji": "💇",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_toy": {
+  "subject": "a yellow rubber squeaky toy duck",
+  "emoji": "🦆",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_moon": {
+  "subject": "a smiling crescent moon with stars",
+  "emoji": "🌙",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_bath": {
+  "subject": "a bath tub full of bubbles",
+  "emoji": "🛁",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_bed": {
+  "subject": "a cosy bed with a blanket hanging down and space underneath",
+  "emoji": "🛏️",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_zoo": {
+  "subject": "a zoo entrance gate with an arch",
+  "emoji": "🦁",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_bus": {
+  "subject": "a red double decker bus",
+  "emoji": "🚌",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "ss_jungle": {
+  "subject": "a small patch of jungle with big green leaves and vines",
+  "emoji": "🌴",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
  }
 }

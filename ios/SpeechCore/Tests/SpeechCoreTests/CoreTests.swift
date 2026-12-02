@@ -652,4 +652,21 @@ final class DemoDataTests: XCTestCase {
         XCTAssertEqual(VehicleRules.wordsToNext(150), 50)
         XCTAssertNil(VehicleRules.wordsToNext(2200 + 200 * 20))
     }
+
+    func testSillySentencesUseRealSubjectsAndPlaces() {
+        XCTAssertEqual(SillyRules.box(word: "cat", category: "animals", plural: false), SillyRules.who)
+        XCTAssertEqual(SillyRules.box(word: "pirate", category: "fantasy", plural: false), SillyRules.who)
+        XCTAssertNil(SillyRules.box(word: "hug", category: "people", plural: false))
+        XCTAssertNil(SillyRules.box(word: "Thursday", category: "school", plural: false))
+        XCTAssertEqual(SillyRules.box(word: "witches", category: "fantasy", plural: true), SillyRules.what)
+        XCTAssertEqual(SillyRules.box(word: "castle", category: "places", plural: false), SillyRules.wherePlace)
+        XCTAssertEqual(SillyRules.box(word: "kitchen", category: "home", plural: false), SillyRules.wherePlace)
+        XCTAssertEqual(SillyRules.box(word: "statue", category: "places", plural: false), SillyRules.what)
+        XCTAssertEqual(SillyRules.describe("an apple", "big"), "a big apple")
+        XCTAssertEqual(SillyRules.describe("a sock", "orange"), "an orange sock")
+        XCTAssertEqual(SillyRules.describe("next to the castle", "tiny"), "next to the tiny castle")
+        XCTAssertEqual(SillyRules.describe("grandma", "shiny"), "shiny grandma")
+        XCTAssertEqual(SillyRules.sentence(["the cat", "is hugging", "a sock", "on the moon"], describing: "pink", at: 2), "The cat is hugging a pink sock on the moon.")
+        XCTAssertEqual(SillyRules.sentence(["the cat", "is hugging", nil, nil], describing: nil, at: 2), "The cat is hugging.")
+    }
 }

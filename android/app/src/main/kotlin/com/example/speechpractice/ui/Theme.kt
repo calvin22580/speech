@@ -148,6 +148,13 @@ fun iconFor(name: String): ImageVector = when (name) {
     "gift" -> Icons.Rounded.CardGiftcard
     "mic" -> Icons.Rounded.Mic
     "ear" -> Icons.Rounded.Hearing
+    "edit" -> Icons.Rounded.Edit
+    "stop" -> Icons.Rounded.Stop
+    "wave" -> Icons.Rounded.GraphicEq
+    "add" -> Icons.Rounded.AddCircle
+    "remove" -> Icons.Rounded.RemoveCircle
+    "rotate" -> Icons.Rounded.ScreenRotation
+    "sparkle" -> Icons.Rounded.AutoAwesome
     "camera" -> Icons.Rounded.PhotoCamera
     "leaf" -> Icons.Rounded.Spa
     "walk" -> Icons.AutoMirrored.Rounded.DirectionsWalk

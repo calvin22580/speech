@@ -24,6 +24,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -377,7 +384,7 @@ fun HubScreen(app: AppState, profileId: String) {
                     }
                 } else {
                     GameMap(app, profileId, { ent.canPlay(it) }, app.avatar(profile.avatarId), reward.equippedItem, calm, Modifier.fillMaxSize().padding(top = 8.dp),
-                        vehicle = ride, paint = app.paint(profileId), style = app.mapStyle(profileId)) { g -> setupGame = g }
+                        vehicle = ride, paint = app.paint(profileId), style = app.mapStyle(profileId), world = reward.currentWorld % 3) { g -> setupGame = g }
                 }
             }
         }
@@ -403,8 +410,10 @@ fun HubScreen(app: AppState, profileId: String) {
 @Composable
 fun GameMap(
     app: AppState, profileId: String, allowed: (String) -> Boolean, avatar: Avatar, item: String?, calm: Boolean,
-    modifier: Modifier = Modifier, vehicle: String? = null, paint: Int = 0, style: Int = 0, onArrive: (String) -> Unit,
+    modifier: Modifier = Modifier, vehicle: String? = null, paint: Int = 0, style: Int = 0, world: Int = 0, onArrive: (String) -> Unit,
 ) {
+    // Which world the map is in: 0 garden (hills and a winding path), 1 water (islands and bridges), 2 space (planets).
+    val kind = world % 3
     val games = remember { Games.names.keys.toList() }
     var at by remember { mutableStateOf(app.mapPlace(profileId)?.takeIf { it in games } ?: games.firstOrNull(allowed) ?: games.first()) }
     var walking by remember { mutableStateOf(false) }
@@ -438,7 +447,9 @@ fun GameMap(
         // The land is always wider and taller than the space it is shown in, so there is somewhere to explore.
         val w = maxOf(maxWidth * 1.5f, 132.dp * (n + 1))
         val h = maxOf(maxHeight * 1.2f, 500.dp)
-        val pts: List<Pair<Dp, Dp>> = List(n) { i -> Pair(w * ((i + 1f) / (n + 1)), h * (if (i % 2 == 0) 0.29f else 0.71f)) }
+        // How far down the land each place sits, so the way between them wanders instead of going up and down evenly.
+        val heights = listOf(0.3f, 0.68f, 0.4f, 0.72f, 0.27f, 0.6f, 0.36f, 0.7f, 0.31f, 0.64f)
+        val pts: List<Pair<Dp, Dp>> = List(n) { i -> Pair(w * ((i + 1f) / (n + 1)), h * heights[i % heights.size]) }
         // Sized so a place name never touches the circle in the row below, and the last place stays clear of the edge.
         // Several places should be in view at once, however small the screen.
         val d = minOf(minOf((h * 0.42f - 30.dp) / 0.78f, w / (n + 1) * 1.5f, 200.dp), maxWidth * 0.36f, maxHeight * 0.5f).coerceAtLeast(64.dp)
@@ -462,38 +473,87 @@ fun GameMap(
         Box(Modifier.fillMaxSize().horizontalScroll(hs).verticalScroll(vs)) {
             Box(Modifier.size(w, h)) {
                 androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                    drawRoundRect(MapStyle.ground[look].copy(alpha = 0.62f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(36.dp.toPx()))
+                    // No painted board: the world itself is the map, with its own kind of ground under each place.
                     val dp = d.toPx()
-                    // Trees and ponds, always in the same spots, kept clear of the places.
-                    for (k in 0 until 34) {
-                        val x = ((k * 0.618034f + 0.07f) % 1f) * size.width
-                        val y = ((k * 0.381966f + 0.19f) % 1f) * size.height
-                        if (pts.any { kotlin.math.hypot(it.first.toPx() - x, it.second.toPx() - y) < dp * 0.8f }) continue
-                        val r = dp * (if (k % 3 == 0) 0.13f else 0.1f)
-                        if (k % 7 == 3) {
-                            drawOval(Color(0xFF6CC3F0).copy(alpha = 0.8f), androidx.compose.ui.geometry.Offset(x - r * 1.8f, y - r), androidx.compose.ui.geometry.Size(r * 3.6f, r * 2f))
-                        } else {
-                            drawRect(Color(0xFF8A5A3C), androidx.compose.ui.geometry.Offset(x - r * 0.16f, y), androidx.compose.ui.geometry.Size(r * 0.32f, r * 1.1f))
-                            drawCircle(MapStyle.tree[look], r, androidx.compose.ui.geometry.Offset(x, y - r * 0.3f))
-                            drawCircle(Color.White.copy(alpha = 0.18f), r * 0.4f, androidx.compose.ui.geometry.Offset(x - r * 0.15f, y - r * 0.75f))
+                    val ps = pts.map { Offset(it.first.toPx(), it.second.toPx()) }
+                    // The everyday colours belong to the world. A map look earned in the garage recolours the land.
+                    val land = if (look > 0) MapStyle.ground[look] else if (kind == 1) Color(0xFFF4DC96) else Color(0xFF86D072)
+                    val dark = if (look > 0) MapStyle.tree[look] else Color(0xFF3F9A4B)
+                    when (kind) {
+                        0 -> {
+                            // Rolling hills, one under every place, with trees dotted about.
+                            ps.forEachIndexed { i, c ->
+                                val hw = dp * 2.5f
+                                val hh = dp * 1.5f
+                                drawOval(dark.copy(alpha = 0.55f), Offset(c.x - hw / 2, c.y - hh * 0.42f + dp * 0.07f), Size(hw, hh))
+                                drawOval(land.copy(alpha = if (i % 2 == 0) 1f else 0.9f), Offset(c.x - hw / 2, c.y - hh * 0.42f), Size(hw, hh))
+                                drawOval(Color.White.copy(alpha = 0.14f), Offset(c.x - hw * 0.36f, c.y - hh * 0.38f), Size(hw * 0.5f, hh * 0.3f))
+                            }
+                            for (k in 0 until 30) {
+                                val x = ((k * 0.618034f + 0.07f) % 1f) * size.width
+                                val y = ((k * 0.381966f + 0.19f) % 1f) * size.height
+                                val onHill = ps.any { kotlin.math.abs(it.x - x) < dp * 1.1f && kotlin.math.abs(it.y + dp * 0.3f - y) < dp * 0.6f }
+                                val near = ps.any { kotlin.math.hypot(it.x - x, it.y - y) < dp * 0.75f }
+                                if (!onHill || near) continue
+                                val r = dp * (if (k % 3 == 0) 0.12f else 0.09f)
+                                drawRect(Color(0xFF8A5A3C), Offset(x - r * 0.16f, y), Size(r * 0.32f, r * 1.1f))
+                                drawCircle(dark, r, Offset(x, y - r * 0.3f))
+                            }
+                            // The winding path: it bends one way and then the other between each pair of places.
+                            val path = androidx.compose.ui.graphics.Path()
+                            ps.forEachIndexed { i, b ->
+                                if (i == 0) {
+                                    path.moveTo(0f, b.y + dp * 0.3f)
+                                    path.quadraticBezierTo(b.x * 0.5f, b.y - dp * 0.3f, b.x, b.y)
+                                } else {
+                                    val a = ps[i - 1]
+                                    val dx = b.x - a.x
+                                    val bend = dp * 0.5f * (if (i % 2 == 0) 1 else -1)
+                                    path.cubicTo(a.x + dx * 0.4f, a.y + bend, b.x - dx * 0.4f, b.y - bend, b.x, b.y)
+                                }
+                            }
+                            ps.lastOrNull()?.let { path.quadraticBezierTo((it.x + size.width) / 2, it.y + dp * 0.3f, size.width, it.y - dp * 0.3f) }
+                            drawPath(path, Color(0xFFB98F5E), style = Stroke(width = (dp * 0.2f).coerceAtLeast(20.dp.toPx()), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                            drawPath(path, if (look > 0) MapStyle.road[look] else Color(0xFFE9D9B0),
+                                style = Stroke(width = (dp * 0.15f).coerceAtLeast(15.dp.toPx()), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        }
+                        1 -> {
+                            // Wooden bridges from island to island, then the islands on top of their ends.
+                            for (i in 1 until ps.size) {
+                                drawLine(Color(0xFF7A4E2E), ps[i - 1], ps[i], strokeWidth = dp * 0.24f)
+                                drawLine(Color(0xFFC99A62), ps[i - 1], ps[i], strokeWidth = dp * 0.17f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dp * 0.07f, dp * 0.025f)))
+                            }
+                            for (c in ps) {
+                                val iw = dp * 1.75f
+                                val ih = dp * 1.4f
+                                val top = Offset(c.x - iw / 2, c.y - ih * 0.47f)
+                                drawOval(Color.White.copy(alpha = 0.4f), Offset(top.x - dp * 0.12f, top.y - dp * 0.1f), Size(iw + dp * 0.24f, ih + dp * 0.2f))
+                                drawOval(land, top, Size(iw, ih))
+                                drawOval(Color.White.copy(alpha = 0.16f), Offset(top.x + dp * 0.2f, top.y + dp * 0.18f), Size(iw - dp * 0.4f, ih - dp * 0.36f))
+                            }
+                        }
+                        else -> {
+                            // A dotted flight path, then a planet for every place.
+                            val planets = listOf(Color(0xFFF29E4C), Color(0xFF7BC6F2), Color(0xFFE87CA8), Color(0xFF9C8CF0), Color(0xFF6FD3B0), Color(0xFFF2D15C))
+                            for (i in 1 until ps.size) {
+                                val way = androidx.compose.ui.graphics.Path()
+                                way.moveTo(ps[i - 1].x, ps[i - 1].y)
+                                way.quadraticBezierTo((ps[i - 1].x + ps[i].x) / 2, minOf(ps[i - 1].y, ps[i].y) - dp * 0.3f, ps[i].x, ps[i].y)
+                                drawPath(way, Color.White.copy(alpha = 0.75f), style = Stroke(width = (dp * 0.03f).coerceAtLeast(3.dp.toPx()), cap = StrokeCap.Round,
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, (dp * 0.1f).coerceAtLeast(10.dp.toPx())))))
+                            }
+                            ps.forEachIndexed { i, c ->
+                                val r = dp * 0.62f
+                                if (i % 2 == 1) rotate(-17f, c) {
+                                    drawOval(Color.White.copy(alpha = 0.7f), Offset(c.x - r * 1.5f, c.y - r * 0.36f), Size(r * 3f, r * 0.72f), style = Stroke(width = (dp * 0.05f).coerceAtLeast(4.dp.toPx())))
+                                }
+                                drawCircle(if (look > 0) MapStyle.ground[look] else planets[i % planets.size], r, c)
+                                drawOval(Color.White.copy(alpha = 0.22f), Offset(c.x - r * 0.8f, c.y - r * 0.85f), Size(r * 0.7f, r * 0.5f))
+                                drawOval(Color.Black.copy(alpha = 0.12f), Offset(c.x + r * 0.45f, c.y + r * 0.5f), Size(r * 0.3f, r * 0.22f))
+                                drawOval(Color.Black.copy(alpha = 0.12f), Offset(c.x - r * 0.75f, c.y + r * 0.35f), Size(r * 0.22f, r * 0.16f))
+                            }
                         }
                     }
-                    // The road between places.
-                    val path = androidx.compose.ui.graphics.Path()
-                    for (i in pts.indices) {
-                        val bx = pts[i].first.toPx()
-                        val by = pts[i].second.toPx()
-                        if (i == 0) { path.moveTo(0f, by); path.lineTo(bx, by); continue }
-                        val ax = pts[i - 1].first.toPx()
-                        val ay = pts[i - 1].second.toPx()
-                        path.cubicTo((ax + bx) / 2, ay, (ax + bx) / 2, by, bx, by)
-                    }
-                    pts.lastOrNull()?.let { path.lineTo(size.width, it.second.toPx()) }
-                    drawPath(path, MapStyle.road[look], style = androidx.compose.ui.graphics.drawscope.Stroke(
-                        width = (dp * 0.26f).coerceAtLeast(26.dp.toPx()), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-                    drawPath(path, Color.White.copy(alpha = 0.92f), style = androidx.compose.ui.graphics.drawscope.Stroke(
-                        width = (dp * 0.035f).coerceAtLeast(4.dp.toPx()), cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf((dp * 0.09f).coerceAtLeast(10.dp.toPx()), (dp * 0.13f).coerceAtLeast(14.dp.toPx())))))
                 }
 
                 for (i in games.indices) {
@@ -521,7 +581,7 @@ fun GameMap(
                 if (rocketAt >= 0) rockets.forEachIndexed { k, colours ->
                     val map = colours.take(com.example.speechpractice.core.RocketRules.PARTS_PER_ROCKET)
                         .mapIndexed { i, c -> i to com.example.speechpractice.games.ROCKET_PALETTE[kotlin.math.abs(c) % com.example.speechpractice.games.ROCKET_PALETTE.size] }.toMap()
-                    com.example.speechpractice.games.RocketView(map, Modifier.offset(pts[rocketAt].first + d * (0.36f + 0.17f * k), pts[rocketAt].second - d * 0.06f).size(d * 0.2f, d * 0.36f))
+                    com.example.speechpractice.games.RocketView(map, Modifier.offset(pts[rocketAt].first + d * (0.4f + 0.24f * k), pts[rocketAt].second - d * 0.13f).size(d * 0.26f, d * 0.46f))
                 }
 
                 // The child's friend waits at the place they last chose and rides along the road to the next one.
@@ -529,7 +589,11 @@ fun GameMap(
                 val riderW = d * (if (vehicle == null) 0.42f else 0.6f)
                 val fx by animateDpAsState(pts[idx].first - d * 0.4f - riderW / 2, tween(ms, easing = LinearEasing), label = "friendX")
                 val fy by animateDpAsState(pts[idx].second - d * (if (vehicle == null) 0.51f else 0.6f), tween(ms, easing = LinearEasing), label = "friendY")
-                VehicleRider(avatar, item, vehicle, paint, if (vehicle == null) d * 0.68f else d * 0.6f, left, Modifier.offset(fx, fy))
+                // In space they fly from planet to planet: tipped forward, and higher off the ground on the way.
+                val flying = kind == 2 && walking
+                val lift by animateDpAsState(if (flying) d * 0.25f else 0.dp, tween(300), label = "lift")
+                val tip by animateFloatAsState(if (flying) (if (left) 14f else -14f) else 0f, tween(300), label = "tip")
+                VehicleRider(avatar, item, vehicle, paint, if (vehicle == null) d * 0.68f else d * 0.6f, left, Modifier.offset(fx, fy - lift).rotate(tip))
             }
         }
     }

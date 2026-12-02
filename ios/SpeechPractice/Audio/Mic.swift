@@ -2,13 +2,15 @@ import AVFoundation
 import SpeechCore
 
 /// The microphone, used for two optional things a grown-up can switch on for a child: noticing that the child has said
-/// something (voice trigger), and letting the child hear themselves back. The app never judges or keeps the speech:
-/// sound is held in one temporary file only while a word is on screen and is deleted straight afterwards.
+/// something (voice trigger), and letting the child record themselves and listen back. The app never judges or keeps the
+/// speech: sound is held in temporary files only while a word is on screen and is deleted straight afterwards.
 final class Mic: NSObject, ObservableObject, AVAudioPlayerDelegate {
     enum State { case idle, listening, recording, playing }
     @Published private(set) var state = State.idle
     /// True while the sound coming in is above the room's background level (drives the little microphone on screen).
     @Published private(set) var loud = false
+    /// True while there is a recording of this word to listen back to.
+    @Published private(set) var hasTake = false
 
     private var recorder: AVAudioRecorder?
     private var player: AVAudioPlayer?
@@ -17,6 +19,8 @@ final class Mic: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var elapsedMs = 0
     private var onDone: (() -> Void)?
     private let url = FileManager.default.temporaryDirectory.appendingPathComponent("say-it.caf")
+    /// The child's own recording of the word on screen.
+    private let takeUrl = FileManager.default.temporaryDirectory.appendingPathComponent("my-go.caf")
     private static var sessionReady = false
 
     static var allowed: Bool { AVAudioSession.sharedInstance().recordPermission == .granted }
@@ -43,14 +47,14 @@ final class Mic: NSObject, ObservableObject, AVAudioPlayerDelegate {
         try? AVAudioSession.sharedInstance().setActive(true)
     }
 
-    private func start(_ newState: State, _ done: @escaping () -> Void) -> Bool {
-        cancel()
+    private func start(_ newState: State, to file: URL, _ done: @escaping () -> Void) -> Bool {
+        stop()
         guard Mic.allowed else { return false }
         Mic.prepareSession()
         let settings: [String: Any] = [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 22_050, AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16]
-        guard let r = try? AVAudioRecorder(url: url, settings: settings) else { return false }
+        guard let r = try? AVAudioRecorder(url: file, settings: settings) else { return false }
         r.isMeteringEnabled = true
-        guard r.record(forDuration: 20) else { return false }
+        guard r.record(forDuration: 31) else { return false }
         recorder = r
         gate.reset()
         elapsedMs = 0
@@ -64,11 +68,34 @@ final class Mic: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Voice trigger: calls `onHeard` once someone has spoken and then paused. Keeps listening until then or until cancelled.
     @discardableResult
-    func listen(onHeard: @escaping () -> Void) -> Bool { start(.listening, onHeard) }
+    func listen(onHeard: @escaping () -> Void) -> Bool { start(.listening, to: url, onHeard) }
 
-    /// Record and play back: records one go at the word (it stops by itself after a pause), plays it back, then calls `then`.
+    /// Press to start: records the child until `stopRecording` (or half a minute, whichever comes first).
     @discardableResult
-    func record(then: @escaping () -> Void) -> Bool { start(.recording, then) }
+    func startRecording() -> Bool {
+        stop()
+        try? FileManager.default.removeItem(at: takeUrl)
+        hasTake = false
+        return start(.recording, to: takeUrl) {}
+    }
+
+    /// Press to stop. The recording is kept to listen back to until the word is finished.
+    func stopRecording() {
+        guard state == .recording else { return }
+        stop()
+    }
+
+    /// Plays the child's recording. It can be played as many times as they like.
+    func playTake(then: (() -> Void)? = nil) {
+        stop()
+        guard hasTake, let p = try? AVAudioPlayer(contentsOf: takeUrl) else { then?(); return }
+        p.delegate = self
+        p.volume = 1
+        player = p
+        onDone = then
+        state = .playing
+        if !p.play() { finish() }
+    }
 
     private func tick() {
         guard let r = recorder else { return }
@@ -78,50 +105,46 @@ final class Mic: NSObject, ObservableObject, AVAudioPlayerDelegate {
         if loud != gate.loud { loud = gate.loud }
         switch state {
         case .listening:
-            if finished { let done = onDone; cancel(); done?() }
+            if finished { let done = onDone; stop(); done?() }
         case .recording:
-            // Stops after the word and a pause, after 6 seconds, or after 3 seconds if nothing has been said.
-            if finished || elapsedMs >= 6000 || (!gate.heard && elapsedMs >= 3000) { playBack() }
+            if elapsedMs >= 30_000 { stop() }
         default: break
         }
-    }
-
-    private func playBack() {
-        let heard = gate.heard
-        timer?.invalidate(); timer = nil
-        recorder?.stop(); recorder = nil
-        loud = false
-        guard heard, let p = try? AVAudioPlayer(contentsOf: url) else { finish(); return }
-        p.delegate = self
-        p.volume = 1
-        player = p
-        state = .playing
-        if !p.play() { finish() }
     }
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { finish() }
 
     private func finish() {
         let done = onDone
-        cancel()
+        stop()
         done?()
     }
 
-    /// Stops everything and deletes whatever was recorded.
-    func cancel() {
+    /// Stops listening, recording or playing. A finished recording is kept.
+    func stop() {
+        let wasRecording = state == .recording
         timer?.invalidate(); timer = nil
         recorder?.stop(); recorder = nil
         player?.delegate = nil
         player?.stop(); player = nil
         onDone = nil
         try? FileManager.default.removeItem(at: url)
+        if wasRecording { hasTake = FileManager.default.fileExists(atPath: takeUrl.path) }
         if state != .idle { state = .idle }
         if loud { loud = false }
+    }
+
+    /// Stops everything and deletes whatever was recorded.
+    func cancel() {
+        stop()
+        try? FileManager.default.removeItem(at: takeUrl)
+        if hasTake { hasTake = false }
     }
 
     deinit {
         timer?.invalidate()
         recorder?.stop()
         try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: takeUrl)
     }
 }
