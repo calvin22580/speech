@@ -313,8 +313,9 @@ struct CaterpillarPicture: View {
     }
 }
 
-/// A caterpillar that grows by one part for every word and is kept between games. The child picks each new part. At 50, 70
-/// and 100 legs they can add the tail or keep going; at 150 the tail goes on.
+/// A caterpillar that starts again from its head every game and grows by one part for every word. The child picks each new
+/// part. After the usual number of words, and again at 50, 70 and 100 legs, they can add the tail or keep going; at 150 the
+/// tail goes on. It winds down the screen like lines in a book: left to right, then back again.
 @MainActor struct CaterpillarGame: View {
     @ObservedObject var c: GameHost
     @State private var parts: [Int] = []
@@ -329,21 +330,22 @@ struct CaterpillarPicture: View {
     @State private var saved = false
     @State private var sparkle = 0
 
-    private var key: String { "caterpillar_" + c.profile.id }
+    /// The lengths at which the child is asked whether to carry on.
+    private var askAt: [Int] { ([c.steps] + CaterpillarRules.askAt).filter { $0 < CaterpillarRules.tailAt } }
 
     private func load() {
-        let stored = c.app.repo.setting(key) ?? ""
-        // A caterpillar that already has its tail is finished: a new one starts.
-        parts = stored.hasSuffix("T") ? [] : stored.compactMap { $0.wholeNumberValue }
         loaded = true
-        c.goal = c.steps
+        c.goal = 999 // a long game: the star row shows the count of words said
     }
-
-    private func store() { c.app.repo.setSetting(key, parts.map(String.init).joined() + (tail ? "T" : "")) }
 
     var body: some View {
         GeometryReader { geo in
-            let seg = min((geo.size.height - topBar) * 0.34, 104 * big)
+            let seg = min((geo.size.width - 32) / 6.2, 92 * big)
+            let perRow = max(4, Int((geo.size.width - 32 - seg * 0.14) / (seg * 0.86)))
+            // Everything in order: head, parts, then the tail or the space where the next part will go.
+            let all: [CaterpillarPart.Kind?] = [CaterpillarPart.Kind.head] + parts.map { CaterpillarPart.Kind.body($0) }
+                + (tail ? [CaterpillarPart.Kind.tail] : (options.isEmpty ? [] : [nil]))
+            let rows = stride(from: 0, to: all.count, by: perRow).map { Array(all[$0..<min($0 + perRow, all.count)]) }
             ZStack {
                 WorldBackground(world: c.theme, dim: 0.1)
                 VStack(spacing: 6) {
@@ -354,34 +356,35 @@ struct CaterpillarPicture: View {
                         RoundButton(symbol: saved ? "checkmark" : "camera.fill", label: "Save a picture to photos", size: 48) { savePicture() }
                     }
                     .padding(.horizontal, 12)
-                    // The caterpillar: it scrolls sideways, and follows the newest part.
+                    // The caterpillar winds down the screen, and the view follows the newest part.
                     ScrollViewReader { proxy in
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            LazyHStack(spacing: -seg * 0.14) {
-                                CaterpillarPart(kind: .head, size: seg).id("head")
-                                ForEach(Array(parts.enumerated()), id: \.offset) { i, style in
-                                    CaterpillarPart(kind: .body(style), size: seg).offset(y: (i % 2 == 0 ? -1 : 1) * seg * 0.06)
-                                        .transition(.scale.combined(with: .opacity))
+                        ScrollView(.vertical, showsIndicators: false) {
+                            VStack(spacing: -seg * 0.1) {
+                                ForEach(rows.indices, id: \.self) { r in
+                                    let row = r % 2 == 0 ? rows[r] : Array(rows[r].reversed())
+                                    HStack(spacing: -seg * 0.14) {
+                                        ForEach(row.indices, id: \.self) { i in
+                                            if let kind = row[i] { CaterpillarPart(kind: kind, size: seg) }
+                                            else {
+                                                Circle().stroke(Color.white, style: StrokeStyle(lineWidth: 4, dash: [8, 6]))
+                                                    .frame(width: seg * 0.8, height: seg * 0.8).padding(seg * 0.1)
+                                            }
+                                        }
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: r % 2 == 0 ? .leading : .trailing)
                                 }
-                                if tail { CaterpillarPart(kind: .tail, size: seg) }
-                                else if !options.isEmpty {
-                                    Circle().stroke(Color.white, style: StrokeStyle(lineWidth: 4, dash: [8, 6])).frame(width: seg * 0.8, height: seg * 0.8)
-                                        .padding(.leading, seg * 0.2)
-                                }
-                                Color.clear.frame(width: seg * 0.5, height: 1).id("end")
+                                Color.clear.frame(height: 10).id("end")
                             }
-                            .padding(.horizontal, 16)
-                            .frame(height: seg * 1.3)
+                            .padding(.horizontal, 16).padding(.top, 4)
                         }
-                        .onChange(of: parts.count) { _ in withAnimation { proxy.scrollTo("end", anchor: .trailing) } }
-                        .onChange(of: options.count) { _ in withAnimation { proxy.scrollTo("end", anchor: .trailing) } }
-                        .onChange(of: loaded) { _ in proxy.scrollTo("end", anchor: .trailing) }
+                        .onChange(of: all.count) { _ in withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
                     }
+                    .frame(maxHeight: .infinity)
                     // The child's turn: two parts to choose from. If they wait, one is picked for them.
                     HStack(spacing: 18) {
                         ForEach(options, id: \.self) { style in
                             Button { choose(style) } label: {
-                                CaterpillarPart(kind: .body(style), size: min(seg * 0.8, 84))
+                                CaterpillarPart(kind: .body(style), size: min(seg * 0.9, 84))
                                     .padding(.horizontal, 18).padding(.vertical, 6)
                                     .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.white.opacity(0.9)))
                                     .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Theme.sun, lineWidth: 4))
@@ -391,7 +394,8 @@ struct CaterpillarPicture: View {
                             .transition(.scale.combined(with: .opacity))
                         }
                     }
-                    .frame(maxHeight: .infinity)
+                    .frame(height: min(seg * 0.9, 84) + 24)
+                    .padding(.bottom, 8)
                 }
                 .padding(.top, topBar)
                 ConfettiBurst(key: sparkle, calm: c.calm, count: 18)
@@ -432,7 +436,7 @@ struct CaterpillarPicture: View {
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             BigButton("Yes, let's keep going", "sf:arrow.right", color: Theme.brand, height: 58, fill: true, pad: 10) {
                 withAnimation { ask = nil }
-                if c.finished { finishSession() } else { turn += 1 }
+                turn += 1
             }
             BigButton("Add its tail", "sf:checkmark", color: Theme.sun, height: 58, fill: true, pad: 10) {
                 withAnimation { ask = nil }
@@ -460,34 +464,23 @@ struct CaterpillarPicture: View {
         guard !options.isEmpty else { return }
         withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { parts.append(style); options = [] }
         saved = false
-        store()
         sparkle += 1
         c.effect(.sparkle); Haptics.thud()
         if parts.count >= CaterpillarRules.tailAt { addTail() }
-        else if CaterpillarRules.askAt.contains(parts.count) {
+        else if askAt.contains(parts.count) {
             c.effect(.cheer)
             c.say("Wow! What a long caterpillar! Do you want to make it longer?")
             withAnimation(.spring()) { ask = parts.count }
-        } else if c.finished { finishSession() }
-        else { turn += 1 }
+        } else { turn += 1 }
     }
 
     /// The tail goes on: this caterpillar is finished, and so is the game.
     private func addTail() {
         withAnimation(.spring()) { tail = true }
-        store()
         c.finishNow()
         c.effect(.cheer); Haptics.success()
         c.say("Your caterpillar is finished!")
         withAnimation(.spring()) { endTitle = "Wow, your caterpillar has \(parts.count) legs! Here is its tail. It is finished!" }
-    }
-
-    /// The words for this game are done. The caterpillar is kept and carries on growing next time.
-    private func finishSession() {
-        c.effect(.cheer); Haptics.success()
-        c.say("Your caterpillar is growing!")
-        let n = parts.count
-        withAnimation(.spring()) { endTitle = "Your caterpillar has \(n) \(n == 1 ? "leg" : "legs")! It will be here next time, ready to grow." }
     }
 }
 

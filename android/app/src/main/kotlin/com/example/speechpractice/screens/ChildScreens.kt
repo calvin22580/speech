@@ -277,7 +277,15 @@ fun HubScreen(app: AppState, profileId: String) {
     var garage by remember { mutableStateOf(app.showGarageOnOpen.also { app.showGarageOnOpen = false }) }
     LaunchedEffect(profileId) {
         app.applyVolumes(profile)
-        if (fresh != null) app.voice.speak("You got a new vehicle!") else app.voice.speak(if (targets.isEmpty()) S.noTargets else if (today >= goal) S.goalReached else if (app.voice.hasRecording(S.hubHello.format(profile.nickname))) S.hubHello.format(profile.nickname) else "Hello! Let's play.")
+        // Every fifty words in a day earns a "well done", said once.
+        val fifty = today / 50 * 50
+        val mark = "${app.startOfTodayMs()}:$fifty"
+        if (fresh != null) app.voice.speak("You got a new vehicle!")
+        else if (targets.isEmpty()) app.voice.speak(S.noTargets)
+        else if (fifty >= 50 && app.repo.setting("fifty_$profileId") != mark) {
+            app.repo.setSetting("fifty_$profileId", mark)
+            app.voice.speak(S.wordsTodaySpoken(fifty))
+        } else app.voice.speak(if (app.voice.hasRecording(S.hubHello.format(profile.nickname))) S.hubHello.format(profile.nickname) else "Hello! Let's play.")
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -361,7 +369,7 @@ fun HubScreen(app: AppState, profileId: String) {
                     if (!upright) { Pip(if (today >= goal) "cheer" else "wave", 72.dp, calm); Spacer(Modifier.width(8.dp)) }
                     AdultsButton({ gated.run { app.go(Screen.ProfileDetail(profileId)) } })
                 }
-                if (today >= goal) Text("Practice done for today. Time for a break!", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Theme.ink,
+                if (today >= 50) Text(S.wordsToday(profile.nickname, today / 50 * 50), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Theme.ink,
                     modifier = Modifier.padding(top = 6.dp).panel(18.dp).padding(horizontal = 14.dp, vertical = 6.dp))
                 if (targets.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -403,7 +411,8 @@ fun GameMap(
     var left by remember { mutableStateOf(false) }
     val rockets = remember(app.version) { app.parkedRockets(profileId).takeLast(3) }
     val scope = rememberCoroutineScope()
-    val each = if (vehicle == null) 300 else 220
+    // Unhurried: about three quarters of a second from one place to the next.
+    val each = if (vehicle == null) 800 else 700
 
     fun walk(g: String) {
         if (walking) return
@@ -447,7 +456,7 @@ fun GameMap(
             val x = with(density) { (pts[idx].first - viewW / 2).roundToPx() }.coerceAtLeast(0)
             val y = with(density) { (pts[idx].second - viewH / 2).roundToPx() }.coerceAtLeast(0)
             if (!placed || calm) { hs.scrollTo(x); vs.scrollTo(y); placed = true }
-            else { launch { hs.animateScrollTo(x, tween(300, easing = LinearEasing)) }; launch { vs.animateScrollTo(y, tween(300, easing = LinearEasing)) } }
+            else { launch { hs.animateScrollTo(x, tween(700)) }; launch { vs.animateScrollTo(y, tween(700)) } }
         }
 
         Box(Modifier.fillMaxSize().horizontalScroll(hs).verticalScroll(vs)) {
@@ -599,8 +608,9 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                 }
                 if (scored) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Scoring bar: ", fontSize = 14.sp)
-                    Chip("Left", left) { left = true }
-                    Chip("Right", !left) { left = false }
+                    // Held upright the bar runs along the top or bottom; sideways it sits at the left or right.
+                    Chip(if (upright) "Top" else "Left", left) { left = true }
+                    Chip(if (upright) "Bottom" else "Right", !left) { left = false }
                 }
             }
         }
@@ -632,7 +642,7 @@ fun RewardScreen(app: AppState, profileId: String, r: GameFinish) {
     LaunchedEffect(Unit) {
         app.voice.effect(Effect.CHEER)
         app.voice.speak(listOfNotNull(S.praise.random(), if (r.words.isEmpty()) null else S.allTheWords, r.sticker?.let { S.sticker }, if (r.newWorld) S.newWorld else null,
-            if (r.goalReachedToday) S.goalReached else null, S.grownUpCanSee))
+            if (r.goalReachedToday) "Your rainbow is full!" else null, S.grownUpCanSee))
         shown = true
         burst = 1
         if (r.sticker != null) { delay(700); app.voice.effect(Effect.STICKER) }

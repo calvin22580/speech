@@ -21,7 +21,6 @@
     "You did it!",
     "Good work!",
     "Wow!",
-    "Wow! You did lots of practice today. Time for a break!",
     "Your grown-up can see how many words you've practised.",
     "You got a sticker!",
     "A new world is open on your map!",
@@ -60,8 +59,18 @@
     "You found me!",
     "Wow! What a long caterpillar! Do you want to make it longer?",
     "Your caterpillar is finished!",
-    "Your caterpillar is growing!",
     "Now say your silly sentence!",
-    "You got a new vehicle!"
+    "You got a new vehicle!",
+    "You have practised fifty words today!",
+    "You have practised one hundred words today!",
+    "You have practised one hundred and fifty words today!",
+    "You have practised two hundred words today!",
+    "You have practised two hundred and fifty words today!",
+    "You have practised three hundred words today!",
+    "You have practised three hundred and fifty words today!",
+    "You have practised four hundred words today!",
+    "You have practised four hundred and fifty words today!",
+    "You have practised five hundred words today!",
+    "How many cards? Choose easy, medium or hard."
   ]
 }

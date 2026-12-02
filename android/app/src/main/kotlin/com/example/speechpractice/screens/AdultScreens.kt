@@ -227,7 +227,7 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
                 for (n in listOf(1, 3, 5)) Chip(if (n == 1) "Once" else "$n times", s.repetitions == n || (n == 3 && (s.repetitions == 2 || s.repetitions == 4))) { saveSettings(s.copy(repetitions = n)) }
             }
             Help("How many times the child says a word before their turn in the game.")
-            StepperRow("Daily goal", s.dailyGoal, 20..200, 10, { saveSettings(s.copy(dailyGoal = it)) }, help = "Words per day. When it's reached the app suggests a break.")
+            StepperRow("Daily goal", s.dailyGoal, 20..200, 10, { saveSettings(s.copy(dailyGoal = it)) }, help = "Words per day. It fills the rainbow on the child's home screen.")
             Text("Scoring buttons", fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
             Row {
                 Chip("Correct / With help / Not yet", s.scoringButtons == ScoringMode.THREE) { saveSettings(s.copy(scoringButtons = ScoringMode.THREE)) }
@@ -627,8 +627,8 @@ fun DeviceSettingsScreen(app: AppState) {
             SectionTitle("Scoring buttons")
             Help("Which side of the screen the adult's scoring buttons sit, so they're easy to reach.")
             Row {
-                Chip("Left", app.barOnLeft) { app.barOnLeft = true }
-                Chip("Right", !app.barOnLeft) { app.barOnLeft = false }
+                Chip("Left or top", app.barOnLeft) { app.barOnLeft = true }
+                Chip("Right or bottom", !app.barOnLeft) { app.barOnLeft = false }
             }
 
             SectionTitle("Daily practice reminder")

@@ -16,7 +16,10 @@ object S {
     const val letsPlay = "Let's play!"
     const val sayIt = "Say it!"
     const val greatTrying = "Great trying!"
-    const val goalReached = "Wow! You did lots of practice today. Time for a break!"
+    /** Said when a child passes another fifty words in a day (the recorded voice cannot say names, so the name is on screen). */
+    val fifties = listOf("fifty", "one hundred", "one hundred and fifty", "two hundred", "two hundred and fifty", "three hundred", "three hundred and fifty", "four hundred", "four hundred and fifty", "five hundred")
+    fun wordsTodaySpoken(n: Int): String = "You have practised ${fifties[(n / 50).coerceIn(1, fifties.size) - 1]} words today!"
+    fun wordsToday(name: String, n: Int): String = "$name, you have practised $n words today!"
     const val grownUpCanSee = "Your grown-up can see how many words you've practised."
     const val askGrownUp = "Ask a grown-up to help."
     const val allTheWords = "Look at all the words you said!"

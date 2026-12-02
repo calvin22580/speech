@@ -106,6 +106,16 @@ final class GameHost: ObservableObject {
 
     func effect(_ e: Effect) { app.voice.effect(e) }
     func say(_ text: String) { app.voice.speak(text) }
+    /// Says a line and waits until it has been said in full (or `atMost` has passed), so the next thing never talks over it.
+    func sayAndWait(_ text: String, atMost ms: Int = 9000) async {
+        final class Once { var done = false }
+        let once = Once()
+        await withCheckedContinuation { (k: CheckedContinuation<Void, Never>) in
+            let finish = { if !once.done { once.done = true; k.resume() } }
+            app.voice.speak(text) { DispatchQueue.main.async { finish() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(ms)) { finish() }
+        }
+    }
 
     /// Reaction pacing (GAM-06): reactions last 3 seconds or less, shorter in calm mode.
     func pause(_ ms: Int) async { try? await Task.sleep(nanoseconds: UInt64(calm ? ms / 3 : ms) * 1_000_000) }
@@ -231,6 +241,8 @@ struct GameScreen: View {
                                    tzOffsetMin: { [app] in app.tzOffsetMin() }, newId: { [app] in app.repo.newId() })
         // Pairs: two cards each turn, and the game runs until the board is empty.
         if gameId == "pairs" { runner.stepsPerTurn = 2; runner.openEnded = true }
+        // Caterpillar: it grows until the child gives it a tail.
+        if gameId == "caterpillar" { runner.openEnded = true }
         let appRef = app
         var hostRef: GameHost?
         let h = GameHost(app: app, runner: runner, profile: profile, players: players, theme: reward.currentWorld % 3) { finished in
@@ -301,9 +313,11 @@ struct GamePlayView: View {
         GeometryReader { outer in
             // Held upright, the word card sits under the game and the grown-up's buttons run along the bottom.
             if outer.size.height > outer.size.width {
+                // The grown-up's buttons run along the top or the bottom, whichever was chosen.
                 VStack(spacing: 0) {
+                    if scored && barLeft { ScoringBar(host: host, wide: true) }
                     play(below: true)
-                    if scored { ScoringBar(host: host, wide: true) }
+                    if scored && !barLeft { ScoringBar(host: host, wide: true) }
                 }
             } else {
                 HStack(spacing: 0) {
@@ -423,11 +437,22 @@ struct StarProgress: View {
     let total: Int
     var star: CGFloat = 17
     var body: some View {
-        // Up to 12 stars shown; with more steps each star stands for several.
-        let shown = max(1, min(total, 12))
-        let filled = total == 0 ? 0 : done * shown / total
-        HStack(spacing: 2) {
-            ForEach(0..<shown, id: \.self) { i in Star(size: star, filled: i < filled) }
+        // One star for every word, so a star fills each time a word is practised. More than twelve go on two rows. A very
+        // long game shows the count and ten stars that fill and start again.
+        let few = total <= 30
+        let shown = few ? max(1, total) : 10
+        let filled = few ? min(done, shown) : (done > 0 && done % 10 == 0 ? 10 : done % 10)
+        let perRow = shown > 12 ? (shown + 1) / 2 : shown
+        let size = shown > 12 ? min(star, 11) : star
+        HStack(spacing: 6) {
+            if !few { Text("\(done)").font(.brand(16, .black)).foregroundColor(Theme.ink) }
+            VStack(spacing: 1) {
+                ForEach(0..<((shown + perRow - 1) / perRow), id: \.self) { r in
+                    HStack(spacing: 2) {
+                        ForEach((r * perRow)..<min((r + 1) * perRow, shown), id: \.self) { i in Star(size: size, filled: i < filled) }
+                    }
+                }
+            }
         }
         .padding(.horizontal, star < 17 ? 8 : 12).frame(height: 40)
         .background(Capsule().fill(Color.white.opacity(0.9)).shadow(color: Theme.shadow, radius: 4, y: 2))
@@ -770,8 +795,8 @@ struct ScoringBar: View {
     @State private var undo = false
 
     var body: some View {
-        // The buttons work on every turn. On a turn that is nobody's practice (a grown-up joining in), any of them moves the game on.
-        let active = host.prompt != nil && !host.retryOffer
+        // Scoring is only for a child's own practice. On a grown-up's turn the buttons fade and rest.
+        let active = host.prompt != nil && !host.retryOffer && !host.freeTurn
         let three = host.profile.settings.scoringButtons == .three
         let arrange = wide ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
         arrange {

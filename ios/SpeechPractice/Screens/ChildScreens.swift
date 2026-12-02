@@ -298,7 +298,7 @@ CGPoint(x: size.width * CGFloat(i + 1) / CGFloat(n + 1), y: size.height * (i % 2
                 }
                 .onChange(of: here) { g in
                     let to = centred(on: pts[games.firstIndex(of: g) ?? 0], size, geo.size)
-                    if calm { cam = to } else { withAnimation(.linear(duration: 0.3)) { cam = to } }
+                    if calm { cam = to } else { withAnimation(.easeInOut(duration: 0.7)) { cam = to } }
                 }
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 8)
@@ -331,7 +331,8 @@ CGPoint(x: size.width * CGFloat(i + 1) / CGFloat(n + 1), y: size.height * (i % 2
         walking = true
         left = to < from
         let stops = Array(stride(from: from, through: to, by: to > from ? 1 : -1).dropFirst())
-        let each = vehicle == nil ? 300 : 220
+        // Unhurried: about three quarters of a second from one place to the next.
+        let each = vehicle == nil ? 800 : 700
         Task { @MainActor in
             for k in stops {
                 withAnimation(.linear(duration: Double(each) / 1000)) { at = games[k] }
@@ -531,8 +532,9 @@ struct HubScreen: View {
                         if mapWidth > 620 { Pip(pose: today >= goal ? .cheer : .wave, size: 70, calm: calm) }
                         AdultsButton { gated.run(app) { app.go(.profileDetail(profileId)) } }
                     }
-                    if today >= goal {
-                        Text("Practice done for today. Time for a break!").font(.brand(18, .bold)).foregroundColor(Theme.ink)
+                    if today >= 50 {
+                        Text(S.wordsToday(profile.nickname, today / 50 * 50)).font(.brand(18, .bold)).foregroundColor(Theme.ink)
+                            .lineLimit(2).minimumScaleFactor(0.7)
                             .padding(.horizontal, 16).padding(.vertical, 8).panel(radius: 18)
                     }
                     if targets.isEmpty {
@@ -560,7 +562,16 @@ struct HubScreen: View {
         }
         .onAppear {
             app.applyVolumes(profile)
-            if fresh == nil { app.voice.speak(targets.isEmpty ? S.noTargets : (today >= goal ? S.goalReached : "Hello! Let's play.")) }
+            if fresh == nil {
+                // Every fifty words in a day earns a "well done", said once.
+                let fifty = today / 50 * 50
+                let mark = "\(app.startOfTodayMs()):\(fifty)"
+                if targets.isEmpty { app.voice.speak(S.noTargets) }
+                else if fifty >= 50 && app.repo.setting("fifty_" + profileId) != mark {
+                    app.repo.setSetting("fifty_" + profileId, mark)
+                    app.voice.speak(S.wordsTodaySpoken(fifty))
+                } else { app.voice.speak("Hello! Let's play.") }
+            }
             if app.showGarageOnOpen { app.showGarageOnOpen = false; garage = true }
         }
         .sheet(isPresented: $garage) {
@@ -667,14 +678,24 @@ struct GameSetupView: View {
                     app.go(.play(profile.id, gameId, scored))
                 }
                 Toggle(isOn: Binding(get: { scored }, set: { on in
-                    if app.adultUnlocked { app.adultInput(); scored = on } else { onDismiss(); gated.run(app) { scored = on } }
+                    if app.adultUnlocked { app.adultInput(); scored = on } else {
+                        // The grown-up's check opens over the map, so once it is passed the game starts straight away with scoring on.
+                        let l = left, o = others
+                        onDismiss()
+                        gated.run(app) {
+                            app.barOnLeft = l
+                            app.setParty(o, for: profile.id)
+                            app.go(.play(profile.id, gameId, on))
+                        }
+                    }
                 })) { Label("Adult scoring", systemImage: "lock.fill").font(.brand(15, .bold)).foregroundColor(Theme.inkSoft) }
                 .tint(Theme.brand)
                 if scored {
                     HStack {
                         Text("Scoring bar").font(.brand(14)).foregroundColor(Theme.inkSoft)
-                        Chip("Left", left) { left = true }
-                        Chip("Right", !left) { left = false }
+                        // Held upright the bar runs along the top or bottom; sideways it sits at the left or right.
+                        Chip(upright ? "Top" : "Left", left) { left = true }
+                        Chip(upright ? "Bottom" : "Right", !left) { left = false }
                     }
                 }
             }
@@ -769,7 +790,7 @@ struct RewardScreen: View {
             app.voice.effect(.cheer)
             Haptics.success()
             let lines = [S.praise.randomElement(), result.words.isEmpty ? nil : S.allTheWords, result.sticker.map { _ in S.sticker }, result.newWorld ? S.newWorld : nil,
-                         result.goalReachedToday ? S.goalReached : nil, S.grownUpCanSee].compactMap { $0 }
+                         result.goalReachedToday ? "Your rainbow is full!" : nil, S.grownUpCanSee].compactMap { $0 }
             app.voice.speak(lines: lines)
             if calm { shown = true; stars = starCount; return }
             burst += 1

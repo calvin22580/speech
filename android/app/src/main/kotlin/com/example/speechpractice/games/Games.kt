@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -625,7 +626,9 @@ fun TreasureDig(c: GameController) {
     val moundsHere = minOf(count, rows * cols)
     val big = big()
 
-    fun treasure(): String { val r = Random.nextInt(10); return if (r < 4) "sp_gem" else if (r < 7) "sp_coin" else "sp_shell" }
+    // How rich this beach is: between three and six diamonds in every ten finds, different each game, so scores vary.
+    val gemOdds = remember { Random.nextInt(3, 7) }
+    fun treasure(): String { val r = Random.nextInt(10); return if (r < gemOdds) "sp_gem" else if (r < gemOdds + 2) "sp_coin" else "sp_shell" }
 
     /** How many new lines of three diamonds (across, down or slanting) the diamond at [idx] has just finished. */
     fun newLines(idx: Int, b: Int): Int {
@@ -893,8 +896,9 @@ fun RocketBuilder(c: GameController) {
                 }
                 // Touch down on the planet, and say what comes next.
                 landed = rocket
-                c.say(if (lastStep) "You landed on a new planet!" else "You landed! Now build a new rocket to fly even further.")
-                pause(c, if (lastStep) 2800 else 3600)
+                // The whole line is heard before anything else happens.
+                c.sayAndWait(if (lastStep) "You landed on a new planet!" else "You landed! Now build a new rocket to fly even further.")
+                pause(c, if (lastStep) 4200 else 900)
                 if (lastStep) { c.ended(); return@launch }
                 landed = null
                 colors.clear()
@@ -966,7 +970,14 @@ fun RocketBuilder(c: GameController) {
                 Modifier.align(Alignment.Center).padding(horizontal = 10.dp).widthIn(max = 330.dp).panel(32.dp).padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(Modifier.padding(top = 22.dp), contentAlignment = Alignment.TopCenter) {
+                if (last && !c.calm) {
+                    // At the end of the game the finished rocket flies round and round its new planet.
+                    val spin by rememberInfiniteTransition(label = "orbit").animateFloat(0f, 360f, infiniteRepeatable(tween(3200, easing = LinearEasing)), label = "orbitAngle")
+                    Box(Modifier.size(232.dp), contentAlignment = Alignment.Center) {
+                        PlanetView(at, Modifier.size(120.dp))
+                        RocketView(colors, Modifier.size(30.dp, 52.dp).rotate(spin).offset(y = (-86).dp).rotate(90f), style = rocket)
+                    }
+                } else Box(Modifier.padding(top = 22.dp), contentAlignment = Alignment.TopCenter) {
                     PlanetView(at, Modifier.size(130.dp))
                     RocketView(colors, Modifier.offset(y = (-22).dp).size(34.dp, 60.dp), style = rocket)
                 }
@@ -981,16 +992,45 @@ fun RocketBuilder(c: GameController) {
 
 private data class PairCard(val id: Int, val item: PracticeItem)
 
-/** Each player turns over two cards, then the turn passes on. The game runs until every pair has been found. */
+/** Pairs starts by asking how many cards to play with: easy (8), medium (16) or hard (20). */
 @Composable
 fun Pairs(c: GameController) {
+    var pairs by remember { mutableStateOf<Int?>(null) }
+    val chosen = pairs
+    if (chosen != null) { PairsBoard(c, chosen); return }
+    LaunchedEffect(Unit) { c.say("How many cards? Choose easy, medium or hard.") }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        WorldBackground(c.theme)
+        Column(
+            Modifier.padding(top = TOP_BAR / 2).padding(horizontal = 12.dp).widthIn(max = 320.dp).panel(32.dp).padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("How many cards?", fontSize = 24.sp, fontWeight = FontWeight.Black, color = Theme.ink)
+            for ((name, n, colour) in listOf(Triple("Easy", 4, Theme.brand), Triple("Medium", 8, Theme.sun), Triple("Hard", 10, Theme.coral))) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 60.dp).squish { c.effect(Effect.TAP); pairs = n }
+                        .shadow(4.dp, RoundedCornerShape(22.dp)).background(colour, RoundedCornerShape(22.dp)).padding(horizontal = 22.dp)
+                        .semantics { contentDescription = "$name, ${n * 2} cards" },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val ink = if (colour == Theme.sun) Theme.ink else Color.White
+                    Text(name, Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Black, color = ink)
+                    Text("${n * 2} cards", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = ink)
+                }
+            }
+        }
+    }
+}
+
+/** Each player turns over two cards, then the turn passes on. The game runs until every pair has been found. */
+@Composable
+private fun PairsBoard(c: GameController, pairs: Int) {
     val cards = remember {
-        // Enough pairs for the usual amount of practice: every card turned is a word said. Ten pairs (twenty cards) at most.
-        val items = c.drawBoard((c.steps / 2).coerceIn(3, 10))
+        val items = c.drawBoard(pairs)
         (items + items).mapIndexed { i, it -> PairCard(i, it) }.shuffled()
     }
-    // The row of stars counts pairs found, not words said.
-    LaunchedEffect(Unit) { c.goal = (cards.size / 2).coerceAtLeast(1); c.shown = 0 }
+    // The game runs until the board is empty: the star row shows the count of words said.
+    LaunchedEffect(Unit) { c.goal = 999 }
     val up = remember { mutableStateListOf<Int>() }
     val matched = remember { mutableStateListOf<Int>() }
     var first by remember { mutableStateOf<PairCard?>(null) }
@@ -1016,7 +1056,6 @@ fun Pairs(c: GameController) {
                     if (f.item.identity == card.item.identity) {
                         pause(c, 400); matched.add(f.id); matched.add(card.id); confetti++
                         piles[who] = (piles[who] ?: 0) + 1
-                        c.shown = matched.size / 2
                         c.effect(Effect.MATCH)
                     } else { pause(c, 900); c.effect(Effect.FLIP) } // both flip back gently
                     up.remove(f.id); up.remove(card.id)

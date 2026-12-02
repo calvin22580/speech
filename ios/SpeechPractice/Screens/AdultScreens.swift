@@ -359,7 +359,7 @@ struct ProfileDetailScreen: View {
             }
         }
         HelpText("How many times the child says a word before their turn in the game.")
-        StepperRow(label: "Daily goal", value: s.dailyGoal, range: 20...200, step: 10, help: "Words per day. When it's reached the app suggests a break.") { v in
+        StepperRow(label: "Daily goal", value: s.dailyGoal, range: 20...200, step: 10, help: "Words per day. It fills the rainbow on the child's home screen.") { v in
             saveSettings(profile) { $0.dailyGoal = v }
         }
         Text("Scoring buttons").font(.scaled(16)).padding(.top, 6)
@@ -841,8 +841,8 @@ struct DeviceSettingsScreen: View {
             SectionTitle("Scoring buttons")
             HelpText("Which side of the screen the adult's scoring buttons sit, so they're easy to reach.")
             HStack {
-                Chip("Left", app.barOnLeft) { app.barOnLeft = true }
-                Chip("Right", !app.barOnLeft) { app.barOnLeft = false }
+                Chip("Left or top", app.barOnLeft) { app.barOnLeft = true }
+                Chip("Right or bottom", !app.barOnLeft) { app.barOnLeft = false }
             }
 
             SectionTitle("Daily practice reminder")

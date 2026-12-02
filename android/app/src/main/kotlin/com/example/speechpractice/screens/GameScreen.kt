@@ -113,6 +113,12 @@ class GameController(
 
     fun effect(e: Effect) = host.app.voice.effect(e)
     fun say(text: String) = host.app.voice.speak(text)
+    /** Says a line and waits until it has been said in full (or [atMost] ms have passed), so the next thing never talks over it. */
+    suspend fun sayAndWait(text: String, atMost: Long = 9000) {
+        val done = kotlinx.coroutines.CompletableDeferred<Unit>()
+        host.app.voice.speak(text) { done.complete(Unit) }
+        kotlinx.coroutines.withTimeoutOrNull(atMost) { done.await() }
+    }
 }
 
 data class PromptRequest(
@@ -251,6 +257,8 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
             val runner = SessionRunner(session, seats, app.repo, tzOffsetMin = { app.tzOffsetMin() }, newId = app.repo::newId)
             // Pairs: two cards each turn, and the game runs until the board is empty.
             if (gameId == "pairs") { runner.stepsPerTurn = 2; runner.openEnded = true }
+            // Caterpillar: it grows until the child gives it a tail.
+            if (gameId == "caterpillar") runner.openEnded = true
             lateinit var h: GameHostState
             h = GameHostState(app, runner, profile, players) { finished -> finishGame(app, h, finished) }
             h
@@ -317,9 +325,11 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
             }
         }
     }
+    // Held upright, the grown-up's buttons run along the top or the bottom, whichever was chosen.
     if (upright) Column(Modifier.fillMaxSize().background(Theme.cream)) {
+        if (scored && barLeft) ScoringBar(app, host, profile.settings.scoringButtons, wide = true, top = true)
         play(Modifier.weight(1f).fillMaxWidth(), true)
-        if (scored) ScoringBar(app, host, profile.settings.scoringButtons, wide = true)
+        if (scored && !barLeft) ScoringBar(app, host, profile.settings.scoringButtons, wide = true)
     } else Row(Modifier.fillMaxSize().background(Theme.cream)) {
         if (scored && barLeft) ScoringBar(app, host, profile.settings.scoringButtons)
         play(Modifier.weight(1f).fillMaxHeight(), false)
@@ -373,15 +383,24 @@ private fun finishGame(app: AppState, host: GameHostState, finishedAllTrials: Bo
 
 @Composable
 fun StarProgress(done: Int, total: Int, modifier: Modifier = Modifier, star: Dp = 17.dp) {
-    // Up to 12 stars shown; with more steps each star stands for several.
-    val shown = total.coerceIn(1, 12)
-    val filled = if (total == 0) 0 else (done * shown) / total
+    // One star for every word, so a star fills each time a word is practised. More than twelve go on two rows. A very
+    // long game shows the count and ten stars that fill and start again.
+    val few = total <= 30
+    val shown = if (few) total.coerceAtLeast(1) else 10
+    val filled = if (few) done.coerceAtMost(shown) else if (done > 0 && done % 10 == 0) 10 else done % 10
+    val perRow = if (shown > 12) (shown + 1) / 2 else shown
+    val size = if (shown > 12) minOf(star, 11.dp) else star
     Row(
-        modifier.shadow(4.dp, CircleShape).background(Color.White.copy(alpha = 0.92f), CircleShape).padding(horizontal = 12.dp, vertical = 10.dp)
+        modifier.shadow(4.dp, CircleShape).background(Color.White.copy(alpha = 0.92f), CircleShape).padding(horizontal = 12.dp, vertical = if (shown > 12) 6.dp else 10.dp)
             .clearAndSetSemantics { contentDescription = "Game progress: $done of $total" },
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        repeat(shown) { i -> Star(star, filled = i < filled) }
+        if (!few) Text("$done", fontSize = 16.sp, fontWeight = FontWeight.Black, color = Theme.ink)
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            for (r in 0 until (shown + perRow - 1) / perRow) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (i in r * perRow until minOf((r + 1) * perRow, shown)) Star(size, filled = i < filled)
+            }
+        }
     }
 }
 
@@ -640,10 +659,10 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
 
 /** SCR-02: on the left or right edge, three buttons at least 64 points tall, each with icon, word and colour. */
 @Composable
-fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode, wide: Boolean = false) {
+fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode, wide: Boolean = false, top: Boolean = false) {
     var undo by remember { mutableStateOf(false) }
-    // The buttons work on every turn. On a turn that is nobody's practice (a grown-up joining in), any of them moves the game on.
-    val active = host.prompt != null && !host.retryOffer
+    // Scoring is only for a child's own practice. On a grown-up's turn the buttons fade and rest.
+    val active = host.prompt != null && !host.retryOffer && !host.freeTurn
     val scores: @Composable (Modifier) -> Unit = { m ->
         ScoreButton("check", "Correct", Palette.correct, active, m) { host.complete(Result.CORRECT, CompletedBy.ADULT_SCORE) }
         if (mode == ScoringMode.THREE) ScoreButton("thumb", "With help", Palette.help, active, m) { host.complete(Result.WITH_HELP, CompletedBy.ADULT_SCORE) }
@@ -658,7 +677,7 @@ fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode, wide: Bool
         }
     }
     if (wide) Row(
-        Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding().padding(8.dp),
+        Modifier.fillMaxWidth().background(Color.White).then(if (top) Modifier.statusBarsPadding() else Modifier.navigationBarsPadding()).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         scores(Modifier.weight(1f))

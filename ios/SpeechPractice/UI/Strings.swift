@@ -12,7 +12,13 @@ enum S {
     static let letsPlay = "Let's play!"
     static let sayIt = "Say it!"
     static let greatTrying = "Great trying!"
-    static let goalReached = "Wow! You did lots of practice today. Time for a break!"
+    /// Said when a child passes another fifty words in a day (the recorded voice cannot say names, so the name is on screen).
+    static let fifties = ["fifty", "one hundred", "one hundred and fifty", "two hundred", "two hundred and fifty", "three hundred", "three hundred and fifty", "four hundred", "four hundred and fifty", "five hundred"]
+    static func wordsTodaySpoken(_ n: Int) -> String {
+        let i = min(max(n / 50, 1), fifties.count) - 1
+        return "You have practised \(fifties[i]) words today!"
+    }
+    static func wordsToday(_ name: String, _ n: Int) -> String { "\(name), you have practised \(n) words today!" }
     static let grownUpCanSee = "Your grown-up can see how many words you've practised."
     static let askGrownUp = "Ask a grown-up to help."
     static let allTheWords = "Look at all the words you said!"

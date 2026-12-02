@@ -664,9 +664,12 @@ struct TreasureDig: View {
     /// Points for three diamonds in a line.
     private let lineBonus = 3
 
+    /// How rich this beach is: between three and six diamonds in every ten finds, different each game, so scores vary.
+    @State private var gemOdds = Int.random(in: 3...6)
+
     private func treasure() -> String {
         let r = Int.random(in: 0..<10)
-        return r < 4 ? "sp_gem" : (r < 7 ? "sp_coin" : "sp_shell")
+        return r < gemOdds ? "sp_gem" : (r < gemOdds + 2 ? "sp_coin" : "sp_shell")
     }
 
     /// How many new lines of three diamonds (across, down or slanting) the diamond at `idx` has just finished.
@@ -944,6 +947,7 @@ struct RocketBuilder: View {
     /// Which rocket of this game is being built: it sets the shape, where it stands and where it is going.
     @State private var rocket = 0
     @State private var landed: Int?
+    @State private var orbit = false
 
     private var built: Int { colors.count }
 
@@ -1026,11 +1030,24 @@ struct RocketBuilder: View {
     /// The rocket has landed: the planet, where it is, and what happens next.
     private func arrival(_ planet: Int, last: Bool) -> some View {
         VStack(spacing: 8) {
-            ZStack(alignment: .top) {
-                PlanetView(index: planet).frame(width: 130, height: 130)
-                RocketView(colors: colors, style: rocket).frame(width: 34, height: 60).offset(y: -22)
+            if last && !c.calm {
+                // At the end of the game the finished rocket flies round and round its new planet.
+                ZStack {
+                    PlanetView(index: planet).frame(width: 120, height: 120)
+                    RocketView(colors: colors, style: rocket).frame(width: 30, height: 52)
+                        .rotationEffect(.degrees(90)).offset(y: -86)
+                        .rotationEffect(.degrees(orbit ? 360 : 0))
+                        .animation(.linear(duration: 3.2).repeatForever(autoreverses: false), value: orbit)
+                }
+                .frame(width: 232, height: 232)
+                .onAppear { orbit = true }
+            } else {
+                ZStack(alignment: .top) {
+                    PlanetView(index: planet).frame(width: 130, height: 130)
+                    RocketView(colors: colors, style: rocket).frame(width: 34, height: 60).offset(y: -22)
+                }
+                .padding(.top, 22)
             }
-            .padding(.top, 22)
             Text("You landed on \(Planet.at(planet).name)!").font(.brand(22, .black)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
             if !last {
                 Text("Now build a new rocket to fly to \(Planet.at(planet + 1).name).").font(.brand(17, .bold)).foregroundColor(Theme.inkSoft)
@@ -1069,8 +1086,9 @@ struct RocketBuilder: View {
             }
             // Touch down on the planet, and say what comes next.
             withAnimation(.spring()) { landed = rocket }
-            c.say(lastStep ? "You landed on a new planet!" : "You landed! Now build a new rocket to fly even further.")
-            await c.pause(lastStep ? 2800 : 3600)
+            // The whole line is heard before anything else happens.
+            await c.sayAndWait(lastStep ? "You landed on a new planet!" : "You landed! Now build a new rocket to fly even further.")
+            await c.pause(lastStep ? 4200 : 900)
             if lastStep { c.gameEnded(); return }
             withAnimation { landed = nil }
             colors = [:]
@@ -1083,9 +1101,46 @@ struct RocketBuilder: View {
 
 // MARK: - 6. Pairs
 
-/// Each player turns over two cards, then the turn passes on. The game runs until every pair has been found.
+/// Pairs starts by asking how many cards to play with: easy (8), medium (16) or hard (20).
 struct PairsGame: View {
     @ObservedObject var c: GameHost
+    @State private var pairs: Int?
+    static let levels: [(name: String, pairs: Int, color: Color, dark: Color)] = [
+        ("Easy", 4, Theme.brand, Theme.brandDark), ("Medium", 8, Theme.sun, Theme.sunDark), ("Hard", 10, Theme.coral, Color(hex: 0xD94F3B)),
+    ]
+
+    var body: some View {
+        if let pairs { PairsBoard(c: c, pairs: pairs) } else {
+            ZStack {
+                WorldBackground(world: c.theme, dim: 0.2)
+                VStack(spacing: 10) {
+                    Text("How many cards?").font(.brand(24, .black)).foregroundColor(Theme.ink)
+                    ForEach(PairsGame.levels, id: \.name) { level in
+                        Button { c.effect(.tap); withAnimation { pairs = level.pairs } } label: {
+                            HStack {
+                                Text(level.name).font(.brand(22, .black))
+                                Spacer()
+                                Text("\(level.pairs * 2) cards").font(.brand(17, .bold))
+                            }
+                            .foregroundColor(level.name == "Medium" ? Theme.ink : .white)
+                            .padding(.horizontal, 22).frame(maxWidth: .infinity, minHeight: 60)
+                        }
+                        .buttonStyle(ChunkyButtonStyle(color: level.color, dark: level.dark, radius: 22, depth: 5))
+                    }
+                }
+                .padding(20).frame(maxWidth: 320).panel(radius: 32).padding(.top, topBar * 0.5)
+            }
+            .onAppear {
+                if AutoPlay.on(c) { pairs = 8 } else { c.say("How many cards? Choose easy, medium or hard.") }
+            }
+        }
+    }
+}
+
+/// Each player turns over two cards, then the turn passes on. The game runs until every pair has been found.
+struct PairsBoard: View {
+    @ObservedObject var c: GameHost
+    let pairs: Int
     private struct PairCard: Identifiable { let id: Int; let item: PracticeItem }
     @State private var cards: [PairCard] = []
     @State private var up: Set<Int> = []
@@ -1097,13 +1152,10 @@ struct PairsGame: View {
     @State private var confetti = 0
 
     private func dealCards() {
-        // Enough pairs for the usual amount of practice: every card turned is a word said. Ten pairs (twenty cards) at most.
-        let pairs = min(max(c.steps / 2, 3), 10)
         let items = c.drawBoard(pairs)
         cards = (items + items).enumerated().map { PairCard(id: $0.offset, item: $0.element) }.shuffled()
         up = []; matched = []; first = nil
-        c.goal = max(items.count, 1)
-        c.shown = 0
+        c.goal = 999 // the game runs until the board is empty: the star row shows the count of words said
     }
 
     /// The number of columns that gives the biggest cards in this space.
@@ -1209,7 +1261,6 @@ struct PairsGame: View {
                     if f.item.identity == card.item.identity {
                         await c.pause(400); matched.insert(f.id); matched.insert(card.id); confetti += 1
                         piles[who, default: 0] += 1
-                        c.shown = matched.count / 2
                         c.effect(.match); Haptics.success()
                     } else {
                         await c.pause(900) // both flip back gently
