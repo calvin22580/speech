@@ -181,7 +181,10 @@ class ItemSequencer internal constructor(
     private fun buildItems(t: Target, ageBand: AgeBand?, custom: List<CustomItem>): List<PracticeItem> {
         if (t.level == Level.ISOLATION) {
             val s = pack.soundById[t.soundId] ?: return emptyList()
-            val card = s.card ?: return emptyList()
+            // Listening games can use any sound on its own, with or without a cue card.
+            val card = s.card ?: return if (ListeningRules.isListening(t.id)) listOf(
+                PracticeItem(null, null, t.id, t.soundId, t.position, t.level, t.promptMode, s.label, ListeningRules.symbol(t.soundId), s.emoji, isSoundCard = true),
+            ) else emptyList()
             return listOf(
                 PracticeItem(null, null, t.id, t.soundId, t.position, t.level, t.promptMode, card.name, card.say, card.emoji, isSoundCard = true),
             )

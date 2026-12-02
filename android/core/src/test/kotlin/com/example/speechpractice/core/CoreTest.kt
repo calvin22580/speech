@@ -637,4 +637,23 @@ class DemoDataTest {
         assertEquals("The cat is hugging a pink sock on the moon.", SillyRules.sentence(listOf("the cat", "is hugging", "a sock", "on the moon"), "pink", 2))
         assertEquals("The cat is hugging.", SillyRules.sentence(listOf("the cat", "is hugging", null, null), null, 2))
     }
+
+    @Test fun listeningPlanAndChoices() {
+        val plan = ListeningPlan(listOf("k", "t", "s", "sh"), setOf("alone", "initial"), 3, true)
+        assertEquals(plan, ListeningPlan.decode(plan.encode()))
+        assertEquals(false, ListeningPlan.decode(null).ready)
+        assertEquals(false, ListeningPlan(listOf("k")).ready)
+        val targets = ListeningRules.targets(plan, "p", 0)
+        assertEquals(8, targets.size)
+        assertEquals(Level.ISOLATION, targets.first().level)
+        assertEquals(setOf("t", "s", "sh"), targets.first().excludedSounds)
+        assertEquals(true, ListeningRules.isListening(targets.first().id))
+        repeat(20) { i ->
+            val shown = ListeningRules.options(plan, "s", kotlin.random.Random(i))
+            assertEquals(3, shown.size)
+            assertEquals(true, "s" in shown)
+            assertEquals(shown, plan.sounds.filter { it in shown })
+        }
+        assertEquals(listOf("k", "t"), ListeningRules.options(ListeningPlan(listOf("k", "t"), choices = 5), "t", kotlin.random.Random(1)))
+    }
 }

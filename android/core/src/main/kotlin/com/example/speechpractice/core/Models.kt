@@ -37,7 +37,9 @@ enum class Result(val code: String) {
 }
 
 enum class CompletedBy(val code: String) {
-    CHILD_TAP("child_tap"), ADULT_SCORE("adult_score"), VOICE("voice");
+    CHILD_TAP("child_tap"), ADULT_SCORE("adult_score"), VOICE("voice"),
+    /** A listening game: the child picked the sound they heard. */
+    LISTENING("listening");
 
     companion object {
         fun parse(s: String) = entries.first { it.code == s }

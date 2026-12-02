@@ -1057,8 +1057,25 @@ fun Pairs(c: GameController) {
 @Composable
 private fun PairsBoard(c: GameController, pairs: Int) {
     val cards = remember {
-        val items = c.drawBoard(pairs)
-        (items + items).mapIndexed { i, it -> PairCard(i, it) }.shuffled()
+        val deck = ArrayList<PracticeItem>()
+        if (c.listening) {
+            // Listening: a pair is two cards with the same sound, such as two different pictures that both start with "k".
+            val bySound = sortedMapOf<String, MutableList<PracticeItem>>()
+            for (it in c.drawBoard(pairs * 8)) {
+                val list = bySound.getOrPut(it.soundId) { mutableListOf() }
+                if (it.isSoundCard || list.none { other -> other.identity == it.identity }) list.add(it)
+            }
+            var found = true
+            while (deck.size < pairs * 2 && found) {
+                found = false
+                for (list in bySound.values) if (deck.size < pairs * 2 && list.size >= 2) {
+                    deck.add(list.removeAt(0)); deck.add(list.removeAt(0))
+                    found = true
+                }
+            }
+        }
+        if (deck.isEmpty()) c.drawBoard(pairs).let { deck.addAll(it); deck.addAll(it) }
+        deck.mapIndexed { i, it -> PairCard(i, it) }.shuffled()
     }
     // The game runs until the board is empty: the star row shows the count of words said.
     LaunchedEffect(Unit) { c.goal = 999 }
@@ -1084,7 +1101,7 @@ private fun PairsBoard(c: GameController, pairs: Int) {
                 if (f == null) first = card
                 else {
                     first = null
-                    if (f.item.identity == card.item.identity) {
+                    if (if (c.listening) f.item.soundId == card.item.soundId else f.item.identity == card.item.identity) {
                         pause(c, 400); matched.add(f.id); matched.add(card.id); confetti++
                         piles[who] = (piles[who] ?: 0) + 1
                         c.effect(Effect.MATCH)

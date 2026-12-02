@@ -453,3 +453,67 @@ object VehicleSeats {
     )
     fun seat(vehicle: String): Seat = seats[vehicle] ?: Seat(0.5f, 0.3f, 0.4f)
 }
+
+/**
+ * What a grown-up chose for the listening games: the sounds to tell apart (two to five), where in the word to listen
+ * for them, how many sounds the child chooses between, and whether right answers are saved to progress.
+ */
+data class ListeningPlan(
+    val sounds: List<String> = emptyList(),
+    val places: Set<String> = setOf("initial"),
+    val choices: Int = 2,
+    val save: Boolean = true,
+) {
+    /** A listening game needs at least two sounds to compare. */
+    val ready get() = sounds.size >= ListeningRules.MIN_SOUNDS
+    fun encode() = listOf(sounds.joinToString(","), places.sorted().joinToString(","), choices.toString(), if (save) "1" else "0").joinToString("|")
+
+    companion object {
+        fun decode(text: String?): ListeningPlan {
+            val parts = (text ?: "").split("|")
+            if (parts.size < 4) return ListeningPlan()
+            val places = parts[1].split(",").filter { it in ListeningRules.places }.toSet()
+            return ListeningPlan(
+                parts[0].split(",").filter { it.isNotBlank() }.take(ListeningRules.MAX_SOUNDS),
+                places.ifEmpty { setOf("initial") }, (parts[2].toIntOrNull() ?: 2).coerceIn(2, 5), parts[3] == "1",
+            )
+        }
+    }
+}
+
+object ListeningRules {
+    const val MIN_SOUNDS = 2
+    const val MAX_SOUNDS = 5
+    const val ALONE = "alone"
+    /** Where to listen: the sound on its own, or at the beginning, middle or end of words. */
+    val places = listOf(ALONE, "initial", "medial", "final")
+    /** Games with a listening version. Hide and Seek and Silly Sentences are talking only. */
+    val games = setOf("ladder", "balloon", "monster", "dig", "rocket", "pairs", "caterpillar")
+    private const val PREFIX = "listen:"
+
+    fun planKey(profileId: String) = "listening_$profileId"
+    fun modeKey(profileId: String, gameId: String) = "mode_${profileId}_$gameId"
+    fun isListening(targetId: String) = targetId.startsWith(PREFIX)
+    /** How a sound is written on the buttons the child chooses between. */
+    fun symbol(soundId: String) = if (soundId == "dh") "th" else soundId
+
+    /** One word list for each sound and place. Words never contain another of the chosen sounds, so there is one right answer. */
+    fun targets(plan: ListeningPlan, profileId: String, now: Long): List<Target> =
+        plan.sounds.take(MAX_SOUNDS).flatMap { sound ->
+            places.filter { it in plan.places }.map { place ->
+                Target(
+                    id = "$PREFIX$sound:$place", profileId = profileId, soundId = sound,
+                    position = if (place == ALONE) Position.INITIAL else Position.parse(place),
+                    level = if (place == ALONE) Level.ISOLATION else Level.WORDS,
+                    excludedSounds = plan.sounds.filter { it != sound }.toSet(), startedAt = now,
+                )
+            }
+        }
+
+    /** The sounds to show for one word: always the right one, with others from the plan, kept in the plan's order. */
+    fun options(plan: ListeningPlan, correct: String, random: kotlin.random.Random): List<String> {
+        val others = plan.sounds.filter { it != correct }.shuffled(random).take(plan.choices.coerceIn(2, 5) - 1)
+        val shown = plan.sounds.filter { it == correct || it in others }
+        return if (correct in shown) shown else shown + correct
+    }
+}

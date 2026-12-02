@@ -85,7 +85,38 @@ public final class SessionRunner {
     public var isGroup: Bool { seats.count > 1 }
 
     /// Practice trials logged for one child in this game (retries are extra and not counted).
-    public func countedFor(_ profileId: String) -> Int { trials.filter { $0.profileId == profileId && !$0.isRetry }.count }
+    public func countedFor(_ profileId: String) -> Int { trials.filter { $0.profileId == profileId && !$0.isRetry }.count + (listened[profileId] ?? 0) }
+    /// Listening goes that were played but not saved to the child's progress.
+    private var listened: [String: Int] = [:]
+
+    /// Listening games: the child picked the sound they heard. One go for each word, with no repeats or retries. It is saved
+    /// as a scored trial only when `save` is on and the go is the child's own; a grown-up's go is never saved.
+    @discardableResult
+    public func completeListening(correct: Bool, save: Bool, presentedAt: Int64) -> Bool {
+        guard !isFinished, let item = currentItem else { return false }
+        if seat.guest {
+            guestTrials += 1
+        } else {
+            if save {
+                let now = clock()
+                let trial = Trial(
+                    id: newId(), sessionId: session.id, profileId: seat.profile.id, targetId: item.targetId,
+                    itemId: item.itemId, customItemId: item.customItemId, itemText: item.display,
+                    soundId: item.soundId, position: item.position, level: item.level, promptMode: item.promptMode,
+                    modelPlayed: true, repetitionIndex: 1, isRetry: false, result: correct ? .correct : .notYet, completedBy: .listening,
+                    presentedAt: presentedAt, completedAt: now, scoredAt: now,
+                    tzOffsetMin: tzOffsetMin(), gameId: session.gameId, seat: currentSeat
+                )
+                sink.write(trial)
+                trials.append(trial)
+            } else {
+                listened[seat.profile.id, default: 0] += 1
+            }
+            countedTrials += 1
+        }
+        finishStep()
+        return true
+    }
 
     /// False when this turn is not anyone's practice: a grown-up joining in, or a child saying a card that belongs to
     /// another child's sounds (shared boards such as Pairs). The word is still said, but nothing is logged.

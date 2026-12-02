@@ -217,7 +217,13 @@ public final class ItemSequencer {
 
     private func buildItems(_ t: Target, ageBand: AgeBand?, custom: [CustomItem]) -> [PracticeItem] {
         if t.level == .isolation {
-            guard let s = pack.soundById[t.soundId], let card = s.card else { return [] }
+            guard let s = pack.soundById[t.soundId] else { return [] }
+            guard let card = s.card else {
+                // Listening games can use any sound on its own, with or without a cue card.
+                guard ListeningRules.isListening(t.id) else { return [] }
+                return [PracticeItem(itemId: nil, customItemId: nil, targetId: t.id, soundId: t.soundId, position: t.position, level: t.level,
+                                     promptMode: t.promptMode, word: s.label, display: ListeningRules.symbol(t.soundId), image: s.emoji, isSoundCard: true)]
+            }
             return [PracticeItem(itemId: nil, customItemId: nil, targetId: t.id, soundId: t.soundId, position: t.position, level: t.level,
                                  promptMode: t.promptMode, word: card.name, display: card.say, image: card.emoji, isSoundCard: true)]
         }

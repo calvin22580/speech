@@ -31,6 +31,8 @@ public enum CompletedBy: String, Codable, Sendable {
     case childTap = "child_tap"
     case adultScore = "adult_score"
     case voice
+    /// A listening game: the child picked the sound they heard.
+    case listening
 }
 
 public enum ScoringMode: String, Codable, Sendable { case three, two }

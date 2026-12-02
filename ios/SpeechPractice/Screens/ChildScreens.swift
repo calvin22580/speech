@@ -668,6 +668,41 @@ struct GameSetupView: View {
     @State private var left = false
     /// Who else is taking turns: other children's ids, or a grown-up joining in.
     @State private var others: [String] = []
+    @State private var listening = false
+
+    /// The grown-up's listening choices: a listening game needs at least two sounds to compare.
+    private var plan: ListeningPlan { ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profile.id))) }
+
+    /// Under every game that has both: listening (an ear) or talking (a speech bubble).
+    @ViewBuilder private var modeRow: some View {
+        if ListeningRules.games.contains(gameId) {
+            let ready = plan.ready
+            HStack(spacing: 8) {
+                modeButton("Talking", "bubble.left.fill", on: !listening) { listening = false }
+                modeButton("Listening", "ear.fill", on: listening) { listening = true }
+                    .opacity(ready ? 1 : 0.4).disabled(!ready)
+            }
+            .onAppear { listening = ready && app.repo.setting(ListeningRules.modeKey(profile.id, gameId)) == "listen" }
+            if !ready {
+                Text("Listening: a grown-up chooses the sounds first.").font(.brand(12, .bold)).foregroundColor(Theme.inkSoft)
+            }
+        }
+    }
+
+    private func modeButton(_ name: String, _ symbol: String, on: Bool, _ pick: @escaping () -> Void) -> some View {
+        Button {
+            app.voice.effect(.tap)
+            pick()
+            app.repo.setSetting(ListeningRules.modeKey(profile.id, gameId), listening ? "listen" : "talk")
+        } label: {
+            Label(name, systemImage: symbol).font(.brand(14, .black)).foregroundColor(on ? .white : Theme.ink)
+                .padding(.horizontal, 12).frame(minHeight: 40)
+                .background(Capsule().fill(on ? Theme.sky : Color.white))
+                .overlay(Capsule().stroke(on ? Color.clear : Theme.line, lineWidth: 2))
+        }
+        .buttonStyle(SquishStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
 
     private func toggle(_ id: String) {
         if let i = others.firstIndex(of: id) { others.remove(at: i) } else if others.count < AppState.maxPlayers - 1 { others.append(id) }
@@ -740,6 +775,7 @@ struct GameSetupView: View {
                     }
                 }
                 playersRow
+                modeRow
                 BigButton(S.letsPlay, "sf:play.fill", height: 72, fill: true) {
                     app.barOnLeft = left
                     app.setParty(others, for: profile.id)

@@ -187,7 +187,7 @@ struct ProfileDetailScreen: View {
             .padding(.top, 12)
             HelpText("In a scored session you mark each word as Correct, With help or Not yet. Children never see a score.")
 
-            SectionTitle("Sounds (\(active.count) of \(Target.maxActive) active)")
+            SectionTitle("Sounds – Production (\(active.count) of \(Target.maxActive) active)")
             if targets.isEmpty { HelpText("No sounds yet. Add one so \(profile.nickname) can play.") }
             ForEach(targets) { t in targetRow(t, activeCount: active.count) }
             HStack {
@@ -195,6 +195,8 @@ struct ProfileDetailScreen: View {
                 if !active.isEmpty && !others.isEmpty { Button("Copy sounds to…") { sheet = .copy }.buttonStyle(.bordered) }
             }
             Button("Own words and pictures") { app.go(.customWords(profileId)) }.buttonStyle(.bordered).padding(.top, 8)
+
+            ListeningSettings(profile: profile)
 
             SectionTitle("Home programme")
             HelpText("A therapist can send these sounds and settings to a family as a short code. The family adds the code here on their own device. The code holds no name and nothing about the child.")
@@ -1232,5 +1234,66 @@ struct AddProgrammeView: View {
             .padding(22).frame(maxWidth: 640).frame(maxWidth: .infinity)
         }
         .background(Theme.paper.ignoresSafeArea())
+    }
+}
+
+/// "Sounds – Listening": the sounds a child tells apart in the listening games, where to listen for them, how many
+/// sounds they choose between, and whether right answers go into their progress.
+struct ListeningSettings: View {
+    @EnvironmentObject var app: AppState
+    let profile: Profile
+    @State private var plan = ListeningPlan()
+    @State private var loaded = false
+    @State private var onlyOne = false
+    @State private var warned = false
+
+    private static let placeNames = ["alone": "On its own", "initial": "Start of words", "medial": "Middle of words", "final": "End of words"]
+
+    private func save(_ change: (inout ListeningPlan) -> Void) {
+        change(&plan)
+        app.repo.setSetting(ListeningRules.planKey(profile.id), plan.encode())
+        app.changed()
+    }
+
+    var body: some View {
+        let chosen = Set(plan.sounds)
+        let full = plan.sounds.count >= ListeningRules.maxSounds
+        // Blends are a production target only, and a sixth sound cannot be added.
+        let off = Set(app.pack.targetableSounds.map(\.id).filter { $0 == "sclusters" || (full && !chosen.contains($0)) })
+        VStack(alignment: .leading, spacing: 6) {
+            SectionTitle("Sounds – Listening (\(plan.sounds.count) of \(ListeningRules.maxSounds))")
+            HelpText("For the listening games. Choose two to five sounds to compare. The app says a word or a sound, and \(profile.nickname) taps the sound they hear.")
+            SoundGrid(selected: chosen, targetableOnly: true, disabled: off) { id in
+                save { p in
+                    if let i = p.sounds.firstIndex(of: id) { p.sounds.remove(at: i) } else { p.sounds.append(id) }
+                }
+                if plan.sounds.count == 1 && !warned { warned = true; onlyOne = true }
+            }
+            if plan.sounds.count == 1 {
+                Text("Choose at least one more sound, so there are two to compare.").font(.scaled(15, weight: .semibold)).foregroundColor(Palette.notYet)
+            }
+            Text("Where to listen for the sound").font(.scaled(16, weight: .semibold)).padding(.top, 6)
+            Flow {
+                ForEach(ListeningRules.places, id: \.self) { place in
+                    Chip(ListeningSettings.placeNames[place] ?? place, plan.places.contains(place)) {
+                        save { p in
+                            if p.places.contains(place) { if p.places.count > 1 { p.places.remove(place) } } else { p.places.insert(place) }
+                        }
+                    }
+                }
+            }
+            StepperRow(label: "Sounds to choose between", value: plan.choices, range: 2...5, step: 1,
+                       help: "How many sounds are shown each time. The right one is always there.") { v in save { $0.choices = v } }
+            SwitchRow(label: "Save right and wrong answers to progress", isOn: plan.save,
+                      help: "A grown-up's own turns are never saved.") { on in save { $0.save = on } }
+        }
+        .onAppear {
+            if !loaded { loaded = true; plan = ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profile.id))) }
+        }
+        .alert("Choose at least two sounds", isPresented: $onlyOne) {
+            Button("OK") {}
+        } message: {
+            Text("A listening game compares sounds, so it needs two or more. Add another sound and the listening games will be ready.")
+        }
     }
 }

@@ -189,7 +189,7 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
             }
             Help("In a scored session you mark each word as Correct, With help or Not yet. Children never see a score.")
 
-            SectionTitle("Sounds (${active.size} of ${Target.MAX_ACTIVE} active)")
+            SectionTitle("Sounds – Production (${active.size} of ${Target.MAX_ACTIVE} active)")
             if (targets.isEmpty()) Help("No sounds yet. Add one so ${profile.nickname} can play.")
             for (t in targets) {
                 CardBox(onClick = { app.go(Screen.TargetEditor(profileId, t.id)) }) {
@@ -211,6 +211,8 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
                 if (active.isNotEmpty() && others.isNotEmpty()) OutlinedButton(onClick = { copying = true }) { Text("Copy sounds to…") }
             }
             OutlinedButton(onClick = { app.go(Screen.CustomWords(profileId)) }, modifier = Modifier.padding(top = 8.dp)) { Text("Own words and pictures") }
+
+            ListeningSettings(app, profile)
 
             SectionTitle("Home programme")
             Help("A therapist can send these sounds and settings to a family as a short code. The family adds the code here on their own device. The code holds no name and nothing about the child.")
@@ -956,4 +958,49 @@ fun AddProgrammeDialog(app: AppState, profile: Profile, onClose: () -> Unit, onD
             Help("That does not look like a programme code yet. Paste the whole message, including the part that starts with SP1.")
         }
     }
+}
+
+/**
+ * "Sounds – Listening": the sounds a child tells apart in the listening games, where to listen for them, how many
+ * sounds they choose between, and whether right answers go into their progress.
+ */
+@Composable
+fun ListeningSettings(app: AppState, profile: Profile) {
+    var plan by remember { mutableStateOf(ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profile.id)))) }
+    var onlyOne by remember { mutableStateOf(false) }
+    var warned by remember { mutableStateOf(false) }
+    fun save(next: ListeningPlan) {
+        plan = next
+        app.repo.setSetting(ListeningRules.planKey(profile.id), next.encode())
+        app.changed()
+    }
+    val placeNames = mapOf("alone" to "On its own", "initial" to "Start of words", "medial" to "Middle of words", "final" to "End of words")
+    val chosen = plan.sounds.toSet()
+    val full = plan.sounds.size >= ListeningRules.MAX_SOUNDS
+    // Blends are a production target only, and a sixth sound cannot be added.
+    val off = app.pack.targetableSounds.map { it.id }.filter { it == "sclusters" || (full && it !in chosen) }.toSet()
+
+    SectionTitle("Sounds – Listening (${plan.sounds.size} of ${ListeningRules.MAX_SOUNDS})")
+    Help("For the listening games. Choose two to five sounds to compare. The app says a word or a sound, and ${profile.nickname} taps the sound they hear.")
+    SoundGrid(app, chosen, { id ->
+        val next = plan.copy(sounds = if (id in plan.sounds) plan.sounds - id else plan.sounds + id)
+        save(next)
+        if (next.sounds.size == 1 && !warned) { warned = true; onlyOne = true }
+    }, targetableOnly = true, disabled = off)
+    if (plan.sounds.size == 1) Text("Choose at least one more sound, so there are two to compare.", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.notYet)
+    Text("Where to listen for the sound", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+    FlowRow {
+        for (place in ListeningRules.places) Chip(placeNames[place] ?: place, place in plan.places) {
+            if (place !in plan.places) save(plan.copy(places = plan.places + place))
+            else if (plan.places.size > 1) save(plan.copy(places = plan.places - place))
+        }
+    }
+    StepperRow("Sounds to choose between", plan.choices, 2..5, 1, { save(plan.copy(choices = it)) }, help = "How many sounds are shown each time. The right one is always there.")
+    SwitchRow("Save right and wrong answers to progress", plan.save, { save(plan.copy(save = it)) }, help = "A grown-up's own turns are never saved.")
+    if (onlyOne) AlertDialog(
+        onDismissRequest = { onlyOne = false },
+        title = { Text("Choose at least two sounds") },
+        text = { Text("A listening game compares sounds, so it needs two or more. Add another sound and the listening games will be ready.") },
+        confirmButton = { TextButton(onClick = { onlyOne = false }) { Text("OK") } },
+    )
 }

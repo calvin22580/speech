@@ -110,6 +110,13 @@ class Voice(context: Context) {
     /** Speaks [text]; [onDone] runs on the main thread when it finishes, or at once if speech is unavailable. */
     fun speak(text: String, onDone: (() -> Unit)? = null) = speak(listOf(text), onDone)
 
+    /**
+     * Says one speech sound on its own, as the pure sound said once ("k", not "kay"), from its recording. Until a sound
+     * has been recorded the device voice says [fallback].
+     */
+    fun speakSound(soundId: String, fallback: String, onDone: (() -> Unit)? = null) =
+        speak(if (hasRecording("sound:$soundId")) "sound:$soundId" else fallback, onDone)
+
     /** Speaks several lines one after another. A new call interrupts the previous one. */
     fun speak(lines: List<String>, onDone: (() -> Unit)? = null) {
         stop()

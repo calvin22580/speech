@@ -149,6 +149,7 @@ fun iconFor(name: String): ImageVector = when (name) {
     "mic" -> Icons.Rounded.Mic
     "ear" -> Icons.Rounded.Hearing
     "edit" -> Icons.Rounded.Edit
+    "talk" -> Icons.Rounded.ChatBubble
     "stop" -> Icons.Rounded.Stop
     "wave" -> Icons.Rounded.GraphicEq
     "add" -> Icons.Rounded.AddCircle

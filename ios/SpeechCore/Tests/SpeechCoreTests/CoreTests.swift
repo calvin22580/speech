@@ -669,4 +669,24 @@ final class DemoDataTests: XCTestCase {
         XCTAssertEqual(SillyRules.sentence(["the cat", "is hugging", "a sock", "on the moon"], describing: "pink", at: 2), "The cat is hugging a pink sock on the moon.")
         XCTAssertEqual(SillyRules.sentence(["the cat", "is hugging", nil, nil], describing: nil, at: 2), "The cat is hugging.")
     }
+
+    func testListeningPlanAndChoices() {
+        let plan = ListeningPlan(sounds: ["k", "t", "s", "sh"], places: ["alone", "initial"], choices: 3, save: true)
+        XCTAssertEqual(ListeningPlan.decode(plan.encode()), plan)
+        XCTAssertFalse(ListeningPlan.decode(nil).ready)
+        XCTAssertFalse(ListeningPlan(sounds: ["k"]).ready)
+        let targets = ListeningRules.targets(plan, profileId: "p", now: 0)
+        XCTAssertEqual(targets.count, 8)
+        XCTAssertEqual(targets.first?.level, .isolation)
+        XCTAssertEqual(targets.first?.excludedSounds, ["t", "s", "sh"])
+        XCTAssertTrue(ListeningRules.isListening(targets[0].id))
+        var rng = SystemRandomNumberGenerator()
+        for _ in 0..<20 {
+            let shown = ListeningRules.options(plan, correct: "s", using: &rng)
+            XCTAssertEqual(shown.count, 3)
+            XCTAssertTrue(shown.contains("s"))
+            XCTAssertEqual(shown, plan.sounds.filter { shown.contains($0) })
+        }
+        XCTAssertEqual(ListeningRules.options(ListeningPlan(sounds: ["k", "t"], choices: 5), correct: "t", using: &rng), ["k", "t"])
+    }
 }

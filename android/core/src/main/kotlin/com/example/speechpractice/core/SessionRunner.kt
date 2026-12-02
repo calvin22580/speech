@@ -76,7 +76,40 @@ class SessionRunner(
     val isGroup get() = seats.size > 1
 
     /** Practice trials logged for one child in this game (retries are extra and not counted). */
-    fun countedFor(profileId: String) = log.count { it.profileId == profileId && !it.isRetry }
+    fun countedFor(profileId: String) = log.count { it.profileId == profileId && !it.isRetry } + (listened[profileId] ?: 0)
+    /** Listening goes that were played but not saved to the child's progress. */
+    private val listened = HashMap<String, Int>()
+
+    /**
+     * Listening games: the child picked the sound they heard. One go for each word, with no repeats or retries. It is saved
+     * as a scored trial only when [save] is on and the go is the child's own; a grown-up's go is never saved.
+     */
+    fun completeListening(correct: Boolean, save: Boolean, presentedAt: Long): Boolean {
+        val item = currentItem ?: return false
+        if (isFinished) return false
+        if (seat.guest) {
+            guestTrials++
+        } else {
+            if (save) {
+                val now = clock()
+                val trial = Trial(
+                    id = newId(), sessionId = session.id, profileId = seat.profile.id, targetId = item.targetId,
+                    itemId = item.itemId, customItemId = item.customItemId, itemText = item.display,
+                    soundId = item.soundId, position = item.position, level = item.level, promptMode = item.promptMode,
+                    modelPlayed = true, repetitionIndex = 1, isRetry = false, result = if (correct) Result.CORRECT else Result.NOT_YET,
+                    completedBy = CompletedBy.LISTENING, presentedAt = presentedAt, completedAt = now, scoredAt = now,
+                    tzOffsetMin = tzOffsetMin(), gameId = session.gameId, seat = currentSeat,
+                )
+                sink.write(trial)
+                log.add(trial)
+            } else {
+                listened[seat.profile.id] = (listened[seat.profile.id] ?: 0) + 1
+            }
+            countedTrials++
+        }
+        finishStep()
+        return true
+    }
 
     /**
      * False when this turn is not anyone's practice: a grown-up joining in, or a child saying a card that belongs to

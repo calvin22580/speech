@@ -76,6 +76,13 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate 
     /// Speaks `text`, then calls `onDone` (on the main thread). A new call interrupts the previous one.
     func speak(_ text: String, onDone: (() -> Void)? = nil) { speak(lines: [text], onDone: onDone) }
 
+    /// Says one speech sound on its own, as the pure sound said once ("k", not "kay"), from its recording. Until a sound
+    /// has been recorded the device voice says `fallback`.
+    func speakSound(_ soundId: String, fallback: String, onDone: (() -> Void)? = nil) {
+        let key = "sound:" + soundId
+        speak(hasRecording(key) ? key : fallback, onDone: onDone)
+    }
+
     /// Speaks several lines one after another.
     func speak(lines: [String], onDone: (() -> Void)? = nil) {
         stop()

@@ -36,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -658,6 +659,31 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                             }
                         }
                     }
+                }
+                // Under every game that has both: listening (an ear) or talking (a speech bubble).
+                if (gameId in ListeningRules.games) {
+                    val ready = remember { ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profile.id))).ready }
+                    var listening by remember { mutableStateOf(ready && app.repo.setting(ListeningRules.modeKey(profile.id, gameId)) == "listen") }
+                    Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((name, icon, mode) in listOf(Triple("Talking", "talk", false), Triple("Listening", "ear", true))) {
+                            val on = listening == mode
+                            Row(
+                                Modifier.heightIn(min = 40.dp).alpha(if (mode && !ready) 0.4f else 1f)
+                                    .squish(enabled = !mode || ready) {
+                                        app.voice.effect(Effect.TAP)
+                                        listening = mode
+                                        app.repo.setSetting(ListeningRules.modeKey(profile.id, gameId), if (mode) "listen" else "talk")
+                                    }
+                                    .background(if (on) Theme.sky else Color.White, CircleShape).border(2.dp, if (on) Color.Transparent else Theme.line, CircleShape)
+                                    .padding(horizontal = 12.dp).semantics(mergeDescendants = true) { selected = on },
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(iconFor(icon), contentDescription = null, tint = if (on) Color.White else Theme.ink, modifier = Modifier.size(18.dp))
+                                Text(name, fontSize = 14.sp, fontWeight = FontWeight.Black, color = if (on) Color.White else Theme.ink)
+                            }
+                        }
+                    }
+                    if (!ready) Text("Listening: a grown-up chooses the sounds first.", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Theme.inkSoft, modifier = Modifier.padding(bottom = 6.dp))
                 }
                 BigButton(S.letsPlay, "ic:play", {
                     app.barOnLeft = left

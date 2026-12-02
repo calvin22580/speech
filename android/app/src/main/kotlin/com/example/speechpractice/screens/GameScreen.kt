@@ -97,6 +97,8 @@ class GameController(
     /** Hands the go to the next player (silly sentences: a go is a whole sentence). */
     fun passTurn() { host.runner.endTurn(); host.turn = host.runner.seatIndex }
     val isGroup: Boolean get() = host.isGroup
+    /** True in a listening game, where the player picks the sound they hear instead of saying the word. */
+    val listening: Boolean get() = host.listening != null
     /** For the few games that keep something between sessions (the caterpillar) or need the word list's categories. */
     val app: AppState get() = host.app
     val profile: Profile get() = host.profile
@@ -133,6 +135,8 @@ data class PromptRequest(
 class GameHostState(val app: AppState, val runner: SessionRunner, val profile: Profile, val players: List<Player>, private val onEnd: (Boolean) -> Unit) {
     /** Whose turn it is (an index into [players]). */
     var turn by mutableIntStateOf(0)
+    /** Set in a listening game: the grown-up's choice of sounds to compare. Null in a talking game. */
+    var listening: ListeningPlan? = null
     var stepPlayer = 0; private set
     var goal by mutableIntStateOf(runner.steps)
     var shown by mutableStateOf<Int?>(null)
@@ -160,8 +164,16 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
         prompt = PromptRequest(it2, label, emoji, onStep, System.currentTimeMillis(), ++keys)
     }
 
+    /** Listening games: the player picked the right sound. [firstTry] is false if they needed another listen first. */
+    fun completeListening(firstTry: Boolean) {
+        val p = prompt ?: return
+        val plan = listening ?: return
+        if (runner.completeListening(firstTry, plan.save, p.shownAt)) closeStep(p)
+    }
+
     fun complete(result: Result, by: CompletedBy) {
         val p = prompt ?: return
+        if (listening != null) { completeListening(true); return }
         if (freeTurn) {
             // Said, but nobody's practice: the player's own button or any of the grown-up's buttons moves the game on.
             if ((by != CompletedBy.CHILD_TAP && by != CompletedBy.ADULT_SCORE) || !runner.completeUnlogged()) return
@@ -224,7 +236,17 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
 
 @Composable
 fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean) {
-    val profile = remember { app.repo.profile(profileId) } ?: run { app.home(); return }
+    val saved = remember { app.repo.profile(profileId) } ?: run { app.home(); return }
+    // Listening games use the sounds the grown-up chose to compare. A scored session is always a talking one.
+    val plan = remember { ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profileId))) }
+    val listenSeq = remember {
+        if (!scored && plan.ready && gameId in ListeningRules.games && app.repo.setting(ListeningRules.modeKey(profileId, gameId)) == "listen")
+            app.engine.sequencer(ListeningRules.targets(plan, profileId, System.currentTimeMillis()), saved.ageBand, emptyList()).takeIf { !it.isEmpty }
+        else null
+    }
+    val listening = listenSeq != null
+    // In a listening game each word is heard once: there is nothing to say three times.
+    val profile = remember { if (listening) saved.copy(settings = saved.settings.copy(repetitions = 1)) else saved }
     val reward = remember { app.repo.rewards(profileId) }
     val targets = remember { app.repo.targets(profileId).filter { it.active } }
     val custom = remember { app.repo.customItems(profileId) }
@@ -232,7 +254,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
     val scope = rememberCoroutineScope()
 
     val host = remember {
-        val seq = app.engine.sequencer(targets, profile.ageBand, custom)
+        val seq = listenSeq ?: app.engine.sequencer(targets, profile.ageBand, custom)
         if (seq.isEmpty) null else {
             // Seats: this child first, then anyone chosen on the "Who's playing?" row (other children, or a grown-up joining in).
             val seats = arrayListOf(Seat(profile, seq))
@@ -243,9 +265,14 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
                     seats.add(Seat(profile, seq, guest = true))
                     players.add(Player("Grown-up", null, guest = true))
                 } else {
-                    val p = app.repo.profile(other) ?: continue
-                    if (seats.any { !it.guest && it.profile.id == p.id }) continue
-                    val s = app.engine.sequencer(app.repo.targets(p.id).filter { it.active }, p.ageBand, app.repo.customItems(p.id))
+                    val theirs = app.repo.profile(other) ?: continue
+                    if (seats.any { !it.guest && it.profile.id == theirs.id }) continue
+                    val p = if (listening) theirs.copy(settings = theirs.settings.copy(repetitions = 1)) else theirs
+                    // In a listening game another child listens for their own chosen sounds, or this child's if they have none.
+                    val s = if (listening) {
+                        val own = ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(p.id)))
+                        app.engine.sequencer(ListeningRules.targets(if (own.ready) own else plan, p.id, System.currentTimeMillis()), p.ageBand, emptyList())
+                    } else app.engine.sequencer(app.repo.targets(p.id).filter { it.active }, p.ageBand, app.repo.customItems(p.id))
                     if (s.isEmpty) continue
                     seats.add(Seat(p, s))
                     players.add(Player(p.nickname, app.avatar(p.avatarId), guest = false, item = app.repo.rewards(p.id).equippedItem))
@@ -265,6 +292,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
             if (gameId == "caterpillar") runner.openEnded = true
             lateinit var h: GameHostState
             h = GameHostState(app, runner, profile, players) { finished -> finishGame(app, h, finished) }
+            if (listening) h.listening = plan
             h
         }
     }
@@ -310,7 +338,12 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
                 Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) { GAMES.getValue(gameId).invoke(controller) }
                 DockIdle(host, calm, Modifier.width(dock).fillMaxHeight())
             }
-            host.prompt?.let { p -> key(p.key) { PracticePrompt(app, host, p, profile, scored, calm, dock, gated, below) } }
+            host.prompt?.let { p ->
+                key(p.key) {
+                    if (host.listening != null) ListeningPrompt(app, host, p, calm, dock, below)
+                    else PracticePrompt(app, host, p, profile, scored, calm, dock, gated, below)
+                }
+            }
             // GAM-04 shell: pause in a corner and progress as a row of stars, never numbers.
             // Drawn above the word card so pausing and going home always work, even while a word is showing.
             Row(Modifier.width(gameW).systemBarsPadding().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -525,6 +558,108 @@ fun WordPicture(item: PracticeItem, size: Dp, calm: Boolean, modifier: Modifier 
 }
 
 /**
+ * The listening version of the word card: the app says a word or a sound, and the player taps the sound they heard.
+ * The right sound glows green. A wrong one glows blue, and the word is said again for another go.
+ */
+@Composable
+fun ListeningPrompt(app: AppState, host: GameHostState, p: PromptRequest, calm: Boolean, dock: Dp, below: Boolean = false) {
+    val item = p.item
+    val options = remember { host.listening?.let { ListeningRules.options(it, item.soundId, kotlin.random.Random.Default) } ?: listOf(item.soundId) }
+    var right by remember { mutableStateOf<String?>(null) }
+    var wrong by remember { mutableStateOf<String?>(null) }
+    var firstTry by remember { mutableStateOf(true) }
+    var again by remember { mutableStateOf(false) }
+    var speaking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // Where in the word to listen, shown under the ear.
+    val hint = if (item.isSoundCard) "Which sound is it?" else when (item.position) {
+        Position.INITIAL -> "Which sound is at the start?"
+        Position.MEDIAL -> "Which sound is in the middle?"
+        Position.FINAL -> "Which sound is at the end?"
+    }
+
+    /** Says the word or sound, after an opening line if there is one. */
+    fun say(opener: String? = null) {
+        speaking = true
+        val done = { speaking = false }
+        if (item.isSoundCard) {
+            if (opener != null) app.voice.speak(opener) { app.voice.speakSound(item.soundId, item.display, done) }
+            else app.voice.speakSound(item.soundId, item.display, done)
+        } else app.voice.speak(listOfNotNull(opener, item.display), done)
+    }
+    fun pick(sound: String) {
+        if (right != null || wrong != null) return
+        if (sound == item.soundId) {
+            right = sound
+            app.voice.effect(Effect.STICKER)
+            scope.launch { delay(if (calm) 500 else 900); if (host.prompt?.key == p.key) host.completeListening(firstTry) }
+        } else {
+            wrong = sound
+            firstTry = false
+            again = true
+            app.voice.effect(Effect.TAP)
+            say("Let's have another listen.")
+            scope.launch { delay(1500); wrong = null }
+        }
+    }
+    LaunchedEffect(Unit) {
+        delay(350)
+        // Feed the Monster asks for its food by name.
+        say(if (host.runner.session.gameId == "monster" && !item.isSoundCard) "The monster wants to eat" else null)
+    }
+
+    @Composable
+    fun Option(sound: String, side: Dp) {
+        val isRight = right == sound
+        val isWrong = wrong == sound
+        val glow = if (isRight) Color(0xFF2FBF5B) else if (isWrong) Theme.sky else Theme.line
+        val grow by animateFloatAsState(if (isRight) 1.08f else 1f, spring(dampingRatio = 0.6f), label = "right")
+        Box(
+            Modifier.size(side).scale(grow).squish { pick(sound) }
+                .shadow(if (isRight || isWrong) 12.dp else 3.dp, RoundedCornerShape(side * 0.26f), ambientColor = glow, spotColor = glow)
+                .background(Color.White, RoundedCornerShape(side * 0.26f))
+                .border(if (isRight || isWrong) 6.dp else 2.dp, glow, RoundedCornerShape(side * 0.26f))
+                .semantics { contentDescription = app.pack.soundById[sound]?.label ?: sound },
+            contentAlignment = Alignment.Center,
+        ) { Text(ListeningRules.symbol(sound), fontSize = (side.value * 0.4f).sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold, color = Theme.ink, maxLines = 1) }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val count = options.size.coerceAtLeast(2)
+        val heard: @Composable () -> Unit = {
+            if (host.isGroup) TurnBanner(host.currentPlayer)
+            Box(Modifier.squish { say() }.scale(if (speaking && !calm) 1.06f else 1f).semantics { contentDescription = "Hear it again" }) {
+                if (item.isSoundCard) Box(Modifier.size(78.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(iconFor("ear"), contentDescription = null, tint = Theme.sky, modifier = Modifier.size(44.dp))
+                } else PictureCard(item.image, 78.dp)
+                Icon(iconFor("speaker"), contentDescription = null, tint = Color.White,
+                    modifier = Modifier.align(Alignment.BottomEnd).offset(6.dp, 6.dp).size(30.dp).background(Theme.sky, CircleShape).padding(6.dp))
+            }
+            Text(if (again) "Let's have another listen" else hint, fontSize = 15.sp, fontWeight = FontWeight.Black, color = if (again) Theme.sky else Theme.brand,
+                textAlign = TextAlign.Center, maxLines = 2, lineHeight = 17.sp)
+        }
+        if (below) Row(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().height(dock).navigationBarsPadding().padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(Modifier.weight(0.38f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) { heard() }
+            // Underneath: the sounds in one row.
+            val side = minOf((maxWidth * 0.58f - 8.dp * (count - 1)) / count, dock - 60.dp, 92.dp).coerceAtLeast(44.dp)
+            Row(Modifier.weight(0.62f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) { for (o in options) Option(o, side) }
+        } else Column(
+            Modifier.align(Alignment.TopEnd).width(dock).fillMaxHeight().systemBarsPadding().padding(start = 10.dp, end = 10.dp, top = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            heard()
+            // At the side: the sounds two to a row.
+            val rows = (count + 1) / 2
+            val side = minOf((dock - 28.dp) / 2, maxHeight * 0.5f / rows - 8.dp, 86.dp).coerceAtLeast(44.dp)
+            for (pair in options.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (o in pair) Option(o, side) }
+        }
+    }
+}
+
+/**
  * Who is talking, shown on the corner of the word picture: Pip while the app says the word, the child when it is their go,
  * each with a speech bubble that moves while they speak.
  */
@@ -582,7 +717,9 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
         mic.stop()
         host.modelPlayed = true
         speaking = true
-        app.voice.speak(item.display) { speaking = false; then?.invoke(); if (wasListening) listenForVoice() }
+        val after = { speaking = false; then?.invoke(); if (wasListening) listenForVoice() }
+        // A sound on its own is the pure sound, said once.
+        if (item.isSoundCard) app.voice.speakSound(item.soundId, item.display, after) else app.voice.speak(item.display, after)
     }
     /** The record button: one press starts recording, the next stops it and plays it straight back. */
     fun recordPressed() {

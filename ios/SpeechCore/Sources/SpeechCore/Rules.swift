@@ -515,3 +515,68 @@ public enum VehicleSeats {
     ]
     public static func seat(_ vehicle: String) -> Seat { seats[vehicle] ?? Seat(x: 0.5, y: 0.3, size: 0.4) }
 }
+
+/// What a grown-up chose for the listening games: the sounds to tell apart (two to five), where in the word to listen
+/// for them, how many sounds the child chooses between, and whether right answers are saved to progress.
+public struct ListeningPlan: Equatable, Sendable {
+    public var sounds: [String]
+    public var places: Set<String>
+    public var choices: Int
+    public var save: Bool
+
+    public init(sounds: [String] = [], places: Set<String> = ["initial"], choices: Int = 2, save: Bool = true) {
+        self.sounds = sounds; self.places = places; self.choices = choices; self.save = save
+    }
+
+    /// A listening game needs at least two sounds to compare.
+    public var ready: Bool { sounds.count >= ListeningRules.minSounds }
+    public func encode() -> String {
+        [sounds.joined(separator: ","), places.sorted().joined(separator: ","), String(choices), save ? "1" : "0"].joined(separator: "|")
+    }
+
+    public static func decode(_ text: String?) -> ListeningPlan {
+        let parts = (text ?? "").components(separatedBy: "|")
+        guard parts.count >= 4 else { return ListeningPlan() }
+        let places = Set(parts[1].components(separatedBy: ",").filter { ListeningRules.places.contains($0) })
+        return ListeningPlan(sounds: Array(parts[0].components(separatedBy: ",").filter { !$0.isEmpty }.prefix(ListeningRules.maxSounds)),
+                             places: places.isEmpty ? ["initial"] : places, choices: min(max(Int(parts[2]) ?? 2, 2), 5), save: parts[3] == "1")
+    }
+}
+
+public enum ListeningRules {
+    public static let minSounds = 2
+    public static let maxSounds = 5
+    public static let alone = "alone"
+    /// Where to listen: the sound on its own, or at the beginning, middle or end of words.
+    public static let places = [alone, "initial", "medial", "final"]
+    /// Games with a listening version. Hide and Seek and Silly Sentences are talking only.
+    public static let games: Set<String> = ["ladder", "balloon", "monster", "dig", "rocket", "pairs", "caterpillar"]
+    private static let prefix = "listen:"
+
+    public static func planKey(_ profileId: String) -> String { "listening_" + profileId }
+    public static func modeKey(_ profileId: String, _ gameId: String) -> String { "mode_\(profileId)_\(gameId)" }
+    public static func isListening(_ targetId: String) -> Bool { targetId.hasPrefix(prefix) }
+    /// How a sound is written on the buttons the child chooses between.
+    public static func symbol(_ soundId: String) -> String { soundId == "dh" ? "th" : soundId }
+
+    /// One word list for each sound and place. Words never contain another of the chosen sounds, so there is one right answer.
+    public static func targets(_ plan: ListeningPlan, profileId: String, now: Int64) -> [Target] {
+        var out: [Target] = []
+        for sound in plan.sounds.prefix(maxSounds) {
+            for place in places where plan.places.contains(place) {
+                out.append(Target(id: prefix + sound + ":" + place, profileId: profileId, soundId: sound,
+                                  position: place == alone ? .initial : (Position(rawValue: place) ?? .initial),
+                                  level: place == alone ? .isolation : .words,
+                                  excludedSounds: Set(plan.sounds.filter { $0 != sound }), startedAt: now))
+            }
+        }
+        return out
+    }
+
+    /// The sounds to show for one word: always the right one, with others from the plan, kept in the plan's order.
+    public static func options<G: RandomNumberGenerator>(_ plan: ListeningPlan, correct: String, using rng: inout G) -> [String] {
+        let others = Set(plan.sounds.filter { $0 != correct }.shuffled(using: &rng).prefix(min(max(plan.choices, 2), 5) - 1))
+        let shown = plan.sounds.filter { $0 == correct || others.contains($0) }
+        return shown.contains(correct) ? shown : shown + [correct]
+    }
+}

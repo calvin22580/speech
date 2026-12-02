@@ -1191,8 +1191,28 @@ struct PairsBoard: View {
     @State private var confetti = 0
 
     private func dealCards() {
-        let items = c.drawBoard(pairs)
-        cards = (items + items).enumerated().map { PairCard(id: $0.offset, item: $0.element) }.shuffled()
+        var deck: [PracticeItem] = []
+        if c.listening != nil {
+            // Listening: a pair is two cards with the same sound, such as two different pictures that both start with "k".
+            var bySound: [String: [PracticeItem]] = [:]
+            for it in c.drawBoard(pairs * 8) where it.isSoundCard || !(bySound[it.soundId] ?? []).contains(where: { $0.identity == it.identity }) {
+                bySound[it.soundId, default: []].append(it)
+            }
+            var found = true
+            while deck.count < pairs * 2 && found {
+                found = false
+                for sound in bySound.keys.sorted() where deck.count < pairs * 2 && (bySound[sound]?.count ?? 0) >= 2 {
+                    deck += bySound[sound]!.prefix(2)
+                    bySound[sound]!.removeFirst(2)
+                    found = true
+                }
+            }
+        }
+        if deck.isEmpty {
+            let items = c.drawBoard(pairs)
+            deck = items + items
+        }
+        cards = deck.enumerated().map { PairCard(id: $0.offset, item: $0.element) }.shuffled()
         up = []; matched = []; first = nil
         c.goal = 999 // the game runs until the board is empty: the star row shows the count of words said
     }
@@ -1297,7 +1317,7 @@ struct PairsBoard: View {
             Task {
                 if let f = first {
                     first = nil
-                    if f.item.identity == card.item.identity {
+                    if c.listening != nil ? f.item.soundId == card.item.soundId : f.item.identity == card.item.identity {
                         await c.pause(400); matched.insert(f.id); matched.insert(card.id); confetti += 1
                         piles[who, default: 0] += 1
                         c.effect(.match); Haptics.success()

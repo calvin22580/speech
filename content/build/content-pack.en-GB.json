@@ -20,7 +20,7 @@
    "card": {
     "emoji": "img:cue_k",
     "name": "Clicking camera",
-    "say": "k. k. k."
+    "say": "k"
    }
   },
   {
@@ -37,7 +37,7 @@
    "card": {
     "emoji": "img:cue_g",
     "name": "Gulping frog",
-    "say": "g. g. g."
+    "say": "g"
    }
   },
   {
@@ -54,7 +54,7 @@
    "card": {
     "emoji": "img:cue_t",
     "name": "Ticking clock",
-    "say": "t. t. t."
+    "say": "t"
    }
   },
   {
@@ -71,7 +71,7 @@
    "card": {
     "emoji": "img:cue_d",
     "name": "Drum",
-    "say": "d. d. d."
+    "say": "d"
    }
   },
   {
@@ -88,7 +88,7 @@
    "card": {
     "emoji": "img:cue_f",
     "name": "Cross cat",
-    "say": "ffffff"
+    "say": "f"
    }
   },
   {
@@ -105,7 +105,7 @@
    "card": {
     "emoji": "img:cue_s",
     "name": "Hissing snake",
-    "say": "sssssss"
+    "say": "s"
    }
   },
   {
@@ -122,7 +122,7 @@
    "card": {
     "emoji": "img:cue_sh",
     "name": "Quiet finger",
-    "say": "shhhhhh"
+    "say": "sh"
    }
   },
   {
@@ -139,7 +139,7 @@
    "card": {
     "emoji": "img:cue_ch",
     "name": "Steam train",
-    "say": "ch. ch. ch."
+    "say": "ch"
    }
   },
   {
@@ -156,7 +156,7 @@
    "card": {
     "emoji": "img:cue_j",
     "name": "Jumping kangaroo",
-    "say": "j. j. j."
+    "say": "j"
    }
   },
   {
@@ -173,7 +173,7 @@
    "card": {
     "emoji": "img:cue_l",
     "name": "Singing",
-    "say": "lllll"
+    "say": "l"
    }
   },
   {
@@ -189,7 +189,7 @@
    "card": {
     "emoji": "img:cue_r",
     "name": "Growly tiger",
-    "say": "rrrrr"
+    "say": "r"
    }
   },
   {
@@ -206,7 +206,7 @@
    "card": {
     "emoji": "img:cue_th",
     "name": "Tongue out",
-    "say": "thhhhh"
+    "say": "th"
    }
   },
   {
