@@ -115,6 +115,27 @@ def parse_targets(s):
     return out
 
 
+ASSETS = os.path.join(ROOT, 'content', 'assets')
+
+
+def picture(name, fallback):
+    """'img:<name>' when content/assets/images/<name>.webp exists, otherwise the placeholder (an emoji)."""
+    return 'img:' + name if os.path.exists(os.path.join(ASSETS, 'images', name + '.webp')) else fallback
+
+
+def write_art_map():
+    """content/assets/art.json: emoji -> picture file, for avatars, stickers and wearable items (the apps keep the emoji as the id)."""
+    path = os.path.join(ROOT, 'content', 'extra_images.json')
+    art = {}
+    if os.path.exists(path):
+        for name, spec in json.load(open(path, encoding='utf-8')).items():
+            if spec.get('emoji') and os.path.exists(os.path.join(ASSETS, 'images', name + '.webp')):
+                art.setdefault(spec['emoji'], name)
+    os.makedirs(ASSETS, exist_ok=True)
+    with open(os.path.join(ASSETS, 'art.json'), 'w', encoding='utf-8') as f:
+        json.dump(art, f, ensure_ascii=False, indent=0, sort_keys=True)
+
+
 def main(argv):
     release = '--release' in argv
     errors, warnings = [], []
@@ -235,6 +256,7 @@ def main(argv):
             print('  -', e)
         return 1
 
+    plural_words = set(config.get('pluralWords', []))
     items = []
     for r in rows:
         if r['type'] != 'word' or (release and r['status'] != 'approved'):
@@ -250,9 +272,23 @@ def main(argv):
             'targets': [f'{a}:{b}' for a, b in derive_targets(r['ipa'])],
             'sounds': sounds_present(r['ipa']), 'syllables': syllables(r['ipa']),
             'ageBand': r['age_band'] or ('4-5' if syllables(r['ipa']) <= 2 else '6-8'),
-            'category': r['category'], 'image': r['image_file'], 'sentence': sentence,
+            'category': r['category'], 'image': picture(r['item_id'], r['image_file']), 'sentence': sentence,
             'accentFlag': r['accent_flag'] or None, 'status': r['status'],
+            'plural': r['text'] in plural_words,
         })
+    # Sound cue cards and the example word for each sound use their drawn pictures when they exist.
+    by_text = {i['text']: i['image'] for i in items}
+    sounds = json.loads(json.dumps(config['sounds']))
+    for snd in sounds:
+        example = snd['label'].split(' as in ')[-1].strip() if ' as in ' in snd['label'] else None
+        if example and by_text.get(example, '').startswith('img:'):
+            snd['emoji'] = by_text[example]
+        elif example:
+            # Example words that are not practice words have their own picture (content/extra_images.json, "ex_<word>").
+            snd['emoji'] = picture('ex_' + example.replace('-', '').replace(' ', '_'), snd['emoji'])
+        if snd.get('card'):
+            snd['card']['emoji'] = picture('cue_' + snd['id'], snd['card']['emoji'])
+    write_art_map()
     body = json.dumps(items, ensure_ascii=False, sort_keys=True)
     pack = {
         'schema': 1,
@@ -261,9 +297,11 @@ def main(argv):
         'version': config['version'],
         'checksum': hashlib.sha256(body.encode('utf-8')).hexdigest(),
         'release': release,
-        'sounds': config['sounds'],
+        'sounds': sounds,
         'carrierStems': config['carrierStems'],
         'describingWords': config['describingWords'],
+        'actionWords': config.get('actionWords', []),
+        'soundPairs': config.get('soundPairs', []),
         'avatars': config['avatars'],
         'stickerPacks': config['stickerPacks'],
         'goalStickers': config['goalStickers'],

@@ -15,6 +15,8 @@ struct GameFinish: Hashable {
     let goalSticker: String?
     let newWorld: Bool
     let goalReachedToday: Bool
+    /// Pictures of the words said in the game, for "Look at all the words you said!".
+    var words: [String] = []
 
     static func == (a: GameFinish, b: GameFinish) -> Bool { a.sessionId == b.sessionId }
     func hash(into h: inout Hasher) { h.combine(sessionId) }
@@ -108,6 +110,18 @@ final class AppState: ObservableObject {
 
     func lockAdult() { adultUnlocked = false }
 
+    // MARK: playing together
+
+    /// A grown-up joining in, in the list of extra players.
+    static let grownUp = "grownup"
+    static let maxPlayers = 4
+    private var partyOwner = ""
+    private var partyOthers: [String] = []
+
+    /// Who else is taking turns with this child: other children's ids, or `grownUp`. Kept until another child is chosen.
+    func party(for profileId: String) -> [String] { partyOwner == profileId ? partyOthers : [] }
+    func setParty(_ others: [String], for profileId: String) { partyOwner = profileId; partyOthers = Array(others.prefix(AppState.maxPlayers - 1)) }
+
     // MARK: device settings helpers
 
     var barOnLeft: Bool {
@@ -160,6 +174,109 @@ final class AppState: ObservableObject {
     func applyVolumes(_ p: Profile) { voice.voiceVolume = p.settings.voiceVolume; voice.effectsVolume = p.settings.effectsVolume }
 
     func avatar(_ id: String) -> Avatar { pack.avatarById[id] ?? pack.avatars[0] }
+
+    // MARK: home programme (the therapist's plan for practice at home, sent as a short code)
+
+    func weeklyAim(_ profileId: String) -> Int? { repo.setting("aim_days_" + profileId).flatMap { Int($0) } }
+    func programmeNote(_ profileId: String) -> String? { repo.setting("plan_note_" + profileId) }
+
+    /// The child's current sounds and settings as a programme to send home.
+    func programme(for profile: Profile, daysPerWeek: Int, note: String) -> HomeProgramme {
+        let active = repo.targets(profile.id).filter(\.active)
+        return HomeProgramme(targets: active.map { ProgrammeTarget(soundId: $0.soundId, position: $0.position, level: $0.level, mode: $0.promptMode) },
+                             daysPerWeek: daysPerWeek, trialsPerGame: profile.settings.trialsPerGame, repetitions: profile.settings.repetitions, note: note)
+    }
+
+    /// Makes a received programme this child's current plan. Sounds already there are kept and updated, others are
+    /// switched off (never deleted, so history stays). Returns how many sounds were set.
+    @discardableResult
+    func apply(_ plan: HomeProgramme, to profile: Profile) -> Int {
+        let wanted = plan.targets.filter { pack.soundById[$0.soundId]?.targetable == true }
+        guard !wanted.isEmpty else { return 0 }
+        let existing = repo.targets(profile.id)
+        for t in existing where t.active && !wanted.contains(where: { $0.soundId == t.soundId && $0.position == t.position }) {
+            repo.setTargetActive(t, false)
+        }
+        for w in wanted {
+            if var t = existing.first(where: { $0.soundId == w.soundId && $0.position == w.position }) {
+                if !t.active { repo.setTargetActive(t, true); t = repo.targets(profile.id).first { $0.id == t.id } ?? t }
+                t.level = w.level
+                t.promptMode = w.mode
+                repo.saveTarget(t)
+            } else {
+                _ = repo.newTarget(profile.id, sound: w.soundId, position: w.position, level: w.level, mode: w.mode)
+            }
+        }
+        var p = profile
+        p.settings.trialsPerGame = plan.trialsPerGame
+        p.settings.repetitions = plan.repetitions
+        repo.saveProfile(p)
+        repo.setSetting("aim_days_" + profile.id, String(plan.daysPerWeek))
+        repo.setSetting("plan_note_" + profile.id, plan.note.isEmpty ? nil : plan.note)
+        changed()
+        return wanted.count
+    }
+
+    // MARK: the child's map
+
+    /// Rockets the child has finished building, newest last, each as ten colour numbers. The map shows the last few.
+    func parkedRockets(_ profileId: String) -> [[Int]] {
+        (repo.setting("rockets_" + profileId) ?? "").split(separator: ";").map { $0.split(separator: ",").compactMap { Int($0) } }.filter { !$0.isEmpty }
+    }
+    func parkRocket(_ profileId: String, _ colours: [Int]) {
+        let all = (parkedRockets(profileId) + [colours]).suffix(4)
+        repo.setSetting("rockets_" + profileId, all.map { $0.map(String.init).joined(separator: ",") }.joined(separator: ";"))
+    }
+    /// Where the child's friend is standing on the map: the game they last walked to.
+    func mapPlace(_ profileId: String) -> String? { repo.setting("place_" + profileId) }
+    func setMapPlace(_ profileId: String, _ gameId: String) { repo.setSetting("place_" + profileId, gameId) }
+
+    // MARK: vehicles (a new one for every 200 words said)
+
+    /// Set by the smoke test so the garage can be photographed with everything collected.
+    var bonusWords = 0
+    var showGarageOnOpen = false
+    /// Every word the child has ever practised.
+    func totalWords(_ profileId: String) -> Int { repo.trialsSince(profileId, 0) + bonusWords }
+    /// The vehicle the child rides on the map: the one they chose, else their newest. Nil means on foot.
+    func vehicle(_ profileId: String) -> String? {
+        let open = VehicleRules.unlocked(totalWords(profileId))
+        guard open > 0 else { return nil }
+        let chosen = repo.setting("vehicle_" + profileId)
+        if chosen == "walk" { return nil }
+        if let chosen, let i = VehicleRules.ids.firstIndex(of: chosen), i < open { return chosen }
+        return VehicleRules.ids[open - 1]
+    }
+    func setVehicle(_ profileId: String, _ id: String?) { repo.setSetting("vehicle_" + profileId, id ?? "walk"); changed() }
+    func paint(_ profileId: String) -> Int {
+        min(Int(repo.setting("paint_" + profileId) ?? "") ?? 0, VehicleRules.paintsUnlocked(totalWords(profileId)))
+    }
+    func setPaint(_ profileId: String, _ paint: Int) { repo.setSetting("paint_" + profileId, String(paint)); changed() }
+    func mapStyle(_ profileId: String) -> Int {
+        min(Int(repo.setting("mapstyle_" + profileId) ?? "") ?? 0, VehicleRules.backgroundsUnlocked(totalWords(profileId)))
+    }
+    func setMapStyle(_ profileId: String, _ style: Int) { repo.setSetting("mapstyle_" + profileId, String(style)); changed() }
+    /// The newest vehicle the child has earned but not been shown yet, if any. Showing it also puts them on it.
+    func newVehicle(_ profileId: String) -> Int? {
+        let open = VehicleRules.unlocked(totalWords(profileId))
+        let seen = Int(repo.setting("vehseen_" + profileId) ?? "") ?? 0
+        return open > seen ? open - 1 : nil
+    }
+    func sawVehicle(_ profileId: String, _ index: Int) {
+        repo.setSetting("vehseen_" + profileId, String(index + 1))
+        repo.setSetting("vehicle_" + profileId, VehicleRules.ids[index])
+        changed()
+    }
+
+    /// Set by the smoke test so the plans page can be photographed without the store.
+    var showPlansOnOpen = false
+
+    /// Called by the store whenever it has checked what is owned.
+    func setStorePlan(_ plan: Plan, validUntil: Int64?) {
+        let before = repo.entitlements()
+        repo.setStoreEntitlement(type: plan == .free ? nil : Plans.entitlementType(plan), validUntil: validUntil)
+        if repo.entitlements() != before { changed() }
+    }
 
     func entitlements() -> Entitlements { Entitlements(flags: flags, owned: repo.entitlements()) }
 

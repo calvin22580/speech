@@ -4,6 +4,7 @@ import com.example.speechpractice.AppState
 import com.example.speechpractice.BuildConfig
 import com.example.speechpractice.Screen
 import com.example.speechpractice.core.DemoData
+import com.example.speechpractice.core.Games
 
 /**
  * Debug builds only: opens one screen straight away, with a demo child, so the smoke test on CI can launch every
@@ -14,14 +15,31 @@ fun AppState.openForSmokeTest(name: String) {
     repo.setSetting(Settings.SETUP_DONE, "1")
     val demo = repo.profiles().firstOrNull { it.nickname == DemoData.NICKNAME } ?: addDemoChild()
     val target = repo.targets(demo.id).firstOrNull()
+    // Screenshots should show the games themselves, not the first-time "how to play" card.
+    for (g in Games.names.keys) repo.setSetting(Settings.seenGame(demo.id, g), "1")
     unlockAdult()
+    bonusWords = 0
+    // Screenshots should show the map, not the "new vehicle" card ("newvehicle" shows the card on purpose).
+    repo.setSetting("vehseen_${demo.id}", if (name == "newvehicle") "0" else "11")
+    // "listen" and "listen-pairs" show the listening games; every other screen shows the talking ones.
+    repo.setSetting(com.example.speechpractice.core.ListeningRules.planKey(demo.id), com.example.speechpractice.core.ListeningPlan(listOf("k", "t", "s"), setOf("initial"), 3, true).encode())
+    for (g in listOf("balloon", "pairs")) repo.setSetting(com.example.speechpractice.core.ListeningRules.modeKey(demo.id, g), if (name.startsWith("listen")) "listen" else "talk")
     val who = Screen.WhoIsPlaying
     val hub = Screen.Hub(demo.id)
     val adult = Screen.AdultHome
     val detail = Screen.ProfileDetail(demo.id)
     val stack: List<Screen> = when {
-        name == "hub" -> listOf(who, hub)
+        name == "hub" || name == "newvehicle" -> listOf(who, hub)
+        name == "garage" -> {
+            bonusWords = 3000
+            showGarageOnOpen = true
+            listOf(who, hub)
+        }
+        name == "hub-car" -> { bonusWords = 1000; listOf(who, hub) }
+        name == "listen" -> listOf(who, hub, Screen.Play(demo.id, "balloon", scored = false))
+        name == "listen-pairs" -> listOf(who, hub, Screen.Play(demo.id, "pairs", scored = false))
         name == "scored" -> listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true))
+        name == "together" -> { setParty(listOf(com.example.speechpractice.GROWN_UP), demo.id); listOf(who, hub, Screen.Play(demo.id, "monster", scored = false)) }
         name.startsWith("game-") -> listOf(who, hub, Screen.Play(demo.id, name.removePrefix("game-"), scored = false))
         name == "stickers" -> listOf(who, hub, Screen.Stickers(demo.id))
         name == "adult" -> listOf(who, adult)
@@ -30,6 +48,7 @@ fun AppState.openForSmokeTest(name: String) {
         name == "progress" -> listOf(who, adult, detail, Screen.Progress(demo.id))
         name == "words" -> listOf(who, adult, detail, Screen.CustomWords(demo.id))
         name == "group" -> listOf(who, adult, Screen.GroupOverview)
+        name == "plans" -> { showPlansOnOpen = true; listOf(who, adult, Screen.DeviceSettings) }
         name == "settings" -> listOf(who, adult, Screen.DeviceSettings)
         name == "about" -> listOf(who, adult, Screen.About)
         name == "bulk" -> listOf(who, adult, Screen.BulkAdd)

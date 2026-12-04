@@ -48,7 +48,13 @@ data class GameFinish(
     val goalSticker: String?,
     val newWorld: Boolean,
     val goalReachedToday: Boolean,
+    /** Pictures of the words said in the game, for "Look at all the words you said!". */
+    val words: List<String> = emptyList(),
 )
+
+/** A grown-up joining in, in the list of extra players. */
+const val GROWN_UP = "grownup"
+const val MAX_PLAYERS = 4
 
 class AppState(context: Context) {
     private val ctx = context.applicationContext
@@ -98,6 +104,14 @@ class AppState(context: Context) {
 
     fun lockAdult() { adultUnlocked = false }
 
+    // ---- playing together
+    private var partyOwner = ""
+    private var partyOthers: List<String> = emptyList()
+
+    /** Who else is taking turns with this child: other children's ids, or [GROWN_UP]. Kept until another child is chosen. */
+    fun party(profileId: String): List<String> = if (partyOwner == profileId) partyOthers else emptyList()
+    fun setParty(others: List<String>, profileId: String) { partyOwner = profileId; partyOthers = others.take(MAX_PLAYERS - 1) }
+
     // ---- device settings helpers
     var barOnLeft: Boolean
         get() = repo.setting(Settings.BAR_SIDE) == "left"
@@ -138,6 +152,95 @@ class AppState(context: Context) {
     fun applyVolumes(p: Profile) { voice.voiceVolume = p.settings.voiceVolume; voice.effectsVolume = p.settings.effectsVolume }
 
     fun avatar(id: String) = pack.avatarById[id] ?: pack.avatars.first()
+
+    // ---- home programme (the therapist's plan for practice at home, sent as a short code)
+    fun weeklyAim(profileId: String): Int? = repo.setting("aim_days_$profileId")?.toIntOrNull()
+    fun programmeNote(profileId: String): String? = repo.setting("plan_note_$profileId")
+
+    /** The child's current sounds and settings as a programme to send home. */
+    fun programmeFor(profile: Profile, daysPerWeek: Int, note: String) = HomeProgramme(
+        repo.targets(profile.id).filter { it.active }.map { ProgrammeTarget(it.soundId, it.position, it.level, it.promptMode) },
+        daysPerWeek, profile.settings.trialsPerGame, profile.settings.repetitions, note,
+    )
+
+    /**
+     * Makes a received programme this child's current plan. Sounds already there are kept and updated, others are
+     * switched off (never deleted, so history stays). Returns how many sounds were set.
+     */
+    fun applyProgramme(plan: HomeProgramme, profile: Profile): Int {
+        val wanted = plan.targets.filter { pack.soundById[it.soundId]?.targetable == true }
+        if (wanted.isEmpty()) return 0
+        val existing = repo.targets(profile.id)
+        for (t in existing) if (t.active && wanted.none { it.soundId == t.soundId && it.position == t.position }) repo.setTargetActive(t, false)
+        for (w in wanted) {
+            val t = existing.firstOrNull { it.soundId == w.soundId && it.position == w.position }
+            if (t != null) repo.saveTarget(t.copy(level = w.level, promptMode = w.mode, active = true, endedAt = null))
+            else repo.newTarget(profile.id, w.soundId, w.position, w.level, w.mode)
+        }
+        repo.saveProfile(profile.copy(settings = profile.settings.copy(trialsPerGame = plan.trialsPerGame, repetitions = plan.repetitions)))
+        repo.setSetting("aim_days_" + profile.id, plan.daysPerWeek.toString())
+        repo.setSetting("plan_note_" + profile.id, plan.note.ifEmpty { null })
+        changed()
+        return wanted.size
+    }
+
+    // ---- the child's map
+    /** Rockets the child has finished building, newest last, each as ten colour numbers. The map shows the last few. */
+    fun parkedRockets(profileId: String): List<List<Int>> =
+        (repo.setting("rockets_$profileId") ?: "").split(";").map { r -> r.split(",").mapNotNull { it.toIntOrNull() } }.filter { it.isNotEmpty() }
+    fun parkRocket(profileId: String, colours: List<Int>) {
+        val all = (parkedRockets(profileId) + listOf(colours)).takeLast(4)
+        repo.setSetting("rockets_$profileId", all.joinToString(";") { it.joinToString(",") })
+    }
+    /** Where the child's friend is standing on the map: the game they last walked to. */
+    fun mapPlace(profileId: String): String? = repo.setting("place_$profileId")
+    fun setMapPlace(profileId: String, gameId: String) = repo.setSetting("place_$profileId", gameId)
+
+    // ---- vehicles (a new one for every 200 words said)
+    /** Set by the smoke test so the garage can be photographed with everything collected. */
+    var bonusWords = 0
+    var showGarageOnOpen = false
+    /** Every word the child has ever practised. */
+    fun totalWords(profileId: String): Int = repo.trialsSince(profileId, 0) + bonusWords
+    /** The vehicle the child rides on the map: the one they chose, else their newest. Null means on foot. */
+    fun vehicle(profileId: String): String? {
+        val open = com.example.speechpractice.core.VehicleRules.unlocked(totalWords(profileId))
+        if (open <= 0) return null
+        val chosen = repo.setting("vehicle_$profileId")
+        if (chosen == "walk") return null
+        val ids = com.example.speechpractice.core.VehicleRules.ids
+        val i = ids.indexOf(chosen)
+        return if (i in 0 until open) chosen else ids[open - 1]
+    }
+    fun setVehicle(profileId: String, id: String?) { repo.setSetting("vehicle_$profileId", id ?: "walk"); changed() }
+    fun paint(profileId: String): Int =
+        (repo.setting("paint_$profileId")?.toIntOrNull() ?: 0).coerceIn(0, com.example.speechpractice.core.VehicleRules.paintsUnlocked(totalWords(profileId)))
+    fun setPaint(profileId: String, paint: Int) { repo.setSetting("paint_$profileId", paint.toString()); changed() }
+    fun mapStyle(profileId: String): Int =
+        (repo.setting("mapstyle_$profileId")?.toIntOrNull() ?: 0).coerceIn(0, com.example.speechpractice.core.VehicleRules.backgroundsUnlocked(totalWords(profileId)))
+    fun setMapStyle(profileId: String, style: Int) { repo.setSetting("mapstyle_$profileId", style.toString()); changed() }
+    /** The newest vehicle the child has earned but not been shown yet, if any. */
+    fun newVehicle(profileId: String): Int? {
+        val open = com.example.speechpractice.core.VehicleRules.unlocked(totalWords(profileId))
+        val seen = repo.setting("vehseen_$profileId")?.toIntOrNull() ?: 0
+        return if (open > seen) open - 1 else null
+    }
+    /** Showing a new vehicle also puts the child on it. */
+    fun sawVehicle(profileId: String, index: Int) {
+        repo.setSetting("vehseen_$profileId", (index + 1).toString())
+        repo.setSetting("vehicle_$profileId", com.example.speechpractice.core.VehicleRules.ids[index])
+        changed()
+    }
+
+    /** Set by the smoke test so the plans page can be photographed without the store. */
+    var showPlansOnOpen = false
+
+    /** Called by the store whenever it has checked what is owned. */
+    fun setStorePlan(plan: Plan) {
+        val before = repo.entitlements()
+        repo.setStoreEntitlement(if (plan == Plan.FREE) null else Plans.entitlementType(plan))
+        if (repo.entitlements() != before) changed()
+    }
 
     fun entitlements() = Entitlements(flags, repo.entitlements())
 }

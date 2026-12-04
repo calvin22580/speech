@@ -37,7 +37,9 @@ enum class Result(val code: String) {
 }
 
 enum class CompletedBy(val code: String) {
-    CHILD_TAP("child_tap"), ADULT_SCORE("adult_score"), VOICE("voice");
+    CHILD_TAP("child_tap"), ADULT_SCORE("adult_score"), VOICE("voice"),
+    /** A listening game: the child picked the sound they heard. */
+    LISTENING("listening");
 
     companion object {
         fun parse(s: String) = entries.first { it.code == s }
@@ -82,6 +84,10 @@ data class ProfileSettings(
     val effectsVolume: Float = 0.7f,
     val musicVolume: Float = 0.4f,
     val reviewThreshold: Int = 80, // RPT-06
+    /** The game moves on when it hears the child say something. It listens for a voice only and never judges the speech. */
+    val voiceTrigger: Boolean = false,
+    /** The child can record a word and hear themselves, then the model again. Nothing is kept after the game. */
+    val recordPlayback: Boolean = false,
 ) {
     fun clamped() = copy(
         trialsPerGame = (trialsPerGame.coerceIn(10, 50) / 5) * 5,
@@ -128,6 +134,8 @@ data class Target(
     val weight: Int = 1, // ENG-03: 1 normal, 2 extra
     val excludedSounds: Set<String> = emptySet(),
     val hiddenItemIds: Set<String> = emptySet(),
+    /** Word lengths the adult ticked: 1, 2, 3 and 4 (four or more syllables). Empty = the starting ticks for the child's age. */
+    val syllables: Set<Int> = emptySet(),
     val active: Boolean = true,
     val startedAt: Long,
     val endedAt: Long? = null,
@@ -159,6 +167,10 @@ data class PracticeItem(
     val display: String,
     val image: String,
     val isSoundCard: Boolean = false,
+    /** How the picture should act out a two-word phrase ("color:#E5352B", "scale:0.55", "anim:jump", "sparkle"). */
+    val effect: String? = null,
+    /** Small symbol for the carrier phrase in use ("eye" for "I can see a…"). */
+    val stemIcon: String? = null,
 ) {
     /** Identity for "never the same item twice in a row" (ENG-02). */
     val identity get() = itemId ?: customItemId ?: "card:$soundId"
@@ -219,6 +231,9 @@ data class RewardState(
     val equippedItem: String? = null,
     val goalDays: Set<String> = emptySet(),
     val placements: List<StickerPlacement> = emptyList(),
+    /** Stickers won from finished games on [stickerDay] (limit per day, RewardRules.STICKERS_PER_DAY). */
+    val stickerDay: String? = null,
+    val stickersToday: Int = 0,
 )
 
 object Dates {

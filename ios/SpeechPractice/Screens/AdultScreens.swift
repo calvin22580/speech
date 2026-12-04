@@ -26,11 +26,14 @@ struct AdultHomeScreen: View {
         }) {
             if !app.pack.release { Text(S.draftContent).font(.scaled(14)).foregroundColor(Palette.help).padding(.top, 8) }
             HStack {
-                Button("＋ Add a child") { adding = true }.buttonStyle(.borderedProminent).disabled(!canAdd)
-                Button("Add several") { app.go(.bulkAdd) }.buttonStyle(.bordered).disabled(!ent.isFull)
+                Button("Add a child") { adding = true }.buttonStyle(.borderedProminent).disabled(!canAdd)
+                Button("Add several") { app.go(.bulkAdd) }.buttonStyle(.bordered).disabled(!ent.isTherapist)
             }
             .padding(.top, 8)
-            if !canAdd { HelpText("The free version has one child profile.") }
+            if !canAdd {
+                HelpText(ent.plan == .family ? "The Family plan has up to \(Plans.familyMaxProfiles) children. The Therapist plan has no limit. See Settings, Purchases."
+                         : "The free version has one child. See Settings, Purchases for the full version.")
+            }
             if profiles.count > 4 { TextField("Search", text: $search).textFieldStyle(.roundedBorder).padding(.top, 8) }
             if !groups.isEmpty {
                 Flow {
@@ -119,7 +122,7 @@ struct AddChildView: View {
 // MARK: - Profile detail (PRF-04..07, TGT-01..04, SET-01..07)
 
 private enum DetailSheet: String, Identifiable {
-    case delete, clear, copy
+    case delete, clear, copy, sendPlan, addPlan
     var id: String { rawValue }
 }
 
@@ -135,6 +138,7 @@ struct ProfileDetailScreen: View {
     @State private var sheet: DetailSheet?
     @State private var scoredPicker = false
     @State private var message: String?
+    @State private var micRefused = false
 
     var body: some View {
         let _ = app.version
@@ -142,6 +146,15 @@ struct ProfileDetailScreen: View {
             detail(profile)
         } else {
             Color.clear.onAppear { app.back() }
+        }
+    }
+
+    /// Turning a microphone feature on asks for the microphone first; if that is refused the switch stays off.
+    private func withMicrophone(_ on: Bool, _ set: @escaping (Bool) -> Void) {
+        if !on { set(false); return }
+        Mic.ask { ok in
+            micRefused = !ok
+            set(ok)
         }
     }
 
@@ -162,21 +175,35 @@ struct ProfileDetailScreen: View {
         AdultScaffold(title: profile.nickname, onBack: { app.back() }) {
             header(profile)
 
+            Text(PracticeDays.summary(Set(app.repo.trials(profileId).map(\.localDay)), nowMs: Dates.nowMs(), offsetMin: app.tzOffsetMin(), goalDays: app.weeklyAim(profileId)))
+                .font(.scaled(16)).foregroundColor(Theme.inkSoft).padding(.top, 10)
+            if let note = app.programmeNote(profileId) {
+                Text("From your therapist: \(note)").font(.scaled(16)).foregroundColor(Theme.ink).padding(.top, 4)
+            }
             HStack {
-                Button("📈 Progress") { app.go(.progress(profileId)) }.buttonStyle(.borderedProminent)
-                Button("✅ Scored session") { scoredPicker = true }.buttonStyle(.borderedProminent).disabled(active.isEmpty)
+                Button("Progress") { app.go(.progress(profileId)) }.buttonStyle(.borderedProminent)
+                Button("Scored session") { scoredPicker = true }.buttonStyle(.borderedProminent).disabled(active.isEmpty)
             }
             .padding(.top, 12)
             HelpText("In a scored session you mark each word as Correct, With help or Not yet. Children never see a score.")
 
-            SectionTitle("Sounds (\(active.count) of \(Target.maxActive) active)")
+            SectionTitle("Sounds – Production (\(active.count) of \(Target.maxActive) active)")
             if targets.isEmpty { HelpText("No sounds yet. Add one so \(profile.nickname) can play.") }
             ForEach(targets) { t in targetRow(t, activeCount: active.count) }
             HStack {
-                Button("＋ Add a sound") { app.go(.targetEditor(profileId, nil)) }.buttonStyle(.borderedProminent).disabled(active.count >= Target.maxActive)
+                Button("Add a sound") { app.go(.targetEditor(profileId, nil)) }.buttonStyle(.borderedProminent).disabled(active.count >= Target.maxActive)
                 if !active.isEmpty && !others.isEmpty { Button("Copy sounds to…") { sheet = .copy }.buttonStyle(.bordered) }
             }
             Button("Own words and pictures") { app.go(.customWords(profileId)) }.buttonStyle(.bordered).padding(.top, 8)
+
+            ListeningSettings(profile: profile)
+
+            SectionTitle("Home programme")
+            HelpText("A therapist can send these sounds and settings to a family as a short code. The family adds the code here on their own device. The code holds no name and nothing about the child.")
+            HStack {
+                Button("Send to a family") { sheet = .sendPlan }.buttonStyle(.bordered).disabled(active.isEmpty)
+                Button("Add a code") { sheet = .addPlan }.buttonStyle(.bordered)
+            }
 
             settingsSection(profile)
 
@@ -209,7 +236,7 @@ struct ProfileDetailScreen: View {
         }
         .confirmationDialog("Scored session: pick a game", isPresented: $scoredPicker, titleVisibility: .visible) {
             ForEach(Games.ids.filter { ent.canPlay($0) }, id: \.self) { id in
-                Button("\(gameEmoji[id] ?? "") \(Games.name(id))") { app.go(.play(profileId, id, true)) }
+                Button(Games.name(id)) { app.go(.play(profileId, id, true)) }
             }
             Button("Cancel", role: .cancel) {}
         }
@@ -233,6 +260,13 @@ struct ProfileDetailScreen: View {
                         app.repo.clearHistoryBefore(profileId, day: Dates.addDays(app.today(), -days))
                         sheet = nil
                         app.changed()
+                    }
+                case .sendPlan:
+                    SendProgrammeView(profile: profile, onClose: { sheet = nil })
+                case .addPlan:
+                    AddProgrammeView(profile: profile, onClose: { sheet = nil }) { count in
+                        sheet = nil
+                        message = "Done. \(count) sound\(count == 1 ? "" : "s") set from the programme."
                     }
                 case .copy:
                     CopySoundsView(profile: profile, active: active, others: others, onCancel: { sheet = nil }) { skipped in
@@ -320,10 +354,14 @@ struct ProfileDetailScreen: View {
         let s = profile.settings
         SectionTitle("Practice settings")
         StepperRow(label: "Words per game", value: s.trialsPerGame, range: 10...50, step: 5) { v in saveSettings(profile) { $0.trialsPerGame = v } }
-        StepperRow(label: "Say each word", value: s.repetitions, range: 1...5, step: 1, help: "How many times in a row the child says each word.") { v in
-            saveSettings(profile) { $0.repetitions = v }
+        Text("Say each word").font(.scaled(16)).padding(.top, 6)
+        HStack {
+            ForEach([1, 3, 5], id: \.self) { n in
+                Chip(n == 1 ? "Once" : "\(n) times", s.repetitions == n || (n == 3 && (s.repetitions == 2 || s.repetitions == 4))) { saveSettings(profile) { $0.repetitions = n } }
+            }
         }
-        StepperRow(label: "Daily goal", value: s.dailyGoal, range: 20...200, step: 10, help: "Words per day. When it's reached the app suggests a break.") { v in
+        HelpText("How many times the child says a word before their turn in the game.")
+        StepperRow(label: "Daily goal", value: s.dailyGoal, range: 20...200, step: 10, help: "Words per day. It fills the rainbow on the child's home screen.") { v in
             saveSettings(profile) { $0.dailyGoal = v }
         }
         Text("Scoring buttons").font(.scaled(16)).padding(.top, 6)
@@ -333,6 +371,15 @@ struct ProfileDetailScreen: View {
         }
         SwitchRow(label: "Show the written word", isOn: s.writtenWord, help: "For children who are reading.") { v in saveSettings(profile) { $0.writtenWord = v } }
         SwitchRow(label: "Calm mode", isOn: s.calmMode, help: "Less movement and quieter effects.") { v in saveSettings(profile) { $0.calmMode = v } }
+        SwitchRow(label: "Move on when the child speaks", isOn: s.voiceTrigger && Mic.allowed,
+                  help: "The game moves on when it hears the child say something, so they don't need to press the button. It only listens for a voice. It does not check the word, and nothing is recorded or sent anywhere. Works best in a quiet room.") { v in
+            withMicrophone(v) { ok in saveSettings(profile) { $0.voiceTrigger = ok } }
+        }
+        SwitchRow(label: "Record and listen back", isOn: s.recordPlayback && Mic.allowed,
+                  help: "Adds a microphone button so the child can hear themselves, then the model again. The recording is deleted as soon as it has played.") { v in
+            withMicrophone(v) { ok in saveSettings(profile) { $0.recordPlayback = ok } }
+        }
+        if micRefused { Text("The microphone is switched off for this app. Turn it on in the Settings app, under Speech Practice.").font(.scaled(15)).foregroundColor(Palette.help) }
         SliderRow(label: "Voice", value: s.voiceVolume) { v in saveSettings(profile) { $0.voiceVolume = v } }
         SliderRow(label: "Effects", value: s.effectsVolume) { v in saveSettings(profile) { $0.effectsVolume = v } }
         SliderRow(label: "Music", value: s.musicVolume) { v in saveSettings(profile) { $0.musicVolume = v } }
@@ -447,6 +494,7 @@ struct TargetEditorForm: View {
     @State private var excluded: Set<String>
     @State private var weight: Int
     @State private var hidden: Set<String>
+    @State private var lengths: Set<Int>
     @State private var showExcluded: Bool
     @State private var confirmReplace = false
 
@@ -462,6 +510,8 @@ struct TargetEditorForm: View {
         _excluded = State(initialValue: existing?.excludedSounds ?? [])
         _weight = State(initialValue: existing?.weight ?? 1)
         _hidden = State(initialValue: existing?.hiddenItemIds ?? [])
+        // Start from what was saved, or from the ticks for the child's age (4–5: one and two syllables).
+        _lengths = State(initialValue: existing.flatMap { $0.syllables.isEmpty ? nil : $0.syllables } ?? (profile.ageBand == .young ? [1, 2] : [1, 2, 3, 4]))
         _showExcluded = State(initialValue: !(existing?.excludedSounds.isEmpty ?? true))
     }
 
@@ -477,7 +527,7 @@ struct TargetEditorForm: View {
         validPositions.map { p in
             var t = existing ?? Target(id: "preview", profileId: profile.id, soundId: sound ?? "", position: p, level: level, promptMode: mode, startedAt: 0)
             t.soundId = sound ?? ""; t.position = p; t.level = level; t.promptMode = mode
-            t.carrierStemId = stem; t.excludedSounds = excluded; t.hiddenItemIds = hidden
+            t.carrierStemId = stem; t.excludedSounds = excluded; t.hiddenItemIds = hidden; t.syllables = lengths
             return t
         }
     }
@@ -491,7 +541,7 @@ struct TargetEditorForm: View {
         if let e = existing {
             guard let p = validPositions.first, let s = sound else { return }
             var base = identityChanged ? app.repo.replaceTarget(e, sound: s, position: p, level: level) : e
-            base.promptMode = mode; base.carrierStemId = stem; base.excludedSounds = excluded; base.weight = weight; base.hiddenItemIds = hidden
+            base.promptMode = mode; base.carrierStemId = stem; base.excludedSounds = excluded; base.weight = weight; base.hiddenItemIds = hidden; base.syllables = lengths
             app.repo.saveTarget(base)
         } else {
             for t in previews {
@@ -549,6 +599,26 @@ struct TargetEditorForm: View {
         }
     }
 
+    private func lengthLabel(_ n: Int) -> String {
+        switch n {
+        case 1: return "1 syllable"
+        case 4: return "4+ syllables"
+        default: return "\(n) syllables"
+        }
+    }
+
+    private func mixedHelp(_ stems: [CarrierStem]) -> String {
+        let list = stems.map { "\"" + $0.text.replacingOccurrences(of: "___", with: "…") + "\"" }.joined(separator: ", ")
+        return "Mixed changes the phrase every time and never uses one twice in a row: \(list). Phrases with the target sound, its partner sound (like k and g) or a left-out sound are not used."
+    }
+
+    private func twoWordHelp(_ mods: [PhraseModifier]) -> String {
+        let before = mods.first { !$0.after }?.text ?? "big"
+        let after = mods.first { $0.after }?.text ?? "jumping"
+        let list = mods.map(\.text).joined(separator: ", ")
+        return "A describing word before (\"\(before) …\") or an action word after (\"… \(after)\"), changing every time. The picture acts the phrase out. Words used: \(list)."
+    }
+
     @ViewBuilder private func soundOptions(_ def: SoundDef) -> some View {
         if !def.isCluster {
             SectionTitle("Word position")
@@ -564,14 +634,36 @@ struct TargetEditorForm: View {
         LevelPicker(level: $level, cluster: def.isCluster)
         PromptModePicker(mode: $mode)
 
+        if level != .isolation, let first = previews.first {
+            let counts = app.engine.syllableCounts(first)
+            SectionTitle("Word length")
+            HStack {
+                ForEach(PracticeEngine.syllableBuckets, id: \.self) { n in
+                    let have = counts[n] ?? 0
+                    Chip(lengthLabel(n), lengths.contains(n) && have > 0) {
+                        if lengths.contains(n) { if lengths.count > 1 { lengths.remove(n) } } else { lengths.insert(n) }
+                    }
+                    .disabled(have == 0).opacity(have == 0 ? 0.4 : 1)
+                }
+            }
+            let total = previews.reduce(0) { $0 + app.engine.poolSize($1, ageBand: profile.ageBand, custom: app.repo.customItems(profile.id)) }
+            Text(total == 1 ? "1 word matches" : "\(total) words match").font(.scaled(16, weight: .bold)).foregroundColor(total < 5 ? Palette.help : Palette.primary)
+            HelpText("Tick the word lengths to practise. Greyed-out lengths have no words for this sound and position.")
+        }
+
         if level == .carrier, let first = previews.first {
-            let auto = app.engine.defaultCarrierStem(first)
+            let suitable = app.engine.carrierStems(first)
             SectionTitle("Carrier phrase")
             Flow {
-                Chip("Automatic: \"" + auto.text.replacingOccurrences(of: "___", with: "…") + "\"", stem == nil) { stem = nil }
+                Chip("Mixed", stem == nil) { stem = nil }
                 ForEach(app.pack.carrierStems) { c in Chip("\"" + c.text.replacingOccurrences(of: "___", with: "…") + "\"", stem == c.id) { stem = c.id } }
             }
-            HelpText("Automatic picks a phrase without the target sound, so the child can focus on the word.")
+            HelpText(stem == nil ? mixedHelp(suitable) : "The same phrase every time.")
+        }
+        if level == .twoWord, let first = previews.first {
+            let mods = app.engine.modifiers(first)
+            SectionTitle("Two-word phrases")
+            HelpText(twoWordHelp(mods))
         }
 
         SwitchRow(label: "Practise this sound more often", isOn: weight > 1, help: "Comes up about twice as often as the others.") { weight = $0 ? 2 : 1 }
@@ -595,7 +687,7 @@ struct TargetEditorForm: View {
         let usable = app.engine.poolSize(t, ageBand: profile.ageBand, custom: custom)
         SectionTitle("Words: \(ReportHtml.targetLabel(app.pack, t)) (\(usable))")
         if level == .isolation {
-            HelpText("Uses the sound card: \(def.card?.emoji ?? "") \(def.card?.name ?? def.label).")
+            HelpText("Uses the sound card: \(def.card?.name ?? def.label).")
         } else {
             if usable < 5 {
                 Text("Only \(usable) words fit these choices. Try a different level, fewer left-out sounds, or add your own words.")
@@ -605,7 +697,7 @@ struct TargetEditorForm: View {
             Flow(spacing: 6) {
                 ForEach(items) { item in
                     let isHidden = hidden.contains(item.id)
-                    Chip(item.image + " " + item.text + (isHidden ? " (hidden)" : ""), !isHidden) {
+                    Chip(item.text + (isHidden ? " (hidden)" : ""), !isHidden) {
                         if isHidden { hidden.remove(item.id) } else { hidden.insert(item.id) }
                     }
                 }
@@ -706,7 +798,7 @@ struct GroupOverviewScreen: View {
                     AvatarBubble(avatar: app.avatar(p.avatarId), size: 36)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(p.nickname).font(.scaled(16, weight: .semibold)).foregroundColor(Palette.ink)
-                        if review { MetaText("⭐ Ready for review") }
+                        if review { MetaText("Ready for review") }
                         if targets.isEmpty { MetaText("No sounds chosen") }
                     }
                 }
@@ -723,14 +815,24 @@ struct GroupOverviewScreen: View {
 // MARK: - Device settings (SET-08..12, ADL-05)
 
 private enum SettingsSheet: String, Identifiable {
-    case pin, delete
+    case pin, delete, plans
     var id: String { rawValue }
 }
 
 struct DeviceSettingsScreen: View {
     @EnvironmentObject var app: AppState
+    @EnvironmentObject var store: Store
     @State private var sheet: SettingsSheet?
     @State private var recovery: String?
+    @State private var reminderRefused = false
+
+    private func setReminder(_ hour: Int?) {
+        Reminder.set(hour: hour) { ok in
+            reminderRefused = !ok
+            app.repo.setSetting(SettingKey.reminderHour, ok ? hour.map(String.init) : nil)
+            app.changed()
+        }
+    }
 
     var body: some View {
         let _ = app.version
@@ -741,9 +843,22 @@ struct DeviceSettingsScreen: View {
             SectionTitle("Scoring buttons")
             HelpText("Which side of the screen the adult's scoring buttons sit, so they're easy to reach.")
             HStack {
-                Chip("Left", app.barOnLeft) { app.barOnLeft = true }
-                Chip("Right", !app.barOnLeft) { app.barOnLeft = false }
+                Chip("Left or top", app.barOnLeft) { app.barOnLeft = true }
+                Chip("Right or bottom", !app.barOnLeft) { app.barOnLeft = false }
             }
+
+            SectionTitle("Daily practice reminder")
+            HelpText("One quiet reminder a day for the grown-up. It never names a child.")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    let reminderHour = Reminder.hour(app.repo)
+                    Chip("Off", reminderHour == nil) { setReminder(nil) }
+                    ForEach(Reminder.hours, id: \.0) { item in
+                        Chip(item.1, reminderHour == item.0) { setReminder(item.0) }
+                    }
+                }
+            }
+            if reminderRefused { HelpText("Notifications are switched off for this app. Allow them in the device's Settings, then choose a time again.") }
 
             SectionTitle("Switching player")
             HStack {
@@ -769,8 +884,18 @@ struct DeviceSettingsScreen: View {
                       help: "When on, the app's data is included in your own iCloud or computer backup if you use one. Nothing is sent to us.") { app.setBackups($0) }
 
             SectionTitle("Purchases")
-            Text(ent.isFull ? "Full version" : "Free version").font(.scaled(16))
-            HelpText("Purchasing and restoring purchases will appear here in a later version.")
+            if ent.selling {
+                Text("\(Plans.name(ent.plan)) plan").font(.scaled(16))
+                HStack {
+                    Button(ent.isFull ? "See plans" : "See plans and start a free week") { sheet = .plans }.buttonStyle(.borderedProminent)
+                    if ent.isFull, let manage = URL(string: "https://apps.apple.com/account/subscriptions") {
+                        Link("Manage or cancel", destination: manage).buttonStyle(.bordered)
+                    }
+                }
+            } else {
+                Text("Everything is unlocked in this test version.").font(.scaled(16))
+                Button("See the plans that will be on sale") { sheet = .plans }.buttonStyle(.bordered)
+            }
 
             if !app.pack.release {
                 SectionTitle("Testing")
@@ -789,6 +914,8 @@ struct DeviceSettingsScreen: View {
                     sheet = nil
                     recovery = app.setPin(pin)
                 }
+            case .plans:
+                PlansView(onClose: { sheet = nil }).environmentObject(app).environmentObject(store)
             case .delete:
                 ConfirmTypedView(
                     title: "Delete all data?",
@@ -803,6 +930,7 @@ struct DeviceSettingsScreen: View {
                 }
             }
         }
+        .onAppear { if app.showPlansOnOpen { app.showPlansOnOpen = false; sheet = .plans } }
         .alert("Recovery code", isPresented: Binding(get: { recovery != nil }, set: { _ in })) {
             Button("I've written it down") { recovery = nil }
         } message: {
@@ -856,7 +984,7 @@ struct AboutScreen: View {
             Text("App \(app.appVersion) · Word list \(app.pack.version)\(app.pack.release ? "" : " (draft)")").font(.scaled(16))
             if !app.pack.release { Text(S.draftContent).font(.scaled(14)).foregroundColor(Palette.help) }
             SectionTitle("Licences")
-            Text("Built with Apple's SwiftUI and SQLite (public domain). Pictures use your device's emoji font. Spoken words use your device's text-to-speech voice.")
+            Text("Built with Apple's SwiftUI and SQLite (public domain). Fonts: Nunito and Andika (SIL Open Font License). Pictures and recorded voice were made for this app; words without a recording use your device's voice.")
                 .font(.scaled(14))
             SectionTitle("Help and contact")
             Text("Support contact: to be added before release.").font(.scaled(14)).foregroundColor(Palette.muted)
@@ -930,6 +1058,242 @@ struct CustomWordsScreen: View {
             .buttonStyle(.borderedProminent)
             .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || def == nil)
             HelpText("Own words show up when the child practises that sound at word level or above.")
+        }
+    }
+}
+
+// MARK: - Plans and purchases (LIC-01..03). Always behind the grown-ups' gate, never shown to a child.
+
+struct PlansView: View {
+    @EnvironmentObject var app: AppState
+    @EnvironmentObject var store: Store
+    let onClose: () -> Void
+
+    var body: some View {
+        let _ = app.version
+        let ent = app.entitlements()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("Choose a plan").font(.scaled(26, weight: .bold)).foregroundColor(Theme.ink)
+                    Spacer()
+                    Button("Close", action: onClose).buttonStyle(.bordered)
+                }
+                Text("Try everything free for \(Plans.trialDays) days. Cancel any time in that week and you pay nothing.")
+                    .font(.scaled(16)).foregroundColor(Theme.inkSoft)
+                if !ent.selling { HelpText("This is a test version, so everything is already unlocked and buying is switched off.") }
+
+                planCard(.family, title: "Family", owned: ent.selling && ent.plan == .family, canBuy: ent.selling && ent.plan == .free, points: [
+                    "Every sound and all six games",
+                    "Up to \(Plans.familyMaxProfiles) children, each with their own progress",
+                    "Playing together, sticker book and rewards",
+                    "Progress charts and a note to share with your therapist",
+                ])
+                planCard(.therapist, title: "Therapist", owned: ent.selling && ent.plan == .therapist, canBuy: ent.selling && ent.plan != .therapist, points: [
+                    "Everything in Family",
+                    "As many children as you need, in groups",
+                    "Add several children at once",
+                    "Scored sessions, reports and exports for your records",
+                ])
+                planCard(.free, title: "Free", owned: ent.selling && ent.plan == .free, canBuy: false, points: [
+                    "One child", "Two games: Ladder Climb and Balloon Pop", "Two sounds: k and s",
+                ])
+
+                HStack {
+                    Button("Restore purchases") { Task { await store.restore() } }.buttonStyle(.bordered).disabled(store.busy)
+                    if store.busy { ProgressView() }
+                }
+                HelpText("Plans renew each year until cancelled. After the free week the yearly price is charged to your Apple account. Cancel at least a day before it renews, in your Apple account's Subscriptions page. Buying is for grown-ups only and nothing is ever sold inside the children's games.")
+                HStack(spacing: 18) {
+                    if let u = URL(string: S.privacyUrl) { Link("Privacy policy", destination: u) }
+                    if let u = URL(string: S.termsUrl) { Link("Terms of use", destination: u) }
+                }
+                .font(.scaled(15))
+            }
+            .padding(22)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Theme.paper.ignoresSafeArea())
+        .task { await store.load() }
+        .alert("Purchases", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
+            Button("OK") { store.message = nil }
+        } message: { Text(store.message ?? "") }
+    }
+
+    private func planCard(_ plan: Plan, title: String, owned: Bool, canBuy: Bool, points: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.scaled(21, weight: .bold)).foregroundColor(Theme.ink)
+                Spacer()
+                Text(plan == .free ? "No charge" : store.price(plan)).font(.scaled(17, weight: .semibold)).foregroundColor(Theme.brandDark)
+            }
+            ForEach(points, id: \.self) { p in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill").foregroundColor(Theme.brand)
+                    Text(p).font(.scaled(16)).foregroundColor(Theme.ink)
+                }
+            }
+            if owned {
+                Text("This is your plan").font(.scaled(15, weight: .semibold)).foregroundColor(Theme.brandDark).padding(.top, 2)
+            } else if plan != .free {
+                Button("Start \(Plans.trialDays) days free") { Task { await store.buy(plan) } }
+                    .buttonStyle(.borderedProminent).disabled(!canBuy || store.busy).padding(.top, 2)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color.white))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(owned ? Theme.brand : Theme.line, lineWidth: owned ? 2 : 1))
+    }
+}
+
+// MARK: - Home programme: send (therapist) and add (family)
+
+func programmeLine(_ t: ProgrammeTarget) -> String {
+    "\u{201C}\(t.soundId)\u{201D} · \(positionShort(t.position)) · \(ReportHtml.levelName(t.level))"
+}
+
+struct SendProgrammeView: View {
+    @EnvironmentObject var app: AppState
+    let profile: Profile
+    let onClose: () -> Void
+    @State private var days = 5
+    @State private var note = ""
+    @State private var copied = false
+
+    var body: some View {
+        let plan = app.programme(for: profile, daysPerWeek: days, note: note)
+        let code = plan.encode()
+        let text = "Speech practice programme. In Speech Practice for Kids open the grown-ups' area, choose your child, then Home programme, Add a code, and paste this whole message:\n\n\(code)"
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Send a home programme").font(.scaled(24, weight: .bold)).foregroundColor(Theme.ink)
+                    Spacer()
+                    Button("Close", action: onClose).buttonStyle(.bordered)
+                }
+                HelpText("This sends \(profile.nickname)'s active sounds, words per game and how many times to say each word. It does not send a name or any practice history.")
+                ForEach(Array(plan.targets.enumerated()), id: \.offset) { _, t in
+                    Text(programmeLine(t)).font(.scaled(17))
+                }
+                SectionTitle("Practice days each week")
+                HStack { ForEach(3...7, id: \.self) { d in Chip("\(d)", days == d) { days = d } } }
+                SectionTitle("A note for the family (optional)")
+                TextField("For example: five minutes after tea", text: $note).textFieldStyle(.roundedBorder)
+                    .onChange(of: note) { note = String($0.prefix(HomeProgramme.maxNote)) }
+                SectionTitle("The code")
+                Text(code).font(.system(size: 14, design: .monospaced)).textSelection(.enabled)
+                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.white))
+                HStack {
+                    ShareLink(item: text) { Label("Send", systemImage: "square.and.arrow.up") }.buttonStyle(.borderedProminent)
+                    Button(copied ? "Copied" : "Copy") { UIPasteboard.general.string = text; copied = true }.buttonStyle(.bordered)
+                }
+            }
+            .padding(22).frame(maxWidth: 640).frame(maxWidth: .infinity)
+        }
+        .background(Theme.paper.ignoresSafeArea())
+    }
+}
+
+struct AddProgrammeView: View {
+    @EnvironmentObject var app: AppState
+    let profile: Profile
+    let onClose: () -> Void
+    let onDone: (Int) -> Void
+    @State private var text = ""
+
+    var body: some View {
+        let plan = HomeProgramme.decode(text)
+        let usable = plan?.targets.filter { app.pack.soundById[$0.soundId]?.targetable == true } ?? []
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Add a home programme").font(.scaled(24, weight: .bold)).foregroundColor(Theme.ink)
+                    Spacer()
+                    Button("Close", action: onClose).buttonStyle(.bordered)
+                }
+                HelpText("Paste the message or code your therapist sent. It starts with SP1.")
+                TextEditor(text: $text).font(.system(size: 15, design: .monospaced)).frame(minHeight: 110)
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
+                Button("Paste") { text = UIPasteboard.general.string ?? text }.buttonStyle(.bordered)
+                if let plan {
+                    SectionTitle("This programme")
+                    ForEach(Array(usable.enumerated()), id: \.offset) { _, t in Text(programmeLine(t)).font(.scaled(17)) }
+                    Text("\(plan.trialsPerGame) words per game, each said \(plan.repetitions == 1 ? "once" : "\(plan.repetitions) times"). Aim: \(plan.daysPerWeek) days a week.")
+                        .font(.scaled(16)).foregroundColor(Theme.inkSoft)
+                    if !plan.note.isEmpty { Text("Note: \(plan.note)").font(.scaled(16)) }
+                    HelpText("Using it replaces \(profile.nickname)'s current sounds with these. Sounds no longer in the programme are switched off, not deleted, and all history is kept.")
+                    Button("Use this programme") { onDone(app.apply(plan, to: profile)) }.buttonStyle(.borderedProminent).disabled(usable.isEmpty)
+                    if usable.isEmpty { HelpText("None of the sounds in this code are in this version of the app. Check both devices are up to date.") }
+                } else if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    HelpText("That does not look like a programme code yet. Paste the whole message, including the part that starts with SP1.")
+                }
+            }
+            .padding(22).frame(maxWidth: 640).frame(maxWidth: .infinity)
+        }
+        .background(Theme.paper.ignoresSafeArea())
+    }
+}
+
+/// "Sounds – Listening": the sounds a child tells apart in the listening games, where to listen for them, how many
+/// sounds they choose between, and whether right answers go into their progress.
+struct ListeningSettings: View {
+    @EnvironmentObject var app: AppState
+    let profile: Profile
+    @State private var plan = ListeningPlan()
+    @State private var loaded = false
+    @State private var onlyOne = false
+    @State private var warned = false
+
+    private static let placeNames = ["alone": "On its own", "initial": "Start of words", "medial": "Middle of words", "final": "End of words"]
+
+    private func save(_ change: (inout ListeningPlan) -> Void) {
+        change(&plan)
+        app.repo.setSetting(ListeningRules.planKey(profile.id), plan.encode())
+        app.changed()
+    }
+
+    var body: some View {
+        let chosen = Set(plan.sounds)
+        let full = plan.sounds.count >= ListeningRules.maxSounds
+        // Blends are a production target only, and a sixth sound cannot be added.
+        let off = Set(app.pack.targetableSounds.map(\.id).filter { $0 == "sclusters" || (full && !chosen.contains($0)) })
+        VStack(alignment: .leading, spacing: 6) {
+            SectionTitle("Sounds – Listening (\(plan.sounds.count) of \(ListeningRules.maxSounds))")
+            HelpText("For the listening games. Choose two to five sounds to compare. The app says a word or a sound, and \(profile.nickname) taps the sound they hear.")
+            SoundGrid(selected: chosen, targetableOnly: true, disabled: off) { id in
+                save { p in
+                    if let i = p.sounds.firstIndex(of: id) { p.sounds.remove(at: i) } else { p.sounds.append(id) }
+                }
+                if plan.sounds.count == 1 && !warned { warned = true; onlyOne = true }
+            }
+            if plan.sounds.count == 1 {
+                Text("Choose at least one more sound, so there are two to compare.").font(.scaled(15, weight: .semibold)).foregroundColor(Palette.notYet)
+            }
+            Text("Where to listen for the sound").font(.scaled(16, weight: .semibold)).padding(.top, 6)
+            Flow {
+                ForEach(ListeningRules.places, id: \.self) { place in
+                    Chip(ListeningSettings.placeNames[place] ?? place, plan.places.contains(place)) {
+                        save { p in
+                            if p.places.contains(place) { if p.places.count > 1 { p.places.remove(place) } } else { p.places.insert(place) }
+                        }
+                    }
+                }
+            }
+            StepperRow(label: "Sounds to choose between", value: plan.choices, range: 2...5, step: 1,
+                       help: "How many sounds are shown each time. The right one is always there.") { v in save { $0.choices = v } }
+            SwitchRow(label: "Save right and wrong answers to progress", isOn: plan.save,
+                      help: "A grown-up's own turns are never saved.") { on in save { $0.save = on } }
+        }
+        .onAppear {
+            if !loaded { loaded = true; plan = ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profile.id))) }
+        }
+        .alert("Choose at least two sounds", isPresented: $onlyOne) {
+            Button("OK") {}
+        } message: {
+            Text("A listening game compares sounds, so it needs two or more. Add another sound and the listening games will be ready.")
         }
     }
 }

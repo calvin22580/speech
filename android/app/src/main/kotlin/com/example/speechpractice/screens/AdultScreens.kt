@@ -7,7 +7,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import android.app.Activity
+import com.example.speechpractice.audio.Mic
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -17,6 +29,8 @@ import com.example.speechpractice.core.*
 import com.example.speechpractice.core.Result
 import com.example.speechpractice.core.Target
 import com.example.speechpractice.data.Settings
+import com.example.speechpractice.data.Reminder
+import androidx.compose.foundation.horizontalScroll
 import com.example.speechpractice.data.addDemoChild
 import com.example.speechpractice.ui.*
 
@@ -43,11 +57,12 @@ fun AdultHomeScreen(app: AppState) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             if (!app.pack.release) Text(S.draftContent, fontSize = 14.sp, color = Palette.help, modifier = Modifier.padding(top = 8.dp))
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = { adding = true }, enabled = ent.canAddProfile(profiles.size)) { Text("＋ Add a child") }
+                Button(onClick = { adding = true }, enabled = ent.canAddProfile(profiles.size)) { Text("Add a child") }
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { app.go(Screen.BulkAdd) }, enabled = ent.isFull) { Text("Add several") }
+                OutlinedButton(onClick = { app.go(Screen.BulkAdd) }, enabled = ent.isTherapist) { Text("Add several") }
             }
-            if (!ent.canAddProfile(profiles.size)) Help("The free version has one child profile.")
+            if (!ent.canAddProfile(profiles.size)) Help(if (ent.plan == Plan.FAMILY) "The Family plan has up to ${Plans.FAMILY_MAX_PROFILES} children. The Therapist plan has no limit. See Settings, Purchases."
+                else "The free version has one child. See Settings, Purchases for the full version.")
             if (profiles.size > 4) OutlinedTextField(search, { search = it }, label = { Text("Search") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
             if (groups.isNotEmpty()) FlowRow(Modifier.padding(top = 8.dp)) {
                 Chip("Everyone", groupFilter == null) { groupFilter = null }
@@ -132,9 +147,16 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
     var deleting by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var sendPlan by remember { mutableStateOf(false) }
+    var addPlan by remember { mutableStateOf(false) }
 
     fun saveSettings(s: ProfileSettings) { app.repo.saveProfile(profile.copy(settings = s)); app.changed() }
     val s = profile.settings
+
+    val practice = remember(v) {
+        val now = System.currentTimeMillis()
+        PracticeDays.summary(app.repo.trials(profileId).map { it.localDay }.toSet(), now, app.tzOffsetMin(now), app.weeklyAim(profileId))
+    }
 
     AdultScaffold(profile.nickname, onBack = { app.back() }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
@@ -158,14 +180,16 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
                 }, enabled = nickname.isNotBlank()) { Text("Save") }
             }
 
+            Text(practice, fontSize = 16.sp, color = Theme.inkSoft, modifier = Modifier.padding(top = 10.dp))
+            app.programmeNote(profileId)?.let { Text("From your therapist: $it", fontSize = 16.sp, color = Theme.ink, modifier = Modifier.padding(top = 4.dp)) }
             Row(Modifier.padding(top = 12.dp)) {
-                Button(onClick = { app.go(Screen.Progress(profileId)) }) { Text("📈 Progress") }
+                Button(onClick = { app.go(Screen.Progress(profileId)) }) { Text("Progress") }
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = { scoredPicker = true }, enabled = active.isNotEmpty()) { Text("✅ Scored session") }
+                Button(onClick = { scoredPicker = true }, enabled = active.isNotEmpty()) { Text("Scored session") }
             }
             Help("In a scored session you mark each word as Correct, With help or Not yet. Children never see a score.")
 
-            SectionTitle("Sounds (${active.size} of ${Target.MAX_ACTIVE} active)")
+            SectionTitle("Sounds – Production (${active.size} of ${Target.MAX_ACTIVE} active)")
             if (targets.isEmpty()) Help("No sounds yet. Add one so ${profile.nickname} can play.")
             for (t in targets) {
                 CardBox(onClick = { app.go(Screen.TargetEditor(profileId, t.id)) }) {
@@ -182,16 +206,30 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
                 }
             }
             Row {
-                Button(onClick = { app.go(Screen.TargetEditor(profileId, null)) }, enabled = active.size < Target.MAX_ACTIVE) { Text("＋ Add a sound") }
+                Button(onClick = { app.go(Screen.TargetEditor(profileId, null)) }, enabled = active.size < Target.MAX_ACTIVE) { Text("Add a sound") }
                 Spacer(Modifier.width(8.dp))
                 if (active.isNotEmpty() && others.isNotEmpty()) OutlinedButton(onClick = { copying = true }) { Text("Copy sounds to…") }
             }
             OutlinedButton(onClick = { app.go(Screen.CustomWords(profileId)) }, modifier = Modifier.padding(top = 8.dp)) { Text("Own words and pictures") }
 
+            ListeningSettings(app, profile)
+
+            SectionTitle("Home programme")
+            Help("A therapist can send these sounds and settings to a family as a short code. The family adds the code here on their own device. The code holds no name and nothing about the child.")
+            Row {
+                OutlinedButton(onClick = { sendPlan = true }, enabled = active.isNotEmpty()) { Text("Send to a family") }
+                Spacer(Modifier.width(8.dp))
+                OutlinedButton(onClick = { addPlan = true }) { Text("Add a code") }
+            }
+
             SectionTitle("Practice settings")
             StepperRow("Words per game", s.trialsPerGame, 10..50, 5, { saveSettings(s.copy(trialsPerGame = it)) })
-            StepperRow("Say each word", s.repetitions, 1..5, 1, { saveSettings(s.copy(repetitions = it)) }, help = "How many times in a row the child says each word.")
-            StepperRow("Daily goal", s.dailyGoal, 20..200, 10, { saveSettings(s.copy(dailyGoal = it)) }, help = "Words per day. When it's reached the app suggests a break.")
+            Text("Say each word", fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
+            Row {
+                for (n in listOf(1, 3, 5)) Chip(if (n == 1) "Once" else "$n times", s.repetitions == n || (n == 3 && (s.repetitions == 2 || s.repetitions == 4))) { saveSettings(s.copy(repetitions = n)) }
+            }
+            Help("How many times the child says a word before their turn in the game.")
+            StepperRow("Daily goal", s.dailyGoal, 20..200, 10, { saveSettings(s.copy(dailyGoal = it)) }, help = "Words per day. It fills the rainbow on the child's home screen.")
             Text("Scoring buttons", fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
             Row {
                 Chip("Correct / With help / Not yet", s.scoringButtons == ScoringMode.THREE) { saveSettings(s.copy(scoringButtons = ScoringMode.THREE)) }
@@ -199,6 +237,25 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
             }
             SwitchRow("Show the written word", s.writtenWord, { saveSettings(s.copy(writtenWord = it)) }, help = "For children who are reading.")
             SwitchRow("Calm mode", s.calmMode, { saveSettings(s.copy(calmMode = it)) }, help = "Less movement and quieter effects.")
+            // The two microphone features ask for the microphone when switched on; if that is refused the switch stays off.
+            val micContext = LocalContext.current
+            var micWanted by remember { mutableStateOf("") }
+            var micRefused by remember { mutableStateOf(false) }
+            val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+                micRefused = !ok
+                if (ok) {
+                    val now = app.repo.profile(profileId)?.settings ?: s
+                    saveSettings(if (micWanted == "voice") now.copy(voiceTrigger = true) else now.copy(recordPlayback = true))
+                }
+            }
+            val micOk = Mic.allowed(micContext)
+            SwitchRow("Move on when the child speaks", s.voiceTrigger && micOk, { on ->
+                if (!on) saveSettings(s.copy(voiceTrigger = false)) else if (micOk) saveSettings(s.copy(voiceTrigger = true)) else { micWanted = "voice"; askMic.launch(Manifest.permission.RECORD_AUDIO) }
+            }, help = "The game moves on when it hears the child say something, so they don't need to press the button. It only listens for a voice. It does not check the word, and nothing is recorded or sent anywhere. Works best in a quiet room.")
+            SwitchRow("Record and listen back", s.recordPlayback && micOk, { on ->
+                if (!on) saveSettings(s.copy(recordPlayback = false)) else if (micOk) saveSettings(s.copy(recordPlayback = true)) else { micWanted = "record"; askMic.launch(Manifest.permission.RECORD_AUDIO) }
+            }, help = "Adds a microphone button so the child can hear themselves, then the model again. The recording is dropped as soon as it has played.")
+            if (micRefused) Text("The microphone is switched off for this app. Turn it on in the device's Settings, under Apps.", color = Palette.help, fontSize = 15.sp)
             SliderRow("Voice", s.voiceVolume) { saveSettings(s.copy(voiceVolume = it)) }
             SliderRow("Effects", s.effectsVolume) { saveSettings(s.copy(effectsVolume = it)) }
             SliderRow("Music", s.musicVolume) { saveSettings(s.copy(musicVolume = it)) }
@@ -226,6 +283,11 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
         }
     }
 
+    if (sendPlan) SendProgrammeDialog(app, profile, onClose = { sendPlan = false })
+    if (addPlan) AddProgrammeDialog(app, profile, onClose = { addPlan = false }) { count ->
+        addPlan = false
+        message = "Done. $count sound${if (count == 1) "" else "s"} set from the programme."
+    }
     message?.let { m -> AlertDialog(onDismissRequest = { message = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }) }
 
     if (deleting) ConfirmTypedDialog(
@@ -301,7 +363,7 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
                 FlowRow {
                     for ((id, name) in Games.names) {
                         OutlinedButton(onClick = { scoredPicker = false; app.go(Screen.Play(profileId, id, scored = true)) }, enabled = ent.canPlay(id), modifier = Modifier.padding(4.dp)) {
-                            Text(GAME_EMOJI.getValue(id) + " " + name)
+                            Text(name)
                         }
                     }
                 }
@@ -330,6 +392,8 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
     var excluded by remember { mutableStateOf(existing?.excludedSounds ?: emptySet()) }
     var weight by remember { mutableIntStateOf(existing?.weight ?: 1) }
     var hidden by remember { mutableStateOf(existing?.hiddenItemIds ?: emptySet()) }
+    // Start from what was saved, or from the ticks for the child's age (4–5: one and two syllables).
+    var lengths by remember { mutableStateOf(existing?.syllables?.ifEmpty { null } ?: if (profile.ageBand == AgeBand.YOUNG) setOf(1, 2) else setOf(1, 2, 3, 4)) }
     var confirmReplace by remember { mutableStateOf(false) }
     var showExcluded by remember { mutableStateOf(existing?.excludedSounds?.isNotEmpty() == true) }
 
@@ -340,7 +404,7 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
     val tooMany = activeOthers + validPositions.size > Target.MAX_ACTIVE
     val previews = validPositions.map { p ->
         val base = existing ?: Target("preview", profileId, sound ?: "", p, level, mode, startedAt = 0)
-        base.copy(soundId = sound ?: "", position = p, level = level, promptMode = mode, carrierStemId = stem, excludedSounds = excluded, hiddenItemIds = hidden)
+        base.copy(soundId = sound ?: "", position = p, level = level, promptMode = mode, carrierStemId = stem, excludedSounds = excluded, hiddenItemIds = hidden, syllables = lengths)
     }
     val identityChanged = existing != null && (existing.soundId != sound || existing.position != validPositions.firstOrNull() || existing.level != level)
 
@@ -350,7 +414,7 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
         } else {
             val p = validPositions.first()
             val base = if (identityChanged) app.repo.replaceTarget(existing, sound!!, p, level) else existing
-            app.repo.saveTarget(base.copy(promptMode = mode, carrierStemId = stem, excludedSounds = excluded, weight = weight, hiddenItemIds = hidden))
+            app.repo.saveTarget(base.copy(promptMode = mode, carrierStemId = stem, excludedSounds = excluded, weight = weight, hiddenItemIds = hidden, syllables = lengths))
         }
         app.changed(); app.back()
     }
@@ -377,14 +441,43 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
                 LevelPicker(level, def.cluster) { level = it }
                 PromptModePicker(mode) { mode = it }
 
+                if (level != Level.ISOLATION && previews.isNotEmpty()) {
+                    val counts = app.engine.syllableCounts(previews.first())
+                    SectionTitle("Word length")
+                    Row {
+                        for (n in PracticeEngine.SYLLABLE_BUCKETS) {
+                            val have = counts[n] ?: 0
+                            Box(Modifier.alpha(if (have == 0) 0.4f else 1f)) {
+                                Chip(if (n == 1) "1 syllable" else if (n == 4) "4+ syllables" else "$n syllables", n in lengths && have > 0) {
+                                    if (have > 0) lengths = if (n in lengths) (if (lengths.size > 1) lengths - n else lengths) else lengths + n
+                                }
+                            }
+                        }
+                    }
+                    val total = previews.sumOf { app.engine.poolSize(it, profile.ageBand, custom) }
+                    Text(if (total == 1) "1 word matches" else "$total words match", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (total < 5) Palette.help else Palette.primary)
+                    Help("Tick the word lengths to practise. Greyed-out lengths have no words for this sound and position.")
+                }
+
                 if (level == Level.CARRIER && previews.isNotEmpty()) {
                     SectionTitle("Carrier phrase")
-                    val auto = app.engine.defaultCarrierStem(previews.first())
+                    val suitable = app.engine.carrierStems(previews.first())
                     FlowRow {
-                        Chip("Automatic: \"${auto.text.replace("___", "…")}\"", stem == null) { stem = null }
+                        Chip("Mixed", stem == null) { stem = null }
                         for (c in app.pack.carrierStems) Chip("\"${c.text.replace("___", "…")}\"", stem == c.id) { stem = c.id }
                     }
-                    Help("Automatic picks a phrase without the target sound, so the child can focus on the word.")
+                    Help(
+                        if (stem != null) "The same phrase every time."
+                        else "Mixed changes the phrase every time and never uses one twice in a row: " + suitable.joinToString(", ") { "\"" + it.text.replace("___", "…") + "\"" } +
+                            ". Phrases with the target sound, its partner sound (like k and g) or a left-out sound are not used.",
+                    )
+                }
+                if (level == Level.TWO_WORD && previews.isNotEmpty()) {
+                    val mods = app.engine.modifiers(previews.first())
+                    val before = mods.firstOrNull { !it.after }?.text ?: "big"
+                    val after = mods.firstOrNull { it.after }?.text ?: "jumping"
+                    SectionTitle("Two-word phrases")
+                    Help("A describing word before (\"$before …\") or an action word after (\"… $after\"), changing every time. The picture acts the phrase out. Words used: " + mods.joinToString(", ") { it.text } + ".")
                 }
 
                 SwitchRow("Practise this sound more often", weight > 1, { weight = if (it) 2 else 1 }, help = "Comes up about twice as often as the others.")
@@ -396,7 +489,7 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
                     val items = remember(t, profile.ageBand) { app.engine.itemsFor(t, profile.ageBand, includeHidden = true) }
                     val usable = app.engine.poolSize(t, profile.ageBand, custom)
                     SectionTitle("Words: ${ReportHtml.targetLabel(app.pack, t)} ($usable)")
-                    if (level == Level.ISOLATION) Help("Uses the sound card: ${def.card?.emoji ?: ""} ${def.card?.name ?: def.label}.")
+                    if (level == Level.ISOLATION) Help("Uses the sound card: ${def.card?.name ?: def.label}.")
                     else {
                         if (usable < 5) Text("Only $usable words fit these choices. Try a different level, fewer left-out sounds, or add your own words.", color = Palette.help, fontSize = 15.sp)
                         Help("Tap a word to hide it (for example, if the child doesn't know it). Tap again to bring it back.")
@@ -405,7 +498,7 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
                                 val isHidden = item.id in hidden
                                 FilterChip(
                                     selected = !isHidden, onClick = { hidden = if (isHidden) hidden - item.id else hidden + item.id },
-                                    label = { Text(item.image + " " + item.text + if (isHidden) " (hidden)" else "", fontSize = 15.sp) },
+                                    label = { Text(item.text + if (isHidden) " (hidden)" else "", fontSize = 15.sp) },
                                     modifier = Modifier.padding(end = 6.dp),
                                 )
                             }
@@ -503,7 +596,7 @@ fun GroupOverviewScreen(app: AppState) {
                             AvatarBubble(app.avatar(p.avatarId), 36.dp)
                             Column(Modifier.padding(start = 8.dp)) {
                                 Text(p.nickname, fontWeight = FontWeight.SemiBold)
-                                if (review) MetaText("⭐ Ready for review")
+                                if (review) MetaText("Ready for review")
                                 if (targets.isEmpty()) MetaText("No sounds chosen")
                             }
                         }
@@ -527,6 +620,7 @@ fun DeviceSettingsScreen(app: AppState) {
     var pinDialog by remember { mutableStateOf(false) }
     var recovery by remember { mutableStateOf<String?>(null) }
     var deleting by remember { mutableStateOf(false) }
+    var plans by remember { mutableStateOf(app.showPlansOnOpen.also { app.showPlansOnOpen = false }) }
     val backupsOn = remember(v) { app.repo.setting(Settings.BACKUPS) != "off" }
     val ent = remember(v) { app.entitlements() }
 
@@ -535,9 +629,29 @@ fun DeviceSettingsScreen(app: AppState) {
             SectionTitle("Scoring buttons")
             Help("Which side of the screen the adult's scoring buttons sit, so they're easy to reach.")
             Row {
-                Chip("Left", app.barOnLeft) { app.barOnLeft = true }
-                Chip("Right", !app.barOnLeft) { app.barOnLeft = false }
+                Chip("Left or top", app.barOnLeft) { app.barOnLeft = true }
+                Chip("Right or bottom", !app.barOnLeft) { app.barOnLeft = false }
             }
+
+            SectionTitle("Daily practice reminder")
+            Help("One quiet reminder a day for the grown-up. It never names a child and is skipped on days when someone has already practised.")
+            val context = LocalContext.current
+            val reminderHour = remember(v) { Reminder.hour(app.repo) }
+            var reminderRefused by remember { mutableStateOf(false) }
+            var wantedHour by remember { mutableStateOf<Int?>(null) }
+            fun setReminder(hour: Int?) {
+                app.repo.setSetting(Settings.REMINDER_HOUR, hour?.toString()); Reminder.schedule(context, hour); app.changed()
+            }
+            val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+                if (ok) setReminder(wantedHour) else reminderRefused = true
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                Chip("Off", reminderHour == null) { reminderRefused = false; setReminder(null) }
+                for ((hour, label) in Reminder.hours) Chip(label, reminderHour == hour) {
+                    if (Reminder.allowed(context)) setReminder(hour) else { wantedHour = hour; askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                }
+            }
+            if (reminderRefused) Help("Notifications are switched off for this app. Allow them in the device's Settings, then choose a time again.")
 
             SectionTitle("Switching player")
             Row {
@@ -564,8 +678,19 @@ fun DeviceSettingsScreen(app: AppState) {
                 help = "When on, the app's data is included in your own Android backup (to your Google account) if you use it. Nothing is sent to us.")
 
             SectionTitle("Purchases")
-            Text(if (ent.isFull) "Full version" else "Free version", fontSize = 16.sp)
-            Help("Purchasing and restoring purchases will appear here in a later version.")
+            if (ent.selling) {
+                Text("${Plans.name(ent.plan)} plan", fontSize = 16.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { plans = true }) { Text(if (ent.isFull) "See plans" else "See plans and start a free week") }
+                    if (ent.isFull) {
+                        val uri = LocalUriHandler.current
+                        OutlinedButton(onClick = { runCatching { uri.openUri("https://play.google.com/store/account/subscriptions") } }) { Text("Manage or cancel") }
+                    }
+                }
+            } else {
+                Text("Everything is unlocked in this test version.", fontSize = 16.sp)
+                OutlinedButton(onClick = { plans = true }) { Text("See the plans that will be on sale") }
+            }
 
             if (!app.pack.release) {
                 SectionTitle("Testing")
@@ -579,6 +704,7 @@ fun DeviceSettingsScreen(app: AppState) {
         }
     }
 
+    if (plans) PlansDialog(app, ent, onClose = { plans = false })
     if (pinDialog) {
         var pin by remember { mutableStateOf("") }
         var pin2 by remember { mutableStateOf("") }
@@ -631,7 +757,7 @@ fun AboutScreen(app: AppState) {
             Text("App ${app.appVersion} · Word list ${app.pack.version}${if (app.pack.release) "" else " (draft)"}", fontSize = 16.sp)
             if (!app.pack.release) Text(S.draftContent, fontSize = 14.sp, color = Palette.help)
             SectionTitle("Licences")
-            Text("Built with Android Jetpack libraries (Apache License 2.0). Pictures use your device's emoji font. Spoken words use your device's text-to-speech voice.", fontSize = 14.sp)
+            Text("Built with Android Jetpack libraries (Apache License 2.0). Fonts: Nunito and Andika (SIL Open Font License). Pictures and recorded voice were made for this app; words without a recording use your device's voice.", fontSize = 14.sp)
             SectionTitle("Help and contact")
             Text("Support contact: to be added before release.", fontSize = 14.sp, color = Palette.muted)
         }
@@ -681,3 +807,200 @@ fun CustomWordsScreen(app: AppState, profileId: String) {
     }
 }
 
+
+// ---- Plans and purchases (LIC-01..03). Always behind the grown-ups' gate, never shown to a child.
+
+@Composable
+fun PlansDialog(app: AppState, ent: Entitlements, onClose: () -> Unit) {
+    val store = LocalStore.current
+    val activity = LocalContext.current as? Activity
+    val uri = LocalUriHandler.current
+    LaunchedEffect(Unit) { store?.load() }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = Theme.paper) {
+            Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Choose a plan", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Theme.ink, modifier = Modifier.weight(1f))
+                        OutlinedButton(onClick = onClose) { Text("Close") }
+                    }
+                    Text("Try everything free for ${Plans.TRIAL_DAYS} days. Cancel any time in that week and you pay nothing.", fontSize = 16.sp, color = Theme.inkSoft)
+                    if (!ent.selling) Help("This is a test version, so everything is already unlocked and buying is switched off.")
+
+                    @Composable
+                    fun card(plan: Plan, owned: Boolean, canBuy: Boolean, points: List<String>) {
+                        Surface(shape = RoundedCornerShape(18.dp), color = androidx.compose.ui.graphics.Color.White,
+                            border = BorderStroke(if (owned) 2.dp else 1.dp, if (owned) Theme.brand else Theme.line), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(Plans.name(plan), fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Theme.ink, modifier = Modifier.weight(1f))
+                                    Text(if (plan == Plan.FREE) "No charge" else store?.price(plan) ?: "", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Theme.brandDark)
+                                }
+                                for (p in points) Text("✓  $p", fontSize = 16.sp, color = Theme.ink)
+                                if (owned) Text("This is your plan", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Theme.brandDark)
+                                else if (plan != Plan.FREE) Button(onClick = { if (activity != null) store?.buy(activity, plan) },
+                                    enabled = canBuy && store?.busy == false) { Text("Start ${Plans.TRIAL_DAYS} days free") }
+                            }
+                        }
+                    }
+                    card(Plan.FAMILY, ent.selling && ent.plan == Plan.FAMILY, ent.selling && ent.plan == Plan.FREE, listOf(
+                        "Every sound and all six games",
+                        "Up to ${Plans.FAMILY_MAX_PROFILES} children, each with their own progress",
+                        "Playing together, sticker book and rewards",
+                        "Progress charts and a note to share with your therapist",
+                    ))
+                    card(Plan.THERAPIST, ent.selling && ent.plan == Plan.THERAPIST, ent.selling && ent.plan != Plan.THERAPIST, listOf(
+                        "Everything in Family",
+                        "As many children as you need, in groups",
+                        "Add several children at once",
+                        "Scored sessions, reports and exports for your records",
+                    ))
+                    card(Plan.FREE, ent.selling && ent.plan == Plan.FREE, false, listOf("One child", "Two games: Ladder Climb and Balloon Pop", "Two sounds: k and s"))
+
+                    OutlinedButton(onClick = { store?.restore() }, enabled = store?.busy == false) { Text("Restore purchases") }
+                    Help("Plans renew each year until cancelled. After the free week the yearly price is charged to your Google account. Cancel at least a day before it renews, in Google Play under Payments and subscriptions. Buying is for grown-ups only and nothing is ever sold inside the children's games.")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { runCatching { uri.openUri(S.privacyUrl) } }) { Text("Privacy policy") }
+                        TextButton(onClick = { runCatching { uri.openUri(S.termsUrl) } }) { Text("Terms of use") }
+                    }
+                }
+            }
+        }
+    }
+    store?.message?.let { m ->
+        AlertDialog(onDismissRequest = { store?.message = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { store?.message = null }) { Text("OK") } })
+    }
+}
+
+// ---- Home programme: send (therapist) and add (family)
+
+private fun programmeLine(t: ProgrammeTarget): String {
+    val where = when (t.position) { Position.INITIAL -> "Start"; Position.MEDIAL -> "Middle"; Position.FINAL -> "End" }
+    return "\u201C${t.soundId}\u201D · $where · ${ReportHtml.levelName(t.level)}"
+}
+
+@Composable
+private fun ProgrammeSheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = Theme.paper) {
+            Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Theme.ink, modifier = Modifier.weight(1f))
+                        OutlinedButton(onClick = onClose) { Text("Close") }
+                    }
+                    content()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SendProgrammeDialog(app: AppState, profile: Profile, onClose: () -> Unit) {
+    var days by remember { mutableIntStateOf(5) }
+    var note by remember { mutableStateOf("") }
+    var copied by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val plan = app.programmeFor(profile, days, note)
+    val code = plan.encode()
+    val text = "Speech practice programme. In Speech Practice for Kids open the grown-ups' area, choose your child, then Home programme, Add a code, and paste this whole message:\n\n$code"
+    ProgrammeSheet("Send a home programme", onClose) {
+        Help("This sends ${profile.nickname}'s active sounds, words per game and how many times to say each word. It does not send a name or any practice history.")
+        for (t in plan.targets) Text(programmeLine(t), fontSize = 17.sp)
+        SectionTitle("Practice days each week")
+        Row { for (d in 3..7) Chip("$d", days == d) { days = d } }
+        SectionTitle("A note for the family (optional)")
+        OutlinedTextField(note, { note = it.take(HomeProgramme.MAX_NOTE) }, placeholder = { Text("For example: five minutes after tea") }, modifier = Modifier.fillMaxWidth())
+        SectionTitle("The code")
+        Surface(color = androidx.compose.ui.graphics.Color.White, shape = RoundedCornerShape(10.dp)) {
+            Text(code, fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.padding(10.dp).fillMaxWidth())
+        }
+        Row {
+            Button(onClick = {
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+                runCatching { context.startActivity(android.content.Intent.createChooser(send, "Send programme")) }
+            }) { Text("Send") }
+            Spacer(Modifier.width(8.dp))
+            OutlinedButton(onClick = {
+                val clip = context.getSystemService(android.content.ClipboardManager::class.java)
+                clip?.setPrimaryClip(android.content.ClipData.newPlainText("Speech practice programme", text))
+                copied = true
+            }) { Text(if (copied) "Copied" else "Copy") }
+        }
+    }
+}
+
+@Composable
+fun AddProgrammeDialog(app: AppState, profile: Profile, onClose: () -> Unit, onDone: (Int) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val plan = remember(text) { HomeProgramme.decode(text) }
+    val usable = plan?.targets?.filter { app.pack.soundById[it.soundId]?.targetable == true }.orEmpty()
+    ProgrammeSheet("Add a home programme", onClose) {
+        Help("Paste the message or code your therapist sent. It starts with SP1.")
+        OutlinedTextField(text, { text = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp),
+            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace))
+        OutlinedButton(onClick = {
+            val clip = context.getSystemService(android.content.ClipboardManager::class.java)
+            clip?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.let { text = it }
+        }) { Text("Paste") }
+        if (plan != null) {
+            SectionTitle("This programme")
+            for (t in usable) Text(programmeLine(t), fontSize = 17.sp)
+            Text("${plan.trialsPerGame} words per game, each said ${if (plan.repetitions == 1) "once" else "${plan.repetitions} times"}. Aim: ${plan.daysPerWeek} days a week.",
+                fontSize = 16.sp, color = Theme.inkSoft)
+            if (plan.note.isNotEmpty()) Text("Note: ${plan.note}", fontSize = 16.sp)
+            Help("Using it replaces ${profile.nickname}'s current sounds with these. Sounds no longer in the programme are switched off, not deleted, and all history is kept.")
+            Button(onClick = { onDone(app.applyProgramme(plan, profile)) }, enabled = usable.isNotEmpty()) { Text("Use this programme") }
+            if (usable.isEmpty()) Help("None of the sounds in this code are in this version of the app. Check both devices are up to date.")
+        } else if (text.isNotBlank()) {
+            Help("That does not look like a programme code yet. Paste the whole message, including the part that starts with SP1.")
+        }
+    }
+}
+
+/**
+ * "Sounds – Listening": the sounds a child tells apart in the listening games, where to listen for them, how many
+ * sounds they choose between, and whether right answers go into their progress.
+ */
+@Composable
+fun ListeningSettings(app: AppState, profile: Profile) {
+    var plan by remember { mutableStateOf(ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profile.id)))) }
+    var onlyOne by remember { mutableStateOf(false) }
+    var warned by remember { mutableStateOf(false) }
+    fun save(next: ListeningPlan) {
+        plan = next
+        app.repo.setSetting(ListeningRules.planKey(profile.id), next.encode())
+        app.changed()
+    }
+    val placeNames = mapOf("alone" to "On its own", "initial" to "Start of words", "medial" to "Middle of words", "final" to "End of words")
+    val chosen = plan.sounds.toSet()
+    val full = plan.sounds.size >= ListeningRules.MAX_SOUNDS
+    // Blends are a production target only, and a sixth sound cannot be added.
+    val off = app.pack.targetableSounds.map { it.id }.filter { it == "sclusters" || (full && it !in chosen) }.toSet()
+
+    SectionTitle("Sounds – Listening (${plan.sounds.size} of ${ListeningRules.MAX_SOUNDS})")
+    Help("For the listening games. Choose two to five sounds to compare. The app says a word or a sound, and ${profile.nickname} taps the sound they hear.")
+    SoundGrid(app, chosen, { id ->
+        val next = plan.copy(sounds = if (id in plan.sounds) plan.sounds - id else plan.sounds + id)
+        save(next)
+        if (next.sounds.size == 1 && !warned) { warned = true; onlyOne = true }
+    }, targetableOnly = true, disabled = off)
+    if (plan.sounds.size == 1) Text("Choose at least one more sound, so there are two to compare.", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.notYet)
+    Text("Where to listen for the sound", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+    FlowRow {
+        for (place in ListeningRules.places) Chip(placeNames[place] ?: place, place in plan.places) {
+            if (place !in plan.places) save(plan.copy(places = plan.places + place))
+            else if (plan.places.size > 1) save(plan.copy(places = plan.places - place))
+        }
+    }
+    StepperRow("Sounds to choose between", plan.choices, 2..5, 1, { save(plan.copy(choices = it)) }, help = "How many sounds are shown each time. The right one is always there.")
+    SwitchRow("Save right and wrong answers to progress", plan.save, { save(plan.copy(save = it)) }, help = "A grown-up's own turns are never saved.")
+    if (onlyOne) AlertDialog(
+        onDismissRequest = { onlyOne = false },
+        title = { Text("Choose at least two sounds") },
+        text = { Text("A listening game compares sounds, so it needs two or more. Add another sound and the listening games will be ready.") },
+        confirmButton = { TextButton(onClick = { onlyOne = false }) { Text("OK") } },
+    )
+}

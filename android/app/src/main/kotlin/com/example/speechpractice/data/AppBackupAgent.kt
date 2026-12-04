@@ -23,6 +23,7 @@ object Settings {
     const val PIN_RECOVERY = "pin_recovery"
     const val SWITCHING = "profile_switching" // children | adults (SET-10)
     const val BACKUPS = "backups" // on | off (SET-11)
+    const val REMINDER_HOUR = "reminder_hour" // hour of the day for the daily practice reminder, or absent for none
     const val LOCKED_PROFILE = "locked_profile" // PRF-05
     const val LAST_PROFILE = "last_profile"
     fun seenGame(profileId: String, gameId: String) = "seen:$profileId:$gameId"

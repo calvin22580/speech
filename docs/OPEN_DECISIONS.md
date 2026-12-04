@@ -18,16 +18,71 @@ What still has to be decided or supplied before the apps can go to the stores. E
 
 | # | Decision or item | Current placeholder | Where |
 |---|---|---|---|
-| 8 | **Recorded voice.** The spec calls for a voice actor. The apps currently use the device's en-GB text-to-speech for words and instructions. Lines meant for recording are grouped at the top of the strings file. | Text-to-speech | `S` in `Strings.kt` and `Strings.swift`; `audio_file` column in the word bank |
-| 9 | **Artwork.** Word pictures, avatars, stickers and the game boards use emoji and simple drawn shapes. Commissioned artwork would replace the `image_file` column values and the game drawings. | Emoji | `content/wordbank.csv`, `content/config.json`, `Games.kt`, `Games.swift` |
-| 10 | **App icon.** A simple speech-bubble icon made for development. | Placeholder icon | `android/app/src/main/res/mipmap-anydpi-v26`, `ios/SpeechPractice/Assets.xcassets/AppIcon.appiconset` |
+| 8 | **Recorded voice.** Words, sentences and instructions are recorded with one British voice (Gemini speech, voice `en-gb-tutor-13`). Anything without a recording falls back to the device voice. Still to do: finish the recording run, and record the isolated speech sounds ("sss", "k, k, k") with a therapist, because a synthetic voice cannot be trusted for single sounds. | Recorded clips plus device-voice fallback | `content/assets/audio`, `content/voice_lines.json`, `tools/gen_audio.py` |
+| 9 | **Artwork.** Every word, avatar, sticker, game and background has an illustration in one picture-book style, generated for this app. A therapist and a parent should look through them for anything confusing; single pictures can be redrawn with `tools/gen_images.py --ids`. | Generated illustrations | `content/assets/images`, `content/image_prompts.json`, `content/extra_images.json` |
+| 10 | **App icon.** Pip the parrot on yellow. | Chosen for now | `android/app/src/main/res/mipmap-*`, `ios/SpeechPractice/Assets.xcassets/AppIcon.appiconset` |
 | 11 | **Background music.** There is a Music volume setting, but no music is included. Either add music or remove the setting. | Setting only | Practice settings in both apps |
 | 12 | **Accent.** Transcriptions follow southern standard British English, with accent flags on words that commonly differ (for example glottal stops for "t"). Confirm this is right for the intended users. | Southern standard British | `content/wordbank.csv` |
 
+## Choices made during the premium redesign (easy to revisit)
+
+- **Mascot:** Pip, a green parrot who listens and copies.
+- **Voice:** `en-gb-tutor-13`, a warm, clear southern British voice. Sentences such as "I can see a cat" are joined from a recorded opener and the recorded word.
+- **Picture style:** soft gouache and cut-paper on white.
+- **Fonts:** Nunito for the interface, Andika for words a child reads (both SIL Open Font License).
+- **Sound effects:** made for the app with `tools/gen_sfx.py`. No background music yet.
+- **Where pictures and recordings live:** in this repository under `content/assets`. The repository is public, so move them to private storage before launch if they should not be freely copied.
+- **Plans and prices:** not built yet. Suggested: Free, Family about £39.99 a year, Therapist about £79.99 a year.
+
+## Tester feedback, round one (30 November 2026)
+
+The person the app is for tried the first build and sent a list of changes. What was done with each:
+
+**Built in this round**
+
+- **Word length:** each sound has tick boxes for 1, 2, 3 and 4+ syllables. The child's age sets the starting ticks (ages 4 to 5 start with one and two syllables). A live "14 words match" count sits underneath, and lengths with no words are greyed out.
+- **Pictures that did not match:** the "t" sound card showed a tooth for "toes" because the example word had no picture of its own. Example words now get their own picture. 19 word pictures were redrawn after an automatic check. Still worth a second look by eye: seed, beach, thigh.
+- **Grown-ups' gate:** once a PIN is set, the PIN pad is shown straight away. The sum stays for first use and for "Forgot PIN". Three wrong tries then a wait, shared across both. The app says "Ask a grown-up to help" when a child taps the Adults button.
+- **Carrier phrases:** ten phrases now, including "This is my", "There's a" and "I have a". "Mixed" rotates them and never uses one twice in a row; one fixed phrase can still be chosen. Phrases containing the target sound, its partner sound (k/g, t/d, s/z, f/v, the two "th" sounds, p/b, ch/j, sh/zh) or a left-out sound are skipped. Phrases carry a small symbol and a category so "I'm holding a" is not used with things you cannot hold. Plural words are left out at phrase levels.
+- **Two-word phrases:** a describing word before (15 of them, no numbers) or an action word after (10 "-ing" words). The picture acts the phrase out: it is recoloured, resized or animated. The same sound filter applies.
+- **Voice:** already a female British voice (`en-gb-tutor-13`).
+- **More for the child to do:** Ladder Climb: tap the dice to roll, tap to hop square by square, ladders and slides now visibly join two squares, surprise squares sparkle. Rocket: two big choices for each part, picked for the child after 5 seconds. Monster: two or three cards on the table (by age), the child chooses, the rest stay, and a card passed over twice comes next. If nobody taps for a few seconds the game moves on by itself.
+- **Say each word:** once, 3 times or 5 times.
+- **Practised words:** the strip of small pictures during play is gone (stars only). The end screen shows the words as large pictures with "Look at all the words you said!".
+- **Word card:** a new word zooms in, then docks in a side panel so the game stays visible. Tap the docked card to make it big again.
+- **Pause and Home:** pause sits above everything, including the word card. Home is in the pause menu inside games and in the same corner elsewhere. "Change player" stays a separate button on the hub.
+- **Hide a word:** a small button on the word card, behind the grown-ups' gate.
+- **Stickers:** tap a placed sticker to pick it up again; Undo steps back. Each sticker can be stuck once. Ten stickers fill a page; a full page comes alive and opens the next (four pages). At most three game stickers a day, plus one for reaching the daily goal.
+
+**Decisions made on Calvin's behalf (easy to change)**
+
+- The partner-sound filter is always on rather than a setting.
+- Sticker limits: 3 a day, 10 a page, 4 pages.
+- Monster hand: 2 cards for ages 4 to 5, 3 for ages 6 to 8.
+- The describing and action words, their picture effects and the phrase categories are in `content/config.json`.
+
+**Left for a later round**
+
+- Interactive map with a walking character, and finished rockets parked on it.
+- Adults joining in and group play (turns, "whose turn" banner, team mode).
+- Portrait layout with an orientation lock. The child area is landscape only for now.
+- Voice trigger (moving on when the child speaks).
+- Therapist caseload and home programmes.
+- Recording the child and playing it back on the device.
+- The suggestions about Flutter and a hired illustrator were noted as ideas only.
+
+## Round two, build 4: playing together and voice
+
+- **Playing together:** the game setup has a "Who's playing?" row. Tap in up to three more players: other children, or a grown-up. Players take turns and a banner in the word panel shows whose turn it is. Each child gets words from their own sounds, and their own stars, stickers and progress.
+- **Everyone works on one shared goal** (one ladder, one rocket, one monster), so nobody loses. There is no competitive mode.
+- **A grown-up joining in** takes a turn like anyone else and says the word as a model. Their turns are not logged. (The plan offered a choice of "turn without a word"; that was dropped because two of the games are about choosing a word card.)
+- **Shared boards (Pairs):** the cards are shared out between the children's word lists. A child who turns over another child's card still says it, but it is not counted as their practice.
+- **Voice trigger** ("Move on when the child speaks"): a setting for each child, off to start with. It listens for loudness only, waits for the child to speak and then pause, and counts that as pressing the button. It is not used when grown-up scoring is on. The microphone is closed while the app is talking.
+- **Record and listen back:** a setting for each child, off to start with. A microphone button records one go, plays it back, then plays the model again. The sound is dropped straight after.
+- **Microphone permission** is asked for only when a grown-up switches one of those settings on. The store listings and privacy wording need a line about it.
+
 ## Later (built as switches, off for now)
 
-- **Two players on one device** (`FeatureFlags.multiplayer`). The data model already records seats per session.
-- **Voice trigger** (`FeatureFlags.voiceTrigger`): moving on when the child speaks, without judging the speech.
 - **School edition** (`FeatureFlags.edition`): group features are already available in the grown-ups' area.
 - **Further sounds** (p, b, m, n, ng, h, w, y, v, z, voiced th) are defined in `content/config.json` as phase 2 and hidden from target selection.
 - **More languages and accents**: interface strings are kept in one file per app for translation, and content packs carry a locale.
@@ -35,3 +90,81 @@ What still has to be decided or supplied before the apps can go to the stores. E
 ## Not yet done
 
 - The iOS app has been compiled and its shared logic tested on GitHub's Macs, but it has not yet been run on a real iPhone or iPad. The Android app has been built but not yet tested across a range of devices. Both need hands-on testing (see the release checklist in [build and release](BUILD_AND_RELEASE.md)).
+
+## Purchases (decided on Calvin's behalf, 30 November 2026)
+
+- **Plans:** Free (one child, Ladder Climb and Balloon Pop, sounds k and s), Family at about £39.99 a year (everything, up to four children), Therapist at about £79.99 a year (no limit on children, add several at once). Each paid plan starts with a 7 day free trial. Prices shown in the app come from the store.
+- **Product ids (same on both stores):** `uk.speechpractice.app.family.yearly` and `uk.speechpractice.app.therapist.yearly`, both yearly auto-renewing subscriptions in one subscription group, Therapist ranked above Family, each with a one week free introductory offer.
+- **Still switched off:** `FeatureFlags.enforceTrial` stays false until the two products exist in App Store Connect and Play Console, so testers keep everything unlocked. Settings, Purchases shows the plans page either way.
+- **Where buying lives:** only in the grown-ups' area (Settings, Purchases), never in the children's games. Restore purchases and a link to manage or cancel are on the same page.
+- **Not done yet:** privacy policy and terms pages at the addresses in `Strings` (store readiness step), and the products themselves in the two stores.
+
+## Guided first session and home practice (decided on Calvin's behalf, 30 November 2026)
+
+- **Guided first session:** setup now ends with four short tips for the grown-up and a "Start the first game" button that goes straight into Ladder Climb with the new child. "Not now" goes to the usual first screen.
+- **Daily reminder:** off by default. A grown-up can choose morning, after school or evening in Settings. It is a local notification, never names a child, and on Android is skipped on days when someone has already practised (iOS cannot check at that moment, so it always shows).
+- **Practice days:** each child's page in the grown-ups' area shows "Practised on N of the last 7 days" and the run of days in a row. This is deliberately not shown to the child: streaks that a child can "lose" are the kind of nudge the UK children's code advises against, and the child already has the daily rainbow and stickers.
+- **Weekly targets set by the therapist** arrive with the therapist package (build 6), where a home programme can be sent to the parent's device.
+
+## Map and home programme (decided on Calvin's behalf, 1 December 2026)
+
+- **Map:** the child's home screen is now a map. Each game is a place along a dotted path, the child's friend stands at the last place chosen and walks to the next one tapped, and the last three rockets the child finished in Rocket Builder are parked beside the rocket place. It uses the existing pictures, so no new artwork was bought. The same layout stacks into two columns when the screen is tall, ready for portrait.
+- **Home programme:** a therapist can send a child's active sounds, words per game, repetitions, a weekly aim (3 to 7 days) and a short note to a family as a code that starts with `SP1-`. The family pastes it under the child's page, Home programme, Add a code. The code holds no name and no history. Applying it switches off sounds that are not in the programme (never deletes them). No accounts and no server are involved.
+- **Not built yet from the therapist package:** sending progress back as a file that the therapist's app can read in (families can already share the PDF or spreadsheet report), and keeping recordings of a child's speech. Keeping recordings would change the privacy promise ("never saved"), so it needs Calvin's decision before any work.
+- **Portrait:** still to do. Each game needs its own tall layout, checked on a real simulator.
+
+## Upright (portrait) play
+
+Testers asked to play with the device held upright. Decisions made on Calvin's behalf:
+
+- Every screen now turns with the device, on phones and tablets. The earlier rule (child area sideways only) is dropped.
+- Upright, the word card sits in a strip under the game instead of at the side, and the grown-up's scoring buttons run along the bottom.
+- The home screen, sticker book, end screen and game set-up stack their panels when upright. The map runs down the screen in two columns.
+- The sticker book keeps sticker positions as a share of the page, so a page looks slightly different upright and sideways.
+- A family that wants one orientation can use the device's own rotation lock. There is no separate setting in the app.
+
+## Round three tester feedback (December 2026)
+
+Decisions made on Calvin's behalf while working through the sixteen points. Each can be changed.
+
+- **Grown-up buttons when playing together.** The score buttons now work on every turn. On a turn that is nobody's practice (a grown-up joining in, or a card from another child's sounds) any button simply moves the game on and nothing is recorded.
+- **Names under the pictures** on the "who is playing" row, in small letters. "A grown-up" is shortened to "Grown-up" so it fits.
+- **Ladder.** Every player, the grown-up included, has their own counter on the same board. One player, picked at random each game, is quietly steered to the star; the others finish below it. The game still ends after the usual number of words, so everyone gets their turns. An arrow points at the dice when it is time to roll. The next square lights up and that square is tapped to hop (if nobody taps for nine seconds the game hops for them, so it cannot get stuck). Presents move the counter on two or three squares, or now and then back one or two. An extra roll was not used, because it would change how many words are practised.
+- **Bigger ladder with adult scoring on.** On phones the scoring bar is slimmer (118 points instead of 150), the word panel is a little narrower and the dice strip shrinks, which makes each square about a third bigger.
+- **Pairs.** Each player turns two cards, then the turn passes, match or not. The board has half as many pairs as the practice amount (ten pairs, twenty cards, at the default of twenty words; never more than ten pairs) and the game runs until every pair is found, however many words that takes. The row of stars counts pairs found. On small screens the star pile at the side makes way so the cards stay big enough to tap.
+- **Results at the end.** Treasure dig shows the diamonds each player found; the ladder says who reached the star first; pairs shows who found the most. Treasure dig: about four in ten finds are diamonds, and three diamonds in a line (across, down or slanting) earn three bonus points.
+- **Balloon pop.** Balloons now float up and sway, so they have to be caught. Every pop drops a prize into a tray, and every fifth balloon is golden and sets off a shower of stars.
+- **Rocket.** The sky shows where the rocket is going. After blast-off the rocket lands on that planet and the game says so, then explains that a new rocket is built there to fly on to the next one. Each new rocket has a different shape (classic, slim, chunky) and the ground changes to the planet it stands on. Planets in order: the Moon, the red planet, the ringed planet, the ice planet, the green planet.
+- **Lowering the keyboard.** A "Done" button sits just above the keyboard everywhere in the app; on iPhone a tap outside a text box lowers it too.
+- **Hide and Seek (new game).** Each player's animal friend hides behind one of the picture cards. Tap a card, say the word, and the card lifts to show who, if anyone, is there. Playing together, finding someone else's friend earns a point. When everyone has been found the friends hide again behind new pictures, and the last word of a game always finds someone so it ends on a happy note.
+- **Caterpillar (new game).** One new part for every word, and the child picks each part from two choices (if they wait, one is picked). Tester notes spoke of "legs": one part counts as one leg. The caterpillar is saved for each child and carries on growing in the next game. At 50, 70 and 100 parts a pop-up shows the number and asks whether to add the tail or keep going; at 150 the tail goes on by itself. A finished caterpillar can be saved to the device's photos, and the next game starts a new one.
+- **Silly Sentences (new game).** Four boxes: who, doing, what and where. The child's own practice words are shared across the boxes and topped up with ready-made filler words. Each practice word is said as it goes in. The finished sentence is shown big with its pictures, the child is asked to say it, and a button saves it to photos. The app does not read the sentence aloud, because it would need the computer voice.
+- **Saving pictures.** The first save asks the device's permission to add to photos. Nothing is uploaded.
+- **Map.** The map is now a land bigger than the screen that can be dragged in any direction, with a road joining the nine games, trees and ponds. Tapping a game makes the child's character travel along the road to it, with the view following, and then the game opens.
+- **Vehicles.** A new vehicle for every 200 words the child has ever said in the app: roller skates, skateboard, scooter, bicycle, little car, big car, jeep, racing car, helicopter, plane, rocket. A "new vehicle" card appears on the map and the child is put on it. The round button beside the worlds opens "My garage", which shows every vehicle (locked ones show the words needed), how many words until the next, and lets the child switch, or walk. Words already said before this update count.
+- **After the last vehicle (2,200 words).** Every further 200 words unlocks, in turn, a new paint colour for the vehicles (six in all) and a new look for the map (Beach, Snow, Sunset, Night), chosen in the garage.
+- **The "robotic" voice.** There is only one recorded voice (a woman's). The robotic one was the device's own computer voice, used for any line without a recording. Every line the app speaks is now on the recording list, and where the computer voice is still needed it now picks a woman's British voice at the best quality the device has.
+
+## Round four tester feedback (December 2026)
+
+Decisions made on Calvin's behalf while working through the round four list. Each can be changed.
+
+- **Scoring.** The grown-up's score buttons only appear on the child's own go. A game started with scoring on now opens straight into scoring instead of needing a second tap.
+- **Bars, stars and pairs.** The top and bottom bars are slimmer. One star is given for each word, whatever the game. Pairs has easy, medium and hard boards (a recorded line asks "How many cards?").
+- **Caterpillar.** Each game starts a fresh caterpillar, which now winds across the screen in rows. It asks about the tail at the usual number of words for the game, and again at 50, 70 and 100.
+- **Rocket and map.** The rocket circles the planet before landing. Travel on the map is slower so it can be watched. "The lines by the rocket" was read as the old road and the tiny parked rockets: the road is gone and parked rockets are bigger.
+- **Fifty words.** After every fifty words the app says "You have practised fifty words today!" (and so on up to five hundred). The child's name is shown on screen but not spoken, because a name cannot be recorded in advance. This replaces the old "time for a break" line.
+- **Treasure dig.** How rich each dig is now varies at random from game to game.
+- **Silly Sentences.** Only words that make sense go in each box: people and animals in "who", things in "what", places in "where". Ready-made words have their own pictures. A fifth "What kind?" box can be added with "Add a describing word" and moved with arrows to sit before the who, the what or the where; it asks for the device to be turned sideways if there is no room. A pencil on each box lets a grown-up type their own word; the last six typed words for each box are kept and offered again (there is no way to delete one yet). Playing together, each player builds a whole sentence and then passes on with "Next player". "All variations of multiplayer" was read as grown-up and sibling play in this game.
+- **Recording.** When recording is switched on, a big button under "Say it!" starts the recording and the same button stops it (half a minute at most). "Listen back" plays it as often as wanted. The recording is deleted as soon as the word is finished and is never kept or sent anywhere.
+- **Who is talking.** While the app is listening or recording, a small picture of the child (or Pip) with a moving speech bubble sits at the corner of the word picture.
+- **Maps.** Each world has its own map with no board behind it: hills and a winding path in the garden, islands and plank bridges on the water, planets and a dotted flight path in space. The map looks earned in the garage recolour the land of whichever world is showing.
+- **Accessories and vehicles.** Glasses sit on the eyes, hats on the head and bows by the ear, with a position set for each character. The character sits in the seat of each vehicle rather than floating above it.
+- **Monster.** The monster leans towards the chosen card, the food shrinks and spins into its mouth, it chews three times with crumbs, and it giggles when tapped.
+- **Pure sounds.** A sound card is said once ("s", not "s, s, s") and uses a recorded clip of the sound alone. Until a clip has been recorded and checked the device's own voice says it. Each clip is checked by a listening tool and any it is unsure of are listed for a person to check by ear.
+- **Listening games (new).** In a child's settings, next to the talking sounds, a grown-up picks two to five sounds to listen for, where in the word they come (alone, start, middle, end), how many choices to show (two to five) and whether to save results. Each game's set-up then offers Talking or Listening. In a listening game the app says a word and the child taps the sound they heard.
+  - The choices always appear in the same order, so the child learns where each sound sits.
+  - A word is never used if it contains one of the other chosen sounds, so there is only one right answer.
+  - There is one go per word. Right first time counts as correct; otherwise it counts as "not yet", the app says "Let's have another listen" and plays the word again until the right sound is tapped.
+  - Saved results are kept under separate listening targets, marked as listening, so they never mix with talking scores. A grown-up's turn is never saved.
+  - A scored session is always a talking session. Hide and Seek and Silly Sentences are talking only. Pairs in listening mode matches two pictures that share a sound. The caterpillar works like the other games.

@@ -329,7 +329,31 @@ final class GamesTests: XCTestCase {
                 XCTAssertTrue(plan.rolls.allSatisfy { (1...6).contains($0) })
                 XCTAssertEqual(plan.path.last, plan.squares)
                 XCTAssertTrue(plan.path.dropLast().allSatisfy { $0 < plan.squares }, "reached the top early: \(steps)")
-                XCTAssertLessThanOrEqual(zip(plan.path, plan.path.dropFirst()).filter { $1 < $0 }.count, 1, "slides should be rare: \(steps)")
+                let before = [0] + plan.path.dropLast()
+                XCTAssertLessThanOrEqual(zip(before, plan.rolls).filter { plan.slides[$0 + $1] != nil }.count, 1, "slides should be rare: \(steps)")
+            }
+        }
+    }
+
+    func testLadderSharedBoardHasOneWinner() {
+        for turns in [[10, 10], [7, 7, 6], [5, 5, 5, 5], [3, 2]] {
+            for seed in 0..<5 {
+                for w in turns.indices {
+                    var rng = Rng(seed: UInt64(seed))
+                    let plans = LadderPlan.createShared(turns: turns, winner: w, rng: &rng)
+                    XCTAssertEqual(plans.count, turns.count)
+                    for (i, p) in plans.enumerated() {
+                        XCTAssertEqual(p.squares, plans[w].squares)
+                        XCTAssertEqual(p.rolls.count, turns[i])
+                        if i == w { XCTAssertEqual(p.path.last, p.squares) } else { XCTAssertTrue(p.path.allSatisfy { $0 < p.squares }, "only the winner reaches the top") }
+                        var pos = 0
+                        for (d, q) in zip(p.rolls, p.path) {
+                            let raw = pos + d
+                            XCTAssertEqual(p.ladders[raw] ?? p.slides[raw] ?? p.presents[raw] ?? raw, q)
+                            pos = q
+                        }
+                    }
+                }
             }
         }
     }
@@ -360,6 +384,109 @@ final class GamesTests: XCTestCase {
         XCTAssertNil(quit.sticker)
     }
 
+    func testWordLengthTicks() {
+        let engine = PracticeEngine(pack: pack)
+        let t = target("t1", "k", .initial)
+        let counts = engine.syllableCounts(t)
+        XCTAssertEqual(engine.itemsFor(t, ageBand: nil).count, counts.values.reduce(0, +))
+        XCTAssertEqual(engine.syllables(t, ageBand: .young), [1, 2])
+        var long = t
+        long.syllables = [3, 4]
+        let items = engine.itemsFor(long, ageBand: .young)
+        XCTAssertEqual(items.count, (counts[3] ?? 0) + (counts[4] ?? 0))
+        XCTAssertTrue(items.allSatisfy { $0.syllables >= 3 })
+        XCTAssertNil(engine.syllableCounts(target("m", "k", .medial))[1])
+    }
+
+    func testCarrierPhrasesMixAndRespectSounds() {
+        let engine = PracticeEngine(pack: pack)
+        var t = target("c", "t", .initial, .carrier)
+        let stems = engine.carrierStems(t)
+        XCTAssertFalse(stems.contains { $0.sounds.contains("t") || $0.sounds.contains("d") })
+        XCTAssertTrue(stems.contains { $0.id == "thisismy" } && stems.contains { $0.id == "theres" } && stems.contains { $0.id == "ihave" })
+        let seq = engine.sequencer([t], ageBand: nil, custom: [], rng: Rng(seed: 5))
+        var seen = Set<String>()
+        var last = ""
+        for _ in 0..<200 {
+            let item = seq.next()
+            var opener = String(item.display.dropLast(item.word.count)).trimmingCharacters(in: .whitespaces)
+            for art in [" a", " an", " some"] where opener.hasSuffix(art) { opener = String(opener.dropLast(art.count)); break }
+            XCTAssertNotEqual(opener, last)
+            last = opener
+            seen.insert(opener)
+            XCTAssertNotNil(item.stemIcon)
+            XCTAssertNotEqual(pack.itemById[item.itemId!]!.plural, true)
+        }
+        XCTAssertGreaterThanOrEqual(seen.count, 4)
+        t.carrierStemId = "icansee"
+        let fixed = engine.sequencer([t], ageBand: nil, custom: [], rng: Rng(seed: 5))
+        for _ in 0..<20 { XCTAssertTrue(fixed.next().display.hasPrefix("I can see ")) }
+        XCTAssertFalse(engine.carrierStems(t, category: "body").contains { $0.id == "iwant" })
+    }
+
+    func testTwoWordPhrasesVary() {
+        let engine = PracticeEngine(pack: pack)
+        let t = target("w", "k", .initial, .twoWord)
+        let mods = engine.modifiers(t)
+        XCTAssertFalse(mods.contains { ["pink", "big", "green", "grey"].contains($0.text) })
+        XCTAssertTrue(mods.contains { $0.after } && mods.contains { !$0.after })
+        let seq = engine.sequencer([t], ageBand: nil, custom: [], rng: Rng(seed: 2))
+        var last: String?
+        var before = 0, after = 0
+        for _ in 0..<100 {
+            let item = seq.next()
+            let mod: String
+            if item.display.hasPrefix(item.word + " ") { after += 1; mod = String(item.display.dropFirst(item.word.count + 1)) }
+            else { before += 1; mod = String(item.display.dropLast(item.word.count + 1)) }
+            XCTAssertNotEqual(mod, last)
+            last = mod
+            XCTAssertNotNil(item.effect)
+            let article = pack.itemById[item.itemId!]!.article
+            XCTAssertTrue(article == "a" || article == "an")
+        }
+        XCTAssertTrue(before > 10 && after > 10)
+    }
+
+    func testHidingAWordMidGame() {
+        let r = runner(profile(20), [target("a", "g", .final)], scored: false)
+        let first = r.currentOrNext()
+        XCTAssertTrue(r.hideCurrentItem())
+        r.complete(.skipped, by: .adultScore, modelPlayed: false, presentedAt: 0)
+        while !r.isFinished {
+            XCTAssertNotEqual(r.currentOrNext().identity, first.identity)
+            r.complete(.unscored, by: .childTap, modelPlayed: true, presentedAt: 0)
+        }
+    }
+
+    func testStickerLimitsAndBook() {
+        let rules = RewardRules(pack: pack)
+        var s = RewardState(profileId: "p1")
+        var won = 0
+        for _ in 0..<5 {
+            let r = rules.applyGame(s, trialsCompleted: 10, finished: true, todayTrials: 10, dailyGoal: 60, today: "2027-01-01")
+            s = r.state
+            if r.sticker != nil { won += 1 }
+        }
+        XCTAssertEqual(won, 3)
+        XCTAssertNotNil(rules.applyGame(s, trialsCompleted: 10, finished: true, todayTrials: 10, dailyGoal: 60, today: "2027-01-02").sticker)
+        XCTAssertEqual(StickerBook.tray(s), s.stickers)
+        s.placements = [StickerPlacement(sticker: s.stickers[0], x: 0.5, y: 0.5, page: 0)]
+        XCTAssertEqual(StickerBook.tray(s), Array(s.stickers.dropFirst()))
+        XCTAssertEqual(StickerBook.pagesOpen(s), 1)
+        s.placements = (0..<StickerBook.pageCapacity).map { _ in StickerPlacement(sticker: "x", x: 0.5, y: 0.5, page: 0) }
+        XCTAssertEqual(StickerBook.pagesOpen(s), 2)
+    }
+
+    func testPinTriesShareTheWait() {
+        var now: Int64 = 0
+        let gate = AdultGate(rng: Rng(seed: 1), clock: { now })
+        for _ in 0..<3 { XCTAssertFalse(gate.attempt(false)) }
+        XCTAssertFalse(gate.attempt(true))
+        XCTAssertGreaterThan(gate.secondsLocked, 0)
+        now += 30_001
+        XCTAssertTrue(gate.attempt(true))
+    }
+
     func testGateLocksAfterThreeFailures() {
         var now: Int64 = 0
         let gate = AdultGate(rng: Rng(seed: 1), clock: { now })
@@ -372,12 +499,49 @@ final class GamesTests: XCTestCase {
         XCTAssertTrue(gate.check(q, "\(q.answer)"))
     }
 
+    func testPracticeDays() {
+        let now: Int64 = 20_000 * 86_400_000 + 9 * 3_600_000
+        func d(_ back: Int64) -> String { Dates.localDay(now - back * 86_400_000, 0) }
+        let days: Set<String> = [d(1), d(2), d(3), d(5)]
+        XCTAssertEqual(PracticeDays.inARow(days, nowMs: now, offsetMin: 0), 3)
+        XCTAssertEqual(PracticeDays.inARow(days.union([d(0)]), nowMs: now, offsetMin: 0), 4)
+        XCTAssertEqual(PracticeDays.inARow([d(2)], nowMs: now, offsetMin: 0), 0)
+        XCTAssertEqual(PracticeDays.lastWeek(days, nowMs: now, offsetMin: 0), [false, true, false, true, true, true, false])
+        XCTAssertEqual(PracticeDays.summary(days, nowMs: now, offsetMin: 0), "Practised on 4 of the last 7 days, 3 days in a row")
+        XCTAssertEqual(PracticeDays.summary([], nowMs: now, offsetMin: 0), "No practice in the last 7 days")
+    }
+
+    func testHomeProgrammeCode() {
+        let plan = HomeProgramme(
+            targets: [ProgrammeTarget(soundId: "k", position: .initial, level: .words, mode: .listenAndCopy),
+                      ProgrammeTarget(soundId: "s", position: .final, level: .twoWord, mode: .sayItYourself)],
+            daysPerWeek: 4, trialsPerGame: 30, repetitions: 3, note: "5 minutes after tea.\n100% effort!")
+        let code = plan.encode()
+        XCTAssertTrue(code.hasPrefix("SP1-"))
+        XCTAssertEqual(HomeProgramme.decode(code), plan)
+        let cut = code.index(code.startIndex, offsetBy: 20)
+        let messy = "Here is the plan: \(code[..<cut])\n \(code[cut...]) thanks"
+        XCTAssertEqual(HomeProgramme.decode(messy), plan)
+        XCTAssertNil(HomeProgramme.decode("hello"))
+        XCTAssertNil(HomeProgramme.decode("SP1-!!!!."))
+        // A fixed code, so both platforms are known to read the same thing.
+        XCTAssertEqual(HomeProgramme(targets: [ProgrammeTarget(soundId: "k", position: .initial, level: .words, mode: .listenAndCopy)]).encode(),
+                       "SP1-djEKZGF5cz01CndvcmRzPTIwCnJlcHM9MQp0PWsvaW5pdGlhbC93b3Jkcy9saXN0ZW5fYW5kX2NvcHk.")
+    }
+
     func testEntitlements() {
         let trial = Entitlements(flags: FeatureFlags(enforceTrial: true), owned: [])
         XCTAssertFalse(trial.canAddProfile(existing: 1))
         XCTAssertFalse(trial.canPlay("pairs"))
         let full = Entitlements(flags: FeatureFlags(enforceTrial: true), owned: [Entitlement(type: "full", source: "store")])
-        XCTAssertTrue(full.canAddProfile(existing: 100) && full.canPlay("pairs") && full.canTarget("th"))
+        XCTAssertTrue(full.canAddProfile(existing: 3) && full.canPlay("pairs") && full.canTarget("th"))
+        XCTAssertFalse(full.canAddProfile(existing: 4))
+        XCTAssertEqual(full.plan, .family)
+        let therapist = Entitlements(flags: FeatureFlags(enforceTrial: true), owned: [Entitlement(type: Plans.entitlementType(Plans.planFor(Plans.therapistProduct)), source: "store")])
+        XCTAssertTrue(therapist.canAddProfile(existing: 100) && therapist.isTherapist)
+        let lapsed = Entitlements(flags: FeatureFlags(enforceTrial: true), owned: [Entitlement(type: "family", source: "store", validUntil: 10)], clock: { 20 })
+        XCTAssertEqual(lapsed.plan, .free)
+        XCTAssertTrue(Entitlements(flags: FeatureFlags(), owned: []).isTherapist)
     }
 }
 
@@ -414,5 +578,115 @@ final class DemoDataTests: XCTestCase {
         let early = Stats.counts(scored.prefix(half)).pctCorrect!
         let late = Stats.counts(scored.dropFirst(half)).pctCorrect!
         XCTAssertGreaterThan(late, early)
+    }
+
+    func testGroupPlayTakesTurnsAndGrownUpsAreNotLogged() {
+        let a = profile(12)
+        var b = a
+        b.id = "p2"
+        let engine = PracticeEngine(pack: pack)
+        var tb = target("b", "s", .final)
+        tb.profileId = "p2"
+        let seqA = engine.sequencer([target("a", "k", .initial)], ageBand: nil, custom: [], rng: Rng(seed: 1))
+        let seqB = engine.sequencer([tb], ageBand: nil, custom: [], rng: Rng(seed: 2))
+        let session = Session(id: "s1", gameId: "ladder", themeId: "jungle", startedAt: 0, scored: false, scoringMode: .three,
+                              appVersion: "1.0.0", contentVersion: pack.version, players: ["p1", "p2"])
+        var n = 0
+        let r = SessionRunner(session: session, seats: [Seat(profile: a, sequencer: seqA), Seat(profile: b, sequencer: seqB), Seat(profile: a, sequencer: seqA, guest: true)],
+                              sink: MemorySink(), newId: { n += 1; return "t\(n)" })
+        var order: [Int] = []
+        while !r.isFinished {
+            order.append(r.seatIndex)
+            _ = r.currentOrNext()
+            if !r.turnIsLogged { XCTAssertTrue(r.completeUnlogged()) } else { r.complete(.unscored, by: .childTap, modelPlayed: true, presentedAt: 0) }
+        }
+        // Twelve turns, shared in order between two children and a grown-up.
+        XCTAssertEqual(order, (0..<12).map { $0 % 3 })
+        XCTAssertEqual(r.stepsDone, r.steps)
+        XCTAssertEqual(r.countedFor("p1"), 4)
+        XCTAssertEqual(r.countedFor("p2"), 4)
+        XCTAssertEqual(r.trials.count, 8)
+        XCTAssertTrue(r.trials.filter { $0.profileId == "p2" }.allSatisfy { $0.soundId == "s" && $0.seat == 1 })
+        // A shared board mixes both children's words, and a child saying another child's word is not logged.
+        let r2 = SessionRunner(session: session, seats: [Seat(profile: a, sequencer: seqA), Seat(profile: b, sequencer: seqB)], sink: MemorySink(), newId: { n += 1; return "u\(n)" })
+        let board = r2.drawBoard(4)
+        XCTAssertEqual(board.map(\.targetId), ["a", "b", "a", "b"])
+        r2.present(board[1])
+        XCTAssertFalse(r2.turnIsLogged)
+        XCTAssertTrue(r2.completeUnlogged())
+        XCTAssertEqual(r2.seatIndex, 1)
+        r2.present(board[1])
+        XCTAssertTrue(r2.turnIsLogged)
+    }
+
+    func testVoiceGateOpensOnSpeechThenAPause() {
+        let g = VoiceGate()
+        func run(_ levels: [(Double, Int)]) -> Bool {
+            var done = false
+            for (db, n) in levels { for _ in 0..<n where g.feed(db, ms: 50) { done = true } }
+            return done
+        }
+        // A quiet room, then a short bump: not a voice.
+        XCTAssertFalse(run([(-55, 8), (-20, 2), (-55, 20)]))
+        XCTAssertFalse(g.heard)
+        // A word (about half a second), then a pause.
+        XCTAssertFalse(run([(-22, 10)]))
+        XCTAssertTrue(g.heard)
+        XCTAssertTrue(run([(-55, 10)]))
+        // A noisy room needs a louder voice, but a voice still opens it.
+        g.reset()
+        XCTAssertFalse(run([(-34, 8), (-30, 20)]))
+        XCTAssertTrue(run([(-12, 8), (-34, 10)]))
+    }
+
+    func testVehiclesUnlockEveryTwoHundredWords() {
+        XCTAssertEqual(VehicleRules.unlocked(199), 0)
+        XCTAssertEqual(VehicleRules.unlocked(200), 1)
+        XCTAssertEqual(VehicleRules.unlocked(2200), 11)
+        XCTAssertEqual(VehicleRules.unlocked(9999), 11)
+        XCTAssertEqual(VehicleRules.paintsUnlocked(2399), 0)
+        XCTAssertEqual(VehicleRules.paintsUnlocked(2400), 1)
+        XCTAssertEqual(VehicleRules.backgroundsUnlocked(2400), 0)
+        XCTAssertEqual(VehicleRules.backgroundsUnlocked(2600), 1)
+        XCTAssertEqual(VehicleRules.paintsUnlocked(2800), 2)
+        XCTAssertEqual(VehicleRules.wordsToNext(150), 50)
+        XCTAssertNil(VehicleRules.wordsToNext(2200 + 200 * 20))
+    }
+
+    func testSillySentencesUseRealSubjectsAndPlaces() {
+        XCTAssertEqual(SillyRules.box(word: "cat", category: "animals", plural: false), SillyRules.who)
+        XCTAssertEqual(SillyRules.box(word: "pirate", category: "fantasy", plural: false), SillyRules.who)
+        XCTAssertNil(SillyRules.box(word: "hug", category: "people", plural: false))
+        XCTAssertNil(SillyRules.box(word: "Thursday", category: "school", plural: false))
+        XCTAssertEqual(SillyRules.box(word: "witches", category: "fantasy", plural: true), SillyRules.what)
+        XCTAssertEqual(SillyRules.box(word: "castle", category: "places", plural: false), SillyRules.wherePlace)
+        XCTAssertEqual(SillyRules.box(word: "kitchen", category: "home", plural: false), SillyRules.wherePlace)
+        XCTAssertEqual(SillyRules.box(word: "statue", category: "places", plural: false), SillyRules.what)
+        XCTAssertEqual(SillyRules.describe("an apple", "big"), "a big apple")
+        XCTAssertEqual(SillyRules.describe("a sock", "orange"), "an orange sock")
+        XCTAssertEqual(SillyRules.describe("next to the castle", "tiny"), "next to the tiny castle")
+        XCTAssertEqual(SillyRules.describe("grandma", "shiny"), "shiny grandma")
+        XCTAssertEqual(SillyRules.sentence(["the cat", "is hugging", "a sock", "on the moon"], describing: "pink", at: 2), "The cat is hugging a pink sock on the moon.")
+        XCTAssertEqual(SillyRules.sentence(["the cat", "is hugging", nil, nil], describing: nil, at: 2), "The cat is hugging.")
+    }
+
+    func testListeningPlanAndChoices() {
+        let plan = ListeningPlan(sounds: ["k", "t", "s", "sh"], places: ["alone", "initial"], choices: 3, save: true)
+        XCTAssertEqual(ListeningPlan.decode(plan.encode()), plan)
+        XCTAssertFalse(ListeningPlan.decode(nil).ready)
+        XCTAssertFalse(ListeningPlan(sounds: ["k"]).ready)
+        let targets = ListeningRules.targets(plan, profileId: "p", now: 0)
+        XCTAssertEqual(targets.count, 8)
+        XCTAssertEqual(targets.first?.level, .isolation)
+        XCTAssertEqual(targets.first?.excludedSounds, ["t", "s", "sh"])
+        XCTAssertTrue(ListeningRules.isListening(targets[0].id))
+        var rng = SystemRandomNumberGenerator()
+        for _ in 0..<20 {
+            let shown = ListeningRules.options(plan, correct: "s", using: &rng)
+            XCTAssertEqual(shown.count, 3)
+            XCTAssertTrue(shown.contains("s"))
+            XCTAssertEqual(shown, plan.sounds.filter { shown.contains($0) })
+        }
+        XCTAssertEqual(ListeningRules.options(ListeningPlan(sounds: ["k", "t"], choices: 5), correct: "t", using: &rng), ["k", "t"])
     }
 }

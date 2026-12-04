@@ -74,6 +74,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash tools/smoke_android.sh apk/app-debug.apk smoke-android
+      - name: Print small screenshots into the log
+        if: always()
+        run: pip install -q pillow && bash tools/print_shots.sh smoke-android
       - uses: actions/upload-artifact@v4
         if: always()
         with:

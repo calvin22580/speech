@@ -31,6 +31,8 @@ public enum CompletedBy: String, Codable, Sendable {
     case childTap = "child_tap"
     case adultScore = "adult_score"
     case voice
+    /// A listening game: the child picked the sound they heard.
+    case listening
 }
 
 public enum ScoringMode: String, Codable, Sendable { case three, two }
@@ -64,6 +66,10 @@ public struct ProfileSettings: Equatable, Codable, Sendable {
     public var effectsVolume: Double = 0.7
     public var musicVolume: Double = 0.4
     public var reviewThreshold = 80 // RPT-06
+    /// The game moves on when it hears the child say something. It listens for a voice only and never judges the speech.
+    public var voiceTrigger = false
+    /// The child can record a word and hear themselves, then the model again. Nothing is kept after the game.
+    public var recordPlayback = false
 
     public init() {}
 
@@ -80,7 +86,7 @@ public struct ProfileSettings: Equatable, Codable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case trialsPerGame, repetitions, dailyGoal, scoringButtons, writtenWord, calmMode, voiceVolume, effectsVolume, musicVolume, reviewThreshold
+        case trialsPerGame, repetitions, dailyGoal, scoringButtons, writtenWord, calmMode, voiceVolume, effectsVolume, musicVolume, reviewThreshold, voiceTrigger, recordPlayback
     }
 
     /// Lenient decoding: missing keys keep their defaults, so older stored settings still load.
@@ -96,6 +102,8 @@ public struct ProfileSettings: Equatable, Codable, Sendable {
         effectsVolume = try c.decodeIfPresent(Double.self, forKey: .effectsVolume) ?? effectsVolume
         musicVolume = try c.decodeIfPresent(Double.self, forKey: .musicVolume) ?? musicVolume
         reviewThreshold = try c.decodeIfPresent(Int.self, forKey: .reviewThreshold) ?? reviewThreshold
+        voiceTrigger = try c.decodeIfPresent(Bool.self, forKey: .voiceTrigger) ?? voiceTrigger
+        recordPlayback = try c.decodeIfPresent(Bool.self, forKey: .recordPlayback) ?? recordPlayback
     }
 }
 
@@ -136,16 +144,18 @@ public struct Target: Identifiable, Equatable, Hashable, Sendable {
     public var weight: Int // ENG-03: 1 normal, 2 extra
     public var excludedSounds: Set<String>
     public var hiddenItemIds: Set<String>
+    /// Word lengths the adult ticked: 1, 2, 3 and 4 (four or more syllables). Empty = the starting ticks for the child's age.
+    public var syllables: Set<Int>
     public var active: Bool
     public var startedAt: Int64
     public var endedAt: Int64?
 
     public init(id: String, profileId: String, soundId: String, position: Position, level: Level, promptMode: PromptMode = .listenAndCopy,
                 carrierStemId: String? = nil, weight: Int = 1, excludedSounds: Set<String> = [], hiddenItemIds: Set<String> = [],
-                active: Bool = true, startedAt: Int64, endedAt: Int64? = nil) {
+                syllables: Set<Int> = [], active: Bool = true, startedAt: Int64, endedAt: Int64? = nil) {
         self.id = id; self.profileId = profileId; self.soundId = soundId; self.position = position; self.level = level
         self.promptMode = promptMode; self.carrierStemId = carrierStemId; self.weight = weight; self.excludedSounds = excludedSounds
-        self.hiddenItemIds = hiddenItemIds; self.active = active; self.startedAt = startedAt; self.endedAt = endedAt
+        self.hiddenItemIds = hiddenItemIds; self.syllables = syllables; self.active = active; self.startedAt = startedAt; self.endedAt = endedAt
     }
 }
 
@@ -173,6 +183,10 @@ public struct PracticeItem: Equatable, Hashable, Sendable {
     public var display: String
     public var image: String
     public var isSoundCard = false
+    /// How the picture should act out a two-word phrase ("color:#E5352B", "scale:0.55", "anim:jump", "sparkle").
+    public var effect: String?
+    /// Small symbol for the carrier phrase in use ("eye" for "I can see a…").
+    public var stemIcon: String?
 
     public init(itemId: String?, customItemId: String?, targetId: String, soundId: String, position: Position, level: Level,
                 promptMode: PromptMode, word: String, display: String, image: String, isSoundCard: Bool = false) {
@@ -261,6 +275,9 @@ public struct RewardState: Codable, Equatable, Sendable {
     public var equippedItem: String?
     public var goalDays: Set<String> = []
     public var placements: [StickerPlacement] = []
+    /// Stickers won from finished games on `stickerDay` (limit per day, RewardRules.stickersPerDay).
+    public var stickerDay: String?
+    public var stickersToday: Int?
     public init(profileId: String) { self.profileId = profileId }
 }
 

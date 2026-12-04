@@ -9,6 +9,7 @@ enum SettingKey {
     static let pinRecovery = "pin_recovery"
     static let switching = "profile_switching" // children | adults (SET-10)
     static let backups = "backups" // on | off (SET-11)
+    static let reminderHour = "reminder_hour" // hour of the day for the daily practice reminder, or absent for none
     static let lockedProfile = "locked_profile" // PRF-05
     static let lastProfile = "last_profile"
     static func seenGame(_ profileId: String, _ gameId: String) -> String { "seen:\(profileId):\(gameId)" }
@@ -107,7 +108,7 @@ final class Repo: TrialSink {
         Target(id: r.str("id"), profileId: r.str("profile_id"), soundId: r.str("sound_id"), position: Position(rawValue: r.str("position")) ?? .initial,
                level: Level(rawValue: r.str("level")) ?? .words, promptMode: PromptMode(rawValue: r.str("prompt_mode")) ?? .listenAndCopy,
                carrierStemId: r.strN("carrier_stem_id"), weight: r.int("weight"), excludedSounds: set(r.str("excluded_sounds")),
-               hiddenItemIds: set(r.str("hidden_item_ids")), active: r.bool("active"), startedAt: r.long("started_at"), endedAt: r.longN("ended_at"))
+               hiddenItemIds: set(r.str("hidden_item_ids")), syllables: Set(set(r.str("syllables")).compactMap { Int($0) }), active: r.bool("active"), startedAt: r.long("started_at"), endedAt: r.longN("ended_at"))
     }
 
     func targets(_ profileId: String) -> [Target] {
@@ -117,10 +118,10 @@ final class Repo: TrialSink {
     func saveTarget(_ t: Target) {
         db.exec("""
             INSERT OR REPLACE INTO targets (id, profile_id, sound_id, position, level, prompt_mode, carrier_stem_id, weight, excluded_sounds,
-              hidden_item_ids, active, started_at, ended_at, created_at, updated_at, deleted)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+              hidden_item_ids, syllables, active, started_at, ended_at, created_at, updated_at, deleted)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
             """, [t.id, t.profileId, t.soundId, t.position.rawValue, t.level.rawValue, t.promptMode.rawValue, t.carrierStemId, t.weight,
-                  joined(t.excludedSounds), joined(t.hiddenItemIds), t.active, t.startedAt, t.endedAt, t.startedAt, clock()])
+                  joined(t.excludedSounds), joined(t.hiddenItemIds), joined(Set(t.syllables.map(String.init))), t.active, t.startedAt, t.endedAt, t.startedAt, clock()])
     }
 
     @discardableResult
@@ -264,6 +265,15 @@ final class Repo: TrialSink {
 
     func entitlements() -> [Entitlement] {
         db.query("SELECT * FROM entitlements WHERE deleted = 0") { Entitlement(type: $0.str("type"), source: $0.str("source"), validUntil: $0.longN("valid_until")) }
+    }
+
+    /// What the store says is owned replaces whatever was recorded from the store before.
+    func setStoreEntitlement(type: String?, validUntil: Int64?) {
+        let now = clock()
+        db.exec("UPDATE entitlements SET deleted = 1, updated_at = ? WHERE source = 'store' AND deleted = 0", [now])
+        guard let type, !type.isEmpty else { return }
+        db.exec("INSERT INTO entitlements (id, type, source, valid_until, created_at, updated_at, deleted) VALUES (?, ?, 'store', ?, ?, ?, 0)",
+                [newId(), type, validUntil, now, now])
     }
 
     func recordContentPack(_ pack: ContentPack) {

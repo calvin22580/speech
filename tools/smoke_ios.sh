@@ -5,7 +5,8 @@
 # Usage: tools/smoke_ios.sh path/to/SpeechPractice.app output-folder
 set -uo pipefail
 APP=$1; OUT=$2; BUNDLE=uk.speechpractice.app
-SCREENS="who hub game-ladder game-balloon game-monster game-dig game-rocket game-pairs scored stickers adult profile target progress words group settings about bulk"
+SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences listen listen-pairs together scored stickers adult profile target progress words group settings plans about bulk"
+CHILD_SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences listen listen-pairs together scored stickers"
 mkdir -p "$OUT"
 fail=0
 
@@ -51,6 +52,11 @@ for kind in iPhone iPad; do
   for s in $SCREENS; do
     xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE" -smoke "$s" > /dev/null
     check "$udid" "$kind-$s"
+  done
+  # The child's screens once more, pinned sideways (the simulator starts upright, so the pass above is the upright one).
+  for s in $CHILD_SCREENS; do
+    xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE" -smoke "$s" -smokeLandscape 1 > /dev/null
+    check "$udid" "$kind-wide-$s"
   done
   xcrun simctl shutdown "$udid" || true
 done

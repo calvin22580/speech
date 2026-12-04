@@ -28,11 +28,17 @@ public struct CarrierStem: Decodable, Equatable, Sendable, Identifiable {
     public let text: String
     public let sounds: [String]
     public let usesArticle: Bool
+    /// Symbol shown on the word card for this phrase.
+    public let icon: String?
+    /// Word categories the phrase suits; nil = any.
+    public let categories: [String]?
 }
 
 public struct DescribingWord: Decodable, Equatable, Sendable {
     public let text: String
     public let sounds: [String]
+    /// How the picture acts the word out (see PracticeItem.effect).
+    public let effect: String?
 }
 
 public struct Avatar: Decodable, Equatable, Sendable, Identifiable {
@@ -67,6 +73,7 @@ public struct PackItem: Decodable, Equatable, Sendable, Identifiable {
     public let sentence: String?
     public let accentFlag: String?
     public let status: String
+    public let plural: Bool?
 
     public var targetSet: Set<SoundTarget> { Set(targets.compactMap(SoundTarget.parse)) }
 }
@@ -88,6 +95,10 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     public let sounds: [SoundDef]
     public let carrierStems: [CarrierStem]
     public let describingWords: [DescribingWord]
+    /// "-ing" words said after the noun at the two-word level ("dog running").
+    public let actionWords: [DescribingWord]?
+    /// Sounds made the same way apart from voicing (k/g, t/d…). A phrase with the partner of the target sound is left out too.
+    public let soundPairs: [[String]]?
     public let avatars: [Avatar]
     public let stickerPacks: [StickerPack]
     public let goalStickers: [String]
@@ -105,7 +116,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     func targetSet(_ item: PackItem) -> Set<SoundTarget> { targetSets[item.id] ?? item.targetSet }
 
     enum CodingKeys: String, CodingKey {
-        case schema, id, locale, version, checksum, release, sounds, carrierStems, describingWords, avatars, stickerPacks, goalStickers, avatarItems, items
+        case schema, id, locale, version, checksum, release, sounds, carrierStems, describingWords, actionWords, soundPairs, avatars, stickerPacks, goalStickers, avatarItems, items
     }
 
     /// Parses and validates a pack. Throws InvalidContentPack when it should be refused.

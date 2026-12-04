@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    static var orientations: UIInterfaceOrientationMask = .landscape
+    static var orientations: UIInterfaceOrientationMask = .allButUpsideDown
 
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         AppDelegate.orientations
@@ -14,13 +14,22 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 struct SpeechPracticeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @StateObject private var app = AppState()
+    @StateObject private var store = Store()
     @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        Theme.registerFonts()
+        KeyboardLowering.shared.start()
+    }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(app)
+                .environmentObject(store)
+                .onAppear { store.start(app) }
                 .preferredColorScheme(.light)
+                .tint(Theme.brand)
         }
         .onChange(of: scenePhase) { phase in
             if phase == .background {
@@ -40,6 +49,7 @@ struct RootView: View {
             .id(app.screen) // fresh state per screen, like a navigation push
             .simultaneousGesture(TapGesture().onEnded { app.adultInput() })
             .onReceive(lockTimer) { _ in app.checkAdultLock() }
+            .statusBarHidden(app.screen.child) // the clock is unreadable over the dark worlds, and a child does not need it
             .onAppear { applyOrientation(app.screen.child) }
             .onChange(of: app.screen.child) { applyOrientation($0) }
     }
@@ -64,11 +74,81 @@ struct RootView: View {
         }
     }
 
-    /// UX-04: landscape for the child area on phones and tablets; the adult area also works in portrait.
+    /// Every screen works upright or sideways.
     private func applyOrientation(_ child: Bool) {
-        AppDelegate.orientations = child ? .landscape : .all
+        // The child area now turns with the device too (testers asked for upright play). The smoke test can pin it sideways.
+        let pinned = child && UserDefaults.standard.bool(forKey: "smokeLandscape")
+        AppDelegate.orientations = pinned ? .landscape : (UIDevice.current.userInterfaceIdiom == .pad ? .all : .allButUpsideDown)
         guard let scene = UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene else { return }
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: AppDelegate.orientations)) { _ in }
         scene.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
     }
+}
+
+/// A way to put the keyboard away, everywhere in the app: a "Done" button sits just above it, and a tap anywhere outside a
+/// text box lowers it too.
+final class KeyboardLowering: NSObject, UIGestureRecognizerDelegate {
+    static let shared = KeyboardLowering()
+    private var button: UIButton?
+    private weak var tapped: UIWindow?
+
+    func start() {
+        let nc = NotificationCenter.default
+        nc.addObserver(self, selector: #selector(shown(_:)), name: UIResponder.keyboardWillShowNotification, object: nil)
+        nc.addObserver(self, selector: #selector(hidden), name: UIResponder.keyboardWillHideNotification, object: nil)
+    }
+
+    private var window: UIWindow? {
+        let all = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return all.first(where: \.isKeyWindow) ?? all.first
+    }
+
+    @objc private func shown(_ note: Notification) {
+        guard let w = window, let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
+        if tapped !== w {
+            let tap = UITapGestureRecognizer(target: self, action: #selector(lower))
+            tap.cancelsTouchesInView = false
+            tap.delegate = self
+            w.addGestureRecognizer(tap)
+            tapped = w
+        }
+        let frame = w.convert(end, from: nil)
+        // Nothing to lower when a hardware keyboard is in use and only a thin bar shows.
+        guard frame.minY < w.bounds.height - 60 else { button?.removeFromSuperview(); return }
+        let b = button ?? makeButton()
+        button = b
+        b.frame = CGRect(x: w.bounds.width - 118 - max(w.safeAreaInsets.right, 10), y: frame.minY - 50, width: 118, height: 42)
+        w.addSubview(b)
+        w.bringSubviewToFront(b)
+    }
+
+    @objc private func hidden() { button?.removeFromSuperview() }
+
+    @objc private func lower() { window?.endEditing(true) }
+
+    private func makeButton() -> UIButton {
+        var config = UIButton.Configuration.filled()
+        config.title = "Done"
+        config.image = UIImage(systemName: "keyboard.chevron.compact.down")
+        config.imagePadding = 6
+        config.cornerStyle = .capsule
+        config.baseBackgroundColor = UIColor(Theme.brand)
+        config.baseForegroundColor = .white
+        let b = UIButton(configuration: config)
+        b.addTarget(self, action: #selector(lower), for: .touchUpInside)
+        b.accessibilityLabel = "Hide the keyboard"
+        return b
+    }
+
+    /// Taps on a text box (or on the Done button itself) are left alone.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var v = touch.view
+        while let view = v {
+            if view is UITextField || view is UITextView || view is UIControl { return false }
+            v = view.superview
+        }
+        return true
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }

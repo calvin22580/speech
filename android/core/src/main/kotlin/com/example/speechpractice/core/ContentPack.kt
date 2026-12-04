@@ -19,9 +19,18 @@ data class SoundDef(
     val targetable get() = phase == "P1"
 }
 
-data class CarrierStem(val id: String, val text: String, val sounds: List<String>, val usesArticle: Boolean)
+data class CarrierStem(
+    val id: String,
+    val text: String,
+    val sounds: List<String>,
+    val usesArticle: Boolean,
+    /** Symbol shown on the word card for this phrase. */
+    val icon: String? = null,
+    /** Word categories the phrase suits; null = any. */
+    val categories: List<String>? = null,
+)
 
-data class DescribingWord(val text: String, val sounds: List<String>)
+data class DescribingWord(val text: String, val sounds: List<String>, val effect: String? = null)
 
 data class Avatar(val id: String, val emoji: String, val name: String, val color: String)
 
@@ -43,6 +52,7 @@ data class PackItem(
     val sentence: String? = null,
     val accentFlag: String? = null,
     val status: String,
+    val plural: Boolean = false,
 ) {
     val targetSet: Set<SoundTarget> by lazy { targets.map(SoundTarget::parse).toSet() }
 }
@@ -57,6 +67,10 @@ data class ContentPack(
     val sounds: List<SoundDef>,
     val carrierStems: List<CarrierStem>,
     val describingWords: List<DescribingWord>,
+    /** "-ing" words said after the noun at the two-word level ("dog running"). */
+    val actionWords: List<DescribingWord> = emptyList(),
+    /** Sounds made the same way apart from voicing (k/g, t/d…). A phrase with the partner of the target sound is left out too. */
+    val soundPairs: List<List<String>> = emptyList(),
     val avatars: List<Avatar>,
     val stickerPacks: List<StickerPack>,
     val goalStickers: List<String>,
@@ -92,8 +106,12 @@ data class ContentPack(
                     s.obj("card")?.let { SoundCard(it.str("emoji"), it.str("name"), it.str("say")) },
                 )
             },
-            carrierStems = j.objs("carrierStems").map { CarrierStem(it.str("id"), it.str("text"), it.strs("sounds"), it.bool("usesArticle")) },
-            describingWords = j.objs("describingWords").map { DescribingWord(it.str("text"), it.strs("sounds")) },
+            carrierStems = j.objs("carrierStems").map {
+                CarrierStem(it.str("id"), it.str("text"), it.strs("sounds"), it.bool("usesArticle"), it.strOrNull("icon"), it.strsOrNull("categories"))
+            },
+            describingWords = j.objs("describingWords").map { DescribingWord(it.str("text"), it.strs("sounds"), it.strOrNull("effect")) },
+            actionWords = j.objsOrEmpty("actionWords").map { DescribingWord(it.str("text"), it.strs("sounds"), it.strOrNull("effect")) },
+            soundPairs = j.listsOrEmpty("soundPairs"),
             avatars = j.objs("avatars").map { Avatar(it.str("id"), it.str("emoji"), it.str("name"), it.str("color")) },
             stickerPacks = j.objs("stickerPacks").map { StickerPack(it.str("id"), it.strs("stickers")) },
             goalStickers = j.strs("goalStickers"),
@@ -102,7 +120,7 @@ data class ContentPack(
                 PackItem(
                     it.str("id"), it.str("text"), it.str("article"), it.str("ipa"), it.strs("targets"), it.strs("sounds"),
                     it.int("syllables"), it.str("ageBand"), it.str("category"), it.str("image"), it.strOrNull("sentence"),
-                    it.strOrNull("accentFlag"), it.str("status"),
+                    it.strOrNull("accentFlag"), it.str("status"), it.bool("plural"),
                 )
             },
         )

@@ -72,3 +72,13 @@ For a release, run it with `--release`. That only succeeds when every row is app
 - One or two syllables for 4–5 year olds.
 - Avoid words that differ a lot between UK accents, or flag them in `accent_flag`.
 - Avoid anything frightening, rude when mispronounced, or brand names.
+
+## Pictures, recordings and sound effects
+
+Everything lives in `content/assets` and is copied into both apps at build time (nothing is duplicated in the app folders).
+
+- `python3 tools/gen_images.py words` draws any word that has no picture yet. `--ids W0001,W0002 --force` redraws chosen ones. To steer a picture, add the word to `content/image_prompts.json`.
+- `python3 tools/gen_images.py extra` draws avatars, stickers, game art and backgrounds listed in `content/extra_images.json`.
+- `python3 tools/gen_audio.py` records any word, sentence or instruction that has no clip yet, checks each clip by transcribing it, and updates `content/assets/audio/manifest.json`. The speech models allow about 100 requests a day on the first paid tier, so a full run can take two days.
+- `python3 tools/gen_sfx.py` rebuilds the sound effects.
+- Set `GEMINI_API_KEY` in your shell first. Then run `python3 tools/validate_content.py` so the content pack points at the new files.
