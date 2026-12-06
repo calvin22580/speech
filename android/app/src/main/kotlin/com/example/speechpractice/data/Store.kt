@@ -60,8 +60,9 @@ class Store(context: Context, private val app: AppState) : PurchasesUpdatedListe
         val wanted = Plans.products.map {
             QueryProductDetailsParams.Product.newBuilder().setProductId(it).setProductType(BillingClient.ProductType.SUBS).build()
         }
-        client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(wanted).build()) { result, list ->
-            scope.launch { if (result.responseCode == BillingClient.BillingResponseCode.OK) products = list }
+        client.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(wanted).build()) { result, found ->
+            // Billing Library 8: plans Play could not fetch come back separately, so only the usable ones are kept.
+            scope.launch { if (result.responseCode == BillingClient.BillingResponseCode.OK) products = found.productDetailsList }
         }
     }
 
