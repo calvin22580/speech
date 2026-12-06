@@ -1,5 +1,6 @@
 import SpeechCore
 import SwiftUI
+import UIKit
 
 let worldNames: [(String, String)] = [("Sunny Meadow", "🌻"), ("Ocean Bay", "🐳"), ("Starry Space", "🪐")]
 let worldSymbols = ["sun.max.fill", "drop.fill", "moon.stars.fill"]
@@ -1060,7 +1061,8 @@ struct StickerBookScreen: View {
                     } else if tray.isEmpty && holding == nil {
                         Text("All stuck in! Play again tomorrow to win more.").font(.brand(15)).foregroundColor(Theme.inkSoft).padding(.top, 8)
                     }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 8) {
+                    // Upright, the tray runs the full width, so it fits as many stickers across as there is room for (a tablet shows a lot more than three).
+                    LazyVGrid(columns: upright ? [GridItem(.adaptive(minimum: 68), spacing: 8)] : Array(repeating: GridItem(.flexible()), count: 3), spacing: 8) {
                         if let h = holding, !tray.contains(h) {
                             // A sticker just picked up from the page waits here until it is stuck down again.
                             StickerView(ref: h, size: 60).frame(minWidth: 64, minHeight: 64).overlay(Circle().stroke(Theme.sun, lineWidth: 4))
@@ -1097,7 +1099,7 @@ struct StickerBookScreen: View {
                     }
                 }
             }
-            .padding(12).frame(width: upright ? nil : 236, height: upright ? 280 : nil)
+            .padding(12).frame(width: upright ? nil : 236, height: upright ? (UIDevice.current.userInterfaceIdiom == .pad ? 380 : 280) : nil)
             .frame(maxWidth: upright ? .infinity : nil, maxHeight: upright ? nil : .infinity).card(radius: 28)
         }
         }

@@ -76,8 +76,8 @@ struct RootView: View {
 
     /// Every screen works upright or sideways.
     private func applyOrientation(_ child: Bool) {
-        // The child area now turns with the device too (testers asked for upright play). The smoke test can pin it sideways.
-        let pinned = child && UserDefaults.standard.bool(forKey: "smokeLandscape")
+        // Every screen turns with the device (testers asked for upright play). The smoke test can pin any screen sideways.
+        let pinned = UserDefaults.standard.bool(forKey: "smokeLandscape")
         AppDelegate.orientations = pinned ? .landscape : (UIDevice.current.userInterfaceIdiom == .pad ? .all : .allButUpsideDown)
         guard let scene = UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene else { return }
         scene.requestGeometryUpdate(.iOS(interfaceOrientations: AppDelegate.orientations)) { _ in }
