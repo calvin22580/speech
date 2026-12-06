@@ -950,7 +950,8 @@ fun StickerBookScreen(app: AppState, profileId: String) {
     val frame = Modifier.fillMaxSize().background(Theme.cream).systemBarsPadding().padding(12.dp)
     if (upright) Column(frame, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         pagePart(Modifier.weight(1f).fillMaxWidth())
-        trayPart(Modifier.fillMaxWidth().height(250.dp))
+        // A tablet held upright has room for a taller tray, so two full rows of stickers show above the dress-up row.
+        trayPart(Modifier.fillMaxWidth().height(if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 900) 350.dp else 250.dp))
     } else Row(frame, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         pagePart(Modifier.weight(1f).fillMaxHeight())
         trayPart(Modifier.width(220.dp).fillMaxHeight())

@@ -7,6 +7,7 @@ set -uo pipefail
 APP=$1; OUT=$2; BUNDLE=uk.speechpractice.app
 SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences listen listen-pairs together scored stickers adult profile target progress words group settings plans about bulk"
 CHILD_SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences listen listen-pairs together scored stickers"
+ADULT_SCREENS="adult profile target progress words group settings plans about bulk"
 mkdir -p "$OUT"
 fail=0
 
@@ -58,6 +59,13 @@ for kind in iPhone iPad; do
     xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE" -smoke "$s" -smokeLandscape 1 > /dev/null
     check "$udid" "$kind-wide-$s"
   done
+  # On the iPad, the grown-ups' screens sideways too: therapists often keep a tablet in a case that stands it sideways.
+  if [ "$kind" = iPad ]; then
+    for s in $ADULT_SCREENS; do
+      xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE" -smoke "$s" -smokeLandscape 1 > /dev/null
+      check "$udid" "$kind-wide-$s"
+    done
+  fi
   xcrun simctl shutdown "$udid" || true
 done
 
