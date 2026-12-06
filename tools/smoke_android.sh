@@ -7,6 +7,7 @@ set -uo pipefail
 APK=$1; OUT=$2; PKG=com.speechpractice.myapp  # applicationId; Kotlin classes stay in com.example.speechpractice
 SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences listen listen-pairs together scored stickers adult profile target progress words group settings plans about bulk"
 CHILD_SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences listen listen-pairs together scored stickers"
+ADULT_SCREENS="adult profile target progress words group settings plans about bulk"
 mkdir -p "$OUT"
 adb install -r "$APK" || exit 1
 fail=0
@@ -38,6 +39,8 @@ adb shell wm size 1600x2560             # tablet-sized display
 adb shell wm density 320
 for s in $SCREENS; do run "tablet-$s" --es smoke "$s"; done
 for s in $CHILD_SCREENS; do run "tablet-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
+# On the tablet, the grown-ups' screens sideways too: therapists often keep a tablet in a case that stands it sideways.
+for s in $ADULT_SCREENS; do run "tablet-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
 adb shell wm size reset
 adb shell wm density reset
 
