@@ -88,6 +88,7 @@ struct ProgressScreen: View {
             }
             if shownTargets.isEmpty { HelpText("No sounds to show.") }
 
+            listeningSection(trials)
             words(trials)
             sessionList(sessions, trials: trials)
 
@@ -206,6 +207,27 @@ struct ProgressScreen: View {
                 if Stats.readyForReview(all, threshold: threshold) {
                     Text("Ready for review: 3 scored sessions in a row at \(threshold)% or more. You might check with the therapist about moving on.")
                         .font(.scaled(15)).foregroundColor(Palette.correct)
+                }
+            }
+        }
+    }
+
+    /// Listening games: how well each sound was picked out, kept apart from the talking scores.
+    @ViewBuilder private func listeningSection(_ trials: [Trial]) -> some View {
+        let rows = Stats.listening(trials)
+        if !rows.isEmpty {
+            SectionTitle("Listening games")
+            HelpText("The app says a word or a sound and the child taps the sound they heard. These results are separate from the talking scores above.")
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
+                CardBox {
+                    Text((app.pack.soundById[r.soundId]?.label ?? r.soundId) + " · " + ListeningRules.placeName(r.place))
+                        .font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink)
+                    HStack {
+                        StatBox(label: "% Right first time", value: Stats.whole(r.counts.pctCorrect), color: Palette.correct)
+                        StatBox(label: "% Another listen", value: Stats.whole(r.counts.pctNotYet), color: Palette.notYet)
+                    }
+                    .padding(.vertical, 6)
+                    MetaText("\(r.counts.scored) heard")
                 }
             }
         }

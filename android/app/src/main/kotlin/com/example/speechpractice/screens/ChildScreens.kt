@@ -694,7 +694,17 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(16.dp))
                     Text(" Grown-up scoring", Modifier.weight(1f), fontSize = 15.sp, color = Theme.inkSoft)
-                    Switch(scored, { on -> gated.run { scored = on } })
+                    Switch(scored, { on ->
+                        if (app.adultUnlocked) { app.adultInput(); scored = on } else {
+                            // Once the grown-up's check is passed the game starts straight away with scoring on, with no second tap.
+                            gated.run {
+                                app.barOnLeft = left
+                                app.setParty(others, profile.id)
+                                onDismiss()
+                                app.go(Screen.Play(profile.id, gameId, on))
+                            }
+                        }
+                    })
                 }
                 if (scored) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Scoring bar: ", fontSize = 14.sp)

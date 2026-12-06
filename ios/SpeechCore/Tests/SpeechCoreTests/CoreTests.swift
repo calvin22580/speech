@@ -283,6 +283,22 @@ final class StatsTests: XCTestCase {
         XCTAssertEqual(rows.map(\.item), ["car"])
     }
 
+    func testListeningIsKeptApartFromTalking() {
+        let all = [
+            trial("1", "s", 0, .correct, item: "car", target: "listen:k:initial"), trial("2", "s", 0, .notYet, item: "car", target: "listen:k:initial"),
+            trial("3", "s", 0, .correct, item: "car", target: "listen:k:initial"), trial("4", "s", 0, .correct, item: "tea", target: "listen:t:initial"),
+            trial("5", "s", 0, .correct, item: "k", target: "listen:k:alone"), trial("6", "s", 0, .correct, item: "cat", target: "a"),
+        ]
+        // Three listening goes on "car" are not three scored tries at saying it.
+        XCTAssertEqual(Stats.wordLevel(all), [])
+        let rows = Stats.listening(all)
+        XCTAssertEqual(rows.map { $0.soundId + ":" + $0.place }, ["k:alone", "k:initial", "t:initial"])
+        XCTAssertEqual(rows[1].counts.scored, 3)
+        XCTAssertEqual(rows[1].counts.correct, 2)
+        XCTAssertNil(ListeningRules.parts("a"))
+        XCTAssertNil(ListeningRules.parts("listen:k:nowhere"))
+    }
+
     func testDatesAndWeeks() {
         XCTAssertEqual(Dates.localDay(1_801_669_330_000, 0), "2027-02-03")
         XCTAssertEqual(Dates.localTime(1_801_669_330_000, 0), "15:42:10")

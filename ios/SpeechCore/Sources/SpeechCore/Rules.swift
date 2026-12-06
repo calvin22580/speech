@@ -556,6 +556,22 @@ public enum ListeningRules {
     public static func planKey(_ profileId: String) -> String { "listening_" + profileId }
     public static func modeKey(_ profileId: String, _ gameId: String) -> String { "mode_\(profileId)_\(gameId)" }
     public static func isListening(_ targetId: String) -> Bool { targetId.hasPrefix(prefix) }
+    /// The sound and the place a listening target stands for, or nil for a talking target.
+    public static func parts(_ targetId: String) -> (sound: String, place: String)? {
+        guard isListening(targetId) else { return nil }
+        let bits = targetId.dropFirst(prefix.count).components(separatedBy: ":")
+        guard bits.count == 2, !bits[0].isEmpty, places.contains(bits[1]) else { return nil }
+        return (bits[0], bits[1])
+    }
+    /// How a place is written for a grown-up.
+    public static func placeName(_ place: String) -> String {
+        switch place {
+        case alone: return "On its own"
+        case "medial": return "Middle of words"
+        case "final": return "End of words"
+        default: return "Start of words"
+        }
+    }
     /// How a sound is written on the buttons the child chooses between.
     public static func symbol(_ soundId: String) -> String { soundId == "dh" ? "th" : soundId }
 

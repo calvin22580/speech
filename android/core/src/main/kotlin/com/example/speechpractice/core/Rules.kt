@@ -494,6 +494,19 @@ object ListeningRules {
     fun planKey(profileId: String) = "listening_$profileId"
     fun modeKey(profileId: String, gameId: String) = "mode_${profileId}_$gameId"
     fun isListening(targetId: String) = targetId.startsWith(PREFIX)
+    /** The sound and the place a listening target stands for, or null for a talking target. */
+    fun parts(targetId: String): Pair<String, String>? {
+        if (!isListening(targetId)) return null
+        val bits = targetId.removePrefix(PREFIX).split(":")
+        return if (bits.size == 2 && bits[0].isNotEmpty() && bits[1] in places) bits[0] to bits[1] else null
+    }
+    /** How a place is written for a grown-up. */
+    fun placeName(place: String) = when (place) {
+        ALONE -> "On its own"
+        "medial" -> "Middle of words"
+        "final" -> "End of words"
+        else -> "Start of words"
+    }
     /** How a sound is written on the buttons the child chooses between. */
     fun symbol(soundId: String) = if (soundId == "dh") "th" else soundId
 
