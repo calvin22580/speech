@@ -46,7 +46,7 @@ docker run --rm -v "$PWD":/src -w /src/android ghcr.io/cirruslabs/android-sdk:36
 
 ### Releasing on Google Play
 
-1. The application id is `uk.speechpractice.app` (in `android/app/build.gradle.kts`). It can't change after the first upload.
+1. The application id is `com.speechpractice.myapp` (in `android/app/build.gradle.kts`), the package name the app was created with in Play Console. It can't change. The iPhone app uses `uk.speechpractice.app`; the two stores don't need to match.
 2. Create an upload key once and keep it safe (`keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`). Add a `release` signing config that reads the passwords from environment variables or `~/.gradle/gradle.properties`, never from the repository.
 3. Set `versionCode` (a whole number that goes up with every upload) and `versionName`.
 4. Build the bundle: `./gradlew :app:bundleRelease` gives `app/build/outputs/bundle/release/app-release.aab`.
