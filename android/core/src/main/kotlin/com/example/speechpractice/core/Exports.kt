@@ -142,6 +142,13 @@ object ReportHtml {
             sb.append("</table>")
         }
 
+        val heard = Stats.listening(trials)
+        if (heard.isNotEmpty()) {
+            sb.append("<h2>Listening games</h2><table><tr><th>Sound</th><th>Where</th><th>Heard</th><th>% Right first time</th><th>% Needed another listen</th></tr>")
+            for (r in heard) sb.append("<tr><td>${h(pack.soundById[r.soundId]?.label ?: r.soundId)}</td><td>${ListeningRules.placeName(r.place)}</td><td>${r.counts.scored}</td><td>${Stats.whole(r.counts.pctCorrect())}</td><td>${Stats.whole(r.counts.pctNotYet())}</td></tr>")
+            sb.append("</table><p style='font-size:10pt'>In a listening game the app says a word or a sound and the child taps the sound they heard. These results are separate from the talking targets above.</p>")
+        }
+
         if (options.wordHighlights) {
             val words = Stats.wordLevel(trials).take(5)
             if (words.isNotEmpty()) {

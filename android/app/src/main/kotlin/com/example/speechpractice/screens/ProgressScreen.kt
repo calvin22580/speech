@@ -130,6 +130,21 @@ fun ProgressScreen(app: AppState, profileId: String) {
             }
             if (shownTargets.isEmpty()) Help("No sounds to show.")
 
+            // Listening games: how well each sound was picked out, kept apart from the talking scores.
+            val heard = Stats.listening(trials)
+            if (heard.isNotEmpty()) {
+                SectionTitle("Listening games")
+                Help("The app says a word or a sound and the child taps the sound they heard. These results are separate from the talking scores above.")
+                for (r in heard) CardBox {
+                    Text((app.pack.soundById[r.soundId]?.label ?: r.soundId) + " · " + ListeningRules.placeName(r.place), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.padding(vertical = 6.dp)) {
+                        Stat("% Right first time", Stats.whole(r.counts.pctCorrect()), Palette.correct, Modifier.weight(1f))
+                        Stat("% Another listen", Stats.whole(r.counts.pctNotYet()), Palette.notYet, Modifier.weight(1f))
+                    }
+                    MetaText("${r.counts.scored} heard")
+                }
+            }
+
             // RPT-04: word-level breakdown
             val words = Stats.wordLevel(trials)
             if (words.isNotEmpty()) {

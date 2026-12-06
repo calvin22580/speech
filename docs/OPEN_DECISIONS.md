@@ -167,4 +167,5 @@ Decisions made on Calvin's behalf while working through the round four list. Eac
   - A word is never used if it contains one of the other chosen sounds, so there is only one right answer.
   - There is one go per word. Right first time counts as correct; otherwise it counts as "not yet", the app says "Let's have another listen" and plays the word again until the right sound is tapped.
   - Saved results are kept under separate listening targets, marked as listening, so they never mix with talking scores. A grown-up's turn is never saved.
+  - Progress has its own "Listening games" section, one card for each sound and place, showing how many were heard and the share right first time. The printed report has the same table. Listening answers are left out of "Words to watch".
   - A scored session is always a talking session. Hide and Seek and Silly Sentences are talking only. Pairs in listening mode matches two pictures that share a sound. The caterpillar works like the other games.

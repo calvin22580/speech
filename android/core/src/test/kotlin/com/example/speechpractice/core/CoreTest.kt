@@ -250,6 +250,22 @@ class StatsTest {
         assertEquals(listOf("car"), rows.map { it.item })
     }
 
+    @Test fun listeningIsKeptApartFromTalking() {
+        val all = listOf(
+            t("1", "s", 0, Result.CORRECT, "car", "listen:k:initial"), t("2", "s", 0, Result.NOT_YET, "car", "listen:k:initial"),
+            t("3", "s", 0, Result.CORRECT, "car", "listen:k:initial"), t("4", "s", 0, Result.CORRECT, "tea", "listen:t:initial"),
+            t("5", "s", 0, Result.CORRECT, "k", "listen:k:alone"), t("6", "s", 0, Result.CORRECT, "cat", "a"),
+        )
+        // Three listening goes on "car" are not three scored tries at saying it.
+        assertEquals(emptyList<Stats.WordRow>(), Stats.wordLevel(all))
+        val rows = Stats.listening(all)
+        assertEquals(listOf("k:alone", "k:initial", "t:initial"), rows.map { it.soundId + ":" + it.place })
+        assertEquals(3, rows[1].counts.scored)
+        assertEquals(2, rows[1].counts.correct)
+        assertNull(ListeningRules.parts("a"))
+        assertNull(ListeningRules.parts("listen:k:nowhere"))
+    }
+
     @Test fun datesAndWeeks() {
         assertEquals("2027-02-03", Dates.localDay(1_801_669_330_000L, 0))
         assertEquals("15:42:10", Dates.localTime(1_801_669_330_000L, 0))
