@@ -10834,5 +10834,1592 @@
    "status": "draft",
    "plural": false
   }
+ ],
+ "checkWords": [
+  {
+   "id": "C0001",
+   "text": "cookie",
+   "targets": [
+    "k:initial"
+   ],
+   "image": "🍪",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0002",
+   "text": "cactus",
+   "targets": [
+    "k:initial",
+    "s:final"
+   ],
+   "image": "🌵",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0003",
+   "text": "coin",
+   "targets": [
+    "k:initial"
+   ],
+   "image": "🪙",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0004",
+   "text": "comet",
+   "targets": [
+    "k:initial",
+    "t:final"
+   ],
+   "image": "☄️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0005",
+   "text": "canoe",
+   "targets": [
+    "k:initial"
+   ],
+   "image": "🛶",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0006",
+   "text": "cowboy",
+   "targets": [
+    "k:initial"
+   ],
+   "image": "🤠",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0007",
+   "text": "kiwi",
+   "targets": [
+    "k:initial"
+   ],
+   "image": "🥝",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0008",
+   "text": "cockerel",
+   "targets": [
+    "k:initial"
+   ],
+   "image": "🐓",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0009",
+   "text": "keyboard",
+   "targets": [
+    "k:initial",
+    "d:final"
+   ],
+   "image": "⌨️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0010",
+   "text": "carousel",
+   "targets": [
+    "k:initial",
+    "r:medial"
+   ],
+   "image": "🎠",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0011",
+   "text": "pumpkin",
+   "targets": [
+    "k:medial"
+   ],
+   "image": "🎃",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0012",
+   "text": "bacon",
+   "targets": [
+    "k:medial"
+   ],
+   "image": "🥓",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0013",
+   "text": "taco",
+   "targets": [
+    "k:medial"
+   ],
+   "image": "🌮",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0014",
+   "text": "unicorn",
+   "targets": [
+    "k:medial"
+   ],
+   "image": "🦄",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0015",
+   "text": "peacock",
+   "targets": [
+    "k:medial"
+   ],
+   "image": "🦚",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0016",
+   "text": "tractor",
+   "targets": [
+    "k:medial"
+   ],
+   "image": "🚜",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0017",
+   "text": "teacup",
+   "targets": [
+    "k:medial"
+   ],
+   "image": "🍵",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0018",
+   "text": "bookmark",
+   "targets": [
+    "k:medial"
+   ],
+   "image": "🔖",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0019",
+   "text": "cricket",
+   "targets": [
+    "k:medial"
+   ],
+   "image": "🦗",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0020",
+   "text": "pickaxe",
+   "targets": [
+    "k:medial"
+   ],
+   "image": "⛏️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0021",
+   "text": "steak",
+   "targets": [
+    "k:final",
+    "sclusters:initial"
+   ],
+   "image": "🥩",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0022",
+   "text": "hook",
+   "targets": [
+    "k:final"
+   ],
+   "image": "🪝",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0023",
+   "text": "lipstick",
+   "targets": [
+    "k:final",
+    "l:initial"
+   ],
+   "image": "💄",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0024",
+   "text": "backpack",
+   "targets": [
+    "k:final"
+   ],
+   "image": "🎒",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0025",
+   "text": "padlock",
+   "targets": [
+    "k:final",
+    "d:medial"
+   ],
+   "image": "🔓",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0026",
+   "text": "drumstick",
+   "targets": [
+    "k:final"
+   ],
+   "image": "🍗",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0027",
+   "text": "music",
+   "targets": [
+    "k:final"
+   ],
+   "image": "🎵",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0028",
+   "text": "shamrock",
+   "targets": [
+    "k:final",
+    "sh:initial"
+   ],
+   "image": "☘️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0029",
+   "text": "park",
+   "targets": [
+    "k:final"
+   ],
+   "image": "🏞️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0030",
+   "text": "gherkin",
+   "targets": [
+    "g:initial"
+   ],
+   "image": "🥒",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0031",
+   "text": "guard",
+   "targets": [
+    "g:initial"
+   ],
+   "image": "💂",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0032",
+   "text": "garden",
+   "targets": [
+    "g:initial",
+    "d:medial"
+   ],
+   "image": "🏡",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0033",
+   "text": "golfer",
+   "targets": [
+    "g:initial",
+    "f:medial"
+   ],
+   "image": "🏌️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0034",
+   "text": "goblin",
+   "targets": [
+    "g:initial"
+   ],
+   "image": "👺",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0035",
+   "text": "alligator",
+   "targets": [
+    "g:medial"
+   ],
+   "image": "🐊",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0036",
+   "text": "ogre",
+   "targets": [
+    "g:medial"
+   ],
+   "image": "👹",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0037",
+   "text": "baguette",
+   "targets": [
+    "g:medial"
+   ],
+   "image": "🥖",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0038",
+   "text": "mango",
+   "targets": [
+    "g:medial"
+   ],
+   "image": "🥭",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0039",
+   "text": "triangle",
+   "targets": [
+    "g:medial",
+    "l:final"
+   ],
+   "image": "🔺",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0040",
+   "text": "wagon",
+   "targets": [
+    "g:medial"
+   ],
+   "image": "🚃",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0041",
+   "text": "tag",
+   "targets": [
+    "g:final"
+   ],
+   "image": "🏷️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0042",
+   "text": "handbag",
+   "targets": [
+    "g:final",
+    "d:medial"
+   ],
+   "image": "👜",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0043",
+   "text": "fog",
+   "targets": [
+    "g:final"
+   ],
+   "image": "🌫️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0044",
+   "text": "warthog",
+   "targets": [
+    "g:final"
+   ],
+   "image": "🐗",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0045",
+   "text": "tie",
+   "targets": [
+    "t:initial"
+   ],
+   "image": "👔",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0046",
+   "text": "tongue",
+   "targets": [
+    "t:initial"
+   ],
+   "image": "👅",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0047",
+   "text": "teapot",
+   "targets": [
+    "t:initial"
+   ],
+   "image": "🫖",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0048",
+   "text": "tower",
+   "targets": [
+    "t:initial"
+   ],
+   "image": "🗼",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0049",
+   "text": "television",
+   "targets": [
+    "t:initial"
+   ],
+   "image": "📺",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0050",
+   "text": "tin",
+   "targets": [
+    "t:initial"
+   ],
+   "image": "🥫",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0051",
+   "text": "top hat",
+   "targets": [
+    "t:initial"
+   ],
+   "image": "🎩",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0052",
+   "text": "T-rex",
+   "targets": [
+    "t:initial"
+   ],
+   "image": "🦖",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0053",
+   "text": "toolbox",
+   "targets": [
+    "t:initial"
+   ],
+   "image": "🧰",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0054",
+   "text": "bottle",
+   "targets": [
+    "t:medial",
+    "l:final"
+   ],
+   "image": "🍼",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0055",
+   "text": "otter",
+   "targets": [
+    "t:medial"
+   ],
+   "image": "🦦",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0056",
+   "text": "printer",
+   "targets": [
+    "t:medial"
+   ],
+   "image": "🖨️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0057",
+   "text": "helicopter",
+   "targets": [
+    "t:medial",
+    "l:medial"
+   ],
+   "image": "🚁",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0058",
+   "text": "battery",
+   "targets": [
+    "t:medial",
+    "r:medial"
+   ],
+   "image": "🔋",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0059",
+   "text": "satellite",
+   "targets": [
+    "t:medial",
+    "s:initial"
+   ],
+   "image": "🛰️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0060",
+   "text": "pretzel",
+   "targets": [
+    "t:medial",
+    "l:final"
+   ],
+   "image": "🥨",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0061",
+   "text": "butterfly",
+   "targets": [
+    "t:medial"
+   ],
+   "image": "🦋",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0062",
+   "text": "beetle",
+   "targets": [
+    "t:medial",
+    "l:final"
+   ],
+   "image": "🪲",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0063",
+   "text": "paintbrush",
+   "targets": [
+    "t:medial",
+    "sh:final"
+   ],
+   "image": "🖌️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0064",
+   "text": "rat",
+   "targets": [
+    "t:final",
+    "r:initial"
+   ],
+   "image": "🐀",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0065",
+   "text": "plate",
+   "targets": [
+    "t:final"
+   ],
+   "image": "🍽️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0066",
+   "text": "seat",
+   "targets": [
+    "t:final",
+    "s:initial"
+   ],
+   "image": "💺",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0067",
+   "text": "pilot",
+   "targets": [
+    "t:final",
+    "l:medial"
+   ],
+   "image": "🧑‍✈️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0068",
+   "text": "basket",
+   "targets": [
+    "t:final"
+   ],
+   "image": "🧺",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0069",
+   "text": "helmet",
+   "targets": [
+    "t:final"
+   ],
+   "image": "⛑️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0070",
+   "text": "trumpet",
+   "targets": [
+    "t:final"
+   ],
+   "image": "🎺",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0071",
+   "text": "astronaut",
+   "targets": [
+    "t:final"
+   ],
+   "image": "🧑‍🚀",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0072",
+   "text": "peanut",
+   "targets": [
+    "t:final"
+   ],
+   "image": "🥜",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0073",
+   "text": "dove",
+   "targets": [
+    "d:initial"
+   ],
+   "image": "🕊️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0074",
+   "text": "dodo",
+   "targets": [
+    "d:initial",
+    "d:medial"
+   ],
+   "image": "🦤",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0075",
+   "text": "detective",
+   "targets": [
+    "d:initial"
+   ],
+   "image": "🕵️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0076",
+   "text": "dumpling",
+   "targets": [
+    "d:initial"
+   ],
+   "image": "🥟",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0077",
+   "text": "desert",
+   "targets": [
+    "d:initial"
+   ],
+   "image": "🏜️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0078",
+   "text": "disco ball",
+   "targets": [
+    "d:initial"
+   ],
+   "image": "🪩",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0079",
+   "text": "avocado",
+   "targets": [
+    "d:medial"
+   ],
+   "image": "🥑",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0080",
+   "text": "wedding",
+   "targets": [
+    "d:medial"
+   ],
+   "image": "💒",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0081",
+   "text": "video camera",
+   "targets": [
+    "d:medial"
+   ],
+   "image": "📹",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0082",
+   "text": "snowboard",
+   "targets": [
+    "d:final",
+    "sclusters:initial"
+   ],
+   "image": "🏂",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0083",
+   "text": "mermaid",
+   "targets": [
+    "d:final"
+   ],
+   "image": "🧜",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0084",
+   "text": "clipboard",
+   "targets": [
+    "d:final"
+   ],
+   "image": "📋",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0085",
+   "text": "beard",
+   "targets": [
+    "d:final"
+   ],
+   "image": "🧔",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0086",
+   "text": "bride",
+   "targets": [
+    "d:final"
+   ],
+   "image": "👰",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0087",
+   "text": "fountain",
+   "targets": [
+    "f:initial"
+   ],
+   "image": "⛲",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0088",
+   "text": "farmer",
+   "targets": [
+    "f:initial"
+   ],
+   "image": "🧑‍🌾",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0089",
+   "text": "fire engine",
+   "targets": [
+    "f:initial",
+    "j:medial"
+   ],
+   "image": "🚒",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0090",
+   "text": "firefighter",
+   "targets": [
+    "f:initial",
+    "f:medial"
+   ],
+   "image": "🧑‍🚒",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0091",
+   "text": "ferry",
+   "targets": [
+    "f:initial",
+    "r:medial"
+   ],
+   "image": "⛴️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0092",
+   "text": "factory",
+   "targets": [
+    "f:initial",
+    "r:medial"
+   ],
+   "image": "🏭",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0093",
+   "text": "folder",
+   "targets": [
+    "f:initial"
+   ],
+   "image": "📁",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0094",
+   "text": "funfair",
+   "targets": [
+    "f:initial"
+   ],
+   "image": "🎡",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0095",
+   "text": "sunflower",
+   "targets": [
+    "f:medial",
+    "s:initial"
+   ],
+   "image": "🌻",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0096",
+   "text": "microphone",
+   "targets": [
+    "f:medial"
+   ],
+   "image": "🎤",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0097",
+   "text": "saxophone",
+   "targets": [
+    "f:medial",
+    "s:initial"
+   ],
+   "image": "🎷",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0098",
+   "text": "safety pin",
+   "targets": [
+    "f:medial",
+    "s:initial"
+   ],
+   "image": "🧷",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0099",
+   "text": "office",
+   "targets": [
+    "f:medial",
+    "s:final"
+   ],
+   "image": "🏢",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0100",
+   "text": "selfie",
+   "targets": [
+    "f:medial"
+   ],
+   "image": "🤳",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0101",
+   "text": "suitcase",
+   "targets": [
+    "s:initial"
+   ],
+   "image": "🧳",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0102",
+   "text": "cereal",
+   "targets": [
+    "s:initial",
+    "r:medial"
+   ],
+   "image": "🥣",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0103",
+   "text": "Santa",
+   "targets": [
+    "s:initial"
+   ],
+   "image": "🎅",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0104",
+   "text": "sundae",
+   "targets": [
+    "s:initial"
+   ],
+   "image": "🍨",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0105",
+   "text": "city",
+   "targets": [
+    "s:initial"
+   ],
+   "image": "🏙️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0106",
+   "text": "medicine",
+   "targets": [
+    "s:medial"
+   ],
+   "image": "💊",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0107",
+   "text": "police officer",
+   "targets": [
+    "s:medial"
+   ],
+   "image": "👮",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0108",
+   "text": "flying saucer",
+   "targets": [
+    "s:medial"
+   ],
+   "image": "🛸",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0109",
+   "text": "bus stop",
+   "targets": [
+    "s:medial"
+   ],
+   "image": "🚏",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0110",
+   "text": "ice skate",
+   "targets": [
+    "s:medial"
+   ],
+   "image": "⛸️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0111",
+   "text": "purse",
+   "targets": [
+    "s:final"
+   ],
+   "image": "👛",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0112",
+   "text": "dress",
+   "targets": [
+    "s:final"
+   ],
+   "image": "👗",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0113",
+   "text": "moose",
+   "targets": [
+    "s:final"
+   ],
+   "image": "🫎",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0114",
+   "text": "compass",
+   "targets": [
+    "s:final"
+   ],
+   "image": "🧭",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0115",
+   "text": "nurse",
+   "targets": [
+    "s:final"
+   ],
+   "image": "🧑‍⚕️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0116",
+   "text": "abacus",
+   "targets": [
+    "s:final"
+   ],
+   "image": "🧮",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0117",
+   "text": "circus",
+   "targets": [
+    "s:final"
+   ],
+   "image": "🎪",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0118",
+   "text": "shuttlecock",
+   "targets": [
+    "sh:initial"
+   ],
+   "image": "🏸",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0119",
+   "text": "shooting star",
+   "targets": [
+    "sh:initial"
+   ],
+   "image": "🌠",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0120",
+   "text": "shopping bag",
+   "targets": [
+    "sh:initial"
+   ],
+   "image": "🛍️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0121",
+   "text": "T-shirt",
+   "targets": [
+    "sh:medial"
+   ],
+   "image": "👕",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0122",
+   "text": "fire extinguisher",
+   "targets": [
+    "sh:medial"
+   ],
+   "image": "🧯",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0123",
+   "text": "blowfish",
+   "targets": [
+    "sh:final"
+   ],
+   "image": "🐡",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0124",
+   "text": "chilli",
+   "targets": [
+    "ch:initial"
+   ],
+   "image": "🌶️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0125",
+   "text": "wheelchair",
+   "targets": [
+    "ch:medial",
+    "l:medial"
+   ],
+   "image": "🦽",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0126",
+   "text": "pouch",
+   "targets": [
+    "ch:final"
+   ],
+   "image": "👝",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0127",
+   "text": "genie",
+   "targets": [
+    "j:initial"
+   ],
+   "image": "🧞",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0128",
+   "text": "jeep",
+   "targets": [
+    "j:initial"
+   ],
+   "image": "🚙",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0129",
+   "text": "joker",
+   "targets": [
+    "j:initial"
+   ],
+   "image": "🃏",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0130",
+   "text": "jockey",
+   "targets": [
+    "j:initial"
+   ],
+   "image": "🏇",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0131",
+   "text": "germ",
+   "targets": [
+    "j:initial"
+   ],
+   "image": "🦠",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0132",
+   "text": "judge",
+   "targets": [
+    "j:initial",
+    "j:final"
+   ],
+   "image": "🧑‍⚖️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0133",
+   "text": "gymnast",
+   "targets": [
+    "j:initial"
+   ],
+   "image": "🤸",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0134",
+   "text": "bandage",
+   "targets": [
+    "j:final"
+   ],
+   "image": "🩹",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0135",
+   "text": "lantern",
+   "targets": [
+    "l:initial"
+   ],
+   "image": "🏮",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0136",
+   "text": "leopard",
+   "targets": [
+    "l:initial"
+   ],
+   "image": "🐆",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0137",
+   "text": "lobster",
+   "targets": [
+    "l:initial"
+   ],
+   "image": "🦞",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0138",
+   "text": "laptop",
+   "targets": [
+    "l:initial"
+   ],
+   "image": "💻",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0139",
+   "text": "lifebuoy",
+   "targets": [
+    "l:initial"
+   ],
+   "image": "🛟",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0140",
+   "text": "lightning",
+   "targets": [
+    "l:initial"
+   ],
+   "image": "🌩️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0141",
+   "text": "lorry",
+   "targets": [
+    "l:initial",
+    "r:medial"
+   ],
+   "image": "🚛",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0142",
+   "text": "sailing boat",
+   "targets": [
+    "l:medial"
+   ],
+   "image": "⛵",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0143",
+   "text": "umbrella",
+   "targets": [
+    "l:medial"
+   ],
+   "image": "☂️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0144",
+   "text": "trolley",
+   "targets": [
+    "l:medial"
+   ],
+   "image": "🛒",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0145",
+   "text": "caterpillar",
+   "targets": [
+    "l:medial"
+   ],
+   "image": "🐛",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0146",
+   "text": "alien",
+   "targets": [
+    "l:medial"
+   ],
+   "image": "👽",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0147",
+   "text": "alarm clock",
+   "targets": [
+    "l:medial"
+   ],
+   "image": "⏰",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0148",
+   "text": "snorkel",
+   "targets": [
+    "l:final",
+    "sclusters:initial"
+   ],
+   "image": "🤿",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0149",
+   "text": "basketball",
+   "targets": [
+    "l:final"
+   ],
+   "image": "🏀",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0150",
+   "text": "volleyball",
+   "targets": [
+    "l:final"
+   ],
+   "image": "🏐",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0151",
+   "text": "hospital",
+   "targets": [
+    "l:final"
+   ],
+   "image": "🏥",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0152",
+   "text": "barrel",
+   "targets": [
+    "l:final"
+   ],
+   "image": "🛢️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0153",
+   "text": "ram",
+   "targets": [
+    "r:initial"
+   ],
+   "image": "🐏",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0154",
+   "text": "racing car",
+   "targets": [
+    "r:initial"
+   ],
+   "image": "🏎️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0155",
+   "text": "rugby ball",
+   "targets": [
+    "r:initial"
+   ],
+   "image": "🏉",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0156",
+   "text": "roller skate",
+   "targets": [
+    "r:initial"
+   ],
+   "image": "🛼",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0157",
+   "text": "rollercoaster",
+   "targets": [
+    "r:initial"
+   ],
+   "image": "🎢",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0158",
+   "text": "ribbon",
+   "targets": [
+    "r:initial"
+   ],
+   "image": "🎀",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0159",
+   "text": "raindrop",
+   "targets": [
+    "r:initial"
+   ],
+   "image": "💧",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0160",
+   "text": "coral",
+   "targets": [
+    "r:medial"
+   ],
+   "image": "🪸",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0161",
+   "text": "aeroplane",
+   "targets": [
+    "r:medial"
+   ],
+   "image": "✈️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0162",
+   "text": "burrito",
+   "targets": [
+    "r:medial"
+   ],
+   "image": "🌯",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0163",
+   "text": "blueberries",
+   "targets": [
+    "r:medial"
+   ],
+   "image": "🫐",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0164",
+   "text": "earthworm",
+   "targets": [
+    "th:medial"
+   ],
+   "image": "🪱",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0165",
+   "text": "mammoth",
+   "targets": [
+    "th:final"
+   ],
+   "image": "🦣",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0166",
+   "text": "scooter",
+   "targets": [
+    "sclusters:initial"
+   ],
+   "image": "🛴",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0167",
+   "text": "stadium",
+   "targets": [
+    "sclusters:initial"
+   ],
+   "image": "🏟️",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0168",
+   "text": "stethoscope",
+   "targets": [
+    "sclusters:initial"
+   ],
+   "image": "🩺",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0169",
+   "text": "scorpion",
+   "targets": [
+    "sclusters:initial"
+   ],
+   "image": "🦂",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0170",
+   "text": "spanner",
+   "targets": [
+    "sclusters:initial"
+   ],
+   "image": "🔧",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0171",
+   "text": "swimmer",
+   "targets": [
+    "sclusters:initial"
+   ],
+   "image": "🏊",
+   "status": "placeholder"
+  },
+  {
+   "id": "C0172",
+   "text": "steam train",
+   "targets": [
+    "sclusters:initial"
+   ],
+   "image": "🚂",
+   "status": "placeholder"
+  }
  ]
 }

@@ -69,6 +69,19 @@ public enum Csv {
         }
         return out
     }
+
+    /// New words check results, one row per word. A file of its own, so the practice files above stay as they were.
+    public static func newWordsChecks(child: String, checks: [NewWordsCheckResult]) -> String {
+        var out = bom
+        out += "check_id,child,date_local,time_local,timestamp_utc,target_sound,position,word,result\n"
+        for c in checks.sorted(by: { $0.completedAt < $1.completedAt }) {
+            out += row([
+                c.id, child, c.localDay, Dates.localTime(c.completedAt, c.tzOffsetMin), Dates.isoUtc(c.completedAt),
+                c.soundId, c.position.rawValue, c.word, c.result.rawValue,
+            ]) + "\n"
+        }
+        return out
+    }
 }
 
 /// Builds the printable report as HTML; each platform turns it into a PDF or sends it to print.
@@ -103,8 +116,10 @@ public enum ReportHtml {
     }
 
     public static func build(appName: String, child: String, from: String, to: String, created: String, pack: ContentPack,
-                             targets: [Target], trials: [Trial], sessions: [Session], options: Options = Options()) -> String {
+                             targets: [Target], trials: [Trial], sessions: [Session], options: Options = Options(),
+                             checks: [NewWordsCheckResult] = []) -> String {
         let byTarget = Dictionary(grouping: trials, by: { $0.targetId })
+        let checkRuns = NewWordsCheck.runs(checks)
         let shown = targets.filter { byTarget[$0.id] != nil || $0.active }
         var sb = """
         <!doctype html><html><head><meta charset="utf-8"><style>
@@ -134,8 +149,20 @@ public enum ReportHtml {
         for tg in shown {
             let series = Stats.series(byTarget[tg.id] ?? [], bySession: true)
             sb += "<div class=chart><p><b>\(h(targetLabel(pack, tg)))</b></p>"
-            sb += series.isEmpty ? "<p>No scored sessions in this period.</p>" : lineChart(series)
+            let checkPoints = NewWordsCheck.chartPoints(series.map { $0.label }, checkRuns.filter { $0.targetId == tg.id })
+            sb += series.isEmpty ? "<p>No scored sessions in this period.</p>" : lineChart(series, checks: checkPoints)
             sb += "</div>"
+        }
+
+        if !checkRuns.isEmpty {
+            sb += "<h2>New words check</h2><table><tr><th>Date</th><th>Target</th><th>Words</th><th>Correct</th><th>With help</th><th>Not yet</th><th>% Correct</th></tr>"
+            let targetById = Dictionary(targets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            for r in checkRuns {
+                let first = r.words[0]
+                let label = targetById[r.targetId].map { targetLabel(pack, $0) } ?? "\(pack.soundById[first.soundId]?.label ?? first.soundId), \(first.position.rawValue)"
+                sb += "<tr><td>\(r.day)</td><td>\(h(label))</td><td>\(r.counts.scored)</td><td>\(r.counts.correct)</td><td>\(r.counts.withHelp)</td><td>\(r.counts.notYet)</td><td>\(Stats.whole(r.counts.pctCorrect))</td></tr>"
+            }
+            sb += "</table><p style='font-size:10pt'>The new words check uses words with the target sound that the child has not practised in the app, scored by an adult. These results are kept separate from practice accuracy and are not included in any figure above.</p>"
         }
 
         sb += "<h2>Practice volume (trials per week)</h2>"
@@ -181,10 +208,11 @@ public enum ReportHtml {
     private static func num(_ d: Double) -> String { String(format: "%.1f", d) }
 
     /// Black-and-white friendly: % Correct solid line with circles, % With help dashed with squares (EXP-02).
-    public static func lineChart(_ points: [Stats.Point]) -> String {
+    public static func lineChart(_ points: [Stats.Point], checks: [(Double, Double)] = []) -> String {
         let w = 640.0, hgt = 200.0, left = 40.0, bottom = 30.0, top = 10.0, right = 10.0
         let pw = w - left - right, ph = hgt - top - bottom
-        func x(_ i: Int) -> Double { left + (points.count == 1 ? pw / 2 : Double(i) * pw / Double(points.count - 1)) }
+        func xAt(_ i: Double) -> Double { left + (points.count == 1 ? pw / 2 : i * pw / Double(points.count - 1)) }
+        func x(_ i: Int) -> Double { xAt(Double(i)) }
         func y(_ p: Double) -> Double { top + ph - p / 100 * ph }
         var sb = "<svg xmlns='http://www.w3.org/2000/svg' width='100%' viewBox='0 0 \(Int(w)) \(Int(hgt))'>"
         for g in [0, 25, 50, 75, 100] {
@@ -204,6 +232,13 @@ public enum ReportHtml {
         }
         sb += "<circle cx='\(Int(left + 10))' cy='\(Int(top + 6))' r='3.5'/><text x='\(Int(left + 18))' y='\(Int(top + 10))' font-size='10'>% Correct (solid)</text>"
         sb += "<rect x='\(Int(left + 127))' y='\(Int(top + 3))' width='6' height='6' fill='#fff' stroke='#000'/><text x='\(Int(left + 138))' y='\(Int(top + 10))' font-size='10'>% With help (dashed)</text>"
+        if !checks.isEmpty {
+            // New words check: dotted line with triangles, drawn only when there are checks, so other charts stay as they were.
+            let k = checks.map { (xAt($0.0), y($0.1)) }
+            if k.count > 1 { sb += "<polyline fill='none' stroke='#000' stroke-width='1.5' stroke-dasharray='2,3' points='\(k.map { "\(num($0.0)),\(num($0.1))" }.joined(separator: " "))'/>" }
+            for p in k { sb += "<polygon points='\(num(p.0)),\(num(p.1 - 4.5)) \(num(p.0 - 4.5)),\(num(p.1 + 3.5)) \(num(p.0 + 4.5)),\(num(p.1 + 3.5))' fill='#fff' stroke='#000'/>" }
+            sb += "<polygon points='\(num(left + 262)),\(num(top + 1.5)) \(num(left + 257.5)),\(num(top + 9.5)) \(num(left + 266.5)),\(num(top + 9.5))' fill='#fff' stroke='#000'/><text x='\(Int(left + 272))' y='\(Int(top + 10))' font-size='10'>New words check, % Correct (dotted)</text>"
+        }
         sb += "</svg>"
         return sb
     }

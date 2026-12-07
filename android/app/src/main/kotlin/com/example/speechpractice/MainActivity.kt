@@ -76,6 +76,7 @@ fun Route(app: AppState, screen: Screen) {
         Screen.DeviceSettings -> DeviceSettingsScreen(app)
         Screen.About -> AboutScreen(app)
         is Screen.CustomWords -> CustomWordsScreen(app, screen.profileId)
+        is Screen.CheckWords -> NewWordsCheckScreen(app, screen.profileId, screen.targetId)
     }
 }
 

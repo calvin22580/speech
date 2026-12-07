@@ -46,7 +46,7 @@ One SQLite database per device. Tables: `profiles`, `targets`, `custom_items`, `
 - Every trial stores the device's time-zone offset at that moment (TEC-15). "Local day" is worked out from that, so travelling or a clock change never moves past practice to another day.
 - Changing a target's sound, position or level ends the old target and starts a new one (TGT-12), so progress charts never mix two different targets.
 - Own words (`custom_items`) are never exported.
-- A trial's `source` says where it came from: `game`, `away_from_screen` (practice logged by an adult) or `new_words_check`. New words check results themselves live only in `new_words_checks` and are never counted in practice accuracy.
+- A trial's `source` says where it came from: `game`, `away_from_screen` (practice logged by an adult) or `new_words_check`. New words check results themselves live only in `new_words_checks` and are never counted in practice accuracy. The check words come from `content/check_words.csv` (the pack's `checkWords`); `NewWordsCheck` in each core picks a target's list and decides when to offer it, and the practice engine leaves every check word out, own words included.
 - Grown-up settings for the whole device (reminder time and days, weekly summary day, seasonal decorations, usage sharing, adult language, next-step rule) are keys in `device_settings`, read through `AdultSettings` in the core. A missing key means the default.
 - Backups: on by default, using the platform's own backup (iCloud or a computer for iOS, Google backup for Android). An adult can turn this off in Settings, which excludes the database from backups.
 

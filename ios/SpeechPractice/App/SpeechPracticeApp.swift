@@ -71,6 +71,7 @@ struct RootView: View {
         case .deviceSettings: DeviceSettingsScreen()
         case .about: AboutScreen()
         case .customWords(let p): CustomWordsScreen(profileId: p)
+        case .checkWords(let p, let t): NewWordsCheckScreen(profileId: p, targetId: t)
         }
     }
 

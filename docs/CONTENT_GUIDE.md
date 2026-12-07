@@ -8,6 +8,7 @@ This guide is for whoever looks after the words, pictures and sentences in Speec
 |---|---|
 | `content/wordbank.csv` | Every word and sentence, one per row. Open it in Excel, Numbers, LibreOffice or Google Sheets. |
 | `content/config.json` | The list of sounds, the sound cards, carrier phrases ("I can see a ___"), describing words, avatars and stickers. Changes here are rarer; a developer can help. |
+| `content/check_words.csv` | The new words check lists: words used only for the adult-scored check, never in any game. See "New words check lists" below. |
 
 When you save the spreadsheet, keep it as **CSV, UTF-8** (in Excel: *File → Save As → CSV UTF-8*). Other CSV formats break the IPA symbols and emoji.
 
@@ -82,3 +83,12 @@ Everything lives in `content/assets` and is copied into both apps at build time 
 - `python3 tools/gen_audio.py` records any word, sentence or instruction that has no clip yet, checks each clip by transcribing it, and updates `content/assets/audio/manifest.json`. The speech models allow about 100 requests a day on the first paid tier, so a full run can take two days.
 - `python3 tools/gen_sfx.py` rebuilds the sound effects.
 - Set `GEMINI_API_KEY` in your shell first. Then run `python3 tools/validate_content.py` so the content pack points at the new files.
+
+## New words check lists
+
+`content/check_words.csv` holds the words for the new words check, a short check scored by an adult with words the child never practises in the app. Columns: `check_id` (C0001, C0002 and so on; never reuse one), `text`, `ipa`, `targets` (the lists the word belongs to, for example `k:initial`), `image_file` (an emoji for now, or a picture named after the id, such as `C0001.webp` in `content/assets/images`), `status` (`placeholder`, `approved` or `retired`), `reviewer` and `notes`.
+
+- Aim for 10 words per sound and position. The check is only offered for a list with at least 5 words.
+- A check word must never be a practice word, appear in a practice sentence, carrier phrase, describing word, action word, sound card example or Silly Sentences card. The content check refuses the file if it does.
+- Every target in `targets` must match the transcription in the same way as the word bank.
+- A release pack refuses `placeholder` rows, so each list needs the SLT lead's approval before release.

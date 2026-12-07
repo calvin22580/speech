@@ -34,6 +34,8 @@ sealed interface Screen {
     data object DeviceSettings : Screen { override val child = false }
     data object About : Screen { override val child = false }
     data class CustomWords(val profileId: String) : Screen { override val child = false }
+    /** The new words check for one target, run and scored by an adult. */
+    data class CheckWords(val profileId: String, val targetId: String) : Screen { override val child = false }
 }
 
 /** What a finished or quit game hands the reward screen. */

@@ -24,6 +24,8 @@ import shutil
 import sys
 from collections import Counter, defaultdict
 
+import check_words
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(ROOT, 'content', 'wordbank.csv')
 CONFIG_PATH = os.path.join(ROOT, 'content', 'config.json')
@@ -236,6 +238,9 @@ def main(argv):
             if n < 5:
                 warnings.append(f'{s["id"]} {pos}: fewer than 5 words — the app will warn adults (ENG-09)')
 
+    # New words check lists (content/check_words.csv): never practised, kept apart from the word bank.
+    check_entries, check_lines = check_words.check(ROOT, config, rows, derive_targets, parse_targets, picture, release, errors, warnings)
+
     status = Counter(r['status'] for r in rows)
     os.makedirs(BUILD_DIR, exist_ok=True)
     report = [
@@ -246,6 +251,7 @@ def main(argv):
         f'## Errors ({len(errors)})', *[f'- {e}' for e in errors], '',
         f'## Warnings ({len(warnings)})', *[f'- {w}' for w in warnings], '',
         '## Words per sound and position', '', '| Sound | Position | Words |', '|---|---|---|', *coverage_lines, '',
+        *check_lines,
     ]
     with open(os.path.join(BUILD_DIR, 'validation-report.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(report))
@@ -307,6 +313,7 @@ def main(argv):
         'goalStickers': config['goalStickers'],
         'avatarItems': config['avatarItems'],
         'items': items,
+        'checkWords': check_entries,
     }
     name = f'content-pack.{config["locale"]}.json'
     out = os.path.join(BUILD_DIR, name)

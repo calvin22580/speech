@@ -47,6 +47,7 @@ extension AppState {
         case "target": stack = [who, adult, detail, .targetEditor(demo.id, target?.id)]
         case "progress": stack = [who, adult, detail, .progress(demo.id)]
         case "words": stack = [who, adult, detail, .customWords(demo.id)]
+        case "check": stack = [who, adult, detail, .progress(demo.id)] + (target.map { [Screen.checkWords(demo.id, $0.id)] } ?? [])
         case "group": stack = [who, adult, .groupOverview]
         case "plans": showPlansOnOpen = true; stack = [who, adult, .deviceSettings]
         case "settings": stack = [who, adult, .deviceSettings]

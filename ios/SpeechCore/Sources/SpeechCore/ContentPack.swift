@@ -78,6 +78,18 @@ public struct PackItem: Decodable, Equatable, Sendable, Identifiable {
     public var targetSet: Set<SoundTarget> { Set(targets.compactMap(SoundTarget.parse)) }
 }
 
+/// A word kept for the new words check only (Update Brief 4, 1.2). It comes from content/check_words.csv, never from the
+/// practice word bank, and never appears in any game, phrase or listening activity.
+public struct CheckWord: Decodable, Equatable, Sendable, Identifiable {
+    public let id: String
+    public let text: String
+    public let targets: [String]
+    public let image: String
+    public let status: String
+
+    public var targetSet: Set<SoundTarget> { Set(targets.compactMap(SoundTarget.parse)) }
+}
+
 public struct InvalidContentPack: Error, CustomStringConvertible {
     public let message: String
     public var description: String { message }
@@ -104,6 +116,14 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     public let goalStickers: [String]
     public let avatarItems: [AvatarItem]
     public let items: [PackItem]
+    /// New words check lists. Packs made before this field have none, and the check is simply not offered.
+    private let checkWordList: [CheckWord]?
+    public var checkWords: [CheckWord] { checkWordList ?? [] }
+
+    private lazy var checkTexts: Set<String> = Set(checkWords.map { $0.text.trimmingCharacters(in: .whitespaces).lowercased() })
+
+    /// True for a new words check word. Practice leaves these out everywhere, own words included.
+    public func isCheckWord(_ text: String) -> Bool { checkTexts.contains(text.trimmingCharacters(in: .whitespaces).lowercased()) }
 
     public private(set) lazy var soundById: [String: SoundDef] = Dictionary(sounds.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     public private(set) lazy var itemById: [String: PackItem] = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -117,6 +137,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
 
     enum CodingKeys: String, CodingKey {
         case schema, id, locale, version, checksum, release, sounds, carrierStems, describingWords, actionWords, soundPairs, avatars, stickerPacks, goalStickers, avatarItems, items
+        case checkWordList = "checkWords"
     }
 
     /// Parses and validates a pack. Throws InvalidContentPack when it should be refused.
@@ -148,6 +169,18 @@ public final class ContentPack: Decodable, @unchecked Sendable {
             do { derived = Set(try Ipa.deriveTargets(i.ipa)) } catch let e as InvalidContentPack { throw fail("Item \(i.id): \(e.message)") }
             if derived != i.targetSet || i.targetSet.count != i.targets.count { throw fail("Item \(i.id) targets do not match its transcription") }
             for t in i.targetSet where soundById[t.sound] == nil { throw fail("Item \(i.id) uses unknown sound \(t.sound)") }
+        }
+        var checkIds = Set<String>()
+        let itemTexts = Set(items.map { $0.text.trimmingCharacters(in: .whitespaces).lowercased() })
+        for c in checkWords {
+            if !checkIds.insert(c.id).inserted { throw fail("Duplicate check word \(c.id)") }
+            if c.text.trimmingCharacters(in: .whitespaces).isEmpty || c.image.trimmingCharacters(in: .whitespaces).isEmpty {
+                throw fail("Check word \(c.id) is missing text or picture")
+            }
+            if !["placeholder", "approved", "retired"].contains(c.status) { throw fail("Check word \(c.id) has bad status") }
+            if release && c.status == "placeholder" { throw fail("Release pack contains placeholder check word \(c.id)") }
+            if itemTexts.contains(c.text.trimmingCharacters(in: .whitespaces).lowercased()) { throw fail("Check word \(c.id) is also a practice word") }
+            for t in c.targetSet where soundById[t.sound] == nil { throw fail("Check word \(c.id) uses unknown sound \(t.sound)") }
         }
         if checksum.count != 64 { throw fail("Bad checksum") }
     }

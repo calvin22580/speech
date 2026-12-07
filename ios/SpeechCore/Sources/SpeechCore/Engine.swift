@@ -74,6 +74,7 @@ public final class PracticeEngine {
                 (item.status == "approved" || flags.allowDraftContent) &&
                 pack.targetSet(item).contains(wanted) &&
                 !item.sounds.contains(where: { excluded.contains($0) }) &&
+                !pack.isCheckWord(item.text) &&
                 (target.level != .sentence || item.sentence != nil) &&
                 (includeHidden || !target.hiddenItemIds.contains(item.id))
         }
@@ -97,8 +98,9 @@ public final class PracticeEngine {
         return out
     }
 
+    /// Own words for the target. One that matches a new words check word is left out, so the check stays a fair test.
     public func customFor(_ target: Target, custom: [CustomItem]) -> [CustomItem] {
-        custom.filter { $0.soundId == target.soundId && $0.position == target.position }
+        custom.filter { $0.soundId == target.soundId && $0.position == target.position && !pack.isCheckWord($0.text) }
     }
 
     /// Number of items the target can draw; the target editor warns under 5 (ENG-09).

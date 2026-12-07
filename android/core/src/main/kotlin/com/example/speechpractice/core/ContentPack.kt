@@ -57,6 +57,14 @@ data class PackItem(
     val targetSet: Set<SoundTarget> by lazy { targets.map(SoundTarget::parse).toSet() }
 }
 
+/**
+ * A word kept for the new words check only (Update Brief 4, 1.2). It comes from content/check_words.csv, never from the
+ * practice word bank, and never appears in any game, phrase or listening activity.
+ */
+data class CheckWord(val id: String, val text: String, val targets: List<String>, val image: String, val status: String) {
+    val targetSet: Set<SoundTarget> by lazy { targets.map(SoundTarget::parse).toSet() }
+}
+
 data class ContentPack(
     val schema: Int,
     val id: String,
@@ -76,8 +84,14 @@ data class ContentPack(
     val goalStickers: List<String>,
     val avatarItems: List<AvatarItem>,
     val items: List<PackItem>,
+    /** New words check lists. Packs made before this field have none, and the check is simply not offered. */
+    val checkWords: List<CheckWord> = emptyList(),
 ) {
     val soundById by lazy { sounds.associateBy { it.id } }
+    private val checkTexts by lazy { checkWords.map { it.text.trim().lowercase() }.toSet() }
+
+    /** True for a new words check word. Practice leaves these out everywhere, own words included. */
+    fun isCheckWord(text: String) = text.trim().lowercase() in checkTexts
     val itemById by lazy { items.associateBy { it.id } }
     val avatarById by lazy { avatars.associateBy { it.id } }
     val targetableSounds get() = sounds.filter { it.targetable }
@@ -123,6 +137,9 @@ data class ContentPack(
                     it.strOrNull("accentFlag"), it.str("status"), it.bool("plural"),
                 )
             },
+            checkWords = j.objsOrEmpty("checkWords").map {
+                CheckWord(it.str("id"), it.str("text"), it.strs("targets"), it.str("image"), it.str("status"))
+            },
         )
     }
 
@@ -140,6 +157,16 @@ data class ContentPack(
             val derived = try { Ipa.deriveTargets(i.ipa).toSet() } catch (e: IllegalArgumentException) { fail("Item ${i.id}: ${e.message}") }
             if (derived != i.targetSet) fail("Item ${i.id} targets do not match its transcription")
             for (t in i.targetSet) if (soundById[t.sound] == null) fail("Item ${i.id} uses unknown sound ${t.sound}")
+        }
+        val checkIds = HashSet<String>()
+        val itemTexts = items.map { it.text.trim().lowercase() }.toSet()
+        for (c in checkWords) {
+            if (!checkIds.add(c.id)) fail("Duplicate check word ${c.id}")
+            if (c.text.isBlank() || c.image.isBlank()) fail("Check word ${c.id} is missing text or picture")
+            if (c.status !in setOf("placeholder", "approved", "retired")) fail("Check word ${c.id} has bad status")
+            if (release && c.status == "placeholder") fail("Release pack contains placeholder check word ${c.id}")
+            if (c.text.trim().lowercase() in itemTexts) fail("Check word ${c.id} is also a practice word")
+            for (t in c.targetSet) if (soundById[t.sound] == null) fail("Check word ${c.id} uses unknown sound ${t.sound}")
         }
         if (checksum.length != 64) fail("Bad checksum")
     }

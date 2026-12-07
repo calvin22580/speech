@@ -47,6 +47,7 @@ fun AppState.openForSmokeTest(name: String) {
         name == "target" -> listOf(who, adult, detail, Screen.TargetEditor(demo.id, target?.id))
         name == "progress" -> listOf(who, adult, detail, Screen.Progress(demo.id))
         name == "words" -> listOf(who, adult, detail, Screen.CustomWords(demo.id))
+        name == "check" -> listOfNotNull(who, adult, detail, Screen.Progress(demo.id), target?.let { Screen.CheckWords(demo.id, it.id) })
         name == "group" -> listOf(who, adult, Screen.GroupOverview)
         name == "plans" -> { showPlansOnOpen = true; listOf(who, adult, Screen.DeviceSettings) }
         name == "settings" -> listOf(who, adult, Screen.DeviceSettings)

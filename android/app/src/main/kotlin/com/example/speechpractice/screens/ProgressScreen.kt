@@ -44,6 +44,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
     val allTrials = remember(v) { app.repo.trials(profileId) }
     val allSessions = remember(v) { app.repo.sessionsFor(profileId) }
     val targets = remember(v) { app.repo.targets(profileId) }
+    val allChecks = remember(v) { app.repo.checkResults(profileId) }
     val today = app.today()
 
     var range by remember { mutableStateOf(Range.MONTH) }
@@ -67,6 +68,9 @@ fun ProgressScreen(app: AppState, profileId: String) {
     }
     val filter = Stats.Filter(from, to, targetFilter?.let { setOf(it) }, gameFilter, scoredOnly)
     val trials = remember(allTrials, filter) { Stats.filter(allTrials, filter) }
+    // New words checks in the same dates and for the same sounds. Kept apart from the practice figures throughout.
+    val checks = allChecks.filter { it.localDay >= from && it.localDay <= to && (targetFilter == null || it.targetId == targetFilter) }
+    val checkRuns = NewWordsCheck.runs(checks)
     val shownTargets = targets.filter { t -> (targetFilter == null || t.id == targetFilter) && (t.active || trials.any { it.targetId == t.id }) }
     val sessionIds = trials.map { it.sessionId }.toSet()
     val sessions = allSessions.filter { it.id in sessionIds }
@@ -76,7 +80,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
 
     fun reportHtml() = ReportHtml.build(
         context.getString(R.string.app_name), child, from, to, today, app.pack, shownTargets, trials, sessions,
-        ReportHtml.Options(wordHighlights = wordHighlights, sessionNotes = sessionNotes),
+        ReportHtml.Options(wordHighlights = wordHighlights, sessionNotes = sessionNotes), checks,
     )
 
     AdultScaffold("Progress: ${profile.nickname}", onBack = { app.back() }) {
@@ -121,11 +125,13 @@ fun ProgressScreen(app: AppState, profileId: String) {
                         MetaText("${c.scored} scored · ${c.unscored + c.skipped} unscored or skipped · ${Stats.practiceDays(allTrials.filter { it.targetId == t.id && it.localDay >= weekStart })} practice days this week")
                         tt.maxByOrNull { it.completedAt }?.let { MetaText("Last practised ${it.localDay}") }
                         val series = Stats.series(tt, bySession = true)
-                        if (series.isNotEmpty()) AccuracyChart(series) else Help("The chart appears after a scored session.")
+                        val checkPoints = NewWordsCheck.chartPoints(series.map { it.label }, checkRuns.filter { it.targetId == t.id })
+                        if (series.isNotEmpty()) AccuracyChart(series, checkPoints) else Help("The chart appears after a scored session.")
                         if (Stats.readyForReview(allTrials.filter { it.targetId == t.id }, profile.settings.reviewThreshold)) {
                             Text("Ready for review: 3 scored sessions in a row at ${profile.settings.reviewThreshold}% or more. You might check with the therapist about moving on.", color = Palette.correct, fontSize = 15.sp)
                         }
                     }
+                    NewWordsCheckPanel(app, profileId, t, checkRuns.filter { it.targetId == t.id })
                 }
             }
             if (shownTargets.isEmpty()) Help("No sounds to show.")
@@ -193,7 +199,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
                     Exporter.shareCsv(context, listOf(
                         "$fileBase-trials.csv" to Csv.trials(child, trials, map, app.appVersion),
                         "$fileBase-summary.csv" to Csv.summary(child, from, to, shownTargets, trials),
-                    ))
+                    ) + if (checks.isEmpty()) emptyList() else listOf("$fileBase-new-words-check.csv" to Csv.newWordsChecks(child, checks)))
                 }, enabled = !busy, modifier = Modifier.padding(end = 8.dp)) { Text("Spreadsheet (CSV)") }
                 OutlinedButton(onClick = { Exporter.print(context, reportHtml(), "Speech practice report") }, enabled = !busy) { Text("Print") }
             }
@@ -224,8 +230,9 @@ private fun Stat(label: String, value: String, color: Color, modifier: Modifier)
 }
 
 /** RPT-01: % Correct as a solid line with circles, % With help dashed with squares (not colour alone, UX-20). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AccuracyChart(points: List<Stats.Point>) {
+fun AccuracyChart(points: List<Stats.Point>, checks: List<Pair<Double, Double>> = emptyList()) {
     val last = points.last().counts
     Column(Modifier.padding(top = 8.dp)) {
         Row(Modifier.fillMaxWidth().height(150.dp)) {
@@ -248,13 +255,51 @@ fun AccuracyChart(points: List<Stats.Point>) {
                     drawCircle(Palette.correct, 8f, Offset(x(i), y(p.counts.pctCorrect())))
                     drawRect(Palette.help, Offset(x(i) - 7f, y(p.counts.pctWithHelp()) - 7f), Size(14f, 14f), style = Stroke(3f))
                 }
+                if (checks.isNotEmpty()) {
+                    // New words check: dotted line with hollow triangles, in its own colour.
+                    fun cx(d: Double) = if (points.size == 1) w / 2 else (d * w / (points.size - 1)).toFloat()
+                    val dots = PathEffect.dashPathEffect(floatArrayOf(3f, 7f))
+                    for (i in 1 until checks.size) {
+                        drawLine(CHECK_COLOUR, Offset(cx(checks[i - 1].first), y(checks[i - 1].second)), Offset(cx(checks[i].first), y(checks[i].second)), 4f, pathEffect = dots, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    }
+                    for ((cxv, cyv) in checks) {
+                        val px = cx(cxv); val py = y(cyv)
+                        val tri = androidx.compose.ui.graphics.Path().apply { moveTo(px, py - 9f); lineTo(px - 8f, py + 6f); lineTo(px + 8f, py + 6f); close() }
+                        drawPath(tri, Color.White)
+                        drawPath(tri, CHECK_COLOUR, style = Stroke(3f))
+                    }
+                }
             }
         }
-        Row(Modifier.padding(start = 36.dp, top = 4.dp)) {
+        FlowRow(Modifier.padding(start = 36.dp, top = 4.dp)) {
             Text("● % Correct", color = Palette.correct, fontSize = 13.sp, modifier = Modifier.padding(end = 16.dp))
-            Text("□ - - % With help", color = Palette.help, fontSize = 13.sp)
+            Text("□ - - % With help", color = Palette.help, fontSize = 13.sp, modifier = Modifier.padding(end = 16.dp))
+            if (checks.isNotEmpty()) Text("△ · · New words check", color = CHECK_COLOUR, fontSize = 13.sp)
         }
         Text("${points.first().label} to ${points.last().label} · one point per scored session", fontSize = 12.sp, color = Palette.muted, modifier = Modifier.padding(start = 36.dp))
+    }
+}
+
+/** The new words check's colour on charts. */
+private val CHECK_COLOUR = Color(0xFF7A5CD6)
+
+/**
+ * The new words check on one target's progress card: its latest results, each on its own line, and a way to run it at
+ * any time. The check uses words the child has not practised in the app; its results never change the practice figures.
+ */
+@Composable
+private fun NewWordsCheckPanel(app: AppState, profileId: String, t: Target, runs: List<NewWordsCheck.Run>) {
+    if (ListeningRules.isListening(t.id)) return
+    val available = NewWordsCheck.available(app.pack, t)
+    if (!available && runs.isEmpty()) return
+    HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Theme.line)
+    Text("New words check", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    if (runs.isEmpty()) MetaText("No check in these dates. It uses words that are not in any game, so it shows how the sound is carrying over.")
+    for (r in runs.takeLast(3).reversed()) MetaText("${r.day}: ${NewWordsCheck.line(r)}")
+    if (available && t.active && t.status == TargetStatus.ACTIVE) {
+        OutlinedButton(onClick = { app.go(com.example.speechpractice.Screen.CheckWords(profileId, t.id)) }, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp)) {
+            Text("Start a new words check")
+        }
     }
 }
 

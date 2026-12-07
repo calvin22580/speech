@@ -23,6 +23,7 @@ What still has to be decided or supplied before the apps can go to the stores. E
 | 10 | **App icon.** Pip the parrot on yellow. | Chosen for now | `android/app/src/main/res/mipmap-*`, `ios/SpeechPractice/Assets.xcassets/AppIcon.appiconset` |
 | 11 | **Background music.** There is a Music volume setting, but no music is included. Either add music or remove the setting. | Setting only | Practice settings in both apps |
 | 12 | **Accent.** Transcriptions follow southern standard British English, with accent flags on words that commonly differ (for example glottal stops for "t"). Confirm this is right for the intended users. | Southern standard British | `content/wordbank.csv` |
+| 13 | **New words check lists.** 172 placeholder words in 36 lists, chosen to be easy to picture and never used in practice. 23 lists have at least 5 words; "sh", "ch", "th", "j" in the middle and at the end, "g" and "f" at the end have too few, so the check is not offered for them yet. Pictures are emoji until the image slots `C0001.webp` to `C0172.webp` are filled. | Placeholder lists | `content/check_words.csv`, see [content guide](CONTENT_GUIDE.md) |
 
 ## Choices made during the premium redesign (easy to revisit)
 
@@ -187,3 +188,16 @@ Built one step at a time in the order the brief gives. Decisions made on Calvin'
 - **Deleting a child** (an adult action that already existed) also removes that child's new words checks, target history and handover notes, and takes the child out of any saved session.
 - **Upgrade check:** `tools/check_migrations.py` builds databases the way the older app versions did, fills them with sample data, upgrades them and confirms nothing was lost. It runs on every push. A real phone with existing data is the final proof: the testers' devices (Josh's iPhone and Amy's Android phone) already have data and will upgrade on the next build.
 
+### Step 2: new words check
+
+- **Word lists** are a separate file (`content/check_words.csv`) with 172 placeholder words in 36 lists, picked by hand to be easy to picture. None comes from the practice word bank, and the content check refuses any word that also appears in practice words, sentences, phrases, sound cards or Silly Sentences cards. Lists with fewer than 5 words are not offered until the SLT lead fills them.
+- **Own words** an adult has added that match a check word are left out of practice too, so the check stays a fair test.
+- **When it is offered:** a card on the grown-ups' home screen ("Suggestions") once a target has had 5 practice sessions since its last check, or since the adult last tapped "Skip for now". Skipping starts the count again. Only active targets are offered, never listening targets or achieved ones.
+- **Anytime:** each sound on the Progress page has a "New words check" part with the latest results, one per line, and a "Start a new words check" button.
+- **The check screen** shows one picture at a time with no game and no timer. Pip asks "What's this?" (and again when the bubble is tapped) and never says the word. The adult scores with the same buttons as in games: three, or two when the child is set to two buttons. Up to 10 words, in a random order each time. Stopping part way keeps the words already scored.
+- **Rewards:** one star per word whatever the answer. Nothing else: the words don't count towards the daily goal, vehicles, stickers or the caterpillar.
+- **One check** means every word scored for that sound on one day. Two checks on the same day are shown as one.
+- **Charts:** the check is a separate purple dotted line with triangles, placed between the practice sessions either side of it, and the legend says "New words check". Charts without checks look exactly as before.
+- **Reports:** the PDF gets a separate "New words check" table and the dotted line on each chart, with a note that these results are kept separate from practice accuracy. Spreadsheets get a third file, `...-new-words-check.csv`, one row per word. The existing two files and every practice figure are unchanged, and a report with no checks is identical to before.
+- **"What's this?"** has been added to the voice lines but not recorded yet; until it is, the device voice says it.
+- **Demo child** (testing only) now includes two example checks so testers can see the line and the report table.

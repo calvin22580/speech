@@ -68,6 +68,7 @@ fun AdultHomeScreen(app: AppState) {
                 Chip("Everyone", groupFilter == null) { groupFilter = null }
                 for (g in groups) Chip(g, groupFilter == g) { groupFilter = g }
             }
+            SuggestionCards(app, profiles)
             SectionTitle("Children")
             if (shown.isEmpty()) Help("No children yet. Add one to get started.")
             for (p in shown) {

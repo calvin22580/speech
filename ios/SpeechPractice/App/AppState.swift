@@ -35,6 +35,8 @@ enum Screen: Hashable {
     case progress(String)
     case bulkAdd, groupOverview, deviceSettings, about
     case customWords(String)
+    /// The new words check for one target (profile, target), run and scored by an adult.
+    case checkWords(String, String)
 
     var child: Bool {
         switch self {

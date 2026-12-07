@@ -54,6 +54,7 @@ class PracticeEngine(
                 (item.status == "approved" || flags.allowDraftContent) &&
                 wanted in item.targetSet &&
                 item.sounds.none { it in excluded } &&
+                !pack.isCheckWord(item.text) &&
                 (target.level != Level.SENTENCE || item.sentence != null) &&
                 (includeHidden || item.id !in target.hiddenItemIds)
         }
@@ -73,8 +74,9 @@ class PracticeEngine(
     /** How many words each length would add, whatever is ticked now, so the editor can grey out lengths with none. */
     fun syllableCounts(target: Target): Map<Int, Int> = candidates(target, false).groupingBy { minOf(it.syllables, 4) }.eachCount()
 
+    /** Own words for the target. One that matches a new words check word is left out, so the check stays a fair test. */
     fun customFor(target: Target, custom: List<CustomItem>) =
-        custom.filter { it.soundId == target.soundId && it.position == target.position }
+        custom.filter { it.soundId == target.soundId && it.position == target.position && !pack.isCheckWord(it.text) }
 
     /** Number of items the target can draw; the target editor warns under 5 (ENG-09). */
     fun poolSize(target: Target, ageBand: AgeBand?, custom: List<CustomItem>): Int =

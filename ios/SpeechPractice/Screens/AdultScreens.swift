@@ -42,6 +42,7 @@ struct AdultHomeScreen: View {
                 }
                 .padding(.top, 8)
             }
+            SuggestionCards(profiles: profiles)
             SectionTitle("Children")
             if shown.isEmpty { HelpText("No children yet. Add one to get started.") }
             ForEach(shown) { p in profileRow(p) }
