@@ -37,6 +37,10 @@ enum Screen: Hashable {
     case customWords(String)
     /// The new words check for one target (profile, target), run and scored by an adult.
     case checkWords(String, String)
+    /// "For therapists and teachers": make a setup code, then show it (QR code, code to type, homework card).
+    case setupCodeCreate, setupCodeShow
+    /// Scan or type a code. With a child: a setup code for them. Without: a progress summary to look at.
+    case setupCodeScan(String?)
 
     var child: Bool {
         switch self {
@@ -177,46 +181,85 @@ final class AppState: ObservableObject {
 
     func avatar(_ id: String) -> Avatar { pack.avatarById[id] ?? pack.avatars[0] }
 
-    // MARK: home programme (the therapist's plan for practice at home, sent as a short code)
+    // MARK: setup codes (Update Brief 4, 1.1; they replace the older home programme codes, which are still read)
 
     func weeklyAim(_ profileId: String) -> Int? { repo.setting("aim_days_" + profileId).flatMap { Int($0) } }
     func programmeNote(_ profileId: String) -> String? { repo.setting("plan_note_" + profileId) }
 
-    /// The child's current sounds and settings as a programme to send home.
-    func programme(for profile: Profile, daysPerWeek: Int, note: String) -> HomeProgramme {
-        let active = repo.targets(profile.id).filter(\.active)
-        return HomeProgramme(targets: active.map { ProgrammeTarget(soundId: $0.soundId, position: $0.position, level: $0.level, mode: $0.promptMode) },
-                             daysPerWeek: daysPerWeek, trialsPerGame: profile.settings.trialsPerGame, repetitions: profile.settings.repetitions, note: note)
+    /// The note that came with a child's setup code, who wrote it and the review date.
+    struct TherapistNote: Equatable {
+        let text: String
+        let by: String?
+        let reviewDate: String?
     }
 
-    /// Makes a received programme this child's current plan. Sounds already there are kept and updated, others are
-    /// switched off (never deleted, so history stays). Returns how many sounds were set.
-    @discardableResult
-    func apply(_ plan: HomeProgramme, to profile: Profile) -> Int {
-        let wanted = plan.targets.filter { pack.soundById[$0.soundId]?.targetable == true }
-        guard !wanted.isEmpty else { return 0 }
-        let existing = repo.targets(profile.id)
-        for t in existing where t.active && !wanted.contains(where: { $0.soundId == t.soundId && $0.position == t.position }) {
-            repo.setTargetActive(t, false)
+    func therapistNote(_ profileId: String) -> TherapistNote? {
+        programmeNote(profileId).map { TherapistNote(text: $0, by: repo.setting("plan_by_" + profileId), reviewDate: repo.setting("plan_review_" + profileId)) }
+    }
+
+    /// The note shows on the grown-ups' home screen until it is dismissed (a new code brings it back).
+    func therapistNoteOnHome(_ profileId: String) -> TherapistNote? {
+        repo.setting("plan_note_hidden_" + profileId) != nil ? nil : therapistNote(profileId)
+    }
+    func dismissTherapistNote(_ profileId: String) { repo.setSetting("plan_note_hidden_" + profileId, "1"); changed() }
+
+    /// The hidden profile a therapist's setup code is built in, made the first time it is needed. Never listed as a child.
+    func setupDraft() -> Profile {
+        if let d = repo.profile(setupDraftId) { return d }
+        let now = Dates.nowMs()
+        let d = Profile(id: setupDraftId, nickname: "the child", avatarId: pack.avatars[0].id, createdAt: now, updatedAt: now)
+        repo.saveProfile(d)
+        return d
+    }
+
+    func setupDraftCode() -> SetupCode {
+        let d = setupDraft()
+        return Codes.setupFrom(repo.targets(d.id), settings: d.settings, listening: ListeningPlan.decode(repo.setting(ListeningRules.planKey(d.id))),
+                               note: repo.setting(DraftKey.note) ?? "", therapistName: repo.setting(DraftKey.name) ?? "", reviewDate: repo.setting(DraftKey.review))
+    }
+
+    /// Empties the draft. `from` fills it with a child's current sounds and settings instead ("Make a code from these sounds").
+    func resetSetupDraft(from child: Profile? = nil) {
+        var d = setupDraft()
+        repo.clearSetupDraftTargets()
+        let now = Dates.nowMs()
+        for t in child.map({ repo.targets($0.id).filter(\.active) }) ?? [] {
+            var c = t
+            c.id = repo.newId(); c.profileId = d.id; c.hiddenItemIds = []; c.startedAt = now; c.endedAt = nil
+            repo.saveTarget(c)
         }
-        for w in wanted {
-            if var t = existing.first(where: { $0.soundId == w.soundId && $0.position == w.position }) {
-                if !t.active { repo.setTargetActive(t, true); t = repo.targets(profile.id).first { $0.id == t.id } ?? t }
-                t.level = w.level
-                t.promptMode = w.mode
-                repo.saveTarget(t)
-            } else {
-                _ = repo.newTarget(profile.id, sound: w.soundId, position: w.position, level: w.level, mode: w.mode)
-            }
-        }
-        var p = profile
-        p.settings.trialsPerGame = plan.trialsPerGame
-        p.settings.repetitions = plan.repetitions
-        repo.saveProfile(p)
-        repo.setSetting("aim_days_" + profile.id, String(plan.daysPerWeek))
-        repo.setSetting("plan_note_" + profile.id, plan.note.isEmpty ? nil : plan.note)
+        let s = child?.settings ?? ProfileSettings()
+        d.settings.trialsPerGame = s.trialsPerGame; d.settings.repetitions = s.repetitions; d.settings.dailyGoal = s.dailyGoal; d.settings.scoringButtons = s.scoringButtons
+        repo.saveProfile(d)
+        repo.setSetting(ListeningRules.planKey(d.id), child.flatMap { repo.setting(ListeningRules.planKey($0.id)) })
+        for k in [DraftKey.note, DraftKey.name, DraftKey.review] { repo.setSetting(k, nil) }
         changed()
-        return wanted.count
+    }
+
+    /// Makes a setup code this child's plan (see `SetupApply`): the code's sounds become their current sounds, the
+    /// others are switched off, nothing is deleted, and the change goes into their history.
+    @discardableResult
+    func applySetupCode(_ code: SetupCode, to profile: Profile) -> SetupApply.Plan {
+        let now = Dates.nowMs()
+        let listening = ListeningPlan.decode(repo.setting(ListeningRules.planKey(profile.id)))
+        let plan = SetupApply.plan(pack, code: code, profileId: profile.id, existing: repo.targets(profile.id), settings: profile.settings,
+                                   listening: listening, now: now) { repo.newId() }
+        if plan.active.isEmpty && plan.listening == nil { return plan }
+        for t in plan.save { repo.saveTarget(t) }
+        var p = profile
+        p.settings = plan.settings
+        repo.saveProfile(p)
+        if let l = plan.listening { repo.setSetting(ListeningRules.planKey(profile.id), l.encode()) }
+        if let days = code.daysPerWeek { repo.setSetting("aim_days_" + profile.id, String(days)) }
+        func orNil(_ s: String) -> String? { let t = s.trimmingCharacters(in: .whitespacesAndNewlines); return t.isEmpty ? nil : t }
+        repo.setSetting("plan_note_" + profile.id, orNil(code.note))
+        repo.setSetting("plan_by_" + profile.id, orNil(code.therapistName))
+        repo.setSetting("plan_review_" + profile.id, code.reviewDate)
+        repo.setSetting("plan_note_hidden_" + profile.id, nil)
+        repo.addHistory(TargetHistoryEntry(id: repo.newId(), profileId: profile.id, targetId: nil, description: "Targets updated from setup code",
+                                           origin: .setupCode, at: now, tzOffsetMin: tzOffsetMin(ms: now)))
+        changed()
+        return plan
     }
 
     // MARK: the child's map

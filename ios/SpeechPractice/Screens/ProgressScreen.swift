@@ -37,6 +37,7 @@ struct ProgressScreen: View {
     @State private var nameMode: NameMode = .nickname
     @State private var wordHighlights = true
     @State private var sessionNotes = true
+    @State private var therapistQr = false
     @State private var noteFor: Session?
     @State private var busy = false
     @State private var error: String?
@@ -70,11 +71,17 @@ struct ProgressScreen: View {
         let weekStart = Dates.weekStart(today)
         let child = displayName(profile, nameMode)
         let fileBase = Exporter.safeName(child) + "-" + from + "-to-" + to
-        let report = {
-            ReportHtml.build(appName: "Speech Practice", child: child, from: from, to: to, created: today, pack: app.pack,
-                             targets: shownTargets, trials: trials, sessions: sessions,
-                             options: ReportHtml.Options(wordHighlights: wordHighlights, sessionNotes: sessionNotes), checks: checks)
+        // Update Brief 4, 1.1: a summary of the period for the therapist (figures only, no name), as a QR code or a code to type.
+        let summary = { ProgressSummary.build(targets: shownTargets, trials: allTrials, checks: app.repo.checkResults(profileId), from: from, to: to) }
+        let report = { () -> String in
+            let code = therapistQr ? Codes.encodeSummary(summary()) : nil
+            return ReportHtml.build(appName: "Speech Practice", child: child, from: from, to: to, created: today, pack: app.pack,
+                                    targets: shownTargets, trials: trials, sessions: sessions,
+                                    options: ReportHtml.Options(wordHighlights: wordHighlights, sessionNotes: sessionNotes,
+                                                                therapistQrSvg: code.map { Qr.svg(QrCodes.modules($0), sizeMm: 45) }, therapistCode: code),
+                                    checks: checks)
         }
+        let history = app.repo.history(profileId)
 
         AdultScaffold(title: "Progress: \(profile.nickname)", onBack: { app.back() }) {
             filters(targets: targets)
@@ -96,6 +103,14 @@ struct ProgressScreen: View {
             words(trials)
             sessionList(sessions, trials: trials)
 
+            // Update Brief 4, 1.1: changes to the child's sounds, such as a setup code.
+            if !history.isEmpty {
+                SectionTitle("History")
+                ForEach(history.sorted { $0.at > $1.at }, id: \.id) { e in
+                    Text("\(e.description), \(SetupText.date(e.localDay))").font(.scaled(15)).padding(.vertical, 3)
+                }
+            }
+
             // EXP-01..05
             SectionTitle("Share or print")
             Text(S.exportReminder).font(.scaled(15)).foregroundColor(Palette.help)
@@ -107,6 +122,8 @@ struct ProgressScreen: View {
             }
             SwitchRow(label: "Include words to watch", isOn: wordHighlights) { wordHighlights = $0 }
             SwitchRow(label: "Include session notes", isOn: sessionNotes) { sessionNotes = $0 }
+            SwitchRow(label: "Add a summary QR code for the therapist", isOn: therapistQr,
+                      help: "The PDF gets a QR code with this period's figures (no name). The therapist can scan it with this app to see them on screen.") { therapistQr = $0 }
             Flow {
                 Button("PDF report") {
                     busy = true
@@ -138,6 +155,15 @@ struct ProgressScreen: View {
             .disabled(busy)
             .padding(.top, 6)
             if busy { ProgressView().padding(.top, 8) }
+            Button("Send a summary to the therapist") {
+                let s = summary()
+                let text = "Speech practice summary for \(child)\n\n" + s.lines(app.pack).joined(separator: "\n") +
+                    "\n\nIf you use Speech Practice, you can see these figures in the app: Settings, For therapists and teachers, Scan or type a summary, then type this code:\n" +
+                    Codes.encodeSummary(s) + "\n\n" + ReportHtml.disclaimer
+                Exporter.shareText(text)
+            }
+            .buttonStyle(.bordered).disabled(busy).padding(.top, 8)
+            HelpText("Sends this period's figures as a message (email or any app you choose), with a code the therapist can type into the app. It uses the name chosen above.")
             HelpText("Own words are never included. Results are adult judgements recorded during practice, not an assessment.")
         }
         .sheet(item: $noteFor) { s in

@@ -88,10 +88,16 @@ public enum Csv {
 public enum ReportHtml {
     public static let disclaimer = "Results are adult judgements recorded during practice. This is not an assessment."
 
+    /// `therapistQrSvg` and `therapistCode`: an optional QR code (and the same code as text) carrying a summary of the
+    /// period for the therapist to scan with the app (Update Brief 4, 1.1). Left out unless the adult switches it on.
     public struct Options {
         public var wordHighlights = true
         public var sessionNotes = true
-        public init(wordHighlights: Bool = true, sessionNotes: Bool = true) { self.wordHighlights = wordHighlights; self.sessionNotes = sessionNotes }
+        public var therapistQrSvg: String?
+        public var therapistCode: String?
+        public init(wordHighlights: Bool = true, sessionNotes: Bool = true, therapistQrSvg: String? = nil, therapistCode: String? = nil) {
+            self.wordHighlights = wordHighlights; self.sessionNotes = sessionNotes; self.therapistQrSvg = therapistQrSvg; self.therapistCode = therapistCode
+        }
     }
 
     static func h(_ s: String) -> String {
@@ -200,6 +206,12 @@ public enum ReportHtml {
                 sb += "<h2>Session notes</h2>"
                 for s in notes { sb += "<p class=note><b>\(Dates.localDay(s.startedAt, 0)) · \(h(Games.name(s.gameId))):</b> \(h(s.note))</p>" }
             }
+        }
+        if let svg = options.therapistQrSvg {
+            sb += "<div style='page-break-inside: avoid'><h2>For the therapist</h2><table style='width:auto'><tr><td style='border:none;padding:0 10pt 0 0'>\(svg)</td>"
+            sb += "<td style='border:none;vertical-align:top'>Scan this QR code with the app (Settings, For therapists and teachers, Scan or type a summary) to see this period's figures on screen: words practised, accuracy and new words check results. It holds no name."
+            if let code = options.therapistCode { sb += "<p style='font-family:monospace;font-size:9pt;word-break:break-all'>\(h(code))</p>" }
+            sb += "</td></tr></table></div>"
         }
         sb += "<div class=foot>\(disclaimer)</div></body></html>"
         return sb

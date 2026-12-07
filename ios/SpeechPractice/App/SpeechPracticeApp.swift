@@ -72,6 +72,9 @@ struct RootView: View {
         case .about: AboutScreen()
         case .customWords(let p): CustomWordsScreen(profileId: p)
         case .checkWords(let p, let t): NewWordsCheckScreen(profileId: p, targetId: t)
+        case .setupCodeCreate: SetupCodeCreateScreen()
+        case .setupCodeShow: SetupCodeShowScreen()
+        case .setupCodeScan(let p): SetupCodeScanScreen(profileId: p)
         }
     }
 

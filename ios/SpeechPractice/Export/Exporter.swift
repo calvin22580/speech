@@ -18,13 +18,16 @@ enum Exporter {
         return d
     }
 
-    static func sharePdf(html: String, fileName: String, onDone: @escaping (Bool) -> Void) {
-        PdfMaker.make(html: html) { data in
+    /// `text` goes with the file as the message (for example a setup code); `footer` is printed at the foot of every page.
+    static func sharePdf(html: String, fileName: String, text: String? = nil, footer: String = ReportHtml.disclaimer, onDone: @escaping (Bool) -> Void) {
+        PdfMaker.make(html: html, footer: footer) { data in
             guard let data else { onDone(false); return }
             let url = dir().appendingPathComponent(fileName)
             do {
                 try data.write(to: url, options: .completeFileProtection)
-                share([url])
+                var items: [Any] = [url]
+                if let text { items.append(text) }
+                share(items)
                 onDone(true)
             } catch {
                 onDone(false)
@@ -43,9 +46,9 @@ enum Exporter {
         if !urls.isEmpty { share(urls) }
     }
 
-    static func print(html: String, jobName: String, onDone: @escaping (Bool) -> Void) {
+    static func print(html: String, jobName: String, footer: String = ReportHtml.disclaimer, onDone: @escaping (Bool) -> Void) {
         guard UIPrintInteractionController.isPrintingAvailable else { onDone(false); return }
-        PdfMaker.make(html: html) { data in
+        PdfMaker.make(html: html, footer: footer) { data in
             guard let data else { onDone(false); return }
             let info = UIPrintInfo(dictionary: nil)
             info.jobName = jobName
@@ -58,9 +61,12 @@ enum Exporter {
         }
     }
 
-    private static func share(_ urls: [URL]) {
+    /// Plain text through the share sheet (mail, messages), for example a progress summary for the therapist.
+    static func shareText(_ text: String) { share([text]) }
+
+    private static func share(_ items: [Any]) {
         guard let top = topController() else { return }
-        let vc = UIActivityViewController(activityItems: urls, applicationActivities: nil)
+        let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
         if let pop = vc.popoverPresentationController {
             pop.sourceView = top.view
             pop.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
@@ -84,18 +90,20 @@ private final class PdfMaker: NSObject, WKNavigationDelegate {
     private static var active: Set<PdfMaker> = []
     private let web: WKWebView
     private let onDone: (Data?) -> Void
+    private let footer: String
 
-    private init(onDone: @escaping (Data?) -> Void) {
+    private init(footer: String, onDone: @escaping (Data?) -> Void) {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         web = WKWebView(frame: CGRect(x: 0, y: 0, width: 595, height: 842), configuration: config)
         self.onDone = onDone
+        self.footer = footer
         super.init()
         web.navigationDelegate = self
     }
 
-    static func make(html: String, onDone: @escaping (Data?) -> Void) {
-        let m = PdfMaker(onDone: onDone)
+    static func make(html: String, footer: String = ReportHtml.disclaimer, onDone: @escaping (Data?) -> Void) {
+        let m = PdfMaker(footer: footer, onDone: onDone)
         active.insert(m)
         m.web.loadHTMLString(html, baseURL: nil)
     }
@@ -121,6 +129,7 @@ private final class PdfMaker: NSObject, WKNavigationDelegate {
     private func render() -> Data? {
         let paper = CGRect(x: 0, y: 0, width: 595.2, height: 841.8) // A4 in points
         let renderer = FooterRenderer()
+        renderer.footerText = footer
         renderer.footerHeight = 40
         renderer.addPrintFormatter(web.viewPrintFormatter(), startingAtPageAt: 0)
         renderer.setValue(NSValue(cgRect: paper), forKey: "paperRect")
@@ -140,6 +149,8 @@ private final class PdfMaker: NSObject, WKNavigationDelegate {
 }
 
 private final class FooterRenderer: UIPrintPageRenderer {
+    var footerText = ReportHtml.disclaimer
+
     override func drawFooterForPage(at pageIndex: Int, in footerRect: CGRect) {
         let style = NSMutableParagraphStyle()
         style.alignment = .center
@@ -148,7 +159,7 @@ private final class FooterRenderer: UIPrintPageRenderer {
             .foregroundColor: UIColor.darkGray,
             .paragraphStyle: style,
         ]
-        let text = ReportHtml.disclaimer + "\nPage \(pageIndex + 1) of \(numberOfPages)"
+        let text = footerText + "\nPage \(pageIndex + 1) of \(numberOfPages)"
         (text as NSString).draw(in: footerRect.insetBy(dx: 0, dy: 6), withAttributes: attrs)
     }
 }

@@ -15,6 +15,16 @@ enum SettingKey {
     static func seenGame(_ profileId: String, _ gameId: String) -> String { "seen:\(profileId):\(gameId)" }
 }
 
+/// The hidden profile that holds a therapist's setup code while it is being made ("For therapists and teachers").
+let setupDraftId = "setup-code-draft"
+
+/// Device settings that hold the therapist's note, name and review date while a setup code is being made.
+enum DraftKey {
+    static let note = "setup_draft_note"
+    static let name = "setup_draft_name"
+    static let review = "setup_draft_review"
+}
+
 /// All reads and writes of local data. Trials are written the moment they complete (ENG-10).
 final class Repo: TrialSink {
     let db: Db
@@ -56,8 +66,10 @@ final class Repo: TrialSink {
                 theme: r.strN("theme"), lastActiveDay: r.strN("last_active_day"), growthLevel: r.int("growth_level"))
     }
 
+    /// Every child. The therapist's setup code draft (`setupDraftId`) is not a child, so it is never listed.
     func profiles(includeArchived: Bool = false) -> [Profile] {
-        db.query("SELECT * FROM profiles WHERE deleted = 0 \(includeArchived ? "" : "AND archived_at IS NULL") ORDER BY COALESCE(last_played_at, created_at) DESC") { profile($0) }
+        db.query("SELECT * FROM profiles WHERE deleted = 0 AND id != ? \(includeArchived ? "" : "AND archived_at IS NULL") ORDER BY COALESCE(last_played_at, created_at) DESC",
+                 [setupDraftId]) { profile($0) }
     }
 
     func profile(_ id: String) -> Profile? { db.query("SELECT * FROM profiles WHERE id = ? AND deleted = 0", [id]) { profile($0) }.first }
@@ -155,6 +167,9 @@ final class Repo: TrialSink {
         saveTarget(t)
         return t
     }
+
+    /// Empties the therapist's setup code draft. Only ever the draft: a child's targets are never deleted this way.
+    func clearSetupDraftTargets() { db.exec("DELETE FROM targets WHERE profile_id = ?", [setupDraftId]) }
 
     func setTargetActive(_ t: Target, _ active: Bool) {
         var c = t

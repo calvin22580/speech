@@ -44,16 +44,22 @@ object Exporter {
         wv.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
     }
 
-    /** Builds the PDF and opens the share sheet. [onDone] gets false if the PDF could not be made. */
-    fun sharePdf(context: Context, html: String, fileName: String, onDone: (Boolean) -> Unit) {
+    /** Builds the PDF and opens the share sheet, with [text] as the message if given. [onDone] gets false if the PDF could not be made. */
+    fun sharePdf(context: Context, html: String, fileName: String, text: String? = null, title: String = "Share report", onDone: (Boolean) -> Unit) {
         val file = File(dir(context), fileName)
         render(context, html) { wv ->
             PdfFileWriter(a4).write(wv.createPrintDocumentAdapter(fileName), file) { ok ->
                 busyView = null
-                if (ok) share(context, listOf(file), "application/pdf")
+                if (ok) share(context, listOf(file), "application/pdf", text, title)
                 onDone(ok)
             }
         }
+    }
+
+    /** Plain text through the share sheet (email, messages), for example a progress summary for the therapist. */
+    fun shareText(context: Context, subject: String, text: String, title: String) {
+        val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, text)
+        runCatching { context.startActivity(Intent.createChooser(intent, title)) }
     }
 
     fun shareCsv(context: Context, files: List<Pair<String, String>>) {
@@ -71,7 +77,7 @@ object Exporter {
         }
     }
 
-    private fun share(context: Context, files: List<File>, mime: String) {
+    private fun share(context: Context, files: List<File>, mime: String, text: String? = null, title: String = "Share report") {
         val uris = files.map { uri(context, it) }
         val intent = if (uris.size == 1) {
             Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
@@ -79,8 +85,9 @@ object Exporter {
             Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
         }
         intent.type = mime
+        text?.let { intent.putExtra(Intent.EXTRA_TEXT, it) }
         intent.clipData = ClipData.newRawUri(files[0].name, uris[0]).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        context.startActivity(Intent.createChooser(intent, "Share report").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        context.startActivity(Intent.createChooser(intent, title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
     }
 }

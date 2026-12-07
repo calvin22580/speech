@@ -48,6 +48,9 @@ extension AppState {
         case "progress": stack = [who, adult, detail, .progress(demo.id)]
         case "words": stack = [who, adult, detail, .customWords(demo.id)]
         case "check": stack = [who, adult, detail, .progress(demo.id)] + (target.map { [Screen.checkWords(demo.id, $0.id)] } ?? [])
+        case "setupcode": fillSetupDraft(demo); stack = [who, adult, .deviceSettings, .setupCodeCreate]
+        case "setupshow": fillSetupDraft(demo); stack = [who, adult, .deviceSettings, .setupCodeCreate, .setupCodeShow]
+        case "scan": stack = [who, adult, detail, .setupCodeScan(demo.id)]
         case "group": stack = [who, adult, .groupOverview]
         case "plans": showPlansOnOpen = true; stack = [who, adult, .deviceSettings]
         case "settings": stack = [who, adult, .deviceSettings]
@@ -56,6 +59,14 @@ extension AppState {
         default: stack = [who]
         }
         resetTo(stack)
+    }
+
+    /// A setup code draft like a therapist's: the demo child's sounds, a note, a name and a review date.
+    private func fillSetupDraft(_ demo: Profile) {
+        resetSetupDraft(from: demo)
+        repo.setSetting(DraftKey.note, "Practise 5 minutes after school, then choose a sticker together.")
+        repo.setSetting(DraftKey.name, "Sam")
+        repo.setSetting(DraftKey.review, Dates.addDays(today(), 42))
     }
 }
 #endif

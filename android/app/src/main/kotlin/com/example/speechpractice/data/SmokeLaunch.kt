@@ -48,6 +48,9 @@ fun AppState.openForSmokeTest(name: String) {
         name == "progress" -> listOf(who, adult, detail, Screen.Progress(demo.id))
         name == "words" -> listOf(who, adult, detail, Screen.CustomWords(demo.id))
         name == "check" -> listOfNotNull(who, adult, detail, Screen.Progress(demo.id), target?.let { Screen.CheckWords(demo.id, it.id) })
+        name == "setupcode" -> { fillSetupDraft(demo); listOf(who, adult, Screen.DeviceSettings, Screen.SetupCodeCreate) }
+        name == "setupshow" -> { fillSetupDraft(demo); listOf(who, adult, Screen.DeviceSettings, Screen.SetupCodeCreate, Screen.SetupCodeShow) }
+        name == "scan" -> listOf(who, adult, detail, Screen.SetupCodeScan(demo.id))
         name == "group" -> listOf(who, adult, Screen.GroupOverview)
         name == "plans" -> { showPlansOnOpen = true; listOf(who, adult, Screen.DeviceSettings) }
         name == "settings" -> listOf(who, adult, Screen.DeviceSettings)
@@ -56,4 +59,12 @@ fun AppState.openForSmokeTest(name: String) {
         else -> listOf(who)
     }
     resetTo(*stack.toTypedArray())
+}
+
+/** A setup code draft like a therapist's: the demo child's sounds, a note, a name and a review date. */
+private fun AppState.fillSetupDraft(demo: com.example.speechpractice.core.Profile) {
+    resetSetupDraft(from = demo)
+    repo.setSetting(com.example.speechpractice.DRAFT_NOTE, "Practise 5 minutes after school, then choose a sticker together.")
+    repo.setSetting(com.example.speechpractice.DRAFT_NAME, "Sam")
+    repo.setSetting(com.example.speechpractice.DRAFT_REVIEW, com.example.speechpractice.core.Dates.addDays(today(), 42))
 }

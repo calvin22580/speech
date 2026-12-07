@@ -8,6 +8,9 @@ import com.example.speechpractice.core.Result
 import com.example.speechpractice.core.Target
 import java.util.UUID
 
+/** The hidden profile that holds a therapist's setup code while it is being made ("For therapists and teachers"). */
+const val SETUP_DRAFT_ID = "setup-code-draft"
+
 /** The only code that touches the database (TEC-06). */
 class Repo(private val helper: Db, private val clock: () -> Long = System::currentTimeMillis) : TrialSink {
     private val db: SQLiteDatabase get() = helper.writableDatabase
@@ -69,8 +72,9 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
         theme = strN("theme"), lastActiveDay = strN("last_active_day"), growthLevel = int("growth_level"),
     )
 
+    /** Every child. The therapist's setup code draft ([SETUP_DRAFT_ID]) is not a child, so it is never listed. */
     fun profiles(includeArchived: Boolean = false): List<Profile> =
-        query("SELECT * FROM profiles WHERE deleted = 0 ${if (includeArchived) "" else "AND archived_at IS NULL"} ORDER BY COALESCE(last_played_at, created_at) DESC") { profile() }
+        query("SELECT * FROM profiles WHERE deleted = 0 AND id != ? ${if (includeArchived) "" else "AND archived_at IS NULL"} ORDER BY COALESCE(last_played_at, created_at) DESC", SETUP_DRAFT_ID) { profile() }
 
     fun profile(id: String) = query("SELECT * FROM profiles WHERE id = ? AND deleted = 0", id) { profile() }.firstOrNull()
 
@@ -167,6 +171,9 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
     }
 
     fun setTargetActive(t: Target, active: Boolean) = saveTarget(t.copy(active = active, endedAt = if (active) null else clock()))
+
+    /** Empties the therapist's setup code draft. Only ever the draft: a child's targets are never deleted this way. */
+    fun clearSetupDraftTargets() = db.execSQL("DELETE FROM targets WHERE profile_id = ?", arrayOf(SETUP_DRAFT_ID))
 
     // ---- custom items (TGT-10): never exported
     fun customItems(profileId: String): List<CustomItem> = query(

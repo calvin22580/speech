@@ -45,6 +45,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
     val allSessions = remember(v) { app.repo.sessionsFor(profileId) }
     val targets = remember(v) { app.repo.targets(profileId) }
     val allChecks = remember(v) { app.repo.checkResults(profileId) }
+    val history = remember(v) { app.repo.history(profileId) }
     val today = app.today()
 
     var range by remember { mutableStateOf(Range.MONTH) }
@@ -56,6 +57,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
     var nameMode by remember { mutableStateOf(NameMode.NICKNAME) }
     var wordHighlights by remember { mutableStateOf(true) }
     var sessionNotes by remember { mutableStateOf(true) }
+    var therapistQr by remember { mutableStateOf(false) }
     var noteFor by remember { mutableStateOf<Session?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -78,10 +80,20 @@ fun ProgressScreen(app: AppState, profileId: String) {
     val child = displayName(profile, nameMode)
     val fileBase = Exporter.safeName(child) + "-" + from + "-to-" + to
 
-    fun reportHtml() = ReportHtml.build(
-        context.getString(R.string.app_name), child, from, to, today, app.pack, shownTargets, trials, sessions,
-        ReportHtml.Options(wordHighlights = wordHighlights, sessionNotes = sessionNotes), checks,
-    )
+    // Update Brief 4, 1.1: a summary of the period for the therapist (figures only, no name), as a QR code or a code to type.
+    fun summaryCode() = Codes.encodeSummary(ProgressSummary.build(shownTargets, allTrials, allChecks, from, to))
+
+    fun reportHtml(): String {
+        val code = if (therapistQr) summaryCode() else null
+        return ReportHtml.build(
+            context.getString(R.string.app_name), child, from, to, today, app.pack, shownTargets, trials, sessions,
+            ReportHtml.Options(
+                wordHighlights = wordHighlights, sessionNotes = sessionNotes,
+                therapistQrSvg = code?.let { Qr.svg(QrCodes.modules(it), 45) }, therapistCode = code,
+            ),
+            checks,
+        )
+    }
 
     AdultScaffold("Progress: ${profile.nickname}", onBack = { app.back() }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 48.dp)) {
@@ -178,6 +190,14 @@ fun ProgressScreen(app: AppState, profileId: String) {
                 }
             }
 
+            // Update Brief 4, 1.1: changes to the child's sounds, such as a setup code.
+            if (history.isNotEmpty()) {
+                SectionTitle("History")
+                for (e in history.sortedByDescending { it.at }) {
+                    Text("${e.description}, ${SetupText.date(Dates.localDay(e.at, e.tzOffsetMin))}", fontSize = 15.sp, modifier = Modifier.padding(vertical = 3.dp))
+                }
+            }
+
             // EXP-01..05
             SectionTitle("Share or print")
             Text(S.exportReminder, color = Palette.help, fontSize = 15.sp)
@@ -189,6 +209,8 @@ fun ProgressScreen(app: AppState, profileId: String) {
             }
             SwitchRow("Include words to watch", wordHighlights, { wordHighlights = it })
             SwitchRow("Include session notes", sessionNotes, { sessionNotes = it })
+            SwitchRow("Add a summary QR code for the therapist", therapistQr, { therapistQr = it },
+                help = "The PDF gets a QR code with this period's figures (no name). The therapist can scan it with this app to see them on screen.")
             FlowRow(Modifier.padding(top = 6.dp)) {
                 Button(onClick = {
                     busy = true
@@ -204,6 +226,14 @@ fun ProgressScreen(app: AppState, profileId: String) {
                 OutlinedButton(onClick = { Exporter.print(context, reportHtml(), "Speech practice report") }, enabled = !busy) { Text("Print") }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+            OutlinedButton(onClick = {
+                val summary = ProgressSummary.build(shownTargets, allTrials, allChecks, from, to)
+                val text = "Speech practice summary for $child\n\n" + summary.lines(app.pack).joinToString("\n") +
+                    "\n\nIf you use ${context.getString(R.string.app_name)}, you can see these figures in the app: Settings, For therapists and teachers, Scan or type a summary, then type this code:\n" +
+                    Codes.encodeSummary(summary) + "\n\n" + ReportHtml.DISCLAIMER
+                Exporter.shareText(context, "Speech practice summary for $child", text, "Send a summary")
+            }, enabled = !busy, modifier = Modifier.padding(top = 8.dp)) { Text("Send a summary to the therapist") }
+            Help("Sends this period's figures as a message (email or any app you choose), with a code the therapist can type into the app. It uses the name chosen above.")
             Help("Own words are never included. Results are adult judgements recorded during practice, not an assessment.")
         }
     }

@@ -12,6 +12,7 @@ import com.example.speechpractice.core.Result
 import com.example.speechpractice.core.Target
 import com.example.speechpractice.data.Db
 import com.example.speechpractice.data.Repo
+import com.example.speechpractice.data.SETUP_DRAFT_ID
 import com.example.speechpractice.data.Settings
 import java.security.MessageDigest
 import java.util.TimeZone
@@ -36,6 +37,12 @@ sealed interface Screen {
     data class CustomWords(val profileId: String) : Screen { override val child = false }
     /** The new words check for one target, run and scored by an adult. */
     data class CheckWords(val profileId: String, val targetId: String) : Screen { override val child = false }
+    /** "For therapists and teachers": make a setup code. */
+    data object SetupCodeCreate : Screen { override val child = false }
+    /** The finished setup code: QR code, code to type, homework card. */
+    data object SetupCodeShow : Screen { override val child = false }
+    /** Scan or type a code. With a child: a setup code for them. Without: a progress summary to look at. */
+    data class SetupCodeScan(val profileId: String?) : Screen { override val child = false }
 }
 
 /** What a finished or quit game hands the reward screen. */
@@ -57,6 +64,11 @@ data class GameFinish(
 /** A grown-up joining in, in the list of extra players. */
 const val GROWN_UP = "grownup"
 const val MAX_PLAYERS = 4
+
+/** Device settings that hold the therapist's note, name and review date while a setup code is being made. */
+const val DRAFT_NOTE = "setup_draft_note"
+const val DRAFT_NAME = "setup_draft_name"
+const val DRAFT_REVIEW = "setup_draft_review"
 
 class AppState(context: Context) {
     private val ctx = context.applicationContext
@@ -155,35 +167,69 @@ class AppState(context: Context) {
 
     fun avatar(id: String) = pack.avatarById[id] ?: pack.avatars.first()
 
-    // ---- home programme (the therapist's plan for practice at home, sent as a short code)
+    // ---- setup codes (Update Brief 4, 1.1; they replace the older home programme codes, which are still read)
     fun weeklyAim(profileId: String): Int? = repo.setting("aim_days_$profileId")?.toIntOrNull()
     fun programmeNote(profileId: String): String? = repo.setting("plan_note_$profileId")
 
-    /** The child's current sounds and settings as a programme to send home. */
-    fun programmeFor(profile: Profile, daysPerWeek: Int, note: String) = HomeProgramme(
-        repo.targets(profile.id).filter { it.active }.map { ProgrammeTarget(it.soundId, it.position, it.level, it.promptMode) },
-        daysPerWeek, profile.settings.trialsPerGame, profile.settings.repetitions, note,
-    )
+    /** The note that came with a child's setup code, who wrote it and the review date. */
+    data class TherapistNote(val text: String, val by: String?, val reviewDate: String?)
+
+    fun therapistNote(profileId: String): TherapistNote? =
+        programmeNote(profileId)?.let { TherapistNote(it, repo.setting("plan_by_$profileId"), repo.setting("plan_review_$profileId")) }
+
+    /** The note shows on the grown-ups' home screen until it is dismissed (a new code brings it back). */
+    fun therapistNoteOnHome(profileId: String): TherapistNote? = if (repo.setting("plan_note_hidden_$profileId") != null) null else therapistNote(profileId)
+    fun dismissTherapistNote(profileId: String) { repo.setSetting("plan_note_hidden_$profileId", "1"); changed() }
+
+    /** The hidden profile a therapist's setup code is built in, made the first time it is needed. Never listed as a child. */
+    fun setupDraft(): Profile = repo.profile(SETUP_DRAFT_ID) ?: run {
+        val now = System.currentTimeMillis()
+        Profile(SETUP_DRAFT_ID, "the child", pack.avatars.first().id, null, null, createdAt = now, updatedAt = now).also { repo.saveProfile(it) }
+    }
+
+    fun setupDraftCode(): SetupCode {
+        val d = setupDraft()
+        return Codes.setupFrom(
+            repo.targets(d.id), d.settings, ListeningPlan.decode(repo.setting(ListeningRules.planKey(d.id))),
+            repo.setting(DRAFT_NOTE).orEmpty(), repo.setting(DRAFT_NAME).orEmpty(), repo.setting(DRAFT_REVIEW),
+        )
+    }
+
+    /** Empties the draft. [from] fills it with a child's current sounds and settings instead ("Make a code from these sounds"). */
+    fun resetSetupDraft(from: Profile? = null) {
+        val d = setupDraft()
+        repo.clearSetupDraftTargets()
+        val now = System.currentTimeMillis()
+        for (t in from?.let { repo.targets(it.id).filter { t -> t.active } }.orEmpty()) {
+            repo.saveTarget(t.copy(id = repo.newId(), profileId = d.id, hiddenItemIds = emptySet(), startedAt = now, endedAt = null))
+        }
+        val s = from?.settings ?: ProfileSettings()
+        repo.saveProfile(d.copy(settings = d.settings.copy(trialsPerGame = s.trialsPerGame, repetitions = s.repetitions, dailyGoal = s.dailyGoal, scoringButtons = s.scoringButtons)))
+        repo.setSetting(ListeningRules.planKey(d.id), from?.let { repo.setting(ListeningRules.planKey(it.id)) })
+        for (k in listOf(DRAFT_NOTE, DRAFT_NAME, DRAFT_REVIEW)) repo.setSetting(k, null)
+        changed()
+    }
 
     /**
-     * Makes a received programme this child's current plan. Sounds already there are kept and updated, others are
-     * switched off (never deleted, so history stays). Returns how many sounds were set.
+     * Makes a setup code this child's plan (see [SetupApply]): the code's sounds become their current sounds, the
+     * others are switched off, nothing is deleted, and the change goes into their history.
      */
-    fun applyProgramme(plan: HomeProgramme, profile: Profile): Int {
-        val wanted = plan.targets.filter { pack.soundById[it.soundId]?.targetable == true }
-        if (wanted.isEmpty()) return 0
-        val existing = repo.targets(profile.id)
-        for (t in existing) if (t.active && wanted.none { it.soundId == t.soundId && it.position == t.position }) repo.setTargetActive(t, false)
-        for (w in wanted) {
-            val t = existing.firstOrNull { it.soundId == w.soundId && it.position == w.position }
-            if (t != null) repo.saveTarget(t.copy(level = w.level, promptMode = w.mode, active = true, endedAt = null))
-            else repo.newTarget(profile.id, w.soundId, w.position, w.level, w.mode)
-        }
-        repo.saveProfile(profile.copy(settings = profile.settings.copy(trialsPerGame = plan.trialsPerGame, repetitions = plan.repetitions)))
-        repo.setSetting("aim_days_" + profile.id, plan.daysPerWeek.toString())
-        repo.setSetting("plan_note_" + profile.id, plan.note.ifEmpty { null })
+    fun applySetupCode(code: SetupCode, profile: Profile): SetupApply.Plan {
+        val now = System.currentTimeMillis()
+        val listening = ListeningPlan.decode(repo.setting(ListeningRules.planKey(profile.id)))
+        val plan = SetupApply.plan(pack, code, profile.id, repo.targets(profile.id), profile.settings, listening, now) { repo.newId() }
+        if (plan.active.isEmpty() && plan.listening == null) return plan
+        for (t in plan.save) repo.saveTarget(t)
+        repo.saveProfile(profile.copy(settings = plan.settings))
+        plan.listening?.let { repo.setSetting(ListeningRules.planKey(profile.id), it.encode()) }
+        code.daysPerWeek?.let { repo.setSetting("aim_days_" + profile.id, it.toString()) }
+        repo.setSetting("plan_note_" + profile.id, code.note.trim().ifEmpty { null })
+        repo.setSetting("plan_by_" + profile.id, code.therapistName.trim().ifEmpty { null })
+        repo.setSetting("plan_review_" + profile.id, code.reviewDate)
+        repo.setSetting("plan_note_hidden_" + profile.id, null)
+        repo.addHistory(TargetHistoryEntry(repo.newId(), profile.id, null, "Targets updated from setup code", HistoryOrigin.SETUP_CODE, now, tzOffsetMin(now)))
         changed()
-        return wanted.size
+        return plan
     }
 
     // ---- the child's map

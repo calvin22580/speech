@@ -5,8 +5,8 @@
 # Usage: tools/smoke_android.sh path/to/app-debug.apk output-folder
 set -uo pipefail
 APK=$1; OUT=$2; PKG=uk.speechpractice.app  # applicationId; Kotlin classes stay in com.example.speechpractice
-SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences listen listen-pairs together scored stickers adult profile target progress words group settings plans about bulk check"
-CHILD_SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences listen listen-pairs together scored stickers check"
+SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences listen listen-pairs together scored stickers adult profile target progress words group settings plans about bulk check setupcode setupshow scan"
+CHILD_SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences listen listen-pairs together scored stickers check setupcode setupshow scan"
 ADULT_SCREENS="adult profile target progress words group settings plans about bulk"
 mkdir -p "$OUT"
 adb install -r "$APK" || exit 1

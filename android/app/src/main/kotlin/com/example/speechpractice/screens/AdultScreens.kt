@@ -68,6 +68,7 @@ fun AdultHomeScreen(app: AppState) {
                 Chip("Everyone", groupFilter == null) { groupFilter = null }
                 for (g in groups) Chip(g, groupFilter == g) { groupFilter = g }
             }
+            TherapistNoteCards(app, profiles)
             SuggestionCards(app, profiles)
             SectionTitle("Children")
             if (shown.isEmpty()) Help("No children yet. Add one to get started.")
@@ -100,24 +101,35 @@ fun AdultHomeScreen(app: AppState) {
             }
         }
     }
-    if (adding) AddChildDialog(app, onDismiss = { adding = false }) { p -> adding = false; app.go(Screen.ProfileDetail(p.id)) }
+    if (adding) AddChildDialog(app, onDismiss = { adding = false }) { p, scan ->
+        adding = false
+        app.go(Screen.ProfileDetail(p.id))
+        if (scan) app.go(Screen.SetupCodeScan(p.id))
+    }
 }
 
 @Composable
-fun AddChildDialog(app: AppState, onDismiss: () -> Unit, onAdded: (Profile) -> Unit) {
+fun AddChildDialog(app: AppState, onDismiss: () -> Unit, onAdded: (Profile, Boolean) -> Unit) {
     var nickname by remember { mutableStateOf("") }
     val used = remember { app.repo.profiles(includeArchived = true).map { it.avatarId }.toSet() }
     var avatar by remember { mutableStateOf(app.pack.avatars.firstOrNull { it.id !in used }?.id ?: app.pack.avatars.first().id) }
     var group by remember { mutableStateOf("") }
     var age by remember { mutableStateOf<AgeBand?>(null) }
+    var withCode by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add a child") },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { ProfileFields(app, nickname, { nickname = it }, avatar, { avatar = it }, group, { group = it }, age, { age = it }) } },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                ProfileFields(app, nickname, { nickname = it }, avatar, { avatar = it }, group, { group = it }, age, { age = it })
+                // Setup codes (Update Brief 4, 1.1): a therapist's code can set the new child up straight away.
+                SwitchRow("Then scan or type a setup code", withCode, { withCode = it }, help = "If a therapist gave you a QR code or a code for this child.")
+            }
+        },
         confirmButton = {
             Button(onClick = {
                 val p = app.repo.createProfile(nickname, avatar, group.ifBlank { null }, age)
-                app.changed(); onAdded(p)
+                app.changed(); onAdded(p, withCode)
             }, enabled = nickname.isNotBlank()) { Text("Add") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
@@ -148,8 +160,6 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
     var deleting by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var sendPlan by remember { mutableStateOf(false) }
-    var addPlan by remember { mutableStateOf(false) }
 
     fun saveSettings(s: ProfileSettings) { app.repo.saveProfile(profile.copy(settings = s)); app.changed() }
     val s = profile.settings
@@ -182,7 +192,10 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
             }
 
             Text(practice, fontSize = 16.sp, color = Theme.inkSoft, modifier = Modifier.padding(top = 10.dp))
-            app.programmeNote(profileId)?.let { Text("From your therapist: $it", fontSize = 16.sp, color = Theme.ink, modifier = Modifier.padding(top = 4.dp)) }
+            app.therapistNote(profileId)?.let { n ->
+                Text("From ${n.by ?: "your therapist"}: ${n.text}", fontSize = 16.sp, color = Theme.ink, modifier = Modifier.padding(top = 4.dp))
+                n.reviewDate?.let { MetaText("Review date: ${SetupText.date(it)}") }
+            }
             Row(Modifier.padding(top = 12.dp)) {
                 Button(onClick = { app.go(Screen.Progress(profileId)) }) { Text("Progress") }
                 Spacer(Modifier.width(8.dp))
@@ -215,12 +228,11 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
 
             ListeningSettings(app, profile)
 
-            SectionTitle("Home programme")
-            Help("A therapist can send these sounds and settings to a family as a short code. The family adds the code here on their own device. The code holds no name and nothing about the child.")
-            Row {
-                OutlinedButton(onClick = { sendPlan = true }, enabled = active.isNotEmpty()) { Text("Send to a family") }
-                Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { addPlan = true }) { Text("Add a code") }
+            SectionTitle("Setup code")
+            Help("A therapist can set up ${profile.nickname}'s sounds and settings with a setup code: a QR code to scan or a code to type. Using a code replaces the current sounds. Past progress is always kept.")
+            FlowRow {
+                Button(onClick = { app.go(Screen.SetupCodeScan(profileId)) }, modifier = Modifier.padding(end = 8.dp)) { Text("Scan or type a setup code") }
+                OutlinedButton(onClick = { app.resetSetupDraft(from = profile); app.go(Screen.SetupCodeCreate) }, enabled = active.isNotEmpty()) { Text("Make a code from these sounds") }
             }
 
             SectionTitle("Practice settings")
@@ -284,11 +296,6 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
         }
     }
 
-    if (sendPlan) SendProgrammeDialog(app, profile, onClose = { sendPlan = false })
-    if (addPlan) AddProgrammeDialog(app, profile, onClose = { addPlan = false }) { count ->
-        addPlan = false
-        message = "Done. $count sound${if (count == 1) "" else "s"} set from the programme."
-    }
     message?.let { m -> AlertDialog(onDismissRequest = { message = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }) }
 
     if (deleting) ConfirmTypedDialog(
@@ -674,6 +681,14 @@ fun DeviceSettingsScreen(app: AppState) {
                 Button(onClick = { pinDialog = true }) { Text("Set a PIN") }
             }
 
+            SectionTitle("For therapists and teachers")
+            Help("Make a setup code that sets up a child's sounds on a family's device, or look at a progress summary a family sent you.")
+            Row {
+                Button(onClick = { app.go(Screen.SetupCodeCreate) }) { Text("Create setup code") }
+                Spacer(Modifier.width(8.dp))
+                OutlinedButton(onClick = { app.go(Screen.SetupCodeScan(null)) }) { Text("Scan or type a summary") }
+            }
+
             SectionTitle("Backups")
             SwitchRow("Include in device backups", backupsOn, { app.repo.setSetting(Settings.BACKUPS, if (it) null else "off"); app.changed() },
                 help = "When on, the app's data is included in your own Android backup (to your Google account) if you use it. Nothing is sent to us.")
@@ -873,100 +888,12 @@ fun PlansDialog(app: AppState, ent: Entitlements, onClose: () -> Unit) {
     }
 }
 
-// ---- Home programme: send (therapist) and add (family)
-
-private fun programmeLine(t: ProgrammeTarget): String {
-    val where = when (t.position) { Position.INITIAL -> "Start"; Position.MEDIAL -> "Middle"; Position.FINAL -> "End" }
-    return "\u201C${t.soundId}\u201D · $where · ${ReportHtml.levelName(t.level)}"
-}
-
-@Composable
-private fun ProgrammeSheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = Theme.paper) {
-            Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
-                Column(Modifier.widthIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Theme.ink, modifier = Modifier.weight(1f))
-                        OutlinedButton(onClick = onClose) { Text("Close") }
-                    }
-                    content()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun SendProgrammeDialog(app: AppState, profile: Profile, onClose: () -> Unit) {
-    var days by remember { mutableIntStateOf(5) }
-    var note by remember { mutableStateOf("") }
-    var copied by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    val plan = app.programmeFor(profile, days, note)
-    val code = plan.encode()
-    val text = "Speech practice programme. In Speech Practice for Kids open the grown-ups' area, choose your child, then Home programme, Add a code, and paste this whole message:\n\n$code"
-    ProgrammeSheet("Send a home programme", onClose) {
-        Help("This sends ${profile.nickname}'s active sounds, words per game and how many times to say each word. It does not send a name or any practice history.")
-        for (t in plan.targets) Text(programmeLine(t), fontSize = 17.sp)
-        SectionTitle("Practice days each week")
-        Row { for (d in 3..7) Chip("$d", days == d) { days = d } }
-        SectionTitle("A note for the family (optional)")
-        OutlinedTextField(note, { note = it.take(HomeProgramme.MAX_NOTE) }, placeholder = { Text("For example: five minutes after tea") }, modifier = Modifier.fillMaxWidth())
-        SectionTitle("The code")
-        Surface(color = androidx.compose.ui.graphics.Color.White, shape = RoundedCornerShape(10.dp)) {
-            Text(code, fontSize = 14.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, modifier = Modifier.padding(10.dp).fillMaxWidth())
-        }
-        Row {
-            Button(onClick = {
-                val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
-                runCatching { context.startActivity(android.content.Intent.createChooser(send, "Send programme")) }
-            }) { Text("Send") }
-            Spacer(Modifier.width(8.dp))
-            OutlinedButton(onClick = {
-                val clip = context.getSystemService(android.content.ClipboardManager::class.java)
-                clip?.setPrimaryClip(android.content.ClipData.newPlainText("Speech practice programme", text))
-                copied = true
-            }) { Text(if (copied) "Copied" else "Copy") }
-        }
-    }
-}
-
-@Composable
-fun AddProgrammeDialog(app: AppState, profile: Profile, onClose: () -> Unit, onDone: (Int) -> Unit) {
-    var text by remember { mutableStateOf("") }
-    val context = LocalContext.current
-    val plan = remember(text) { HomeProgramme.decode(text) }
-    val usable = plan?.targets?.filter { app.pack.soundById[it.soundId]?.targetable == true }.orEmpty()
-    ProgrammeSheet("Add a home programme", onClose) {
-        Help("Paste the message or code your therapist sent. It starts with SP1.")
-        OutlinedTextField(text, { text = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp),
-            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace))
-        OutlinedButton(onClick = {
-            val clip = context.getSystemService(android.content.ClipboardManager::class.java)
-            clip?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.let { text = it }
-        }) { Text("Paste") }
-        if (plan != null) {
-            SectionTitle("This programme")
-            for (t in usable) Text(programmeLine(t), fontSize = 17.sp)
-            Text("${plan.trialsPerGame} words per game, each said ${if (plan.repetitions == 1) "once" else "${plan.repetitions} times"}. Aim: ${plan.daysPerWeek} days a week.",
-                fontSize = 16.sp, color = Theme.inkSoft)
-            if (plan.note.isNotEmpty()) Text("Note: ${plan.note}", fontSize = 16.sp)
-            Help("Using it replaces ${profile.nickname}'s current sounds with these. Sounds no longer in the programme are switched off, not deleted, and all history is kept.")
-            Button(onClick = { onDone(app.applyProgramme(plan, profile)) }, enabled = usable.isNotEmpty()) { Text("Use this programme") }
-            if (usable.isEmpty()) Help("None of the sounds in this code are in this version of the app. Check both devices are up to date.")
-        } else if (text.isNotBlank()) {
-            Help("That does not look like a programme code yet. Paste the whole message, including the part that starts with SP1.")
-        }
-    }
-}
-
 /**
  * "Sounds – Listening": the sounds a child tells apart in the listening games, where to listen for them, how many
  * sounds they choose between, and whether right answers go into their progress.
  */
 @Composable
-fun ListeningSettings(app: AppState, profile: Profile) {
+fun ListeningSettings(app: AppState, profile: Profile, forCode: Boolean = false) {
     var plan by remember { mutableStateOf(ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profile.id)))) }
     var onlyOne by remember { mutableStateOf(false) }
     var warned by remember { mutableStateOf(false) }
@@ -997,7 +924,8 @@ fun ListeningSettings(app: AppState, profile: Profile) {
         }
     }
     StepperRow("Sounds to choose between", plan.choices, 2..5, 1, { save(plan.copy(choices = it)) }, help = "How many sounds are shown each time. The right one is always there.")
-    SwitchRow("Save right and wrong answers to progress", plan.save, { save(plan.copy(save = it)) }, help = "A grown-up's own turns are never saved.")
+    // In a setup code the family's own choice stays: whether answers are saved is not part of the code.
+    if (!forCode) SwitchRow("Save right and wrong answers to progress", plan.save, { save(plan.copy(save = it)) }, help = "A grown-up's own turns are never saved.")
     if (onlyOne) AlertDialog(
         onDismissRequest = { onlyOne = false },
         title = { Text("Choose at least two sounds") },

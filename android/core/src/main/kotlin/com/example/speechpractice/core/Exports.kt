@@ -93,7 +93,14 @@ object Csv {
 object ReportHtml {
     const val DISCLAIMER = "Results are adult judgements recorded during practice. This is not an assessment."
 
-    data class Options(val wordHighlights: Boolean = true, val sessionNotes: Boolean = true)
+    /**
+     * [therapistQrSvg] and [therapistCode]: an optional QR code (and the same code as text) carrying a summary of the
+     * period for the therapist to scan with the app (Update Brief 4, 1.1). Left out unless the adult switches it on.
+     */
+    data class Options(
+        val wordHighlights: Boolean = true, val sessionNotes: Boolean = true,
+        val therapistQrSvg: String? = null, val therapistCode: String? = null,
+    )
 
     private fun h(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
@@ -193,6 +200,12 @@ object ReportHtml {
                 sb.append("<h2>Session notes</h2>")
                 for (s in notes) sb.append("<p class=note><b>${Dates.localDay(s.startedAt, 0)} · ${h(Games.name(s.gameId))}:</b> ${h(s.note)}</p>")
             }
+        }
+        if (options.therapistQrSvg != null) {
+            sb.append("<div style='page-break-inside: avoid'><h2>For the therapist</h2><table style='width:auto'><tr><td style='border:none;padding:0 10pt 0 0'>${options.therapistQrSvg}</td>")
+            sb.append("<td style='border:none;vertical-align:top'>Scan this QR code with the app (Settings, For therapists and teachers, Scan or type a summary) to see this period's figures on screen: words practised, accuracy and new words check results. It holds no name.")
+            options.therapistCode?.let { sb.append("<p style='font-family:monospace;font-size:9pt;word-break:break-all'>${h(it)}</p>") }
+            sb.append("</td></tr></table></div>")
         }
         sb.append("<div class=foot>$DISCLAIMER</div></body></html>")
         return sb.toString()

@@ -42,6 +42,7 @@ struct AdultHomeScreen: View {
                 }
                 .padding(.top, 8)
             }
+            TherapistNoteCards(profiles: profiles)
             SuggestionCards(profiles: profiles)
             SectionTitle("Children")
             if shown.isEmpty { HelpText("No children yet. Add one to get started.") }
@@ -55,9 +56,10 @@ struct AdultHomeScreen: View {
             }
         }
         .sheet(isPresented: $adding) {
-            AddChildView(onDismiss: { adding = false }) { p in
+            AddChildView(onDismiss: { adding = false }) { p, scan in
                 adding = false
                 app.go(.profileDetail(p.id))
+                if scan { app.go(.setupCodeScan(p.id)) }
             }
             .environmentObject(app)
         }
@@ -86,16 +88,22 @@ struct AdultHomeScreen: View {
 struct AddChildView: View {
     @EnvironmentObject var app: AppState
     let onDismiss: () -> Void
-    let onAdded: (Profile) -> Void
+    let onAdded: (Profile, Bool) -> Void
     @State private var nickname = ""
     @State private var avatar = ""
     @State private var group = ""
     @State private var age: AgeBand?
+    @State private var withCode = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age).padding(16)
+                VStack(alignment: .leading) {
+                    ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age)
+                    // Setup codes (Update Brief 4, 1.1): a therapist's code can set the new child up straight away.
+                    SwitchRow(label: "Then scan or type a setup code", isOn: withCode, help: "If a therapist gave you a QR code or a code for this child.") { withCode = $0 }
+                }
+                .padding(16)
             }
             .background(Palette.bg.ignoresSafeArea())
             .navigationTitle("Add a child").navigationBarTitleDisplayMode(.inline)
@@ -106,7 +114,7 @@ struct AddChildView: View {
                         let g = group.trimmingCharacters(in: .whitespaces)
                         let p = app.repo.createProfile(nickname: nickname, avatarId: avatar, group: g.isEmpty ? nil : g, ageBand: age)
                         app.changed()
-                        onAdded(p)
+                        onAdded(p, withCode)
                     }
                     .disabled(nickname.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
@@ -123,7 +131,7 @@ struct AddChildView: View {
 // MARK: - Profile detail (PRF-04..07, TGT-01..04, SET-01..07)
 
 private enum DetailSheet: String, Identifiable {
-    case delete, clear, copy, sendPlan, addPlan
+    case delete, clear, copy
     var id: String { rawValue }
 }
 
@@ -178,8 +186,9 @@ struct ProfileDetailScreen: View {
 
             Text(PracticeDays.summary(Set(app.repo.trials(profileId).map(\.localDay)), nowMs: Dates.nowMs(), offsetMin: app.tzOffsetMin(), goalDays: app.weeklyAim(profileId)))
                 .font(.scaled(16)).foregroundColor(Theme.inkSoft).padding(.top, 10)
-            if let note = app.programmeNote(profileId) {
-                Text("From your therapist: \(note)").font(.scaled(16)).foregroundColor(Theme.ink).padding(.top, 4)
+            if let n = app.therapistNote(profileId) {
+                Text("From \(n.by ?? "your therapist"): \(n.text)").font(.scaled(16)).foregroundColor(Theme.ink).padding(.top, 4)
+                if let r = n.reviewDate { MetaText("Review date: \(SetupText.date(r))") }
             }
             HStack {
                 Button("Progress") { app.go(.progress(profileId)) }.buttonStyle(.borderedProminent)
@@ -199,11 +208,11 @@ struct ProfileDetailScreen: View {
 
             ListeningSettings(profile: profile)
 
-            SectionTitle("Home programme")
-            HelpText("A therapist can send these sounds and settings to a family as a short code. The family adds the code here on their own device. The code holds no name and nothing about the child.")
-            HStack {
-                Button("Send to a family") { sheet = .sendPlan }.buttonStyle(.bordered).disabled(active.isEmpty)
-                Button("Add a code") { sheet = .addPlan }.buttonStyle(.bordered)
+            SectionTitle("Setup code")
+            HelpText("A therapist can set up \(profile.nickname)'s sounds and settings with a setup code: a QR code to scan or a code to type. Using a code replaces the current sounds. Past progress is always kept.")
+            Flow {
+                Button("Scan or type a setup code") { app.go(.setupCodeScan(profileId)) }.buttonStyle(.borderedProminent)
+                Button("Make a code from these sounds") { app.resetSetupDraft(from: profile); app.go(.setupCodeCreate) }.buttonStyle(.bordered).disabled(active.isEmpty)
             }
 
             settingsSection(profile)
@@ -261,13 +270,6 @@ struct ProfileDetailScreen: View {
                         app.repo.clearHistoryBefore(profileId, day: Dates.addDays(app.today(), -days))
                         sheet = nil
                         app.changed()
-                    }
-                case .sendPlan:
-                    SendProgrammeView(profile: profile, onClose: { sheet = nil })
-                case .addPlan:
-                    AddProgrammeView(profile: profile, onClose: { sheet = nil }) { count in
-                        sheet = nil
-                        message = "Done. \(count) sound\(count == 1 ? "" : "s") set from the programme."
                     }
                 case .copy:
                     CopySoundsView(profile: profile, active: active, others: others, onCancel: { sheet = nil }) { skipped in
@@ -880,6 +882,13 @@ struct DeviceSettingsScreen: View {
                 Button("Set a PIN") { sheet = .pin }.buttonStyle(.borderedProminent)
             }
 
+            SectionTitle("For therapists and teachers")
+            HelpText("Make a setup code that sets up a child's sounds on a family's device, or look at a progress summary a family sent you.")
+            HStack {
+                Button("Create setup code") { app.go(.setupCodeCreate) }.buttonStyle(.borderedProminent)
+                Button("Scan or type a summary") { app.go(.setupCodeScan(nil)) }.buttonStyle(.bordered)
+            }
+
             SectionTitle("Backups")
             SwitchRow(label: "Include in device backups", isOn: backupsOn,
                       help: "When on, the app's data is included in your own iCloud or computer backup if you use one. Nothing is sent to us.") { app.setBackups($0) }
@@ -1149,100 +1158,13 @@ struct PlansView: View {
     }
 }
 
-// MARK: - Home programme: send (therapist) and add (family)
-
-func programmeLine(_ t: ProgrammeTarget) -> String {
-    "\u{201C}\(t.soundId)\u{201D} · \(positionShort(t.position)) · \(ReportHtml.levelName(t.level))"
-}
-
-struct SendProgrammeView: View {
-    @EnvironmentObject var app: AppState
-    let profile: Profile
-    let onClose: () -> Void
-    @State private var days = 5
-    @State private var note = ""
-    @State private var copied = false
-
-    var body: some View {
-        let plan = app.programme(for: profile, daysPerWeek: days, note: note)
-        let code = plan.encode()
-        let text = "Speech practice programme. In Speech Practice for Kids open the grown-ups' area, choose your child, then Home programme, Add a code, and paste this whole message:\n\n\(code)"
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("Send a home programme").font(.scaled(24, weight: .bold)).foregroundColor(Theme.ink)
-                    Spacer()
-                    Button("Close", action: onClose).buttonStyle(.bordered)
-                }
-                HelpText("This sends \(profile.nickname)'s active sounds, words per game and how many times to say each word. It does not send a name or any practice history.")
-                ForEach(Array(plan.targets.enumerated()), id: \.offset) { _, t in
-                    Text(programmeLine(t)).font(.scaled(17))
-                }
-                SectionTitle("Practice days each week")
-                HStack { ForEach(3...7, id: \.self) { d in Chip("\(d)", days == d) { days = d } } }
-                SectionTitle("A note for the family (optional)")
-                TextField("For example: five minutes after tea", text: $note).textFieldStyle(.roundedBorder)
-                    .onChange(of: note) { note = String($0.prefix(HomeProgramme.maxNote)) }
-                SectionTitle("The code")
-                Text(code).font(.system(size: 14, design: .monospaced)).textSelection(.enabled)
-                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.white))
-                HStack {
-                    ShareLink(item: text) { Label("Send", systemImage: "square.and.arrow.up") }.buttonStyle(.borderedProminent)
-                    Button(copied ? "Copied" : "Copy") { UIPasteboard.general.string = text; copied = true }.buttonStyle(.bordered)
-                }
-            }
-            .padding(22).frame(maxWidth: 640).frame(maxWidth: .infinity)
-        }
-        .background(Theme.paper.ignoresSafeArea())
-    }
-}
-
-struct AddProgrammeView: View {
-    @EnvironmentObject var app: AppState
-    let profile: Profile
-    let onClose: () -> Void
-    let onDone: (Int) -> Void
-    @State private var text = ""
-
-    var body: some View {
-        let plan = HomeProgramme.decode(text)
-        let usable = plan?.targets.filter { app.pack.soundById[$0.soundId]?.targetable == true } ?? []
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text("Add a home programme").font(.scaled(24, weight: .bold)).foregroundColor(Theme.ink)
-                    Spacer()
-                    Button("Close", action: onClose).buttonStyle(.bordered)
-                }
-                HelpText("Paste the message or code your therapist sent. It starts with SP1.")
-                TextEditor(text: $text).font(.system(size: 15, design: .monospaced)).frame(minHeight: 110)
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
-                Button("Paste") { text = UIPasteboard.general.string ?? text }.buttonStyle(.bordered)
-                if let plan {
-                    SectionTitle("This programme")
-                    ForEach(Array(usable.enumerated()), id: \.offset) { _, t in Text(programmeLine(t)).font(.scaled(17)) }
-                    Text("\(plan.trialsPerGame) words per game, each said \(plan.repetitions == 1 ? "once" : "\(plan.repetitions) times"). Aim: \(plan.daysPerWeek) days a week.")
-                        .font(.scaled(16)).foregroundColor(Theme.inkSoft)
-                    if !plan.note.isEmpty { Text("Note: \(plan.note)").font(.scaled(16)) }
-                    HelpText("Using it replaces \(profile.nickname)'s current sounds with these. Sounds no longer in the programme are switched off, not deleted, and all history is kept.")
-                    Button("Use this programme") { onDone(app.apply(plan, to: profile)) }.buttonStyle(.borderedProminent).disabled(usable.isEmpty)
-                    if usable.isEmpty { HelpText("None of the sounds in this code are in this version of the app. Check both devices are up to date.") }
-                } else if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    HelpText("That does not look like a programme code yet. Paste the whole message, including the part that starts with SP1.")
-                }
-            }
-            .padding(22).frame(maxWidth: 640).frame(maxWidth: .infinity)
-        }
-        .background(Theme.paper.ignoresSafeArea())
-    }
-}
-
 /// "Sounds – Listening": the sounds a child tells apart in the listening games, where to listen for them, how many
 /// sounds they choose between, and whether right answers go into their progress.
 struct ListeningSettings: View {
     @EnvironmentObject var app: AppState
     let profile: Profile
+    /// In a setup code the family's own choice stays: whether answers are saved is not part of the code.
+    var forCode = false
     @State private var plan = ListeningPlan()
     @State private var loaded = false
     @State private var onlyOne = false
@@ -1285,8 +1207,10 @@ struct ListeningSettings: View {
             }
             StepperRow(label: "Sounds to choose between", value: plan.choices, range: 2...5, step: 1,
                        help: "How many sounds are shown each time. The right one is always there.") { v in save { $0.choices = v } }
-            SwitchRow(label: "Save right and wrong answers to progress", isOn: plan.save,
-                      help: "A grown-up's own turns are never saved.") { on in save { $0.save = on } }
+            if !forCode {
+                SwitchRow(label: "Save right and wrong answers to progress", isOn: plan.save,
+                          help: "A grown-up's own turns are never saved.") { on in save { $0.save = on } }
+            }
         }
         .onAppear {
             if !loaded { loaded = true; plan = ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profile.id))) }
