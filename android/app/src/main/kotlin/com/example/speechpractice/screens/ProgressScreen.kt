@@ -142,6 +142,11 @@ fun ProgressScreen(app: AppState, profileId: String) {
                             Stat("% Not yet", Stats.whole(c.pctNotYet()), Palette.notYet, Modifier.weight(1f))
                         }
                         MetaText("${c.scored} scored · ${c.unscored + c.skipped} unscored or skipped · ${Stats.practiceDays(allTrials.filter { it.targetId == t.id && it.localDay >= weekStart })} practice days this week")
+                        // Child self-check (Update Brief 4, 2.3): only for a child who has checked their own words.
+                        ChildSelfCheck.agreement(tt)?.let { a ->
+                            Text(a.line, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                            MetaText(a.detail)
+                        }
                         tt.maxByOrNull { it.completedAt }?.let { MetaText("Last practised ${it.localDay}") }
                         val series = Stats.series(tt, bySession = true)
                         val checkPoints = NewWordsCheck.chartPoints(series.map { it.label }, checkRuns.filter { it.targetId == t.id })
@@ -247,7 +252,8 @@ fun ProgressScreen(app: AppState, profileId: String) {
                     Exporter.shareCsv(context, listOf(
                         "$fileBase-trials.csv" to Csv.trials(child, trials + away, map, app.appVersion),
                         "$fileBase-summary.csv" to Csv.summary(child, from, to, shownTargets, trials),
-                    ) + if (checks.isEmpty()) emptyList() else listOf("$fileBase-new-words-check.csv" to Csv.newWordsChecks(child, checks)))
+                    ) + (if (checks.isEmpty()) emptyList() else listOf("$fileBase-new-words-check.csv" to Csv.newWordsChecks(child, checks))) +
+                        if (!ChildSelfCheck.any(trials)) emptyList() else listOf("$fileBase-self-check.csv" to Csv.selfChecks(child, trials)))
                 }, enabled = !busy, modifier = Modifier.padding(end = 8.dp)) { Text("Spreadsheet (CSV)") }
                 OutlinedButton(onClick = { Exporter.print(context, reportHtml(), "Speech practice report") }, enabled = !busy) { Text("Print") }
             }

@@ -385,6 +385,13 @@ struct ProfileDetailScreen: View {
                   help: "Adds a microphone button so the child can hear themselves, then the model again. The recording is deleted as soon as it has played.") { v in
             withMicrophone(v) { ok in saveSettings(profile) { $0.recordPlayback = ok } }
         }
+        // Child self-check (Update Brief 4, 2.3) works on the recording, so it is offered once Record and listen back is on.
+        if (s.recordPlayback && Mic.allowed) || s.childSelfCheck {
+            SwitchRow(label: "Child checks their own word", isOn: s.childSelfCheck,
+                      help: s.recordPlayback && Mic.allowed
+                        ? "After hearing their recording, Pip asks \"Did that sound right?\" and the child taps thumbs up or try again. They get a star either way. Then you score as usual. Progress shows how often the child agreed with you."
+                        : "Needs Record and listen back, above.") { v in saveSettings(profile) { $0.childSelfCheck = v } }
+        }
         if micRefused { Text("The microphone is switched off for this app. Turn it on in the Settings app, under Speech Practice.").font(.scaled(15)).foregroundColor(Palette.help) }
         SliderRow(label: "Voice", value: s.voiceVolume) { v in saveSettings(profile) { $0.voiceVolume = v } }
         SliderRow(label: "Effects", value: s.effectsVolume) { v in saveSettings(profile) { $0.effectsVolume = v } }

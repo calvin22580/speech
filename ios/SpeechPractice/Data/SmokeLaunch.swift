@@ -42,6 +42,7 @@ extension AppState {
         case "listen-pairs": stack = [who, hub, .play(demo.id, "pairs", false)]
         case "scored": stack = [who, adult, detail, .play(demo.id, "ladder", true)]
         case "coach": coachOnOpen = target?.soundId ?? "k"; stack = [who, adult, detail, .play(demo.id, "ladder", true)]
+        case "selfcheck": selfCheckOnOpen = true; stack = [who, adult, detail, .play(demo.id, "ladder", true)]
         case "coachlist": stack = [who, adult, .deviceSettings, .coachingCards]
         case "away": stack = [who, adult, .away(demo.id)]
         case "summary": stack = [who, adult, detail, .progress(demo.id), .weeklySummary(demo.id, nil)]

@@ -272,6 +272,13 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
             SwitchRow("Record and listen back", s.recordPlayback && micOk, { on ->
                 if (!on) saveSettings(s.copy(recordPlayback = false)) else if (micOk) saveSettings(s.copy(recordPlayback = true)) else { micWanted = "record"; askMic.launch(Manifest.permission.RECORD_AUDIO) }
             }, help = "Adds a microphone button so the child can hear themselves, then the model again. The recording is dropped as soon as it has played.")
+            // Child self-check (Update Brief 4, 2.3) works on the recording, so it is offered once Record and listen back is on.
+            if ((s.recordPlayback && micOk) || s.childSelfCheck) {
+                SwitchRow("Child checks their own word", s.childSelfCheck, { saveSettings(s.copy(childSelfCheck = it)) },
+                    help = if (s.recordPlayback && micOk) "After hearing their recording, Pip asks \"Did that sound right?\" and the child taps thumbs up or try again. " +
+                        "They get a star either way. Then you score as usual. Progress shows how often the child agreed with you."
+                    else "Needs Record and listen back, above.")
+            }
             if (micRefused) Text("The microphone is switched off for this app. Turn it on in the device's Settings, under Apps.", color = Palette.help, fontSize = 15.sp)
             SliderRow("Voice", s.voiceVolume) { saveSettings(s.copy(voiceVolume = it)) }
             SliderRow("Effects", s.effectsVolume) { saveSettings(s.copy(effectsVolume = it)) }

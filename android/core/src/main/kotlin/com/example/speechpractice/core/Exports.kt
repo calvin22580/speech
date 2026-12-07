@@ -73,6 +73,25 @@ object Csv {
         return sb.toString()
     }
 
+    /**
+     * The child's own checks (Update Brief 4, 2.3), one row per word they checked. A file of its own, so the practice files
+     * above stay as they were. agreed is yes or no when the grown-up scored Correct or Not yet, and blank otherwise.
+     */
+    fun selfChecks(child: String, trials: List<Trial>): String {
+        val sb = StringBuilder(BOM)
+        sb.append("trial_id,session_id,child,date_local,time_local,timestamp_utc,game,target_sound,position,level,item,child_check,adult_result,agreed\n")
+        for (t in trials.filter { it.selfCheck != SelfCheck.NONE }.sortedBy { it.completedAt }) {
+            sb.append(
+                row(
+                    t.id, t.sessionId, child, t.localDay, Dates.localTime(t.completedAt, t.tzOffsetMin), Dates.isoUtc(t.completedAt),
+                    Games.name(t.gameId), t.soundId, t.position.code, t.level.code, t.itemText, t.selfCheck.code, t.result.code,
+                    ChildSelfCheck.agrees(t)?.let { yn(it) },
+                ),
+            ).append('\n')
+        }
+        return sb.toString()
+    }
+
     /** New words check results, one row per word. A file of its own, so the practice files above stay as they were. */
     fun newWordsChecks(child: String, checks: List<NewWordsCheckResult>): String {
         val sb = StringBuilder(BOM)
@@ -180,6 +199,17 @@ object ReportHtml {
                 sb.append("<tr><td>${l.day}</td><td>${h(label)}</td><td>${h(l.activity)}</td><td>${l.counts.total}</td><td>${l.counts.correct}</td><td>${l.counts.withHelp}</td><td>${l.counts.notYet}</td></tr>")
             }
             sb.append("</table><p style='font-size:10pt'>Activities done away from the screen and logged by the adult afterwards. They count towards practice and rewards, and are kept separate from the in-app practice figures above.</p>")
+        }
+
+        if (ChildSelfCheck.any(trials)) {
+            sb.append("<h2>Child's own check</h2>")
+            val rows = shown.mapNotNull { tg -> ChildSelfCheck.agreement(byTarget[tg.id].orEmpty())?.let { tg to it } }
+            if (rows.isEmpty()) sb.append("<p>No words were checked by both the child and the adult in this period.</p>") else {
+                sb.append("<table><tr><th>Target</th><th>Words checked by both</th><th>Child agreed with adult</th></tr>")
+                for ((tg, a) in rows) sb.append("<tr><td>${h(targetLabel(pack, tg))}</td><td>${a.compared}</td><td>${Stats.whole(a.pct)}</td></tr>")
+                sb.append("</table>")
+            }
+            sb.append("<p style='font-size:10pt'>${h(ChildSelfCheck.NOTE)}</p>")
         }
 
         sb.append("<h2>Practice volume (trials per week)</h2>")

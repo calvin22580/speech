@@ -145,6 +145,7 @@ struct ProgressScreen: View {
                         (fileBase + "-summary.csv", Csv.summary(child: child, from: from, to: to, targets: shownTargets, trials: trials)),
                     ]
                     if !checks.isEmpty { files.append((fileBase + "-new-words-check.csv", Csv.newWordsChecks(child: child, checks: checks))) }
+                    if ChildSelfCheck.any(trials) { files.append((fileBase + "-self-check.csv", Csv.selfChecks(child: child, trials: trials))) }
                     Exporter.shareCsv(files)
                 }
                 .buttonStyle(.borderedProminent)
@@ -240,6 +241,11 @@ struct ProgressScreen: View {
                 }
                 .padding(.vertical, 6)
                 MetaText("\(c.scored) scored · \(c.unscored + c.skipped) unscored or skipped · \(Stats.practiceDays(all.filter { $0.localDay >= weekStart })) practice days this week")
+                // Child self-check (Update Brief 4, 2.3): only for a child who has checked their own words.
+                if let a = ChildSelfCheck.agreement(tt) {
+                    Text(a.line).font(.scaled(16, weight: .semibold)).foregroundColor(Palette.ink).padding(.top, 4)
+                    MetaText(a.detail)
+                }
                 if let last = tt.max(by: { $0.completedAt < $1.completedAt }) { MetaText("Last practised \(last.localDay)") }
                 if series.isEmpty { HelpText("The chart appears after a scored session.") } else { AccuracyChart(points: series, checks: checkPoints) }
                 if Stats.readyForReview(all, threshold: threshold) {

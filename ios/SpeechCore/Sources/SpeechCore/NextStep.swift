@@ -32,7 +32,7 @@ public enum NextStep {
     public static func nextLevel(_ pack: ContentPack, _ t: Target) -> Level? {
         guard let next = pack.nextStep?.nextLevel[t.level] else { return nil }
         // Blends (sp, bl…) are never practised on their own.
-        if next == .isolation && pack.soundById[t.soundId]?.cluster == true { return nil }
+        if next == .isolation && pack.soundById[t.soundId]?.isCluster == true { return nil }
         return next
     }
 

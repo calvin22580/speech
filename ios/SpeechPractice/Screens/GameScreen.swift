@@ -53,6 +53,8 @@ final class GameHost: ObservableObject {
     @Published var prompt: PromptRequest?
     @Published var stepsDone = 0
     @Published var retryOffer = false
+    /// The child's own check of their recording for the word on screen (Update Brief 4, 2.3), kept with the trial.
+    var selfCheck: SelfCheck = .none
     /// Pictures of the words said so far, in order, for the end screen ("Look at all the words you said!").
     private(set) var said: [String] = []
     var modelPlayed = false
@@ -88,6 +90,7 @@ final class GameHost: ObservableObject {
         if let item { runner.present(item); it = item } else { it = runner.currentOrNext() }
         if turn != runner.seatIndex { turn = runner.seatIndex }
         modelPlayed = false
+        selfCheck = .none
         keys += 1
         prompt = PromptRequest(item: it, actionLabel: label, actionEmoji: emoji, onStep: onStep, shownAt: Dates.nowMs(), key: keys)
     }
@@ -140,7 +143,8 @@ final class GameHost: ObservableObject {
             closeStep(p)
             return
         }
-        guard var p = prompt, let out = runner.complete(result, by: by, modelPlayed: modelPlayed, presentedAt: p.shownAt) else { return }
+        guard var p = prompt, let out = runner.complete(result, by: by, modelPlayed: modelPlayed, presentedAt: p.shownAt, selfCheck: selfCheck) else { return }
+        selfCheck = .none
         app.voice.effect(.pop) // SCR-06: the same positive reaction whatever the score
         if out.repeatSameItem {
             modelPlayed = false
@@ -169,6 +173,7 @@ final class GameHost: ObservableObject {
         guard var p = prompt, runner.requestRetry() != nil else { return }
         retryOffer = false
         modelPlayed = false
+        selfCheck = .none
         keys += 1
         p.shownAt = Dates.nowMs(); p.key = keys; p.intro = false
         prompt = p
@@ -851,6 +856,9 @@ struct PracticePrompt: View {
     @State private var big: Bool
     @State private var speaking = false
     @StateObject private var mic = Mic()
+    /// Child self-check (Update Brief 4, 2.3): Pip's "Did that sound right?" is showing, and the star for answering.
+    @State private var asking = false
+    @State private var starKey = 0
 
     init(host: GameHost, p: PromptRequest, scored: Bool, dock: CGFloat, below: Bool = false, gated: Gated) {
         self.host = host; self.p = p; self.scored = scored; self.dock = dock; self.below = below; self.gated = gated
@@ -865,6 +873,23 @@ struct PracticePrompt: View {
     /// Voice trigger: only in independent play (with scoring on, the grown-up's tap moves the game on).
     private var voiceOn: Bool { turnSettings.voiceTrigger && !scored && !host.freeTurn && Mic.allowed }
     private var recordOn: Bool { turnSettings.recordPlayback && !host.freeTurn && Mic.allowed }
+    /// After hearing their recording, the child says whether it sounded right.
+    private var selfCheckOn: Bool { ChildSelfCheck.on(turnSettings, recordOn: recordOn, listening: host.listening != nil) }
+
+    /// Pip asks "Did that sound right?" once the child has heard their recording. The voice trigger waits for the answer.
+    private func askSelfCheck() {
+        asking = true
+        app.voice.speak(ChildSelfCheck.question)
+    }
+
+    /// Thumbs up or try again: a star either way, and the answer goes with the grown-up's score.
+    private func answerSelfCheck(_ c: SelfCheck) {
+        host.selfCheck = c
+        asking = false
+        starKey += 1
+        app.voice.effect(.sparkle)
+        listenForVoice()
+    }
 
     private func playModel(_ then: (() -> Void)? = nil) {
         // The microphone is closed while the app talks, so it never mistakes its own voice for the child's.
@@ -897,7 +922,7 @@ struct PracticePrompt: View {
         case .recording:
             Haptics.thud()
             mic.stopRecording()
-            mic.playTake { listenForVoice() }
+            mic.playTake { if selfCheckOn { askSelfCheck() } else { listenForVoice() } }
         case .playing:
             mic.stop()
         default:
@@ -905,6 +930,9 @@ struct PracticePrompt: View {
             app.voice.stop()
             speaking = false
             Haptics.thud()
+            // A new recording gets a new answer.
+            asking = false
+            host.selfCheck = .none
             mic.startRecording()
         }
     }
@@ -986,11 +1014,21 @@ struct PracticePrompt: View {
                             } else if mic.hasTake {
                                 BigButton("Listen back", mic.state == .playing ? "sf:speaker.wave.2.fill" : "sf:ear.fill", color: Theme.grape, height: 50, fill: true, pad: 6) {
                                     app.voice.stop(); speaking = false
-                                    mic.playTake { listenForVoice() }
+                                    mic.playTake { if !asking { listenForVoice() } }
                                 }
                             }
                         }
                     }
+                    // Only a recording opens the question (or the smoke test's screenshot).
+                    if asking {
+                        Text(ChildSelfCheck.question).font(.brand(18, .black)).foregroundColor(Theme.brand)
+                            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                        HStack(spacing: 8) {
+                            BigButton(ChildSelfCheck.yes, "sf:hand.thumbsup.fill", color: Theme.brand, height: 58, fill: true, pad: 6) { answerSelfCheck(.thumbsUp) }
+                            BigButton(ChildSelfCheck.tryAgain, "sf:ear.fill", color: Theme.sky, height: 58, fill: true, pad: 6) { answerSelfCheck(.tryAgain) }
+                        }
+                    }
+                    if starKey > 0 { SelfCheckStar(calm: host.calm).id(starKey) }
                     if mic.state == .listening {
                         // Voice trigger is listening: a small microphone that grows when it hears something.
                         Image(systemName: "mic.fill").font(.system(size: 15, weight: .bold)).foregroundColor(mic.loud ? Theme.coral : Theme.inkSoft)
@@ -1058,6 +1096,9 @@ struct PracticePrompt: View {
             ready = true
             listenForVoice()
         }
+        .onAppear {
+            if app.selfCheckOnOpen { app.selfCheckOnOpen = false; asking = true }
+        }
         .onDisappear { mic.cancel() }
     }
 
@@ -1066,6 +1107,25 @@ struct PracticePrompt: View {
             .lineLimit(2).minimumScaleFactor(0.5).frame(maxWidth: width)
             .padding(.horizontal, 10).padding(.vertical, 2)
             .background(big ? Capsule().fill(Color.white.opacity(0.92)) : Capsule().fill(Color.clear))
+    }
+}
+
+/// The star a child gets for checking their own word, whichever button they pressed. Calm mode shows it without movement.
+private struct SelfCheckStar: View {
+    let calm: Bool
+    @State private var shown = false
+    @State private var gone = false
+
+    var body: some View {
+        Image(systemName: "star.fill").font(.system(size: 44, weight: .bold)).foregroundColor(Theme.sun)
+            .scaleEffect(calm ? 1 : (gone ? 1.4 : (shown ? 1 : 0.2)))
+            .opacity(gone ? 0 : 1)
+            .accessibilityLabel("A star for checking")
+            .task {
+                if calm { shown = true } else { withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { shown = true } }
+                try? await Task.sleep(nanoseconds: 1_400_000_000)
+                if calm { gone = true } else { withAnimation(.easeOut(duration: 0.3)) { gone = true } }
+            }
     }
 }
 

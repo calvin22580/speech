@@ -100,9 +100,9 @@ final class NextStepTests: XCTestCase {
         var top = k; top.level = .sentence
         XCTAssertNil(hint(session(1, 20, level: .sentence) + session(2, 20, level: .sentence) + session(3, 20, level: .sentence), top), "nothing after sentences")
         var t = k
-        t.level = .isolation; XCTAssertEqual(.words, NextStep.nextLevel(pack, t))
-        t.level = .twoWord; XCTAssertEqual(.carrier, NextStep.nextLevel(pack, t))
-        t.level = .carrier; XCTAssertEqual(.sentence, NextStep.nextLevel(pack, t))
+        t.level = .isolation; XCTAssertEqual(Level.words, NextStep.nextLevel(pack, t))
+        t.level = .twoWord; XCTAssertEqual(Level.carrier, NextStep.nextLevel(pack, t))
+        t.level = .carrier; XCTAssertEqual(Level.sentence, NextStep.nextLevel(pack, t))
     }
 
     /// Check it works: never "passed", "failed" or "assessment"; one session reads naturally.

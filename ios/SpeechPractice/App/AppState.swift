@@ -337,6 +337,8 @@ final class AppState: ObservableObject {
     var showPlansOnOpen = false
 
     /// Set by the smoke test so a coaching card can be photographed: the sound whose card opens straight away.
+    /// Smoke test only: the first word of the game opens with "Did that sound right?" showing, for its screenshot.
+    var selfCheckOnOpen = false
     var coachOnOpen: String?
 
     /// Called by the store whenever it has checked what is owned.

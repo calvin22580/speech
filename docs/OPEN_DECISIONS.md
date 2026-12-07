@@ -281,3 +281,15 @@ Built one step at a time in the order the brief gives. Decisions made on Calvin'
 - **Never to the child:** the card sits in Suggestions on the grown-ups' home screen, behind the adult gate. The content check refuses card wording with "pass", "fail", "assess" or "diagnose".
 - **Left as it was:** the older "Ready for review" note on the Progress page (each child's own review threshold, 10 turns a session) is unchanged, as the brief asks to keep existing behaviour. The two may disagree for a child with short sessions; a later tidy-up could make Progress use the new rule.
 - **Data:** no database change. The rule uses the step 1 "next-step threshold" setting; "Not yet" and "Remind me later" are kept as device settings for each sound.
+
+### Step 9: child checks their own word
+
+- **Setting:** "Child checks their own word" in each child's settings, off by default. It works on the recording, so it appears once "Record and listen back" is on (and stays visible to switch off if recording is later turned off).
+- **When it shows:** after the child records a word and the recording plays back, Pip says "Did that sound right?" and two big buttons appear under "Say it!": thumbs up ("Yes") and "Try again" (an ear). Talking games only; listening games have no recording. On a grown-up's own turn nothing is asked.
+- **Try again:** the child can simply record another go; a new recording clears the earlier answer and asks again after it plays back. The answer saved is the one for the last recording before the word is scored.
+- **The star:** pressing either button makes a star pop with a sparkle sound (no movement in calm mode). The word still earns its usual star when it is scored. The answer does not add a second star to the child's total, so dress-up prices, vehicles and the weekly summary keep counting one star per word.
+- **Scoring:** the grown-up scores as usual and is never blocked; if they score before the child answers, no self-check is saved for that word. In play without scoring the child's answer is saved with their own "I said it!" tap, but there is nothing to compare it with.
+- **Agreement:** thumbs up agrees with Correct, try again agrees with Not yet. Words scored With help are left out, as the word was said with the grown-up's help and neither answer is clearly right. The figure is "Child agreed with adult: X%" with "3 of 4 words checked by both" underneath.
+- **Where it shows:** under each sound on the Progress page, a "Child's own check" table in the PDF report, and a separate self-check CSV with one row per checked word. All three appear only when the child has checked words, so reports for other children are exactly as before, and the existing trials and summary CSV files are unchanged.
+- **Voice:** "Did that sound right?" is added to the voice lines; until it is recorded with the other lines, the device voice says it.
+- **Data:** no database change; the step 1 self_check column on each trial and the child_self_check profile setting are used.

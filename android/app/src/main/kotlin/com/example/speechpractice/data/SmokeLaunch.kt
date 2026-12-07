@@ -49,6 +49,7 @@ fun AppState.openForSmokeTest(name: String) {
         name == "listen-pairs" -> listOf(who, hub, Screen.Play(demo.id, "pairs", scored = false))
         name == "scored" -> listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true))
         name == "coach" -> { coachOnOpen = target?.soundId ?: "k"; listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true)) }
+        name == "selfcheck" -> { selfCheckOnOpen = true; listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true)) }
         name == "coachlist" -> listOf(who, adult, Screen.DeviceSettings, Screen.CoachingCards)
         name == "away" -> listOf(who, adult, Screen.Away(demo.id))
         name == "summary" -> listOf(who, adult, detail, Screen.Progress(demo.id), Screen.WeeklySummary(demo.id, null))

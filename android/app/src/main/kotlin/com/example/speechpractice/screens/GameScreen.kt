@@ -150,6 +150,8 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
     var prompt by mutableStateOf<PromptRequest?>(null)
     var stepsDone by mutableIntStateOf(0)
     var retryOffer by mutableStateOf(false)
+    /** The child's own check of their recording for the word on screen (Update Brief 4, 2.3), kept with the trial. */
+    var selfCheck by mutableStateOf(SelfCheck.NONE)
     /** Pictures of the words said so far, in order, for the end screen ("Look at all the words you said!"). */
     val said = ArrayList<String>()
     var modelPlayed = false
@@ -161,6 +163,7 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
         val it2 = if (item != null) { runner.present(item); item } else runner.currentOrNext()
         turn = runner.seatIndex
         modelPlayed = false
+        selfCheck = SelfCheck.NONE
         prompt = PromptRequest(it2, label, emoji, onStep, System.currentTimeMillis(), ++keys)
     }
 
@@ -181,7 +184,8 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
             closeStep(p)
             return
         }
-        val out = runner.complete(result, by, modelPlayed, p.shownAt)
+        val out = runner.complete(result, by, modelPlayed, p.shownAt, selfCheck)
+        selfCheck = SelfCheck.NONE
         app.voice.effect(Effect.POP) // SCR-06: the same positive reaction whatever the score
         if (out.repeatSameItem) {
             modelPlayed = false
@@ -209,6 +213,7 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
         runner.requestRetry() ?: return
         retryOffer = false
         modelPlayed = false
+        selfCheck = SelfCheck.NONE
         prompt = p.copy(shownAt = System.currentTimeMillis(), key = ++keys, intro = false)
     }
 
@@ -723,6 +728,10 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
     val micAllowed = remember { Mic.allowed(context) }
     val voiceOn = turnSettings.voiceTrigger && !scored && !host.freeTurn && micAllowed
     val recordOn = turnSettings.recordPlayback && !host.freeTurn && micAllowed
+    // Child self-check (Update Brief 4, 2.3): after hearing their recording, the child says whether it sounded right.
+    val selfCheckOn = ChildSelfCheck.on(turnSettings, recordOn, host.listening != null)
+    var asking by remember { mutableStateOf(app.selfCheckOnOpen.also { app.selfCheckOnOpen = false }) }
+    var starKey by remember { mutableIntStateOf(0) }
 
     /** Voice trigger: when the child says something and stops, it counts as pressing their button. Nothing is judged or kept. */
     fun listenForVoice() {
@@ -739,6 +748,19 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
         // A sound on its own is the pure sound, said once.
         if (item.isSoundCard) app.voice.speakSound(item.soundId, item.display, after) else app.voice.speak(item.display, after)
     }
+    /** Pip asks "Did that sound right?" once the child has heard their recording. The voice trigger waits for the answer. */
+    fun askSelfCheck() {
+        asking = true
+        app.voice.speak(ChildSelfCheck.QUESTION)
+    }
+    /** Thumbs up or try again: a star either way, and the answer goes with the grown-up's score. */
+    fun answerSelfCheck(c: SelfCheck) {
+        host.selfCheck = c
+        asking = false
+        starKey++
+        app.voice.effect(Effect.SPARKLE)
+        listenForVoice()
+    }
     /** The record button: one press starts recording, the next stops it and plays it straight back. */
     fun recordPressed() {
         when (mic.state) {
@@ -746,7 +768,9 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
             Mic.State.PLAYING -> mic.stop()
             else -> if (ready) {
                 app.voice.stop(); speaking = false
-                mic.startRecording { mic.playTake { listenForVoice() } }
+                // A new recording gets a new answer.
+                asking = false; host.selfCheck = SelfCheck.NONE
+                mic.startRecording { mic.playTake { if (selfCheckOn) askSelfCheck() else listenForVoice() } }
             }
         }
     }
@@ -822,9 +846,18 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
                     )
                     if (recording) Text("Press to stop", fontSize = 14.sp, fontWeight = FontWeight.Black, color = Theme.coral, maxLines = 2)
                     else if (mic.hasTake) BigButton("Listen back", if (mic.state == Mic.State.PLAYING) "ic:speaker" else "ic:ear",
-                        { app.voice.stop(); speaking = false; mic.playTake { listenForVoice() } }, Modifier.weight(1f), color = Theme.grape, height = 50.dp, pad = 6.dp)
+                        { app.voice.stop(); speaking = false; mic.playTake { if (!asking) listenForVoice() } }, Modifier.weight(1f), color = Theme.grape, height = 50.dp, pad = 6.dp)
                 }
             }
+            // Only a recording opens the question (or the smoke test's screenshot).
+            if (asking) {
+                Text(ChildSelfCheck.QUESTION, fontSize = 18.sp, fontWeight = FontWeight.Black, color = Theme.brand, textAlign = TextAlign.Center, maxLines = 2)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BigButton(ChildSelfCheck.YES, "ic:thumb", { answerSelfCheck(SelfCheck.THUMBS_UP) }, Modifier.weight(1f), color = Theme.brand, height = 58.dp, pad = 6.dp)
+                    BigButton(ChildSelfCheck.TRY_AGAIN, "ic:ear", { answerSelfCheck(SelfCheck.TRY_AGAIN) }, Modifier.weight(1f), color = Theme.sky, height = 58.dp, pad = 6.dp)
+                }
+            }
+            if (starKey > 0) SelfCheckStar(starKey, calm)
             if (mic.state == Mic.State.LISTENING) {
                 // Voice trigger is listening: a small microphone that grows when it hears something.
                 Icon(iconFor("mic"), contentDescription = "Listening", tint = if (mic.loud) Theme.coral else Theme.inkSoft,
@@ -866,6 +899,17 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
                 Icon(iconFor("hide"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(20.dp))
             }
         }
+    }
+}
+
+/** The star a child gets for checking their own word, whichever button they pressed. Calm mode shows it without movement. */
+@Composable
+private fun SelfCheckStar(key: Int, calm: Boolean) {
+    var show by remember(key) { mutableStateOf(true) }
+    LaunchedEffect(key) { delay(1400); show = false }
+    AnimatedVisibility(show, enter = if (calm) EnterTransition.None else fadeIn() + scaleIn(initialScale = 0.2f),
+        exit = if (calm) ExitTransition.None else fadeOut() + scaleOut(targetScale = 1.4f)) {
+        Icon(iconFor("star"), contentDescription = "A star for checking", tint = Theme.sun, modifier = Modifier.size(52.dp))
     }
 }
 
