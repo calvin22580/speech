@@ -253,9 +253,23 @@ final class AppState: ObservableObject {
     }
     func setPaint(_ profileId: String, _ paint: Int) { repo.setSetting("paint_" + profileId, String(paint)); changed() }
     func mapStyle(_ profileId: String) -> Int {
-        min(Int(repo.setting("mapstyle_" + profileId) ?? "") ?? 0, VehicleRules.backgroundsUnlocked(totalWords(profileId)))
+        let chosen = Int(repo.setting("mapstyle_" + profileId) ?? "") ?? 0
+        return VehicleRules.mapLooks(totalWords(profileId)).contains(chosen) ? chosen : 0
     }
     func setMapStyle(_ profileId: String, _ style: Int) { repo.setSetting("mapstyle_" + profileId, String(style)); changed() }
+    /// The newest map look earned at 500, 900 or 1300 words that the child has not been shown yet, if any.
+    func newMapLook(_ profileId: String) -> Int? {
+        let words = totalWords(profileId)
+        let earned = VehicleRules.lookWords.filter { words >= $0 }.count
+        let seen = Int(repo.setting("lookseen_" + profileId) ?? "") ?? 0
+        return earned > seen ? VehicleRules.firstEarlyLook + earned - 1 : nil
+    }
+    /// Showing a new map look also puts it on the map.
+    func sawMapLook(_ profileId: String, _ look: Int) {
+        repo.setSetting("lookseen_" + profileId, String(look - VehicleRules.firstEarlyLook + 1))
+        repo.setSetting("mapstyle_" + profileId, String(look))
+        changed()
+    }
     /// The newest vehicle the child has earned but not been shown yet, if any. Showing it also puts them on it.
     func newVehicle(_ profileId: String) -> Int? {
         let open = VehicleRules.unlocked(totalWords(profileId))

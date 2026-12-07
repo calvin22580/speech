@@ -89,6 +89,7 @@ struct ProgressScreen: View {
             if shownTargets.isEmpty { HelpText("No sounds to show.") }
 
             listeningSection(trials)
+            towerSection(trials)
             words(trials)
             sessionList(sessions, trials: trials)
 
@@ -224,10 +225,40 @@ struct ProgressScreen: View {
                         .font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink)
                     HStack {
                         StatBox(label: "% Right first time", value: Stats.whole(r.counts.pctCorrect), color: Palette.correct)
+                        // "With help" comes only from a grown-up scoring a listening game.
+                        if r.counts.withHelp > 0 {
+                            StatBox(label: "% With help", value: Stats.whole(r.counts.pctWithHelp), color: Palette.help)
+                        }
                         StatBox(label: "% Another listen", value: Stats.whole(r.counts.pctNotYet), color: Palette.notYet)
                     }
                     .padding(.vertical, 6)
                     MetaText("\(r.counts.scored) heard")
+                }
+            }
+        }
+    }
+
+    /// Sound Tower: the same sounds said at other levels, kept apart from each sound's own scores.
+    @ViewBuilder private func towerSection(_ trials: [Trial]) -> some View {
+        let climbed = Stats.otherLevels(trials)
+        if !climbed.isEmpty {
+            SectionTitle("Sound Tower: other levels")
+            HelpText("In Sound Tower each word is said at every level. Levels other than the one set for the sound are shown here and do not change the scores above.")
+            ForEach(Array(climbed.enumerated()), id: \.offset) { _, r in
+                CardBox {
+                    Text(ReportHtml.soundPlace(app.pack, r.soundId, r.position) + " · " + ReportHtml.levelName(r.level))
+                        .font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink)
+                    if r.counts.scored == 0 {
+                        MetaText("\(r.counts.total) said, not scored")
+                    } else {
+                        HStack {
+                            StatBox(label: "% Correct", value: Stats.whole(r.counts.pctCorrect), color: Palette.correct)
+                            StatBox(label: "% With help", value: Stats.whole(r.counts.pctWithHelp), color: Palette.help)
+                            StatBox(label: "% Not yet", value: Stats.whole(r.counts.pctNotYet), color: Palette.notYet)
+                        }
+                        .padding(.vertical, 6)
+                        MetaText("\(r.counts.scored) scored · \(r.counts.total - r.counts.scored) unscored or skipped")
+                    }
                 }
             }
         }

@@ -71,38 +71,57 @@ struct SoundGrid: View {
         self.selected = selected; self.targetableOnly = targetableOnly; self.disabled = disabled; self.onToggle = onToggle
     }
 
+    /// Single sounds first, then clusters, then vowels, each under its own heading.
+    static let groups = [("consonant", "Single sounds"), ("cluster", "Clusters (sounds that go together)"), ("vowel", "Vowels")]
+
     var body: some View {
         let sounds = targetableOnly ? app.pack.targetableSounds : app.pack.sounds
         let ent = app.entitlements()
-        Flow(spacing: 8) {
-            ForEach(sounds) { s in
-                let sel = selected.contains(s.id)
-                let allowed = !disabled.contains(s.id) && (!targetableOnly || ent.canTarget(s.id))
-                Button { if allowed { onToggle(s.id) } } label: {
-                    VStack(spacing: 2) {
-                        Picture(s.emoji, size: 34).background(Circle().fill(Color.white).padding(-3))
-                        Text(s.label + (allowed ? "" : " (locked)")).font(.scaled(13, weight: .semibold)).multilineTextAlignment(.center).lineLimit(2)
-                            .foregroundColor(sel ? .white : (allowed ? Palette.ink : Palette.muted))
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Self.groups, id: \.0) { g in
+                let inGroup = sounds.filter { $0.group == g.0 }
+                if !inGroup.isEmpty {
+                    Text(g.1).font(.scaled(14, weight: .semibold)).foregroundColor(Palette.muted).padding(.top, 6).padding(.leading, 4)
+                    Flow(spacing: 8) {
+                        ForEach(inGroup) { s in
+                            let sel = selected.contains(s.id)
+                            let allowed = !disabled.contains(s.id) && (!targetableOnly || ent.canTarget(s.id))
+                            Button { if allowed { onToggle(s.id) } } label: {
+                                VStack(spacing: 2) {
+                                    Picture(s.emoji, size: 34).background(Circle().fill(Color.white).padding(-3))
+                                    Text(shortSoundLabel(s) + (allowed ? "" : " (locked)")).font(.scaled(13, weight: .semibold)).multilineTextAlignment(.center).lineLimit(2)
+                                        .foregroundColor(sel ? .white : (allowed ? Palette.ink : Palette.muted))
+                                }
+                                .padding(4).frame(width: 96).frame(minHeight: 84)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(sel ? Palette.primary : Palette.card))
+                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(sel ? Color.clear : Color(hex: 0xCBD2D9)))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(s.label)
+                            .accessibilityAddTraits(sel ? .isSelected : [])
+                        }
                     }
-                    .padding(4).frame(width: 96).frame(minHeight: 84)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(sel ? Palette.primary : Palette.card))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(sel ? Color.clear : Color(hex: 0xCBD2D9)))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(s.label)
-                .accessibilityAddTraits(sel ? .isSelected : [])
             }
         }
     }
 }
 
+/// A short name for a sound's card in the grown-up's list: "“ee” as in key", "s-clusters".
+func shortSoundLabel(_ s: SoundDef) -> String {
+    if s.isVowel { return s.label.hasPrefix("vowel ") ? String(s.label.dropFirst(6)) : s.label }
+    if s.isCluster, let r = s.label.range(of: " (") { return String(s.label[..<r.lowerBound]) }
+    return s.label
+}
+
+/// `noIsolation`: the sound has no sound card (clusters, short vowels), so it cannot be practised on its own.
 struct LevelPicker: View {
     @Binding var level: Level
-    let cluster: Bool
+    let noIsolation: Bool
     var body: some View {
         VStack(alignment: .leading) {
             SectionTitle("Level")
-            Flow { ForEach(Level.allCases.filter { !(cluster && $0 == .isolation) }, id: \.self) { l in Chip(ReportHtml.levelName(l), l == level) { level = l } } }
+            Flow { ForEach(Level.allCases.filter { !(noIsolation && $0 == .isolation) }, id: \.self) { l in Chip(ReportHtml.levelName(l), l == level) { level = l } } }
             HelpText(levelHelp(level))
         }
     }
