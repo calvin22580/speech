@@ -267,3 +267,17 @@ Built one step at a time in the order the brief gives. Decisions made on Calvin'
 - **Wording:** positive and factual. A week with no practice says "No practice this week. A few minutes together, whenever suits you, is a great start." The page ends with "This is a practice tool, not an assessment."
 - **Sharing:** "Share as a picture" (a PNG, 1080 pixels wide, for messages) and "Share as a PDF" (one A4 page). Both use the first name only (the first word of the child's name on the device) and nothing else that identifies the child.
 - **Data:** no database change. The day uses the step 1 "weekly summary day" setting; each child's last seen week is kept as a device setting.
+
+### Step 8: Ready for the next step? hints
+
+- **The rule:** % Correct (With help does not count) of scored game turns for one sound at its current level. The card shows when each of the last 3 sessions reached 80% or more, each with at least 20 scored turns. "Across the last 3 sessions" is read as each session, not the three added together, which is the stricter and more usual reading; it also matches the card's own wording.
+- **Short sessions:** a session with fewer than 20 scored turns for that sound is left out (it counts neither for nor against). A game shared between two or more sounds gives each sound fewer turns, so with the default of 20 turns a game, a child with several sounds rarely reaches 20 for one sound in one game. The minimum can be lowered in Settings, or games made longer.
+- **Only games count:** practice logged away from the screen and the new words check are left out, as are listening games.
+- **Where the numbers live:** `content/next_step.json` holds the starting rule, which level comes next, how levels are named on the card, and the wording (for the SLT lead). Settings, "Ready for the next step?", lets a grown-up change the three numbers on the device; once changed, the device keeps them, and "Use the suggested values" goes back to the file's.
+- **Which level comes next:** follows the brief's example, single words then carrier phrases, so two-word phrases is skipped by default (two-word phrases then carrier phrases). The sound on its own goes to single words, carrier phrases to sentences, and sentences have no card. The SLT lead can change this in the file.
+- **"Move to …":** asks once to confirm, then the sound starts again as a new target at the next level, exactly as when an adult changes the level by hand, so the old level's scores stay as they were in Progress. A line is added to the child's target history ("/k/ at the start of words: moved from single words to carrier phrases").
+- **"Not yet":** only sessions after that moment count, so the card comes back once 3 new sessions qualify.
+- **"Remind me later":** hides the card for the rest of that day.
+- **Never to the child:** the card sits in Suggestions on the grown-ups' home screen, behind the adult gate. The content check refuses card wording with "pass", "fail", "assess" or "diagnose".
+- **Left as it was:** the older "Ready for review" note on the Progress page (each child's own review threshold, 10 turns a session) is unchanged, as the brief asks to keep existing behaviour. The two may disagree for a child with short sessions; a later tidy-up could make Progress use the new rule.
+- **Data:** no database change. The rule uses the step 1 "next-step threshold" setting; "Not yet" and "Remind me later" are kept as device settings for each sound.

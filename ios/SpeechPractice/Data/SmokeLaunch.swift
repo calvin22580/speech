@@ -45,6 +45,7 @@ extension AppState {
         case "coachlist": stack = [who, adult, .deviceSettings, .coachingCards]
         case "away": stack = [who, adult, .away(demo.id)]
         case "summary": stack = [who, adult, detail, .progress(demo.id), .weeklySummary(demo.id, nil)]
+        case "nextstep": addReadySessions(demo, target); stack = [who, adult]
         case "session":
             // A saved session so the screenshot shows the saved list and the one-tap button on the home screen.
             if repo.savedSessions().isEmpty { repo.saveSavedSession(SavedSession(id: repo.newId(), name: "Tuesday Group A", childIds: [demo.id], gameId: "ladder")) }
@@ -69,6 +70,33 @@ extension AppState {
         default: stack = [who]
         }
         resetTo(stack)
+    }
+
+    /// "nextstep": good scored sessions for the demo child's first sound, so the "Ready for the next step?" card shows.
+    private func addReadySessions(_ demo: Profile, _ target: Target?) {
+        guard let t = target else { return }
+        for k in [NextStep.notYetKey(t.id), NextStep.laterKey(t.id), AdultSettings.nextStepKey] { repo.setSetting(k, nil) }
+        let rule = NextStep.rule(pack, stored: nil)
+        if NextStep.met(t, repo.trials(demo.id), rule) { return }
+        var words = engine.itemsFor(t, ageBand: demo.ageBand).map(\.text)
+        if words.isEmpty { words = ["word"] }
+        let start = Dates.nowMs() - 3 * 3_600_000
+        let tz = tzOffsetMin(ms: start)
+        var sessions: [Session] = []
+        var trials: [Trial] = []
+        for n in 0..<rule.sessions {
+            let at = start + Int64(n) * 900_000
+            let sid = repo.newId()
+            sessions.append(Session(id: sid, gameId: "ladder", themeId: "ladder", startedAt: at, endedAt: at + 600_000, endReason: "finished", scored: true,
+                                    scoringMode: .three, appVersion: appVersion, contentVersion: pack.version, players: [demo.id]))
+            for i in 0..<rule.minTrials {
+                let when = at + Int64(i) * 10_000
+                trials.append(Trial(id: repo.newId(), sessionId: sid, profileId: demo.id, targetId: t.id, itemId: nil, customItemId: nil, itemText: words[i % words.count],
+                                    soundId: t.soundId, position: t.position, level: t.level, promptMode: t.promptMode, modelPlayed: true, result: .correct,
+                                    completedBy: .adultScore, presentedAt: when, completedAt: when, tzOffsetMin: tz, gameId: "ladder"))
+            }
+        }
+        repo.importHistory(sessions, trials)
     }
 
     /// A setup code draft like a therapist's: the demo child's sounds, a note, a name and a review date.

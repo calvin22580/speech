@@ -11,6 +11,7 @@ This guide is for whoever looks after the words, pictures and sentences in Speec
 | `content/check_words.csv` | The new words check lists: words used only for the adult-scored check, never in any game. See "New words check lists" below. |
 | `content/coaching_cards.csv` | The coaching cards for grown-ups: how each sound is made, cues to try, what to say when a word doesn't sound right yet, and when to press With help. See "Coaching cards" below. |
 | `content/away_activities.json` | The rooms for word hunts and the routines (bath time, car journeys…) with sentences for grown-ups, for practice away from the screen. See "Away from the screen" below. |
+| `content/next_step.json` | When to suggest moving a sound up a level, which level comes next, and the wording of the "Ready for the next step?" card. See "Ready for the next step?" below. |
 
 When you save the spreadsheet, keep it as **CSV, UTF-8** (in Excel: *File → Save As → CSV UTF-8*). Other CSV formats break the IPA symbols and emoji.
 
@@ -114,3 +115,13 @@ Everything lives in `content/assets` and is copied into both apps at build time 
 - Room `name` is used inside the hunt sentence ("Find 5 things in the **kitchen**…"), so keep it lower case.
 - A release pack refuses `"status": "placeholder"`, so once the SLT lead has approved the wording set it to `approved` and fill in `reviewer`.
 
+## Ready for the next step?
+
+`content/next_step.json` controls the card on the grown-ups' home screen that suggests a child may be ready to move a sound up a level. The grown-up always decides; the app never changes a level by itself.
+
+- `rule` gives the starting values for every device: `threshold` (% Correct, With help does not count, 50 to 100), `sessions` (how many sessions in a row, 1 to 10) and `minTrials` (scored turns a session needs to count, 1 to 100). A grown-up can change these on a device in Settings.
+- `nextLevel` says which level to suggest after each level, using `isolation`, `words`, `two_word`, `carrier` and `sentence`. Each must move to a later level. Leave a level out and it never gets a card.
+- `levelNames` is how each level is written on the card ("single words", "carrier phrases"…).
+- `card` is the message. Use `{name}` (the child's name), `{level}` (current level), `{next}` (next level), `{sound}` ("/k/ at the start of words"), `{threshold}` (the %) and `{lastSessions}` ("last 3 sessions" or "last session"). The first four must be used. Words such as "passed", "failed" or "assessment" are refused.
+- `move`, `notYet` and `later` are the three buttons; `move` must use `{next}`.
+- A release pack refuses `"status": "placeholder"`, so once the SLT lead has approved the wording set it to `approved` and fill in `reviewer`.

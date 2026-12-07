@@ -93,6 +93,21 @@ data class AwayRoutine(val id: String, val name: String, val emoji: String, val 
 /** Away from the screen activities, from content/away_activities.json. */
 data class AwayActivities(val rooms: List<AwayRoom>, val routines: List<AwayRoutine>, val status: String)
 
+/**
+ * Ready for the next step? hints, from content/next_step.json: the starting rule, which level to suggest after each one,
+ * how levels are named on the card, and the card's wording ({name}, {level}, {next}, {sound}, {threshold}, {lastSessions}).
+ */
+data class NextStepContent(
+    val status: String,
+    val rule: NextStepRule,
+    val nextLevel: Map<Level, Level>,
+    val levelNames: Map<Level, String>,
+    val card: String,
+    val move: String,
+    val notYet: String,
+    val later: String,
+)
+
 data class ContentPack(
     val schema: Int,
     val id: String,
@@ -118,6 +133,8 @@ data class ContentPack(
     val coachingCards: List<CoachingCard> = emptyList(),
     /** Away from the screen activities. Packs made before this field have none, and the section is not shown. */
     val away: AwayActivities? = null,
+    /** Ready for the next step? hints. Packs made before this field have none, and no hint is shown. */
+    val nextStep: NextStepContent? = null,
 ) {
     val soundById by lazy { sounds.associateBy { it.id } }
     private val checkTexts by lazy { checkWords.map { it.text.trim().lowercase() }.toSet() }
@@ -183,6 +200,19 @@ data class ContentPack(
                     status = a.str("status"),
                 )
             },
+            nextStep = j.obj("nextStep")?.let { n ->
+                // Level names a newer pack may add are skipped, so an older app still reads it.
+                fun levels(k: String) = (n.m[k] as? Map<String, Any?>).orEmpty().mapNotNull { (a, b) ->
+                    Level.entries.firstOrNull { it.code == a }?.let { it to b }
+                }
+                NextStepContent(
+                    status = n.str("status"),
+                    rule = NextStepRule(n.int("threshold"), n.int("sessions"), n.int("minTrials")),
+                    nextLevel = levels("nextLevel").mapNotNull { (a, b) -> Level.entries.firstOrNull { it.code == b }?.let { a to it } }.toMap(),
+                    levelNames = levels("levelNames").mapNotNull { (a, b) -> (b as? String)?.let { a to it } }.toMap(),
+                    card = n.str("card"), move = n.str("move"), notYet = n.str("notYet"), later = n.str("later"),
+                )
+            },
         )
     }
 
@@ -224,6 +254,15 @@ data class ContentPack(
             if (release && a.status == "placeholder") fail("Release pack contains placeholder away from the screen activities")
             if (a.rooms.map { it.id }.toSet().size != a.rooms.size || a.routines.map { it.id }.toSet().size != a.routines.size) fail("Away from the screen ids used twice")
             for (r in a.routines) if (r.sentences.any { s -> AwayFromScreen.PLACES.none { it in s } }) fail("Routine ${r.id} has a sentence without the word")
+        }
+        nextStep?.let { n ->
+            if (n.status !in setOf("placeholder", "approved")) fail("Next step hints have bad status")
+            if (release && n.status == "placeholder") fail("Release pack contains placeholder next step wording")
+            val r = n.rule
+            if (r.threshold !in 50..100 || r.sessions !in 1..10 || r.minTrials !in 1..100) fail("Next step rule is out of range")
+            for ((a, b) in n.nextLevel) if (b.ordinal <= a.ordinal) fail("Next step after ${a.code} must be a later level")
+            for (p in listOf("{name}", "{level}", "{next}", "{sound}")) if (p !in n.card) fail("Next step card must use $p")
+            if ("{next}" !in n.move) fail("Next step move button must use {next}")
         }
         if (checksum.length != 64) fail("Bad checksum")
     }

@@ -240,6 +240,19 @@ class AppState(context: Context) {
         return plan
     }
 
+    /**
+     * "Ready for the next step?": the grown-up pressed the move button and confirmed. The sound starts again as a new
+     * target at the next level (like changing the level by hand), so the old level's scores stay as they were, and the
+     * change is kept in the child's target history.
+     */
+    fun moveToNextLevel(profile: Profile, hint: NextStep.Hint) {
+        val t = repo.targets(profile.id).firstOrNull { it.id == hint.target.id && it.active } ?: return
+        val now = System.currentTimeMillis()
+        val moved = repo.replaceTarget(t, t.soundId, t.position, hint.next)
+        repo.addHistory(TargetHistoryEntry(repo.newId(), profile.id, moved.id, NextStep.historyText(pack, t, hint.next), HistoryOrigin.MANUAL, now, tzOffsetMin(now)))
+        changed()
+    }
+
     // ---- the child's map
     /** Rockets the child has finished building, newest last, each as ten colour numbers. The map shows the last few. */
     fun parkedRockets(profileId: String): List<List<Int>> =

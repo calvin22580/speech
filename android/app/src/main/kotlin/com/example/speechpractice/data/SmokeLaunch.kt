@@ -3,8 +3,15 @@ package com.example.speechpractice.data
 import com.example.speechpractice.AppState
 import com.example.speechpractice.BuildConfig
 import com.example.speechpractice.Screen
+import com.example.speechpractice.core.AdultSettings
+import com.example.speechpractice.core.CompletedBy
 import com.example.speechpractice.core.DemoData
 import com.example.speechpractice.core.Games
+import com.example.speechpractice.core.NextStep
+import com.example.speechpractice.core.Result
+import com.example.speechpractice.core.ScoringMode
+import com.example.speechpractice.core.Session
+import com.example.speechpractice.core.Trial
 
 /**
  * Debug builds only: opens one screen straight away, with a demo child, so the smoke test on CI can launch every
@@ -45,6 +52,7 @@ fun AppState.openForSmokeTest(name: String) {
         name == "coachlist" -> listOf(who, adult, Screen.DeviceSettings, Screen.CoachingCards)
         name == "away" -> listOf(who, adult, Screen.Away(demo.id))
         name == "summary" -> listOf(who, adult, detail, Screen.Progress(demo.id), Screen.WeeklySummary(demo.id, null))
+        name == "nextstep" -> { addReadySessions(demo, target); listOf(who, adult) }
         name == "session" -> {
             // A saved session so the screenshot shows the saved list and the one-tap button on the home screen.
             if (repo.savedSessions().isEmpty()) repo.saveSavedSession(com.example.speechpractice.core.SavedSession(repo.newId(), "Tuesday Group A", listOf(demo.id), "ladder"))
@@ -78,4 +86,30 @@ private fun AppState.fillSetupDraft(demo: com.example.speechpractice.core.Profil
     repo.setSetting(com.example.speechpractice.DRAFT_NOTE, "Practise 5 minutes after school, then choose a sticker together.")
     repo.setSetting(com.example.speechpractice.DRAFT_NAME, "Sam")
     repo.setSetting(com.example.speechpractice.DRAFT_REVIEW, com.example.speechpractice.core.Dates.addDays(today(), 42))
+}
+
+/** "nextstep": good scored sessions for the demo child's first sound, so the "Ready for the next step?" card shows. */
+private fun AppState.addReadySessions(demo: com.example.speechpractice.core.Profile, target: com.example.speechpractice.core.Target?) {
+    val t = target ?: return
+    for (k in listOf(NextStep.notYetKey(t.id), NextStep.laterKey(t.id), AdultSettings.NEXT_STEP)) repo.setSetting(k, null)
+    val rule = NextStep.rule(pack, null)
+    if (NextStep.met(t, repo.trials(demo.id), rule)) return
+    val words = engine.itemsFor(t, demo.ageBand).map { it.text }.ifEmpty { listOf("word") }
+    val start = System.currentTimeMillis() - 3 * 3_600_000L
+    val tz = tzOffsetMin(start)
+    val sessions = mutableListOf<Session>()
+    val trials = mutableListOf<Trial>()
+    repeat(rule.sessions) { n ->
+        val at = start + n * 900_000L
+        val sid = repo.newId()
+        sessions += Session(sid, "ladder", "ladder", at, at + 600_000L, "finished", true, ScoringMode.THREE, appVersion = appVersion, contentVersion = pack.version, players = listOf(demo.id))
+        repeat(rule.minTrials) { i ->
+            trials += Trial(
+                repo.newId(), sid, demo.id, t.id, null, null, words[i % words.size], t.soundId, t.position, t.level, t.promptMode, true,
+                result = Result.CORRECT, completedBy = CompletedBy.ADULT_SCORE, presentedAt = at + i * 10_000L, completedAt = at + i * 10_000L,
+                tzOffsetMin = tz, gameId = "ladder",
+            )
+        }
+    }
+    repo.importHistory(sessions, trials)
 }

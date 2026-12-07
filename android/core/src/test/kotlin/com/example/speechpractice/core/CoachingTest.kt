@@ -73,7 +73,7 @@ class CoachingTest {
         assertTrue(twice != packText)
         assertFailsWith<InvalidContentPack> { ContentPack.load(twice) }
         // A release pack refuses placeholder cards, and accepts them once approved.
-        val approvedWords = pack.copy(release = true, items = pack.items.map { it.copy(status = "approved") }, checkWords = emptyList(), away = null)
+        val approvedWords = pack.copy(release = true, items = pack.items.map { it.copy(status = "approved") }, checkWords = emptyList(), away = null, nextStep = null)
         assertFailsWith<InvalidContentPack> { approvedWords.validate() }
         approvedWords.copy(coachingCards = pack.coachingCards.map { it.copy(status = "approved") }).validate()
     }

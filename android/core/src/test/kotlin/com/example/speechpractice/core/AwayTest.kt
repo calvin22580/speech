@@ -33,7 +33,7 @@ class AwayTest {
         // A release pack refuses placeholder wording, and accepts it once approved.
         val rel = awayPack.copy(
             release = true, items = awayPack.items.map { it.copy(status = "approved") }, checkWords = emptyList(),
-            coachingCards = awayPack.coachingCards.map { it.copy(status = "approved") },
+            coachingCards = awayPack.coachingCards.map { it.copy(status = "approved") }, nextStep = null,
         )
         assertFailsWith<InvalidContentPack> { rel.validate() }
         rel.copy(away = a.copy(status = "approved")).validate()

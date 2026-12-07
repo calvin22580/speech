@@ -13023,5 +13023,28 @@
     ]
    }
   ]
+ },
+ "nextStep": {
+  "status": "placeholder",
+  "threshold": 80,
+  "sessions": 3,
+  "minTrials": 20,
+  "nextLevel": {
+   "isolation": "words",
+   "words": "carrier",
+   "two_word": "carrier",
+   "carrier": "sentence"
+  },
+  "levelNames": {
+   "isolation": "the sound on its own",
+   "words": "single words",
+   "two_word": "two-word phrases",
+   "carrier": "carrier phrases",
+   "sentence": "sentences"
+  },
+  "card": "{name} has scored {threshold}% or more at {level} for {sound} in the {lastSessions}. You or {name}'s therapist may want to try {next} next.",
+  "move": "Move to {next}",
+  "notYet": "Not yet",
+  "later": "Remind me later"
  }
 }

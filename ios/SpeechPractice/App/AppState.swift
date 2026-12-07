@@ -270,6 +270,18 @@ final class AppState: ObservableObject {
         return plan
     }
 
+    /// "Ready for the next step?": the grown-up pressed the move button and confirmed. The sound starts again as a new
+    /// target at the next level (like changing the level by hand), so the old level's scores stay as they were, and the
+    /// change is kept in the child's target history.
+    func moveToNextLevel(_ profile: Profile, _ hint: NextStep.Hint) {
+        guard let t = repo.targets(profile.id).first(where: { $0.id == hint.target.id && $0.active }) else { return }
+        let now = Dates.nowMs()
+        let moved = repo.replaceTarget(t, sound: t.soundId, position: t.position, level: hint.next)
+        repo.addHistory(TargetHistoryEntry(id: repo.newId(), profileId: profile.id, targetId: moved.id, description: NextStep.historyText(pack, t, hint.next),
+                                           origin: .manual, at: now, tzOffsetMin: tzOffsetMin(ms: now)))
+        changed()
+    }
+
     // MARK: the child's map
 
     /// Rockets the child has finished building, newest last, each as ten colour numbers. The map shows the last few.

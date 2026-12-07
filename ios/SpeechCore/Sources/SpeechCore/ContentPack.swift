@@ -172,6 +172,46 @@ public struct AwayActivities: Decodable, Equatable, Sendable {
     public let status: String
 }
 
+/// Ready for the next step? hints, from content/next_step.json: the starting rule, which level to suggest after each one,
+/// how levels are named on the card, and the card's wording ({name}, {level}, {next}, {sound}, {threshold}, {lastSessions}).
+public struct NextStepContent: Decodable, Equatable, Sendable {
+    public let status: String
+    public let rule: NextStepRule
+    public let nextLevel: [Level: Level]
+    public let levelNames: [Level: String]
+    public let card: String
+    public let move: String
+    public let notYet: String
+    public let later: String
+
+    enum CodingKeys: String, CodingKey { case status, threshold, sessions, minTrials, nextLevel, levelNames, card, move, notYet, later }
+
+    public init(status: String, rule: NextStepRule, nextLevel: [Level: Level], levelNames: [Level: String], card: String, move: String, notYet: String, later: String) {
+        self.status = status; self.rule = rule; self.nextLevel = nextLevel; self.levelNames = levelNames
+        self.card = card; self.move = move; self.notYet = notYet; self.later = later
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        status = try c.decode(String.self, forKey: .status)
+        rule = NextStepRule(threshold: try c.decode(Int.self, forKey: .threshold), sessions: try c.decode(Int.self, forKey: .sessions),
+                            minTrials: try c.decode(Int.self, forKey: .minTrials))
+        // Level names a newer pack may add are skipped, so an older app still reads it.
+        var next: [Level: Level] = [:]
+        for (a, b) in try c.decodeIfPresent([String: String].self, forKey: .nextLevel) ?? [:] {
+            if let la = Level(rawValue: a), let lb = Level(rawValue: b) { next[la] = lb }
+        }
+        nextLevel = next
+        var names: [Level: String] = [:]
+        for (a, b) in try c.decodeIfPresent([String: String].self, forKey: .levelNames) ?? [:] {
+            if let la = Level(rawValue: a) { names[la] = b }
+        }
+        levelNames = names
+        card = try c.decode(String.self, forKey: .card); move = try c.decode(String.self, forKey: .move)
+        notYet = try c.decode(String.self, forKey: .notYet); later = try c.decode(String.self, forKey: .later)
+    }
+}
+
 public struct InvalidContentPack: Error, CustomStringConvertible {
     public let message: String
     public var description: String { message }
@@ -206,6 +246,8 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     public var coachingCards: [CoachingCard] { coachingCardList ?? [] }
     /// Away from the screen activities. Packs made before this field have none, and the section is not shown.
     public let away: AwayActivities?
+    /// Ready for the next step? hints. Packs made before this field have none, and no hint is shown.
+    public let nextStep: NextStepContent?
 
     private lazy var checkTexts: Set<String> = Set(checkWords.map { $0.text.trimmingCharacters(in: .whitespaces).lowercased() })
 
@@ -226,7 +268,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
         case schema, id, locale, version, checksum, release, sounds, carrierStems, describingWords, actionWords, soundPairs, avatars, stickerPacks, goalStickers, avatarItems, items
         case checkWordList = "checkWords"
         case coachingCardList = "coachingCards"
-        case away
+        case away, nextStep
     }
 
     /// Parses and validates a pack. Throws InvalidContentPack when it should be refused.
@@ -286,6 +328,18 @@ public final class ContentPack: Decodable, @unchecked Sendable {
             for r in a.routines where r.sentences.contains(where: { s in !AwayFromScreen.places.contains { s.contains($0) } }) {
                 throw fail("Routine \(r.id) has a sentence without the word")
             }
+        }
+        if let n = nextStep {
+            if !["placeholder", "approved"].contains(n.status) { throw fail("Next step hints have bad status") }
+            if release && n.status == "placeholder" { throw fail("Release pack contains placeholder next step wording") }
+            let r = n.rule
+            if !(50...100).contains(r.threshold) || !(1...10).contains(r.sessions) || !(1...100).contains(r.minTrials) { throw fail("Next step rule is out of range") }
+            let order = Level.allCases
+            for (a, b) in n.nextLevel where order.firstIndex(of: b)! <= order.firstIndex(of: a)! {
+                throw fail("Next step after \(a.rawValue) must be a later level")
+            }
+            for p in ["{name}", "{level}", "{next}", "{sound}"] where !n.card.contains(p) { throw fail("Next step card must use \(p)") }
+            if !n.move.contains("{next}") { throw fail("Next step move button must use {next}") }
         }
         if checksum.count != 64 { throw fail("Bad checksum") }
     }

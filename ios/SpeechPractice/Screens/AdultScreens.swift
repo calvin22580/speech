@@ -880,6 +880,8 @@ struct DeviceSettingsScreen: View {
                 }
             }
 
+            NextStepSettings()
+
             SectionTitle("Switching player")
             HStack {
                 Chip("Children can switch", !app.adultsSwitch) { app.repo.setSetting(SettingKey.switching, nil); app.changed() }
@@ -1241,5 +1243,35 @@ struct ListeningSettings: View {
         } message: {
             Text("A listening game compares sounds, so it needs two or more. Add another sound and the listening games will be ready.")
         }
+    }
+}
+
+/// Settings: when "Ready for the next step?" cards appear. Starts from the content file's values; once changed here, the
+/// device keeps the grown-up's own values. Kept in step with the Android DeviceSettingsScreen.
+struct NextStepSettings: View {
+    @EnvironmentObject var app: AppState
+
+    var body: some View {
+        let _ = app.version
+        let stored = app.repo.setting(AdultSettings.nextStepKey)
+        let rule = NextStep.rule(app.pack, stored: stored)
+        let suggested = app.pack.nextStep?.rule ?? NextStepRule()
+        SectionTitle("Ready for the next step?")
+        HelpText(NextStep.ruleText(rule))
+        StepperRow(label: "% Correct", value: rule.threshold, range: 50...100, step: 5) { v in var r = rule; r.threshold = v; set(r) }
+        StepperRow(label: "Sessions in a row", value: rule.sessions, range: 1...10, step: 1) { v in var r = rule; r.sessions = v; set(r) }
+        StepperRow(label: "Scored turns in each session", value: rule.minTrials, range: 5...100, step: 5) { v in var r = rule; r.minTrials = v; set(r) }
+        if stored != nil && rule != suggested {
+            Button("Use the suggested values (\(suggested.threshold)%, \(suggested.sessions) sessions, \(suggested.minTrials) turns)") {
+                app.repo.setSetting(AdultSettings.nextStepKey, nil)
+                app.changed()
+            }
+            .frame(minHeight: 44)
+        }
+    }
+
+    private func set(_ r: NextStepRule) {
+        app.repo.setSetting(AdultSettings.nextStepKey, r.encode())
+        app.changed()
     }
 }

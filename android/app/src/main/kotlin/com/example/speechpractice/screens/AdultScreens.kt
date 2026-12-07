@@ -673,6 +673,21 @@ fun DeviceSettingsScreen(app: AppState) {
                 for (d in 0..6) Chip(WeeklySummary.DAY_NAMES[d].take(3), summaryDay == d) { app.repo.setSetting(AdultSettings.SUMMARY_DAY, d.toString()); app.changed() }
             }
 
+            SectionTitle("Ready for the next step?")
+            val storedRule = remember(v) { app.repo.setting(AdultSettings.NEXT_STEP) }
+            val nextRule = NextStep.rule(app.pack, storedRule)
+            fun setRule(r: NextStepRule) { app.repo.setSetting(AdultSettings.NEXT_STEP, r.encode()); app.changed() }
+            Help(NextStep.ruleText(nextRule))
+            StepperRow("% Correct", nextRule.threshold, 50..100, 5, { setRule(nextRule.copy(threshold = it)) })
+            StepperRow("Sessions in a row", nextRule.sessions, 1..10, 1, { setRule(nextRule.copy(sessions = it)) })
+            StepperRow("Scored turns in each session", nextRule.minTrials, 5..100, 5, { setRule(nextRule.copy(minTrials = it)) })
+            val suggestedRule = app.pack.nextStep?.rule ?: NextStepRule()
+            if (storedRule != null && nextRule != suggestedRule) {
+                TextButton(onClick = { app.repo.setSetting(AdultSettings.NEXT_STEP, null); app.changed() }) {
+                    Text("Use the suggested values (${suggestedRule.threshold}%, ${suggestedRule.sessions} sessions, ${suggestedRule.minTrials} turns)")
+                }
+            }
+
             SectionTitle("Switching player")
             Row {
                 Chip("Children can switch", !app.adultsSwitch) { app.repo.setSetting(Settings.SWITCHING, null); app.changed() }
