@@ -90,6 +90,22 @@ public struct CheckWord: Decodable, Equatable, Sendable, Identifiable {
     public var targetSet: Set<SoundTarget> { Set(targets.compactMap(SoundTarget.parse)) }
 }
 
+/// A help card for the grown-up about one sound (Update Brief 4, 1.3), from content/coaching_cards.csv. The card called
+/// `Coaching.defaultId` fills any part a sound's card leaves blank. `mouth` is the side-view mouth picture, once supplied.
+public struct CoachingCard: Decodable, Equatable, Sendable {
+    public let sound: String
+    public let howMade: String
+    public let cues: [String]
+    public let respond: String
+    public let scoring: String
+    public let mouth: String?
+    public let status: String
+
+    public init(sound: String, howMade: String, cues: [String], respond: String, scoring: String, mouth: String?, status: String) {
+        self.sound = sound; self.howMade = howMade; self.cues = cues; self.respond = respond; self.scoring = scoring; self.mouth = mouth; self.status = status
+    }
+}
+
 public struct InvalidContentPack: Error, CustomStringConvertible {
     public let message: String
     public var description: String { message }
@@ -119,6 +135,9 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     /// New words check lists. Packs made before this field have none, and the check is simply not offered.
     private let checkWordList: [CheckWord]?
     public var checkWords: [CheckWord] { checkWordList ?? [] }
+    /// Coaching cards for grown-ups. Packs made before this field have none, and no help card is offered.
+    private let coachingCardList: [CoachingCard]?
+    public var coachingCards: [CoachingCard] { coachingCardList ?? [] }
 
     private lazy var checkTexts: Set<String> = Set(checkWords.map { $0.text.trimmingCharacters(in: .whitespaces).lowercased() })
 
@@ -138,6 +157,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     enum CodingKeys: String, CodingKey {
         case schema, id, locale, version, checksum, release, sounds, carrierStems, describingWords, actionWords, soundPairs, avatars, stickerPacks, goalStickers, avatarItems, items
         case checkWordList = "checkWords"
+        case coachingCardList = "coachingCards"
     }
 
     /// Parses and validates a pack. Throws InvalidContentPack when it should be refused.
@@ -182,6 +202,14 @@ public final class ContentPack: Decodable, @unchecked Sendable {
             if itemTexts.contains(c.text.trimmingCharacters(in: .whitespaces).lowercased()) { throw fail("Check word \(c.id) is also a practice word") }
             for t in c.targetSet where soundById[t.sound] == nil { throw fail("Check word \(c.id) uses unknown sound \(t.sound)") }
         }
+        var cardSounds = Set<String>()
+        for c in coachingCards {
+            if !cardSounds.insert(c.sound).inserted { throw fail("Two coaching cards for \(c.sound)") }
+            if c.sound != Coaching.defaultId && soundById[c.sound] == nil { throw fail("Coaching card for unknown sound \(c.sound)") }
+            if !["placeholder", "approved"].contains(c.status) { throw fail("Coaching card \(c.sound) has bad status") }
+            if release && c.status == "placeholder" { throw fail("Release pack contains placeholder coaching card \(c.sound)") }
+        }
+        if !coachingCards.isEmpty && !cardSounds.contains(Coaching.defaultId) { throw fail("Coaching cards have no default card") }
         if checksum.count != 64 { throw fail("Bad checksum") }
     }
 }

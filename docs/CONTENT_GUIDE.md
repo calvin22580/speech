@@ -9,6 +9,7 @@ This guide is for whoever looks after the words, pictures and sentences in Speec
 | `content/wordbank.csv` | Every word and sentence, one per row. Open it in Excel, Numbers, LibreOffice or Google Sheets. |
 | `content/config.json` | The list of sounds, the sound cards, carrier phrases ("I can see a ___"), describing words, avatars and stickers. Changes here are rarer; a developer can help. |
 | `content/check_words.csv` | The new words check lists: words used only for the adult-scored check, never in any game. See "New words check lists" below. |
+| `content/coaching_cards.csv` | The coaching cards for grown-ups: how each sound is made, cues to try, what to say when a word doesn't sound right yet, and when to press With help. See "Coaching cards" below. |
 
 When you save the spreadsheet, keep it as **CSV, UTF-8** (in Excel: *File → Save As → CSV UTF-8*). Other CSV formats break the IPA symbols and emoji.
 
@@ -92,3 +93,13 @@ Everything lives in `content/assets` and is copied into both apps at build time 
 - A check word must never be a practice word, appear in a practice sentence, carrier phrase, describing word, action word, sound card example or Silly Sentences card. The content check refuses the file if it does.
 - Every target in `targets` must match the transcription in the same way as the word bank.
 - A release pack refuses `placeholder` rows, so each list needs the SLT lead's approval before release.
+
+## Coaching cards
+
+`content/coaching_cards.csv` holds the help cards grown-ups see in a game (the Help button on their scoring buttons) and under Settings, Help for adults. Columns: `sound_id` (a sound id from the list above, or `default`), `how_made`, `cue_1`, `cue_2`, `cue_3`, `respond` (what to do when a word doesn't sound right yet), `scoring` (when to press Correct, With help or Not yet), `status` (`placeholder`, `approved` or `retired`), `reviewer` and `notes`.
+
+- The `default` row is used for any part a sound leaves blank, and is the whole card for a sound with no row of its own. Every sound row currently leaves `respond` and `scoring` blank, so those two come from the default row; fill them in for a sound that needs its own wording.
+- Each sound row needs `how_made` and at least two cues. Keep each part under 400 characters and each cue under 140, so a card can be read mid-game.
+- Use "practice" wording only: describe how to help, never whether a child has a difficulty.
+- The side-view mouth picture for each sound goes in `content/assets/images/mouth_<sound_id>.webp` (for example `mouth_k.webp`), square, on a white or clear background. Until it is there the card shows an empty frame saying the picture is coming. The content report lists which pictures are still to be supplied.
+- A release pack refuses `placeholder` rows, so each card needs the SLT lead's approval (status `approved`, reviewer's initials and date) before release. Until then the app marks the card "Draft wording".

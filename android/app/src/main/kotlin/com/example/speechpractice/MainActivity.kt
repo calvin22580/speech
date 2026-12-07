@@ -80,6 +80,7 @@ fun Route(app: AppState, screen: Screen) {
         Screen.SetupCodeCreate -> SetupCodeCreateScreen(app)
         Screen.SetupCodeShow -> SetupCodeShowScreen(app)
         is Screen.SetupCodeScan -> SetupCodeScanScreen(app, screen.profileId)
+        Screen.CoachingCards -> CoachingCardsScreen(app)
     }
 }
 

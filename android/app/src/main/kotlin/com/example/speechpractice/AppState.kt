@@ -43,6 +43,8 @@ sealed interface Screen {
     data object SetupCodeShow : Screen { override val child = false }
     /** Scan or type a code. With a child: a setup code for them. Without: a progress summary to look at. */
     data class SetupCodeScan(val profileId: String?) : Screen { override val child = false }
+    /** Settings, Help for adults: the coaching card for each sound. */
+    data object CoachingCards : Screen { override val child = false }
 }
 
 /** What a finished or quit game hands the reward screen. */
@@ -282,6 +284,9 @@ class AppState(context: Context) {
 
     /** Set by the smoke test so the plans page can be photographed without the store. */
     var showPlansOnOpen = false
+
+    /** Set by the smoke test so a coaching card can be photographed: the sound whose card opens straight away. */
+    var coachOnOpen: String? = null
 
     /** Called by the store whenever it has checked what is owned. */
     fun setStorePlan(plan: Plan) {

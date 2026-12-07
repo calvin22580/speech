@@ -12421,5 +12421,332 @@
    "image": "🚂",
    "status": "placeholder"
   }
+ ],
+ "coachingCards": [
+  {
+   "sound": "default",
+   "howMade": "Every sound is made by the lips, tongue and voice working together. Say the word yourself slowly and clearly, and let your child watch your face and copy.",
+   "cues": [
+    "Say it slowly and clearly yourself first, then let them copy you.",
+    "Practise in front of a mirror together so they can see your mouth and theirs.",
+    "Say the sound on its own first, then say the whole word together."
+   ],
+   "respond": "Say the word back the right way, warmly: \"Yes, car!\" Don't say \"no\" or \"wrong\", and don't ask them to repeat it again and again. Praise the try: \"Great trying!\" Have one more go together if they want to, then move on.",
+   "scoring": "Press Correct when the sound was right and they said it on their own. Press With help when it was right after you showed a cue, said it with them or reminded them first. Press Not yet when the sound wasn't there yet, even with help. Praise every try, whichever button you press.",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "k",
+   "howMade": "The back of the tongue lifts up to touch the soft part at the back of the roof of the mouth, then lets go with a little puff of air. The voice is off.",
+   "cues": [
+    "Make it at the back, like a little cough.",
+    "Keep the tip of your tongue tucked down behind your bottom teeth.",
+    "Think of the clicking camera: k, k, k."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "g",
+   "howMade": "Made in the same place as \"k\": the back of the tongue touches the back of the roof of the mouth and lets go. This time the voice is on.",
+   "cues": [
+    "Make it at the back, like \"k\", then add your voice.",
+    "Put a hand on your throat to feel it buzz.",
+    "Gulp like the frog: g, g, g."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "t",
+   "howMade": "The tip of the tongue taps the bumpy ridge just behind the top teeth, then lets go with a little puff of air. The voice is off.",
+   "cues": [
+    "Tap the tip of your tongue just behind your top teeth.",
+    "Hold a hand in front of your mouth to feel the little puff.",
+    "Tick like the clock: t, t, t."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "d",
+   "howMade": "Made in the same place as \"t\": the tongue tip taps the ridge behind the top teeth. This time the voice is on.",
+   "cues": [
+    "Tap the tongue tip behind your top teeth, like \"t\", and add your voice.",
+    "Bang the drum: d, d, d.",
+    "Feel your throat buzz."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "f",
+   "howMade": "The top teeth rest gently on the bottom lip and air blows out between them. The voice is off.",
+   "cues": [
+    "Bunny teeth on your bottom lip, then blow.",
+    "Blow gently, like cooling a spoonful of soup.",
+    "Hiss like the cross cat: fff."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "s",
+   "howMade": "The teeth come close together and the tongue tip sits just behind the top teeth without touching them, so a long, thin stream of air hisses out. The voice is off.",
+   "cues": [
+    "Smile with your teeth together and hiss like a snake.",
+    "Keep your tongue behind your teeth, not poking between them.",
+    "Make it long: sssss."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "sh",
+   "howMade": "The lips round and push forward and the tongue pulls back a little, so the air rushes out with a soft, wide \"quiet please\" sound. The voice is off.",
+   "cues": [
+    "Push your lips forward, like a kiss.",
+    "Finger on your lips: shhh, the baby is sleeping.",
+    "Make it long and quiet."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "ch",
+   "howMade": "The tongue starts touching the ridge behind the top teeth, as for \"t\", then lets go into a quick \"sh\". The lips push forward.",
+   "cues": [
+    "Say \"t\" and \"sh\" quickly together.",
+    "Lips forward, like for \"sh\".",
+    "Be the steam train: ch, ch, ch."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "j",
+   "howMade": "Made like \"ch\", with the tongue letting go from behind the top teeth into a quick sound like \"sh\", but with the voice on.",
+   "cues": [
+    "Say it like \"ch\" and add your voice.",
+    "Jump like the kangaroo: j, j, j.",
+    "Lips forward and feel your throat buzz."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "l",
+   "howMade": "The tip of the tongue lifts up to the ridge behind the top teeth and stays there while the voice comes out around the sides of the tongue.",
+   "cues": [
+    "Lift your tongue tip up behind your top teeth.",
+    "Sing \"la la la\" and watch the tongue tip lift each time.",
+    "Keep your lips relaxed, not rounded."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "r",
+   "howMade": "The tongue pulls back and lifts without touching the roof of the mouth, and the lips round a little. The voice is on.",
+   "cues": [
+    "Growl like the tiger: rrr.",
+    "Lips a little round, tongue pulled back, tip not touching.",
+    "Keep your jaw still and let the tongue do the work."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "th",
+   "howMade": "The tip of the tongue peeks out between the teeth and air blows gently over it. The voice is off.",
+   "cues": [
+    "Put the tip of your tongue out between your teeth.",
+    "Blow gently over your tongue.",
+    "Check in a mirror that the tongue is showing."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "sclusters",
+   "howMade": "An \"s\" joined straight on to another sound, as in \"spoon\", \"star\" or \"snail\". The \"s\" is made with teeth together and the tongue tip behind the top teeth, then the next sound follows with no gap.",
+   "cues": [
+    "Make the \"s\" long first, then join on the next sound: sss-poon.",
+    "Make sure the \"s\" stays in, not \"poon\".",
+    "Say it slowly, then a bit faster each time."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "p",
+   "howMade": "Both lips press together, then pop open with a puff of air. The voice is off.",
+   "cues": [
+    "Press your lips together, then pop them open.",
+    "Hold a tissue in front of your mouth and watch it move.",
+    "Feel the puff on your hand."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "b",
+   "howMade": "Both lips press together and pop open, as for \"p\", but with the voice on.",
+   "cues": [
+    "Lips together, then pop, like \"p\" with your voice on.",
+    "Blow bubbles: b, b, b.",
+    "Feel your throat buzz."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "m",
+   "howMade": "Both lips close and the voice hums out through the nose.",
+   "cues": [
+    "Close your lips and hum: mmm.",
+    "Rub your tummy and say \"mmm, yummy\".",
+    "Feel the buzz on your lips."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "n",
+   "howMade": "The tip of the tongue lifts to the ridge behind the top teeth and the voice hums out through the nose.",
+   "cues": [
+    "Tongue tip up behind your top teeth, then hum.",
+    "Touch the side of your nose to feel it buzz.",
+    "Say \"no, no, no\" slowly."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "ng",
+   "howMade": "The back of the tongue lifts to the back of the roof of the mouth, as for \"k\", and the voice hums out through the nose.",
+   "cues": [
+    "Back of the tongue up, like \"k\", then hum.",
+    "Be a ringing bell: ding, dong.",
+    "Don't add a \"g\" on the end: \"ring\", not \"ring-g\"."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "h",
+   "howMade": "The mouth is open and air breathes out gently, like steaming up a window. The voice is off.",
+   "cues": [
+    "Breathe out on your hand like steaming up a window.",
+    "Pant like a puppy: h, h, h.",
+    "Keep it gentle and quiet."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "w",
+   "howMade": "The lips start small and round, then open into the next sound.",
+   "cues": [
+    "Start with small round lips, like blowing a kiss.",
+    "Then open your lips: w-indow.",
+    "Watch your lips in a mirror."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "y",
+   "howMade": "The middle of the tongue lifts towards the roof of the mouth, then slides into the next sound.",
+   "cues": [
+    "Smile and slide into the word: y-es.",
+    "Start from \"ee\", then go: ee-yo-yo.",
+    "Keep the tongue tip down behind your bottom teeth."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "v",
+   "howMade": "The top teeth rest gently on the bottom lip, as for \"f\", but with the voice on so it buzzes.",
+   "cues": [
+    "Bunny teeth on your bottom lip, then buzz.",
+    "Feel your lip tickle.",
+    "Make the van engine: vvv."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "z",
+   "howMade": "Made like \"s\", with teeth together and the tongue tip just behind the top teeth, but with the voice on so it buzzes.",
+   "cues": [
+    "Smile, teeth together, and buzz like a bee: zzz.",
+    "Put a hand on your throat to feel the buzz.",
+    "Keep your tongue behind your teeth."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "dh",
+   "howMade": "Made like \"th\" in \"thumb\", with the tongue tip between the teeth, but with the voice on, as in \"feather\".",
+   "cues": [
+    "Tongue tip out between your teeth, then add your voice.",
+    "Feel your tongue tickle.",
+    "Check in a mirror that the tongue is showing."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  }
  ]
 }

@@ -322,6 +322,20 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
         if (host.runner.isFinished) { delay(45_000); host.endGame(finished = true) }
     }
     val gated = rememberGated(app)
+    // Coaching card for the grown-up (Update Brief 4, 1.3): the sound, and whether it opened by itself.
+    var coaching by remember { mutableStateOf(app.coachOnOpen?.let { it to false }.also { app.coachOnOpen = null }) }
+    var lastSound by remember { mutableStateOf(targets.firstOrNull()?.soundId) }
+    LaunchedEffect(host.prompt?.key, help) {
+        val p = host.prompt ?: return@LaunchedEffect
+        if (host.listening != null) return@LaunchedEffect
+        lastSound = p.item.soundId
+        // By itself just before the grown-up scores a sound for the first time (after the first-time "how to play" card).
+        if (!scored || help || host.freeTurn || coaching != null) return@LaunchedEffect
+        if (Coaching.showAutomatically(app.pack, p.item.soundId, app.coachingAutomatic(), app.coachingShown(p.item.soundId))) coaching = p.item.soundId to true
+    }
+    val onHelp: (() -> Unit)? = if (host.listening == null && app.pack.coachingCards.isNotEmpty()) {
+        { (host.prompt?.item?.soundId ?: lastSound)?.let { coaching = it to false } }
+    } else null
 
     val barLeft = app.barOnLeft
     // Held upright, the word card sits under the game and the grown-up's buttons run along the bottom.
@@ -364,15 +378,17 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
     }
     // Held upright, the grown-up's buttons run along the top or the bottom, whichever was chosen.
     if (upright) Column(Modifier.fillMaxSize().background(Theme.cream)) {
-        if (scored && barLeft) ScoringBar(app, host, profile.settings.scoringButtons, wide = true, top = true)
+        if (scored && barLeft) ScoringBar(app, host, profile.settings.scoringButtons, wide = true, top = true, onHelp = onHelp)
         play(Modifier.weight(1f).fillMaxWidth(), true)
-        if (scored && !barLeft) ScoringBar(app, host, profile.settings.scoringButtons, wide = true)
+        if (scored && !barLeft) ScoringBar(app, host, profile.settings.scoringButtons, wide = true, onHelp = onHelp)
     } else Row(Modifier.fillMaxSize().background(Theme.cream)) {
-        if (scored && barLeft) ScoringBar(app, host, profile.settings.scoringButtons)
+        if (scored && barLeft) ScoringBar(app, host, profile.settings.scoringButtons, onHelp = onHelp)
         play(Modifier.weight(1f).fillMaxHeight(), false)
-        if (scored && !barLeft) ScoringBar(app, host, profile.settings.scoringButtons)
+        if (scored && !barLeft) ScoringBar(app, host, profile.settings.scoringButtons, onHelp = onHelp)
     }
     gated.Host()
+    // The game waits underneath while the card is open.
+    coaching?.let { (sound, automatic) -> CoachingDialog(app, sound, automatic) { coaching = null } }
 }
 
 /** Quitting keeps the trials already done (GAM-04). */
@@ -855,7 +871,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
 
 /** SCR-02: on the left or right edge, three buttons at least 64 points tall, each with icon, word and colour. */
 @Composable
-fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode, wide: Boolean = false, top: Boolean = false) {
+fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode, wide: Boolean = false, top: Boolean = false, onHelp: (() -> Unit)? = null) {
     var undo by remember { mutableStateOf(false) }
     // Scoring is only for a child's own practice. On a grown-up's turn the buttons fade and rest.
     val active = host.prompt != null && !host.retryOffer && !host.freeTurn
@@ -870,6 +886,9 @@ fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode, wide: Bool
                 modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Skip", fontSize = 13.sp) }
             OutlinedButton(onClick = { undo = true }, enabled = host.runner.lastScored != null, contentPadding = PaddingValues(4.dp),
                 modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Undo", fontSize = 13.sp) }
+            // Held upright there is room for Help beside Skip and Undo; sideways it sits by the "Grown-up" label.
+            if (wide && onHelp != null) OutlinedButton(onClick = onHelp, contentPadding = PaddingValues(4.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp).semantics { contentDescription = "Help: how to help with this sound" }) { Text("Help", fontSize = 13.sp) }
         }
     }
     if (wide) Row(
@@ -877,9 +896,18 @@ fun ScoringBar(app: AppState, host: GameHostState, mode: ScoringMode, wide: Bool
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         scores(Modifier.weight(1f))
-        minis(Modifier.width(124.dp))
+        minis(Modifier.width(if (onHelp != null) 156.dp else 124.dp))
     } else Column(Modifier.width(if (androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) 150.dp else 118.dp).fillMaxHeight().background(Color.White).systemBarsPadding().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Grown-up", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft, modifier = Modifier.align(Alignment.CenterHorizontally))
+        if (onHelp != null) Row(
+            Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(12.dp)).clickable(onClick = onHelp)
+                .semantics(mergeDescendants = true) { contentDescription = "Help: how to help with this sound" }.padding(horizontal = 6.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text("Grown-up", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft)
+            Box(Modifier.size(22.dp).background(Theme.brand, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(iconFor("help"), contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+            }
+        } else Text("Grown-up", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft, modifier = Modifier.align(Alignment.CenterHorizontally))
         scores(Modifier.fillMaxWidth())
         Spacer(Modifier.weight(1f))
         minis(Modifier)

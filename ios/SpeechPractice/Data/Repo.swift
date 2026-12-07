@@ -13,6 +13,8 @@ enum SettingKey {
     static let lockedProfile = "locked_profile" // PRF-05
     static let lastProfile = "last_profile"
     static func seenGame(_ profileId: String, _ gameId: String) -> String { "seen:\(profileId):\(gameId)" }
+    static let coachAuto = "coach_auto" // off once "Don't show again" is pressed on a coaching card; absent = on
+    static func coachShown(_ soundId: String) -> String { "coach_shown:\(soundId)" }
 }
 
 /// The hidden profile that holds a therapist's setup code while it is being made ("For therapists and teachers").

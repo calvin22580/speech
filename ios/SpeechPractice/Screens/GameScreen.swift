@@ -336,36 +336,46 @@ struct GamePlayView: View {
     @StateObject private var gated = Gated()
     @State private var paused = false
     @State private var help = false
+    /// Coaching card for the grown-up (Update Brief 4, 1.3). The game waits underneath while it is open.
+    @State private var coaching: CoachingRequest?
+    @State private var lastSound: String?
 
     var body: some View {
         let barLeft = app.barOnLeft
+        let onHelp = helpAction
         GeometryReader { outer in
             // Held upright, the word card sits under the game and the grown-up's buttons run along the bottom.
             if outer.size.height > outer.size.width {
                 // The grown-up's buttons run along the top or the bottom, whichever was chosen.
                 VStack(spacing: 0) {
-                    if scored && barLeft { ScoringBar(host: host, wide: true) }
+                    if scored && barLeft { ScoringBar(host: host, wide: true, onHelp: onHelp) }
                     play(below: true)
-                    if scored && !barLeft { ScoringBar(host: host, wide: true) }
+                    if scored && !barLeft { ScoringBar(host: host, wide: true, onHelp: onHelp) }
                 }
             } else {
                 HStack(spacing: 0) {
-                    if scored && barLeft { ScoringBar(host: host) }
+                    if scored && barLeft { ScoringBar(host: host, onHelp: onHelp) }
                     play(below: false)
-                    if scored && !barLeft { ScoringBar(host: host) }
+                    if scored && !barLeft { ScoringBar(host: host, onHelp: onHelp) }
                 }
             }
         }
         .background(Theme.cream.ignoresSafeArea())
         .gateSheet(gated)
+        .sheet(item: $coaching) { r in CoachingSheet(request: r).environmentObject(app) }
         .onDisappear { Mic.restoreSession() }
         .onAppear {
+            var firstTime = false
             if app.repo.setting(SettingKey.seenGame(host.profile.id, gameId)) == nil {
                 help = true
+                firstTime = true
                 app.repo.setSetting(SettingKey.seenGame(host.profile.id, gameId), "1")
             }
+            if let s = app.coachOnOpen { app.coachOnOpen = nil; coaching = CoachingRequest(soundId: s, automatic: false) }
+            else if !firstTime { coachIfNew() }
         }
-        .onChange(of: help) { if $0 { app.voice.speak(S.rules[gameId] ?? "") } }
+        .onChange(of: help) { if $0 { app.voice.speak(S.rules[gameId] ?? "") } else { coachIfNew() } }
+        .onChange(of: host.prompt?.key) { _ in coachIfNew() }
         .task(id: host.prompt?.key) {
             // Store screenshots only (see AutoPlay): the first few words are answered automatically.
             guard AutoPlay.steps > 0, let key = host.prompt?.key, host.stepsDone < AutoPlay.steps else { return }
@@ -380,6 +390,26 @@ struct GamePlayView: View {
                 try? await Task.sleep(nanoseconds: 45_000_000_000)
                 h.endGame(finished: true)
             }
+        }
+    }
+
+    /// Help on the grown-up's bar opens the card for the word on screen (or the last one). Talking games only.
+    private var helpAction: (() -> Void)? {
+        guard host.listening == nil, !app.pack.coachingCards.isEmpty else { return nil }
+        return {
+            let first = app.repo.targets(host.profile.id).first { $0.active }?.soundId
+            if let s = host.prompt?.item.soundId ?? lastSound ?? first { coaching = CoachingRequest(soundId: s, automatic: false) }
+        }
+    }
+
+    /// By itself just before the grown-up scores a sound for the first time (after the first-time "how to play" card).
+    private func coachIfNew() {
+        guard let p = host.prompt, host.listening == nil else { return }
+        lastSound = p.item.soundId
+        guard scored, !help, !host.freeTurn, coaching == nil else { return }
+        let s = p.item.soundId
+        if Coaching.showAutomatically(app.pack, soundId: s, automaticOn: app.coachingAutomatic, alreadyShown: app.coachingShown(s)) {
+            coaching = CoachingRequest(soundId: s, automatic: true)
         }
     }
 
@@ -1043,6 +1073,8 @@ struct PracticePrompt: View {
 struct ScoringBar: View {
     @ObservedObject var host: GameHost
     var wide = false
+    /// Opens the coaching card for the sound on screen. Nil hides the Help button (listening games).
+    var onHelp: (() -> Void)? = nil
     @State private var undo = false
 
     var body: some View {
@@ -1051,7 +1083,22 @@ struct ScoringBar: View {
         let three = host.profile.settings.scoringButtons == .three
         let arrange = wide ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
         arrange {
-            if !wide { Label("Grown-up", systemImage: "person.fill").font(.brand(13, .bold)).foregroundColor(Theme.inkSoft) }
+            if !wide {
+                // Sideways, Help sits by the "Grown-up" label; held upright there is room for it beside Skip and Undo.
+                if let onHelp {
+                    Button(action: onHelp) {
+                        HStack(spacing: 4) {
+                            Label("Grown-up", systemImage: "person.fill").font(.brand(13, .bold)).foregroundColor(Theme.inkSoft)
+                            Image(systemName: "questionmark.circle.fill").font(.system(size: 20, weight: .bold)).foregroundColor(Theme.brand)
+                        }
+                        .padding(.vertical, 3).padding(.horizontal, 4).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Help: how to help with this sound")
+                } else {
+                    Label("Grown-up", systemImage: "person.fill").font(.brand(13, .bold)).foregroundColor(Theme.inkSoft)
+                }
+            }
             ScoreButton(icon: "checkmark", label: "Correct", color: Palette.correct, enabled: active) { host.complete(.correct, by: .adultScore) }
             if three { ScoreButton(icon: "hands.sparkles.fill", label: "With help", color: Palette.help, enabled: active) { host.complete(.withHelp, by: .adultScore) } }
             ScoreButton(icon: "arrow.clockwise", label: "Not yet", color: Palette.notYet, enabled: active) { host.complete(.notYet, by: .adultScore) }
@@ -1059,8 +1106,12 @@ struct ScoringBar: View {
             HStack(spacing: 6) {
                 MiniScoreButton(icon: "forward.end.fill", label: "Skip", enabled: active) { host.complete(.skipped, by: .adultScore) }
                 MiniScoreButton(icon: "arrow.uturn.backward", label: "Undo", enabled: host.runner.lastScored != nil) { undo = true }
+                if wide, let onHelp {
+                    MiniScoreButton(icon: "questionmark.circle", label: "Help", enabled: true, action: onHelp)
+                        .accessibilityLabel("Help: how to help with this sound")
+                }
             }
-            .frame(width: wide ? 112 : nil)
+            .frame(width: wide ? (onHelp != nil ? 160 : 112) : nil)
         }
         .padding(8)
         .frame(width: wide ? nil : (UIDevice.current.userInterfaceIdiom == .pad ? 150 : 118))

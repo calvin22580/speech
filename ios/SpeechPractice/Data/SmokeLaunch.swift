@@ -19,6 +19,8 @@ extension AppState {
         let target = repo.targets(demo.id).first
         // Screenshots should show the games themselves, not the first-time "how to play" card.
         for g in Games.ids { repo.setSetting(SettingKey.seenGame(demo.id, g), "1") }
+        // ...and not a coaching card opening by itself ("coach" opens one on purpose).
+        for s in pack.sounds { repo.setSetting(SettingKey.coachShown(s.id), "1") }
         unlockAdult()
         // Screenshots should show the map, not the "new vehicle" card ("newvehicle" shows the card on purpose).
         repo.setSetting("vehseen_" + demo.id, name == "newvehicle" ? "0" : "11")
@@ -39,6 +41,8 @@ extension AppState {
         case "listen": stack = [who, hub, .play(demo.id, "balloon", false)]
         case "listen-pairs": stack = [who, hub, .play(demo.id, "pairs", false)]
         case "scored": stack = [who, adult, detail, .play(demo.id, "ladder", true)]
+        case "coach": coachOnOpen = target?.soundId ?? "k"; stack = [who, adult, detail, .play(demo.id, "ladder", true)]
+        case "coachlist": stack = [who, adult, .deviceSettings, .coachingCards]
         case "together": setParty([AppState.grownUp], for: demo.id); stack = [who, hub, .play(demo.id, "monster", false)]
         case let n where n.hasPrefix("game-"): stack = [who, hub, .play(demo.id, String(n.dropFirst(5)), false)]
         case "stickers": stack = [who, hub, .stickers(demo.id)]

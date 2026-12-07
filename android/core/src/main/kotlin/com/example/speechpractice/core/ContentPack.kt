@@ -65,6 +65,15 @@ data class CheckWord(val id: String, val text: String, val targets: List<String>
     val targetSet: Set<SoundTarget> by lazy { targets.map(SoundTarget::parse).toSet() }
 }
 
+/**
+ * A help card for the grown-up about one sound (Update Brief 4, 1.3), from content/coaching_cards.csv. The card called
+ * [Coaching.DEFAULT] fills any part a sound's card leaves blank. [mouth] is the side-view mouth picture, once supplied.
+ */
+data class CoachingCard(
+    val sound: String, val howMade: String, val cues: List<String>, val respond: String, val scoring: String,
+    val mouth: String?, val status: String,
+)
+
 data class ContentPack(
     val schema: Int,
     val id: String,
@@ -86,6 +95,8 @@ data class ContentPack(
     val items: List<PackItem>,
     /** New words check lists. Packs made before this field have none, and the check is simply not offered. */
     val checkWords: List<CheckWord> = emptyList(),
+    /** Coaching cards for grown-ups. Packs made before this field have none, and no help card is offered. */
+    val coachingCards: List<CoachingCard> = emptyList(),
 ) {
     val soundById by lazy { sounds.associateBy { it.id } }
     private val checkTexts by lazy { checkWords.map { it.text.trim().lowercase() }.toSet() }
@@ -140,6 +151,9 @@ data class ContentPack(
             checkWords = j.objsOrEmpty("checkWords").map {
                 CheckWord(it.str("id"), it.str("text"), it.strs("targets"), it.str("image"), it.str("status"))
             },
+            coachingCards = j.objsOrEmpty("coachingCards").map {
+                CoachingCard(it.str("sound"), it.str("howMade"), it.strs("cues"), it.str("respond"), it.str("scoring"), it.strOrNull("mouth"), it.str("status"))
+            },
         )
     }
 
@@ -168,6 +182,14 @@ data class ContentPack(
             if (c.text.trim().lowercase() in itemTexts) fail("Check word ${c.id} is also a practice word")
             for (t in c.targetSet) if (soundById[t.sound] == null) fail("Check word ${c.id} uses unknown sound ${t.sound}")
         }
+        val cardSounds = HashSet<String>()
+        for (c in coachingCards) {
+            if (!cardSounds.add(c.sound)) fail("Two coaching cards for ${c.sound}")
+            if (c.sound != Coaching.DEFAULT && soundById[c.sound] == null) fail("Coaching card for unknown sound ${c.sound}")
+            if (c.status !in setOf("placeholder", "approved")) fail("Coaching card ${c.sound} has bad status")
+            if (release && c.status == "placeholder") fail("Release pack contains placeholder coaching card ${c.sound}")
+        }
+        if (coachingCards.isNotEmpty() && Coaching.DEFAULT !in cardSounds) fail("Coaching cards have no default card")
         if (checksum.length != 64) fail("Bad checksum")
     }
 }

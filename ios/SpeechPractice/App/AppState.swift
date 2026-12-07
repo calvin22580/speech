@@ -41,6 +41,8 @@ enum Screen: Hashable {
     case setupCodeCreate, setupCodeShow
     /// Scan or type a code. With a child: a setup code for them. Without: a progress summary to look at.
     case setupCodeScan(String?)
+    /// Settings, Help for adults: the coaching card for each sound.
+    case coachingCards
 
     var child: Bool {
         switch self {
@@ -315,6 +317,9 @@ final class AppState: ObservableObject {
 
     /// Set by the smoke test so the plans page can be photographed without the store.
     var showPlansOnOpen = false
+
+    /// Set by the smoke test so a coaching card can be photographed: the sound whose card opens straight away.
+    var coachOnOpen: String?
 
     /// Called by the store whenever it has checked what is owned.
     func setStorePlan(_ plan: Plan, validUntil: Int64?) {

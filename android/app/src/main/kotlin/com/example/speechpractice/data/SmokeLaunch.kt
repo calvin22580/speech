@@ -17,6 +17,8 @@ fun AppState.openForSmokeTest(name: String) {
     val target = repo.targets(demo.id).firstOrNull()
     // Screenshots should show the games themselves, not the first-time "how to play" card.
     for (g in Games.names.keys) repo.setSetting(Settings.seenGame(demo.id, g), "1")
+    // ...and not a coaching card opening by itself ("coach" opens one on purpose).
+    for (s in pack.sounds) repo.setSetting(Settings.coachShown(s.id), "1")
     unlockAdult()
     bonusWords = 0
     // Screenshots should show the map, not the "new vehicle" card ("newvehicle" shows the card on purpose).
@@ -39,6 +41,8 @@ fun AppState.openForSmokeTest(name: String) {
         name == "listen" -> listOf(who, hub, Screen.Play(demo.id, "balloon", scored = false))
         name == "listen-pairs" -> listOf(who, hub, Screen.Play(demo.id, "pairs", scored = false))
         name == "scored" -> listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true))
+        name == "coach" -> { coachOnOpen = target?.soundId ?: "k"; listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true)) }
+        name == "coachlist" -> listOf(who, adult, Screen.DeviceSettings, Screen.CoachingCards)
         name == "together" -> { setParty(listOf(com.example.speechpractice.GROWN_UP), demo.id); listOf(who, hub, Screen.Play(demo.id, "monster", scored = false)) }
         name.startsWith("game-") -> listOf(who, hub, Screen.Play(demo.id, name.removePrefix("game-"), scored = false))
         name == "stickers" -> listOf(who, hub, Screen.Stickers(demo.id))

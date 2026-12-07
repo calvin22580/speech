@@ -681,6 +681,10 @@ fun DeviceSettingsScreen(app: AppState) {
                 Button(onClick = { pinDialog = true }) { Text("Set a PIN") }
             }
 
+            SectionTitle("Help for adults")
+            Help("Short cards for each sound: how it's made, cues to try, and when to press With help. In a game, tap Help on the grown-up's buttons.")
+            OutlinedButton(onClick = { app.go(Screen.CoachingCards) }) { Text("Coaching cards") }
+
             SectionTitle("For therapists and teachers")
             Help("Make a setup code that sets up a child's sounds on a family's device, or look at a progress summary a family sent you.")
             Row {

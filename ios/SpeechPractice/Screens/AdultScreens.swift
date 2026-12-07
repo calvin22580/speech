@@ -882,6 +882,10 @@ struct DeviceSettingsScreen: View {
                 Button("Set a PIN") { sheet = .pin }.buttonStyle(.borderedProminent)
             }
 
+            SectionTitle("Help for adults")
+            HelpText("Short cards for each sound: how it's made, cues to try, and when to press With help. In a game, tap Help on the grown-up's buttons.")
+            Button("Coaching cards") { app.go(.coachingCards) }.buttonStyle(.bordered)
+
             SectionTitle("For therapists and teachers")
             HelpText("Make a setup code that sets up a child's sounds on a family's device, or look at a progress summary a family sent you.")
             HStack {
