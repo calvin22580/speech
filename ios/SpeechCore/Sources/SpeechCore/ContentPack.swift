@@ -106,6 +106,72 @@ public struct CoachingCard: Decodable, Equatable, Sendable {
     }
 }
 
+/// Words that fit a room or routine (Update Brief 4, 2.2): whole word bank categories, plus single words added or left out.
+public struct WordMatch: Decodable, Equatable, Sendable {
+    public let categories: [String]
+    public let include: [String]
+    public let exclude: [String]
+
+    public init(categories: [String], include: [String] = [], exclude: [String] = []) {
+        self.categories = categories; self.include = include; self.exclude = exclude
+    }
+
+    enum CodingKeys: String, CodingKey { case categories, include, exclude }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        categories = try c.decodeIfPresent([String].self, forKey: .categories) ?? []
+        include = try c.decodeIfPresent([String].self, forKey: .include) ?? []
+        exclude = try c.decodeIfPresent([String].self, forKey: .exclude) ?? []
+    }
+
+    public func matches(_ item: PackItem) -> Bool {
+        let t = item.text.trimmingCharacters(in: .whitespaces).lowercased()
+        return !exclude.contains { $0.lowercased() == t } && (categories.contains(item.category) || include.contains { $0.lowercased() == t })
+    }
+}
+
+/// A room for word hunts ("Find 5 things in the kitchen…").
+public struct AwayRoom: Decodable, Equatable, Sendable {
+    public let id: String
+    public let name: String
+    public let emoji: String
+    public let match: WordMatch
+
+    enum CodingKeys: String, CodingKey { case id, name, emoji }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id); name = try c.decode(String.self, forKey: .name); emoji = try c.decode(String.self, forKey: .emoji)
+        match = try WordMatch(from: decoder)
+    }
+}
+
+/// A daily routine for routine cards, with sentences for the grown-up to say ({word}, {a word}, {A word}).
+public struct AwayRoutine: Decodable, Equatable, Sendable {
+    public let id: String
+    public let name: String
+    public let emoji: String
+    public let match: WordMatch
+    public let sentences: [String]
+
+    enum CodingKeys: String, CodingKey { case id, name, emoji, sentences }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id); name = try c.decode(String.self, forKey: .name); emoji = try c.decode(String.self, forKey: .emoji)
+        sentences = try c.decode([String].self, forKey: .sentences)
+        match = try WordMatch(from: decoder)
+    }
+}
+
+/// Away from the screen activities, from content/away_activities.json.
+public struct AwayActivities: Decodable, Equatable, Sendable {
+    public let rooms: [AwayRoom]
+    public let routines: [AwayRoutine]
+    public let status: String
+}
+
 public struct InvalidContentPack: Error, CustomStringConvertible {
     public let message: String
     public var description: String { message }
@@ -138,6 +204,8 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     /// Coaching cards for grown-ups. Packs made before this field have none, and no help card is offered.
     private let coachingCardList: [CoachingCard]?
     public var coachingCards: [CoachingCard] { coachingCardList ?? [] }
+    /// Away from the screen activities. Packs made before this field have none, and the section is not shown.
+    public let away: AwayActivities?
 
     private lazy var checkTexts: Set<String> = Set(checkWords.map { $0.text.trimmingCharacters(in: .whitespaces).lowercased() })
 
@@ -158,6 +226,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
         case schema, id, locale, version, checksum, release, sounds, carrierStems, describingWords, actionWords, soundPairs, avatars, stickerPacks, goalStickers, avatarItems, items
         case checkWordList = "checkWords"
         case coachingCardList = "coachingCards"
+        case away
     }
 
     /// Parses and validates a pack. Throws InvalidContentPack when it should be refused.
@@ -210,6 +279,14 @@ public final class ContentPack: Decodable, @unchecked Sendable {
             if release && c.status == "placeholder" { throw fail("Release pack contains placeholder coaching card \(c.sound)") }
         }
         if !coachingCards.isEmpty && !cardSounds.contains(Coaching.defaultId) { throw fail("Coaching cards have no default card") }
+        if let a = away {
+            if !["placeholder", "approved"].contains(a.status) { throw fail("Away from the screen activities have bad status") }
+            if release && a.status == "placeholder" { throw fail("Release pack contains placeholder away from the screen activities") }
+            if Set(a.rooms.map(\.id)).count != a.rooms.count || Set(a.routines.map(\.id)).count != a.routines.count { throw fail("Away from the screen ids used twice") }
+            for r in a.routines where r.sentences.contains(where: { s in !AwayFromScreen.places.contains { s.contains($0) } }) {
+                throw fail("Routine \(r.id) has a sentence without the word")
+            }
+        }
         if checksum.count != 64 { throw fail("Bad checksum") }
     }
 }

@@ -47,6 +47,8 @@ sealed interface Screen {
     data object CoachingCards : Screen { override val child = false }
     /** "Start a session": pick up to four children and a game, then straight into it. */
     data object SessionPlanner : Screen { override val child = false }
+    /** Practice away from the screen for one child: word hunts, routine cards, the fridge sheet and "Log it". */
+    data class Away(val profileId: String) : Screen { override val child = false }
 }
 
 /** What a finished or quit game hands the reward screen. */

@@ -25,6 +25,7 @@ import sys
 from collections import Counter, defaultdict
 
 import check_words
+import away_activities
 import coaching_cards
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -243,6 +244,8 @@ def main(argv):
     check_entries, check_lines = check_words.check(ROOT, config, rows, derive_targets, parse_targets, picture, release, errors, warnings)
     # Coaching cards for grown-ups (content/coaching_cards.csv).
     coaching_entries, coaching_lines = coaching_cards.check(ROOT, config, picture, release, errors, warnings)
+    # Away from the screen activities (content/away_activities.json).
+    away_entry, away_lines = away_activities.check(ROOT, rows, release, errors, warnings)
 
     status = Counter(r['status'] for r in rows)
     os.makedirs(BUILD_DIR, exist_ok=True)
@@ -256,6 +259,7 @@ def main(argv):
         '## Words per sound and position', '', '| Sound | Position | Words |', '|---|---|---|', *coverage_lines, '',
         *check_lines,
         *coaching_lines,
+        *away_lines,
     ]
     with open(os.path.join(BUILD_DIR, 'validation-report.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(report))
@@ -319,6 +323,7 @@ def main(argv):
         'items': items,
         'checkWords': check_entries,
         'coachingCards': coaching_entries,
+        'away': away_entry,
     }
     name = f'content-pack.{config["locale"]}.json'
     out = os.path.join(BUILD_DIR, name)

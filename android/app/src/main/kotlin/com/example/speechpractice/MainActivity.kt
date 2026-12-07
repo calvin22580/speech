@@ -82,6 +82,7 @@ fun Route(app: AppState, screen: Screen) {
         is Screen.SetupCodeScan -> SetupCodeScanScreen(app, screen.profileId)
         Screen.CoachingCards -> CoachingCardsScreen(app)
         Screen.SessionPlanner -> SessionPlannerScreen(app)
+        is Screen.Away -> AwayScreen(app, screen.profileId)
     }
 }
 

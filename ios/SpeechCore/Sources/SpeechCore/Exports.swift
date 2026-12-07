@@ -9,7 +9,7 @@ public enum Games {
         "dig": "Treasure Dig", "rocket": "Rocket Builder", "pairs": "Pairs",
         "hide": "Hide and Seek", "caterpillar": "Caterpillar", "sentences": "Silly Sentences",
     ]
-    public static func name(_ id: String) -> String { names[id] ?? id }
+    public static func name(_ id: String) -> String { names[id] ?? (id == AwayFromScreen.gameId ? AwayFromScreen.name : id) }
 }
 
 /// EXP-07: replace a nickname with initials or a code for sharing outside the family or school.
@@ -123,7 +123,7 @@ public enum ReportHtml {
 
     public static func build(appName: String, child: String, from: String, to: String, created: String, pack: ContentPack,
                              targets: [Target], trials: [Trial], sessions: [Session], options: Options = Options(),
-                             checks: [NewWordsCheckResult] = []) -> String {
+                             checks: [NewWordsCheckResult] = [], away: [Trial] = []) -> String {
         let byTarget = Dictionary(grouping: trials, by: { $0.targetId })
         let checkRuns = NewWordsCheck.runs(checks)
         let shown = targets.filter { byTarget[$0.id] != nil || $0.active }
@@ -169,6 +169,17 @@ public enum ReportHtml {
                 sb += "<tr><td>\(r.day)</td><td>\(h(label))</td><td>\(r.counts.scored)</td><td>\(r.counts.correct)</td><td>\(r.counts.withHelp)</td><td>\(r.counts.notYet)</td><td>\(Stats.whole(r.counts.pctCorrect))</td></tr>"
             }
             sb += "</table><p style='font-size:10pt'>The new words check uses words with the target sound that the child has not practised in the app, scored by an adult. These results are kept separate from practice accuracy and are not included in any figure above.</p>"
+        }
+
+        let awayLogs = AwayFromScreen.logs(away)
+        if !awayLogs.isEmpty {
+            sb += "<h2>Practice away from the screen</h2><table><tr><th>Date</th><th>Target</th><th>Activity</th><th>Words</th><th>Correct</th><th>With help</th><th>Not yet</th></tr>"
+            let targetById = Dictionary(targets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            for l in awayLogs {
+                let label = targetById[l.targetId].map { targetLabel(pack, $0) } ?? "\(pack.soundById[l.soundId]?.label ?? l.soundId), \(l.position.rawValue)"
+                sb += "<tr><td>\(l.day)</td><td>\(h(label))</td><td>\(h(l.activity))</td><td>\(l.counts.total)</td><td>\(l.counts.correct)</td><td>\(l.counts.withHelp)</td><td>\(l.counts.notYet)</td></tr>"
+            }
+            sb += "</table><p style='font-size:10pt'>Activities done away from the screen and logged by the adult afterwards. They count towards practice and rewards, and are kept separate from the in-app practice figures above.</p>"
         }
 
         sb += "<h2>Practice volume (trials per week)</h2>"

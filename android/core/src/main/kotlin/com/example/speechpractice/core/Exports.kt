@@ -15,7 +15,7 @@ object Games {
         "sentences" to "Silly Sentences",
     )
 
-    fun name(id: String) = names[id] ?: id
+    fun name(id: String) = names[id] ?: if (id == AwayFromScreen.GAME_ID) AwayFromScreen.NAME else id
 }
 
 /** EXP-07: replace a nickname with initials or a code for sharing outside the family or school. */
@@ -121,7 +121,7 @@ object ReportHtml {
     fun build(
         appName: String, child: String, fromDay: String, toDay: String, createdDay: String,
         pack: ContentPack, targets: List<Target>, trials: List<Trial>, sessions: List<Session>, options: Options = Options(),
-        checks: List<NewWordsCheckResult> = emptyList(),
+        checks: List<NewWordsCheckResult> = emptyList(), away: List<Trial> = emptyList(),
     ): String {
         val byTarget = trials.groupBy { it.targetId }
         val checkRuns = NewWordsCheck.runs(checks)
@@ -169,6 +169,17 @@ object ReportHtml {
                 sb.append("<tr><td>${r.day}</td><td>${h(label)}</td><td>${r.counts.scored}</td><td>${r.counts.correct}</td><td>${r.counts.withHelp}</td><td>${r.counts.notYet}</td><td>${Stats.whole(r.counts.pctCorrect())}</td></tr>")
             }
             sb.append("</table><p style='font-size:10pt'>The new words check uses words with the target sound that the child has not practised in the app, scored by an adult. These results are kept separate from practice accuracy and are not included in any figure above.</p>")
+        }
+
+        val awayLogs = AwayFromScreen.logs(away)
+        if (awayLogs.isNotEmpty()) {
+            sb.append("<h2>Practice away from the screen</h2><table><tr><th>Date</th><th>Target</th><th>Activity</th><th>Words</th><th>Correct</th><th>With help</th><th>Not yet</th></tr>")
+            val targetById = targets.associateBy { it.id }
+            for (l in awayLogs) {
+                val label = targetById[l.targetId]?.let { targetLabel(pack, it) } ?: "${pack.soundById[l.soundId]?.label ?: l.soundId}, ${l.position.code}"
+                sb.append("<tr><td>${l.day}</td><td>${h(label)}</td><td>${h(l.activity)}</td><td>${l.counts.total}</td><td>${l.counts.correct}</td><td>${l.counts.withHelp}</td><td>${l.counts.notYet}</td></tr>")
+            }
+            sb.append("</table><p style='font-size:10pt'>Activities done away from the screen and logged by the adult afterwards. They count towards practice and rewards, and are kept separate from the in-app practice figures above.</p>")
         }
 
         sb.append("<h2>Practice volume (trials per week)</h2>")

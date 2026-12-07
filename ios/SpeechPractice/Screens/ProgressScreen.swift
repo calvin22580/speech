@@ -53,10 +53,11 @@ struct ProgressScreen: View {
 
     @ViewBuilder private func content(_ profile: Profile) -> some View {
         let allTrials = app.repo.trials(profileId)
+        let allAway = app.repo.awayTrials(profileId)
         let allSessions = app.repo.sessionsFor(profileId)
         let targets = app.repo.targets(profileId)
         let today = app.today()
-        let earliest = allTrials.map(\.localDay).min() ?? today
+        let earliest = (allTrials + allAway).map(\.localDay).min() ?? today
         let span = period(today: today, earliest: earliest)
         let from = span.0, to = span.1
         let filter = Stats.Filter(fromDay: from, toDay: to, targetIds: targetFilter.map { [$0] }, gameId: gameFilter, scoredOnly: scoredOnly)
@@ -64,6 +65,8 @@ struct ProgressScreen: View {
         // New words checks in the same dates and for the same sounds. Kept apart from the practice figures throughout.
         let checks = app.repo.checkResults(profileId).filter { $0.localDay >= from && $0.localDay <= to && (targetFilter == nil || $0.targetId == targetFilter) }
         let checkRuns = NewWordsCheck.runs(checks)
+        // Practice logged away from the screen in the same dates and for the same sounds (not a game, so hidden when one game is picked).
+        let away = gameFilter != nil ? [] : allAway.filter { $0.localDay >= from && $0.localDay <= to && (targetFilter == nil || $0.targetId == targetFilter) }
         let trialTargets = Set(trials.map(\.targetId))
         let shownTargets = targets.filter { t in (targetFilter == nil || t.id == targetFilter) && (t.active || trialTargets.contains(t.id)) }
         let sessionIds = Set(trials.map(\.sessionId))
@@ -79,7 +82,7 @@ struct ProgressScreen: View {
                                     targets: shownTargets, trials: trials, sessions: sessions,
                                     options: ReportHtml.Options(wordHighlights: wordHighlights, sessionNotes: sessionNotes,
                                                                 therapistQrSvg: code.map { Qr.svg(QrCodes.modules($0), sizeMm: 45) }, therapistCode: code),
-                                    checks: checks)
+                                    checks: checks, away: away)
         }
         let history = app.repo.history(profileId)
 
@@ -89,7 +92,7 @@ struct ProgressScreen: View {
 
             // RPT-02: practice volume against the daily goal (last 7 days)
             SectionTitle("Practice this week")
-            VolumeChart(days: Stats.volumeByDay(allTrials, from: Dates.addDays(today, -6), to: today), goal: profile.settings.dailyGoal)
+            VolumeChart(days: Stats.volumeByDay(allTrials + allAway, from: Dates.addDays(today, -6), to: today), goal: profile.settings.dailyGoal)
             HelpText("Bars show words practised each day (darker = scored). The dashed line is the daily goal of \(profile.settings.dailyGoal).")
 
             // RPT-01, RPT-03..06 per target
@@ -100,6 +103,7 @@ struct ProgressScreen: View {
             if shownTargets.isEmpty { HelpText("No sounds to show.") }
 
             listeningSection(trials)
+            awaySection(away, targets: targets, profile: profile)
             words(trials)
             sessionList(sessions, trials: trials)
 
@@ -136,7 +140,7 @@ struct ProgressScreen: View {
                 Button("Spreadsheet (CSV)") {
                     let map = Dictionary(allSessions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
                     var files: [(String, String)] = [
-                        (fileBase + "-trials.csv", Csv.trials(child: child, trials: trials, sessions: map, appVersion: app.appVersion)),
+                        (fileBase + "-trials.csv", Csv.trials(child: child, trials: trials + away, sessions: map, appVersion: app.appVersion)),
                         (fileBase + "-summary.csv", Csv.summary(child: child, from: from, to: to, targets: shownTargets, trials: trials)),
                     ]
                     if !checks.isEmpty { files.append((fileBase + "-new-words-check.csv", Csv.newWordsChecks(child: child, checks: checks))) }
@@ -280,6 +284,32 @@ struct ProgressScreen: View {
                 }
             }
         }
+    }
+
+    /// Update Brief 4, 2.2: practice logged away from the screen, kept apart from the in-app scores.
+    @ViewBuilder private func awaySection(_ away: [Trial], targets: [Target], profile: Profile) -> some View {
+        let logs = AwayFromScreen.logs(away)
+        SectionTitle("Away from the screen")
+        if logs.isEmpty {
+            HelpText("Nothing logged in these dates. Word hunts, routine cards and the fridge sheet are on the grown-ups' home screen.")
+        } else {
+            HelpText("Logged by a grown-up after activities away from the screen. They count towards practice and rewards, and are kept separate from the in-app scores above.")
+            ForEach(Array(logs.prefix(15).enumerated()), id: \.offset) { _, l in
+                CardBox {
+                    Text(l.activity).font(.scaled(17, weight: .bold)).foregroundColor(Palette.ink)
+                    MetaText(SetupText.date(l.day) + " · " + (targets.first { $0.id == l.targetId }.map { ReportHtml.targetLabel(app.pack, $0) } ?? l.soundId))
+                    Text("\(l.counts.total) words practised").font(.scaled(15))
+                    if l.counts.scored > 0 {
+                        Text("\(l.counts.correct) Correct").font(.scaled(15)).foregroundColor(Palette.correct)
+                        if l.counts.withHelp > 0 || profile.settings.scoringButtons == .three {
+                            Text("\(l.counts.withHelp) With help").font(.scaled(15)).foregroundColor(Palette.help)
+                        }
+                        Text("\(l.counts.notYet) Not yet").font(.scaled(15)).foregroundColor(Palette.notYet)
+                    }
+                }
+            }
+        }
+        Button("Ideas and Log it") { app.go(.away(profileId)) }.buttonStyle(.bordered).frame(minHeight: 48).padding(.top, 4)
     }
 
     // RPT-04: word-level breakdown

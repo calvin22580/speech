@@ -71,6 +71,7 @@ fun AdultHomeScreen(app: AppState) {
             }
             TherapistNoteCards(app, profiles)
             SuggestionCards(app, profiles)
+            AwaySection(app, profiles)
             SectionTitle("Children")
             if (shown.isEmpty()) Help("No children yet. Add one to get started.")
             for (p in shown) {
@@ -167,7 +168,8 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
 
     val practice = remember(v) {
         val now = System.currentTimeMillis()
-        PracticeDays.summary(app.repo.trials(profileId).map { it.localDay }.toSet(), now, app.tzOffsetMin(now), app.weeklyAim(profileId))
+        val days = (app.repo.trials(profileId) + app.repo.awayTrials(profileId)).map { it.localDay }.toSet()
+        PracticeDays.summary(days, now, app.tzOffsetMin(now), app.weeklyAim(profileId))
     }
 
     AdultScaffold(profile.nickname, onBack = { app.back() }) {
@@ -595,7 +597,8 @@ fun GroupOverviewScreen(app: AppState) {
             }
             for (p in profiles.filter { it.group == group }) {
                 val trials = remember(v, p.id) { app.repo.trials(p.id) }
-                val week = trials.filter { it.localDay >= weekStart }
+                val away = remember(v, p.id) { app.repo.awayTrials(p.id) }
+                val week = (trials + away).filter { it.localDay >= weekStart }
                 val recent = trials.filter { it.localDay >= Dates.addDays(today, -29) && it.result.isScored }
                 val targets = remember(v, p.id) { app.repo.targets(p.id).filter { it.active } }
                 val review = targets.any { t -> Stats.readyForReview(trials.filter { it.targetId == t.id }, p.settings.reviewThreshold) }

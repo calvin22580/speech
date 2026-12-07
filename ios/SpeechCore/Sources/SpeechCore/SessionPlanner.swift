@@ -12,9 +12,9 @@ public enum SessionPlanner {
         public init(day: String, words: Int) { self.day = day; self.words = words }
     }
 
-    /// The latest session in a child's trials: its day and how many words were practised in it. Nil if none.
+    /// The latest game session in a child's trials: its day and how many words were practised in it. Nil if none.
     public static func lastSession(_ trials: [Trial]) -> LastSession? {
-        let groups = Dictionary(grouping: trials.filter { $0.source != .newWordsCheck }, by: { $0.sessionId })
+        let groups = Dictionary(grouping: trials.filter { $0.source == .game }, by: { $0.sessionId })
         guard let latest = groups.max(by: { a, b in
             (a.value.map(\.completedAt).max() ?? 0) < (b.value.map(\.completedAt).max() ?? 0)
         }), let end = latest.value.max(by: { $0.completedAt < $1.completedAt }) else { return nil }

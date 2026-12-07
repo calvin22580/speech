@@ -12748,5 +12748,280 @@
    "mouth": null,
    "status": "placeholder"
   }
- ]
+ ],
+ "away": {
+  "status": "placeholder",
+  "rooms": [
+   {
+    "id": "kitchen",
+    "name": "kitchen",
+    "emoji": "🍳",
+    "categories": [
+     "food"
+    ],
+    "include": [
+     "cup",
+     "fork",
+     "spoon",
+     "jug",
+     "mug",
+     "dish",
+     "jar",
+     "dishwasher",
+     "tap",
+     "chair",
+     "clock",
+     "kettle",
+     "plate",
+     "bowl",
+     "knife",
+     "cooker",
+     "fridge",
+     "oven",
+     "pan",
+     "pot",
+     "tin",
+     "bin",
+     "toaster",
+     "washing",
+     "table"
+    ],
+    "exclude": []
+   },
+   {
+    "id": "bathroom",
+    "name": "bathroom",
+    "emoji": "🛁",
+    "categories": [
+     "body"
+    ],
+    "include": [
+     "soap",
+     "toilet",
+     "tap",
+     "shower",
+     "shampoo",
+     "toothbrush",
+     "toothpaste",
+     "bath",
+     "sponge",
+     "hairbrush",
+     "comb",
+     "plug",
+     "tissue",
+     "lotion",
+     "towel",
+     "duck",
+     "mirror",
+     "sink",
+     "bubbles",
+     "flannel",
+     "pyjamas",
+     "sock",
+     "shorts"
+    ],
+    "exclude": [
+     "cough",
+     "thirsty",
+     "toothache",
+     "breath",
+     "muscle",
+     "thigh"
+    ]
+   },
+   {
+    "id": "garden",
+    "name": "garden",
+    "emoji": "🌳",
+    "categories": [
+     "nature"
+    ],
+    "include": [
+     "cat",
+     "dog",
+     "bird",
+     "snail",
+     "worm",
+     "frog",
+     "bee",
+     "ladybird",
+     "spider",
+     "slug",
+     "butterfly",
+     "squirrel",
+     "fox",
+     "ball",
+     "shed",
+     "gate",
+     "hose",
+     "spade",
+     "swing",
+     "slide",
+     "bike",
+     "kite",
+     "fence",
+     "path",
+     "pathway",
+     "boot",
+     "football"
+    ],
+    "exclude": [
+     "volcano",
+     "galaxy",
+     "ocean",
+     "thunder",
+     "earth",
+     "reef",
+     "cliff",
+     "sea",
+     "fire",
+     "night",
+     "seashell",
+     "shell",
+     "beach"
+    ]
+   },
+   {
+    "id": "toybox",
+    "name": "toy box",
+    "emoji": "🧸",
+    "categories": [
+     "toys",
+     "vehicles",
+     "fantasy",
+     "shapes",
+     "music"
+    ],
+    "include": [
+     "ball",
+     "teddy",
+     "doll",
+     "kite",
+     "puzzle",
+     "blocks",
+     "brick",
+     "balloon",
+     "game",
+     "football",
+     "medal",
+     "trophy"
+    ],
+    "exclude": [
+     "helicopter",
+     "plane",
+     "train",
+     "ship",
+     "lorry",
+     "tractor"
+    ]
+   }
+  ],
+  "routines": [
+   {
+    "id": "bath",
+    "name": "Bath time",
+    "emoji": "🛁",
+    "categories": [
+     "body",
+     "toys",
+     "animals"
+    ],
+    "include": [
+     "soap",
+     "shampoo",
+     "sponge",
+     "duck",
+     "bubbles",
+     "towel",
+     "toothbrush",
+     "bath",
+     "shower",
+     "tap",
+     "boat"
+    ],
+    "exclude": [
+     "cough",
+     "thirsty",
+     "toothache",
+     "breath"
+    ],
+    "sentences": [
+     "Can you find {a word} in the bubbles?",
+     "Splash! There's {a word}!",
+     "Let's say {word} while we wash."
+    ]
+   },
+   {
+    "id": "car",
+    "name": "Car journeys",
+    "emoji": "🚗",
+    "categories": [
+     "vehicles",
+     "places",
+     "nature",
+     "animals",
+     "people"
+    ],
+    "include": [],
+    "exclude": [],
+    "sentences": [
+     "I spy {a word}!",
+     "Can you see {a word} out of the window?",
+     "Next stop: {a word}!"
+    ]
+   },
+   {
+    "id": "meal",
+    "name": "Mealtimes",
+    "emoji": "🍽️",
+    "categories": [
+     "food"
+    ],
+    "include": [
+     "cup",
+     "fork",
+     "spoon",
+     "jug",
+     "mug",
+     "dish",
+     "plate",
+     "bowl",
+     "chair",
+     "table"
+    ],
+    "exclude": [],
+    "sentences": [
+     "Would you like {a word}?",
+     "Mmm, {word}! What's your favourite?",
+     "Can you pass the {word}, please?"
+    ]
+   },
+   {
+    "id": "bedtime",
+    "name": "Bedtime stories",
+    "emoji": "📖",
+    "categories": [
+     "animals",
+     "fantasy",
+     "people",
+     "toys"
+    ],
+    "include": [
+     "bed",
+     "pyjamas",
+     "moon",
+     "star",
+     "night",
+     "book",
+     "teddy"
+    ],
+    "exclude": [],
+    "sentences": [
+     "Once upon a time there was {a word}.",
+     "What did the {word} do next?",
+     "Night night, {word}!"
+    ]
+   }
+  ]
+ }
 }

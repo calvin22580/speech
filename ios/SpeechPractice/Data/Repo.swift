@@ -124,7 +124,7 @@ final class Repo: TrialSink {
 
     /// RPT-08: clear history before a local day (exclusive).
     func clearHistoryBefore(_ profileId: String, day: String) {
-        let ids = trials(profileId).filter { $0.localDay < day }.map(\.id)
+        let ids = (trials(profileId) + awayTrials(profileId)).filter { $0.localDay < day }.map(\.id)
         db.transaction { for i in ids { db.exec("DELETE FROM trials WHERE id = ?", [i]) } }
     }
 
@@ -264,8 +264,15 @@ final class Repo: TrialSink {
         db.exec("UPDATE trials SET result = ?, scored_at = ?, score_edited = 1, updated_at = ? WHERE id = ?", [result.rawValue, scoredAt, clock(), trialId])
     }
 
-    func trials(_ profileId: String) -> [Trial] {
-        db.query("SELECT * FROM trials WHERE profile_id = ? AND deleted = 0 ORDER BY completed_at", [profileId]) { r in
+    /// In-app practice: every trial except practice logged away from the screen, which is kept out of practice accuracy
+    /// and read with `awayTrials`. Both count towards the daily goal and rewards (`trialsSince`).
+    func trials(_ profileId: String) -> [Trial] { trialRows("source != 'away_from_screen'", profileId) }
+
+    /// Practice the grown-up logged away from the screen (Update Brief 4, 2.2).
+    func awayTrials(_ profileId: String) -> [Trial] { trialRows("source = 'away_from_screen'", profileId) }
+
+    private func trialRows(_ condition: String, _ profileId: String) -> [Trial] {
+        db.query("SELECT * FROM trials WHERE profile_id = ? AND deleted = 0 AND \(condition) ORDER BY completed_at", [profileId]) { r in
             Trial(id: r.str("id"), sessionId: r.str("session_id"), profileId: r.str("profile_id"), targetId: r.str("target_id"), itemId: r.strN("item_id"),
                   customItemId: r.strN("custom_item_id"), itemText: r.str("item_text"), soundId: r.str("sound_id"),
                   position: Position(rawValue: r.str("position")) ?? .initial, level: Level(rawValue: r.str("level")) ?? .words,
@@ -372,7 +379,7 @@ final class Repo: TrialSink {
     func lastSession(_ profileId: String) -> SessionPlanner.LastSession? {
         db.query("""
             SELECT MAX(completed_at) AS at, MAX(tz_offset_min) AS tz, COUNT(*) AS n FROM trials WHERE profile_id = ? AND deleted = 0
-            AND source != 'new_words_check' GROUP BY session_id ORDER BY at DESC LIMIT 1
+            AND source = 'game' GROUP BY session_id ORDER BY at DESC LIMIT 1
             """, [profileId]) { r in SessionPlanner.LastSession(day: Dates.localDay(r.long("at"), r.int("tz")), words: r.int("n")) }.first
     }
 

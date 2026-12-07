@@ -45,6 +45,7 @@ struct AdultHomeScreen: View {
             }
             TherapistNoteCards(profiles: profiles)
             SuggestionCards(profiles: profiles)
+            AwaySection(profiles: profiles)
             SectionTitle("Children")
             if shown.isEmpty { HelpText("No children yet. Add one to get started.") }
             ForEach(shown) { p in profileRow(p) }
@@ -185,7 +186,7 @@ struct ProfileDetailScreen: View {
         AdultScaffold(title: profile.nickname, onBack: { app.back() }) {
             header(profile)
 
-            Text(PracticeDays.summary(Set(app.repo.trials(profileId).map(\.localDay)), nowMs: Dates.nowMs(), offsetMin: app.tzOffsetMin(), goalDays: app.weeklyAim(profileId)))
+            Text(PracticeDays.summary(Set((app.repo.trials(profileId) + app.repo.awayTrials(profileId)).map(\.localDay)), nowMs: Dates.nowMs(), offsetMin: app.tzOffsetMin(), goalDays: app.weeklyAim(profileId)))
                 .font(.scaled(16)).foregroundColor(Theme.inkSoft).padding(.top, 10)
             if let n = app.therapistNote(profileId) {
                 Text("From \(n.by ?? "your therapist"): \(n.text)").font(.scaled(16)).foregroundColor(Theme.ink).padding(.top, 4)
@@ -791,7 +792,7 @@ struct GroupOverviewScreen: View {
 
     private func row(_ p: Profile, today: String, weekStart: String) -> some View {
         let trials = app.repo.trials(p.id)
-        let week = trials.filter { $0.localDay >= weekStart }
+        let week = (trials + app.repo.awayTrials(p.id)).filter { $0.localDay >= weekStart }
         let since = Dates.addDays(today, -29)
         let recent = trials.filter { $0.localDay >= since && $0.result.isScored }
         let targets = app.repo.targets(p.id).filter(\.active)

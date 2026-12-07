@@ -12,9 +12,9 @@ object SessionPlanner {
     /** A child's latest practice session, shown on the picker so the grown-up can see who is due. */
     data class LastSession(val day: String, val words: Int)
 
-    /** The latest session in a child's trials: its day and how many words were practised in it. Null if none. */
+    /** The latest game session in a child's trials: its day and how many words were practised in it. Null if none. */
     fun lastSession(trials: List<Trial>): LastSession? {
-        val latest = trials.filter { it.source != TrialSource.NEW_WORDS_CHECK }.groupBy { it.sessionId }
+        val latest = trials.filter { it.source == TrialSource.GAME }.groupBy { it.sessionId }
             .maxByOrNull { (_, ts) -> ts.maxOf { it.completedAt } } ?: return null
         val end = latest.value.maxBy { it.completedAt }
         return LastSession(end.localDay, latest.value.size)

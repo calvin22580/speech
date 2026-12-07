@@ -10,6 +10,7 @@ This guide is for whoever looks after the words, pictures and sentences in Speec
 | `content/config.json` | The list of sounds, the sound cards, carrier phrases ("I can see a ___"), describing words, avatars and stickers. Changes here are rarer; a developer can help. |
 | `content/check_words.csv` | The new words check lists: words used only for the adult-scored check, never in any game. See "New words check lists" below. |
 | `content/coaching_cards.csv` | The coaching cards for grown-ups: how each sound is made, cues to try, what to say when a word doesn't sound right yet, and when to press With help. See "Coaching cards" below. |
+| `content/away_activities.json` | The rooms for word hunts and the routines (bath time, car journeys…) with sentences for grown-ups, for practice away from the screen. See "Away from the screen" below. |
 
 When you save the spreadsheet, keep it as **CSV, UTF-8** (in Excel: *File → Save As → CSV UTF-8*). Other CSV formats break the IPA symbols and emoji.
 
@@ -103,3 +104,13 @@ Everything lives in `content/assets` and is copied into both apps at build time 
 - Use "practice" wording only: describe how to help, never whether a child has a difficulty.
 - The side-view mouth picture for each sound goes in `content/assets/images/mouth_<sound_id>.webp` (for example `mouth_k.webp`), square, on a white or clear background. Until it is there the card shows an empty frame saying the picture is coming. The content report lists which pictures are still to be supplied.
 - A release pack refuses `placeholder` rows, so each card needs the SLT lead's approval (status `approved`, reviewer's initials and date) before release. Until then the app marks the card "Draft wording".
+
+## Away from the screen
+
+`content/away_activities.json` holds the rooms used for word hunts and the daily routines used for routine cards. Words always come from each child's own word list; this file only says which words suit which room or routine.
+
+- A word fits a room or routine when its word bank `category` is under `categories`, or the word itself is under `include`, and it is not under `exclude`. For example the garden takes the `nature` category plus "spade" and "swing", but leaves out "volcano".
+- Each routine has 2 or 3 `sentences` for the grown-up to say. Put `{word}` where the word goes, `{a word}` to add "a", "an" or "some" in front (from the word bank's `article` column), and `{A word}` for the same at the start of a sentence. Every sentence needs one of these.
+- Room `name` is used inside the hunt sentence ("Find 5 things in the **kitchen**…"), so keep it lower case.
+- A release pack refuses `"status": "placeholder"`, so once the SLT lead has approved the wording set it to `approved` and fill in `reviewer`.
+

@@ -77,6 +77,7 @@ struct RootView: View {
         case .setupCodeScan(let p): SetupCodeScanScreen(profileId: p)
         case .coachingCards: CoachingCardsScreen()
         case .sessionPlanner: SessionPlannerScreen()
+        case .away(let p): AwayScreen(profileId: p)
         }
     }
 

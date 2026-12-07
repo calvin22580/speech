@@ -74,6 +74,25 @@ data class CoachingCard(
     val mouth: String?, val status: String,
 )
 
+/** Words that fit a room or routine (Update Brief 4, 2.2): whole word bank categories, plus single words added or left out. */
+data class WordMatch(val categories: List<String>, val include: List<String> = emptyList(), val exclude: List<String> = emptyList()) {
+    private val inc by lazy { include.map { it.lowercase() }.toSet() }
+    private val exc by lazy { exclude.map { it.lowercase() }.toSet() }
+    fun matches(item: PackItem): Boolean {
+        val t = item.text.trim().lowercase()
+        return t !in exc && (item.category in categories || t in inc)
+    }
+}
+
+/** A room for word hunts ("Find 5 things in the kitchen…"). */
+data class AwayRoom(val id: String, val name: String, val emoji: String, val match: WordMatch)
+
+/** A daily routine for routine cards, with sentences for the grown-up to say ({word}, {a word}, {A word}). */
+data class AwayRoutine(val id: String, val name: String, val emoji: String, val match: WordMatch, val sentences: List<String>)
+
+/** Away from the screen activities, from content/away_activities.json. */
+data class AwayActivities(val rooms: List<AwayRoom>, val routines: List<AwayRoutine>, val status: String)
+
 data class ContentPack(
     val schema: Int,
     val id: String,
@@ -97,6 +116,8 @@ data class ContentPack(
     val checkWords: List<CheckWord> = emptyList(),
     /** Coaching cards for grown-ups. Packs made before this field have none, and no help card is offered. */
     val coachingCards: List<CoachingCard> = emptyList(),
+    /** Away from the screen activities. Packs made before this field have none, and the section is not shown. */
+    val away: AwayActivities? = null,
 ) {
     val soundById by lazy { sounds.associateBy { it.id } }
     private val checkTexts by lazy { checkWords.map { it.text.trim().lowercase() }.toSet() }
@@ -154,6 +175,14 @@ data class ContentPack(
             coachingCards = j.objsOrEmpty("coachingCards").map {
                 CoachingCard(it.str("sound"), it.str("howMade"), it.strs("cues"), it.str("respond"), it.str("scoring"), it.strOrNull("mouth"), it.str("status"))
             },
+            away = j.obj("away")?.let { a ->
+                fun match(o: J) = WordMatch(o.strs("categories"), o.strs("include"), o.strs("exclude"))
+                AwayActivities(
+                    rooms = a.objsOrEmpty("rooms").map { AwayRoom(it.str("id"), it.str("name"), it.str("emoji"), match(it)) },
+                    routines = a.objsOrEmpty("routines").map { AwayRoutine(it.str("id"), it.str("name"), it.str("emoji"), match(it), it.strs("sentences")) },
+                    status = a.str("status"),
+                )
+            },
         )
     }
 
@@ -190,6 +219,12 @@ data class ContentPack(
             if (release && c.status == "placeholder") fail("Release pack contains placeholder coaching card ${c.sound}")
         }
         if (coachingCards.isNotEmpty() && Coaching.DEFAULT !in cardSounds) fail("Coaching cards have no default card")
+        away?.let { a ->
+            if (a.status !in setOf("placeholder", "approved")) fail("Away from the screen activities have bad status")
+            if (release && a.status == "placeholder") fail("Release pack contains placeholder away from the screen activities")
+            if (a.rooms.map { it.id }.toSet().size != a.rooms.size || a.routines.map { it.id }.toSet().size != a.routines.size) fail("Away from the screen ids used twice")
+            for (r in a.routines) if (r.sentences.any { s -> AwayFromScreen.PLACES.none { it in s } }) fail("Routine ${r.id} has a sentence without the word")
+        }
         if (checksum.length != 64) fail("Bad checksum")
     }
 }

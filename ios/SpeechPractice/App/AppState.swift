@@ -45,6 +45,8 @@ enum Screen: Hashable {
     case coachingCards
     /// "Start a session": pick up to four children and a game, then straight into it.
     case sessionPlanner
+    /// Practice away from the screen for one child: word hunts, routine cards, the fridge sheet and "Log it".
+    case away(String)
 
     var child: Bool {
         switch self {

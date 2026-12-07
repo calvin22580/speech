@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.speechpractice.AppState
 import com.example.speechpractice.R
+import com.example.speechpractice.Screen
 import com.example.speechpractice.core.*
 import com.example.speechpractice.core.Result
 import com.example.speechpractice.core.Target
@@ -42,6 +43,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
     val context = LocalContext.current
     val profile = remember(v) { app.repo.profile(profileId) } ?: run { LaunchedEffect(Unit) { app.back() }; return }
     val allTrials = remember(v) { app.repo.trials(profileId) }
+    val allAway = remember(v) { app.repo.awayTrials(profileId) }
     val allSessions = remember(v) { app.repo.sessionsFor(profileId) }
     val targets = remember(v) { app.repo.targets(profileId) }
     val allChecks = remember(v) { app.repo.checkResults(profileId) }
@@ -62,7 +64,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    val earliest = allTrials.minOfOrNull { it.localDay } ?: today
+    val earliest = (allTrials + allAway).minOfOrNull { it.localDay } ?: today
     val (from, to) = when (range) {
         Range.ALL -> earliest to today
         Range.CUSTOM -> (if (dayPattern.matches(customFrom)) customFrom else earliest) to (if (dayPattern.matches(customTo)) customTo else today)
@@ -73,6 +75,8 @@ fun ProgressScreen(app: AppState, profileId: String) {
     // New words checks in the same dates and for the same sounds. Kept apart from the practice figures throughout.
     val checks = allChecks.filter { it.localDay >= from && it.localDay <= to && (targetFilter == null || it.targetId == targetFilter) }
     val checkRuns = NewWordsCheck.runs(checks)
+    // Practice logged away from the screen in the same dates and for the same sounds (not a game, so hidden when one game is picked).
+    val away = if (gameFilter != null) emptyList() else allAway.filter { it.localDay >= from && it.localDay <= to && (targetFilter == null || it.targetId == targetFilter) }
     val shownTargets = targets.filter { t -> (targetFilter == null || t.id == targetFilter) && (t.active || trials.any { it.targetId == t.id }) }
     val sessionIds = trials.map { it.sessionId }.toSet()
     val sessions = allSessions.filter { it.id in sessionIds }
@@ -91,7 +95,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
                 wordHighlights = wordHighlights, sessionNotes = sessionNotes,
                 therapistQrSvg = code?.let { Qr.svg(QrCodes.modules(it), 45) }, therapistCode = code,
             ),
-            checks,
+            checks, away,
         )
     }
 
@@ -116,7 +120,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
 
             // RPT-02: practice volume against the daily goal (last 7 days)
             SectionTitle("Practice this week")
-            val volume = Stats.volumeByDay(allTrials, Dates.addDays(today, -6), today)
+            val volume = Stats.volumeByDay(allTrials + allAway, Dates.addDays(today, -6), today)
             VolumeChart(volume, profile.settings.dailyGoal)
             Help("Bars show words practised each day (darker = scored). The dashed line is the daily goal of ${profile.settings.dailyGoal}.")
 
@@ -162,6 +166,25 @@ fun ProgressScreen(app: AppState, profileId: String) {
                     MetaText("${r.counts.scored} heard")
                 }
             }
+
+            // Update Brief 4, 2.2: practice logged away from the screen, kept apart from the in-app scores.
+            val awayLogs = AwayFromScreen.logs(away)
+            SectionTitle("Away from the screen")
+            if (awayLogs.isEmpty()) Help("Nothing logged in this period. Word hunts, routine cards and the fridge sheet are on the grown-ups' home screen.")
+            else {
+                Help("Logged by a grown-up after activities away from the screen. They count towards practice and rewards, and are kept separate from the in-app scores above.")
+                for (l in awayLogs.take(15)) CardBox {
+                    Text(l.activity, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    MetaText(SetupText.date(l.day) + " · " + (targets.firstOrNull { it.id == l.targetId }?.let { ReportHtml.targetLabel(app.pack, it) } ?: l.soundId))
+                    Text("${l.counts.total} words practised", fontSize = 15.sp)
+                    if (l.counts.scored > 0) {
+                        Text("${l.counts.correct} Correct", fontSize = 15.sp, color = Palette.correct)
+                        if (l.counts.withHelp > 0 || profile.settings.scoringButtons == ScoringMode.THREE) Text("${l.counts.withHelp} With help", fontSize = 15.sp, color = Palette.help)
+                        Text("${l.counts.notYet} Not yet", fontSize = 15.sp, color = Palette.notYet)
+                    }
+                }
+            }
+            OutlinedButton(onClick = { app.go(Screen.Away(profileId)) }, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp)) { Text("Ideas and Log it") }
 
             // RPT-04: word-level breakdown
             val words = Stats.wordLevel(trials)
@@ -219,7 +242,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
                 Button(onClick = {
                     val map = allSessions.associateBy { it.id }
                     Exporter.shareCsv(context, listOf(
-                        "$fileBase-trials.csv" to Csv.trials(child, trials, map, app.appVersion),
+                        "$fileBase-trials.csv" to Csv.trials(child, trials + away, map, app.appVersion),
                         "$fileBase-summary.csv" to Csv.summary(child, from, to, shownTargets, trials),
                     ) + if (checks.isEmpty()) emptyList() else listOf("$fileBase-new-words-check.csv" to Csv.newWordsChecks(child, checks)))
                 }, enabled = !busy, modifier = Modifier.padding(end = 8.dp)) { Text("Spreadsheet (CSV)") }

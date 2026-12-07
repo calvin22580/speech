@@ -129,7 +129,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
 
     /** RPT-08: clear history before a date (local day, exclusive). */
     fun clearHistoryBefore(profileId: String, day: String) {
-        val ids = trials(profileId).filter { it.localDay < day }.map { it.id }
+        val ids = (trials(profileId) + awayTrials(profileId)).filter { it.localDay < day }.map { it.id }
         db.transaction { ids.forEach { execSQL("DELETE FROM trials WHERE id = ?", arrayOf(it)) } }
     }
 
@@ -251,7 +251,16 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
     override fun rescore(trialId: String, result: Result, scoredAt: Long) =
         db.execSQL("UPDATE trials SET result = ?, scored_at = ?, score_edited = 1, updated_at = ? WHERE id = ?", arrayOf<Any>(result.code, scoredAt, clock(), trialId))
 
-    fun trials(profileId: String): List<Trial> = query("SELECT * FROM trials WHERE profile_id = ? AND deleted = 0 ORDER BY completed_at", profileId) {
+    /**
+     * In-app practice: every trial except practice logged away from the screen, which is kept out of practice accuracy
+     * and read with [awayTrials]. Both count towards the daily goal and rewards ([trialsSince]).
+     */
+    fun trials(profileId: String): List<Trial> = trialRows("source != 'away_from_screen'", profileId)
+
+    /** Practice the grown-up logged away from the screen (Update Brief 4, 2.2). */
+    fun awayTrials(profileId: String): List<Trial> = trialRows("source = 'away_from_screen'", profileId)
+
+    private fun trialRows(where: String, profileId: String): List<Trial> = query("SELECT * FROM trials WHERE profile_id = ? AND deleted = 0 AND $where ORDER BY completed_at", profileId) {
         Trial(
             id = str("id"), sessionId = str("session_id"), profileId = str("profile_id"), targetId = str("target_id"), itemId = strN("item_id"),
             customItemId = strN("custom_item_id"), itemText = str("item_text"), soundId = str("sound_id"), position = Position.parse(str("position")),
@@ -374,7 +383,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
     /** A child's latest practice session for the planner's picker: its day and the words practised in it (as SessionPlanner.lastSession). */
     fun lastSession(profileId: String): SessionPlanner.LastSession? = query(
         "SELECT MAX(completed_at) AS at, MAX(tz_offset_min) AS tz, COUNT(*) AS n FROM trials WHERE profile_id = ? AND deleted = 0 " +
-            "AND source != 'new_words_check' GROUP BY session_id ORDER BY at DESC LIMIT 1",
+            "AND source = 'game' GROUP BY session_id ORDER BY at DESC LIMIT 1",
         profileId,
     ) { SessionPlanner.LastSession(Dates.localDay(long("at"), int("tz")), int("n")) }.firstOrNull()
 
