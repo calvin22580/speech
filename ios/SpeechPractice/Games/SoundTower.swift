@@ -6,6 +6,8 @@ import UIKit
 
 private let topBar: CGFloat = 78
 private let big: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 1.7 : 1
+/// The ground the towers stand on, matching the world: grass in the garden, sand by the water, moon rock in space.
+private let towerGround = [Color(hex: 0x8BCF6E), Color(hex: 0xF4DC96), Color(hex: 0xB9B4D0)]
 private let towerColours = [Color(hex: 0xFF8FB1), Color(hex: 0x4AA8FF), Color(hex: 0x6CCB5F), Color(hex: 0xFFB627), Color(hex: 0x7A5CD6), Color(hex: 0xF5821F)]
 
 /// One tower: whose it is, the word it is built on, and the floors built so far.
@@ -41,7 +43,7 @@ struct SoundTower: View {
             let blockH = max(14, min(roomH / 8.4, 64 * big, bigW / 2.4))
             ZStack(alignment: .bottom) {
                 WorldBackground(world: c.theme, dim: 0.1)
-                TopRounded(radius: 30).fill(Color(hex: 0x8BCF6E)).frame(height: ground + buttons)
+                TopRounded(radius: 30).fill(towerGround[min(max(c.theme, 0), towerGround.count - 1)]).frame(height: ground + buttons)
                 HStack(alignment: .bottom, spacing: 10) {
                     ForEach(shown) { t in
                         let current = !finale && t.id == towers.last?.id

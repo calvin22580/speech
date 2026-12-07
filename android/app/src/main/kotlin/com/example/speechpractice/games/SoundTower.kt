@@ -32,6 +32,9 @@ import kotlinx.coroutines.CompletableDeferred
 
 // ------------------------------------------------------------------ 10. Sound Tower
 
+/** The ground the towers stand on, matching the world: grass in the garden, sand by the water, moon rock in space. */
+private val TOWER_GROUND = listOf(Color(0xFF8BCF6E), Color(0xFFF4DC96), Color(0xFFB9B4D0))
+
 private val TOWER_COLOURS = listOf(Color(0xFFFF8FB1), Color(0xFF4AA8FF), Color(0xFF6CCB5F), Color(0xFFFFB627), Color(0xFF7A5CD6), Color(0xFFF5821F))
 
 /** One tower: whose it is, the word it is built on, and the floors built so far. */
@@ -96,7 +99,7 @@ fun SoundTower(c: GameController) {
             val shown = if (finale) towers.toList() else towers.takeLast(3)
             val bigW = if (finale) ((maxWidth - 24.dp) / shown.size.coerceAtLeast(1) - 10.dp) else (maxWidth - 24.dp) / 2.4f
             val blockH = minOf(roomH / 8.4f, 64.dp * big(), bigW / 2.4f).coerceAtLeast(14.dp)
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(ground + buttons).background(Color(0xFF8BCF6E), RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)))
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(ground + buttons).background(TOWER_GROUND[c.theme.coerceIn(0, TOWER_GROUND.size - 1)], RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)))
             Row(
                 Modifier.align(Alignment.BottomCenter).padding(bottom = ground * 0.55f + buttons).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.Bottom,
