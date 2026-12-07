@@ -169,3 +169,21 @@ Decisions made on Calvin's behalf while working through the round four list. Eac
   - Saved results are kept under separate listening targets, marked as listening, so they never mix with talking scores. A grown-up's turn is never saved.
   - Progress has its own "Listening games" section, one card for each sound and place, showing how many were heard and the share right first time. The printed report has the same table. Listening answers are left out of "Words to watch".
   - A scored session is always a talking session. Hide and Seek and Silly Sentences are talking only. Pairs in listening mode matches two pictures that share a sound. The caterpillar works like the other games.
+
+## Update Brief 4 (December 2026)
+
+Built one step at a time in the order the brief gives. Decisions made on Calvin's behalf at each step are listed here. Each can be changed.
+
+### Step 1: data model and upgrade
+
+- **Nothing visible changes.** The database moves to version 3 by adding columns and tables only. Every existing child, trial, target, reward, note and setting is kept, and the new columns start at "as before" values (game trial, no self-check, active target, listen first off, no theme, garden at the start).
+- **Calm mode** already existed for each child, so it was kept where it was rather than stored twice.
+- **"Child checks their own word"** is stored with the child's other switches (record and listen back, move on when the child speaks).
+- **Last active date** is kept as the child's last practice day. On upgrade it is worked out from the trials already on the device, and it is updated whenever a word is practised.
+- **Achieved date** is stored as the moment the adult marks a sound as achieved, and shown as a date.
+- **Grown-up settings** (reminder time and days, weekly summary day, seasonal decorations, usage sharing, adult language, next-step rule) are stored as device settings with defaults: reminders off, summary on Sunday, decorations on, usage sharing off, English, 80% / 3 sessions / 20 trials. The existing "after school" style reminder keeps working unchanged until the reminders step; its hour is read as the new reminder time.
+- **New words check results** go only in their own table. Trials also have a `new_words_check` source for completeness, and practice figures will always leave that source out.
+- **Setup code** has a version number (`v`). Version 1 is the existing home programme code (`SP1-`), which the app will keep reading; version 2 is the new therapist setup code.
+- **Deleting a child** (an adult action that already existed) also removes that child's new words checks, target history and handover notes, and takes the child out of any saved session.
+- **Upgrade check:** `tools/check_migrations.py` builds databases the way the older app versions did, fills them with sample data, upgrades them and confirms nothing was lost. It runs on every push. A real phone with existing data is the final proof: the testers' devices (Josh's iPhone and Amy's Android phone) already have data and will upgrade on the next build.
+

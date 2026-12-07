@@ -27,6 +27,9 @@ jobs:
       - name: Validate content and build the content pack
         working-directory: .
         run: python3 tools/validate_content.py
+      - name: Check database migrations (same on both apps, upgrades keep existing data)
+        working-directory: .
+        run: python3 tools/check_migrations.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

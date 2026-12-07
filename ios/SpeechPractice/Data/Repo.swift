@@ -52,7 +52,8 @@ final class Repo: TrialSink {
     private func profile(_ r: Row) -> Profile {
         Profile(id: r.str("id"), nickname: r.str("nickname"), avatarId: r.str("avatar_id"), group: r.strN("grp"),
                 ageBand: r.strN("age_band").flatMap(AgeBand.init(rawValue:)), notes: r.str("notes"), settings: parseSettings(r.str("settings")),
-                createdAt: r.long("created_at"), updatedAt: r.long("updated_at"), lastPlayedAt: r.longN("last_played_at"), archivedAt: r.longN("archived_at"))
+                createdAt: r.long("created_at"), updatedAt: r.long("updated_at"), lastPlayedAt: r.longN("last_played_at"), archivedAt: r.longN("archived_at"),
+                theme: r.strN("theme"), lastActiveDay: r.strN("last_active_day"), growthLevel: r.int("growth_level"))
     }
 
     func profiles(includeArchived: Bool = false) -> [Profile] {
@@ -64,10 +65,11 @@ final class Repo: TrialSink {
     func saveProfile(_ p: Profile) {
         let group = p.group?.trimmingCharacters(in: .whitespaces)
         db.exec("""
-            INSERT OR REPLACE INTO profiles (id, nickname, avatar_id, grp, age_band, notes, settings, last_played_at, archived_at, created_at, updated_at, deleted)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+            INSERT OR REPLACE INTO profiles (id, nickname, avatar_id, grp, age_band, notes, settings, last_played_at, archived_at, created_at, updated_at, deleted,
+              theme, last_active_day, growth_level)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
             """, [p.id, p.nickname.trimmingCharacters(in: .whitespaces), p.avatarId, (group?.isEmpty ?? true) ? nil : group, p.ageBand?.rawValue, p.notes,
-                  settingsJson(p.settings), p.lastPlayedAt, p.archivedAt, p.createdAt, clock()])
+                  settingsJson(p.settings), p.lastPlayedAt, p.archivedAt, p.createdAt, clock(), p.theme, p.lastActiveDay, max(p.growthLevel, 0)])
     }
 
     @discardableResult
@@ -92,7 +94,16 @@ final class Repo: TrialSink {
             db.exec("DELETE FROM targets WHERE profile_id = ?", [id])
             db.exec("DELETE FROM custom_items WHERE profile_id = ?", [id])
             db.exec("DELETE FROM reward_state WHERE profile_id = ?", [id])
+            db.exec("DELETE FROM new_words_checks WHERE profile_id = ?", [id])
+            db.exec("DELETE FROM target_history WHERE profile_id = ?", [id])
+            db.exec("DELETE FROM handover_notes WHERE profile_id = ?", [id])
             db.exec("DELETE FROM profiles WHERE id = ?", [id])
+            // A saved session keeps its other children; one with nobody left is removed.
+            for saved in savedSessions() where saved.childIds.contains(id) {
+                let left = saved.childIds.filter { $0 != id }
+                if left.isEmpty { db.exec("DELETE FROM saved_sessions WHERE id = ?", [saved.id]) }
+                else { var c = saved; c.childIds = left; saveSavedSession(c) }
+            }
         }
     }
 
@@ -108,7 +119,8 @@ final class Repo: TrialSink {
         Target(id: r.str("id"), profileId: r.str("profile_id"), soundId: r.str("sound_id"), position: Position(rawValue: r.str("position")) ?? .initial,
                level: Level(rawValue: r.str("level")) ?? .words, promptMode: PromptMode(rawValue: r.str("prompt_mode")) ?? .listenAndCopy,
                carrierStemId: r.strN("carrier_stem_id"), weight: r.int("weight"), excludedSounds: set(r.str("excluded_sounds")),
-               hiddenItemIds: set(r.str("hidden_item_ids")), syllables: Set(set(r.str("syllables")).compactMap { Int($0) }), active: r.bool("active"), startedAt: r.long("started_at"), endedAt: r.longN("ended_at"))
+               hiddenItemIds: set(r.str("hidden_item_ids")), syllables: Set(set(r.str("syllables")).compactMap { Int($0) }), active: r.bool("active"), startedAt: r.long("started_at"), endedAt: r.longN("ended_at"),
+               status: TargetStatus.parse(r.strN("status")), achievedAt: r.longN("achieved_at"), listenFirst: r.bool("listen_first"))
     }
 
     func targets(_ profileId: String) -> [Target] {
@@ -118,10 +130,11 @@ final class Repo: TrialSink {
     func saveTarget(_ t: Target) {
         db.exec("""
             INSERT OR REPLACE INTO targets (id, profile_id, sound_id, position, level, prompt_mode, carrier_stem_id, weight, excluded_sounds,
-              hidden_item_ids, syllables, active, started_at, ended_at, created_at, updated_at, deleted)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+              hidden_item_ids, syllables, active, started_at, ended_at, created_at, updated_at, deleted, status, achieved_at, listen_first)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
             """, [t.id, t.profileId, t.soundId, t.position.rawValue, t.level.rawValue, t.promptMode.rawValue, t.carrierStemId, t.weight,
-                  joined(t.excludedSounds), joined(t.hiddenItemIds), joined(Set(t.syllables.map(String.init))), t.active, t.startedAt, t.endedAt, t.startedAt, clock()])
+                  joined(t.excludedSounds), joined(t.hiddenItemIds), joined(Set(t.syllables.map(String.init))), t.active, t.startedAt, t.endedAt, t.startedAt, clock(),
+                  t.status.rawValue, t.achievedAt, t.listenFirst])
     }
 
     @discardableResult
@@ -219,11 +232,14 @@ final class Repo: TrialSink {
         db.exec("""
             INSERT INTO trials (id, session_id, profile_id, target_id, item_id, custom_item_id, item_text, sound_id, position, level, prompt_mode,
               model_played, repetition_index, is_retry, result, completed_by, presented_at, completed_at, scored_at, score_edited, tz_offset_min,
-              game_id, seat, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              game_id, seat, created_at, updated_at, source, self_check)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, [t.id, t.sessionId, t.profileId, t.targetId, t.itemId, t.customItemId, t.itemText, t.soundId, t.position.rawValue, t.level.rawValue,
                   t.promptMode.rawValue, t.modelPlayed, t.repetitionIndex, t.isRetry, t.result.rawValue, t.completedBy.rawValue, t.presentedAt,
-                  t.completedAt, t.scoredAt, t.scoreEdited, t.tzOffsetMin, t.gameId, t.seat, now, now])
+                  t.completedAt, t.scoredAt, t.scoreEdited, t.tzOffsetMin, t.gameId, t.seat, now, now, t.source.rawValue, t.selfCheck.rawValue])
+        // Keeps "last active day" current for the welcome back and the session planner.
+        db.exec("UPDATE profiles SET last_active_day = ? WHERE id = ? AND (last_active_day IS NULL OR last_active_day < ?)",
+                [t.localDay, t.profileId, t.localDay])
     }
 
     func rescore(trialId: String, result: TrialResult, scoredAt: Int64) {
@@ -239,7 +255,8 @@ final class Repo: TrialSink {
                   repetitionIndex: r.int("repetition_index"), isRetry: r.bool("is_retry"), result: TrialResult(rawValue: r.str("result")) ?? .unscored,
                   completedBy: CompletedBy(rawValue: r.str("completed_by")) ?? .childTap, presentedAt: r.long("presented_at"),
                   completedAt: r.long("completed_at"), scoredAt: r.longN("scored_at"), scoreEdited: r.bool("score_edited"),
-                  tzOffsetMin: r.int("tz_offset_min"), gameId: r.str("game_id"), seat: r.int("seat"))
+                  tzOffsetMin: r.int("tz_offset_min"), gameId: r.str("game_id"), seat: r.int("seat"),
+                  source: TrialSource.parse(r.strN("source")), selfCheck: SelfCheck.parse(r.strN("self_check")))
         }
     }
 
@@ -259,6 +276,86 @@ final class Repo: TrialSink {
     func saveRewards(_ r: RewardState) {
         guard let data = try? JSONEncoder().encode(r) else { return }
         db.exec("INSERT OR REPLACE INTO reward_state (profile_id, data, updated_at) VALUES (?, ?, ?)", [r.profileId, String(decoding: data, as: UTF8.self), clock()])
+    }
+
+    // MARK: new words checks (kept apart from practice trials, never counted in practice accuracy)
+
+    func saveCheckResult(_ r: NewWordsCheckResult) {
+        let now = clock()
+        db.exec("""
+            INSERT OR REPLACE INTO new_words_checks (id, profile_id, target_id, sound_id, position, word, result, completed_at, tz_offset_min, created_at, updated_at, deleted)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+            """, [r.id, r.profileId, r.targetId, r.soundId, r.position.rawValue, r.word, r.result.rawValue, r.completedAt, r.tzOffsetMin, now, now])
+    }
+
+    func checkResults(_ profileId: String) -> [NewWordsCheckResult] {
+        db.query("SELECT * FROM new_words_checks WHERE profile_id = ? AND deleted = 0 ORDER BY completed_at", [profileId]) { r in
+            NewWordsCheckResult(id: r.str("id"), profileId: r.str("profile_id"), targetId: r.str("target_id"), soundId: r.str("sound_id"),
+                                position: Position(rawValue: r.str("position")) ?? .initial, word: r.str("word"),
+                                result: TrialResult(rawValue: r.str("result")) ?? .unscored, completedAt: r.long("completed_at"), tzOffsetMin: r.int("tz_offset_min"))
+        }
+    }
+
+    // MARK: target history
+
+    func addHistory(_ e: TargetHistoryEntry) {
+        let now = clock()
+        db.exec("""
+            INSERT OR REPLACE INTO target_history (id, profile_id, target_id, description, origin, at, tz_offset_min, created_at, updated_at, deleted)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+            """, [e.id, e.profileId, e.targetId, e.description, e.origin.rawValue, e.at, e.tzOffsetMin, now, now])
+    }
+
+    func history(_ profileId: String) -> [TargetHistoryEntry] {
+        db.query("SELECT * FROM target_history WHERE profile_id = ? AND deleted = 0 ORDER BY at", [profileId]) { r in
+            TargetHistoryEntry(id: r.str("id"), profileId: r.str("profile_id"), targetId: r.strN("target_id"), description: r.str("description"),
+                               origin: HistoryOrigin.parse(r.strN("origin")), at: r.long("at"), tzOffsetMin: r.int("tz_offset_min"))
+        }
+    }
+
+    // MARK: handover notes ("Notes for the next adult"); dismissed notes are archived, never deleted
+
+    func saveHandoverNote(_ n: HandoverNote) {
+        db.exec("""
+            INSERT OR REPLACE INTO handover_notes (id, profile_id, text, author, at, tz_offset_min, archived_at, created_at, updated_at, deleted)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+            """, [n.id, n.profileId, String(n.text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(HandoverNote.maxText)),
+                  n.author.trimmingCharacters(in: .whitespaces), n.at, n.tzOffsetMin, n.archivedAt, n.at, clock()])
+    }
+
+    func handoverNotes(_ profileId: String, includeArchived: Bool = false) -> [HandoverNote] {
+        db.query("SELECT * FROM handover_notes WHERE profile_id = ? AND deleted = 0 \(includeArchived ? "" : "AND archived_at IS NULL") ORDER BY at DESC", [profileId]) { r in
+            HandoverNote(id: r.str("id"), profileId: r.str("profile_id"), text: r.str("text"), author: r.str("author"), at: r.long("at"),
+                         tzOffsetMin: r.int("tz_offset_min"), archivedAt: r.longN("archived_at"))
+        }
+    }
+
+    // MARK: saved sessions (session planner)
+
+    func savedSessions() -> [SavedSession] {
+        db.query("SELECT * FROM saved_sessions WHERE deleted = 0 ORDER BY name COLLATE NOCASE") { r in
+            SavedSession(id: r.str("id"), name: r.str("name"), childIds: r.str("child_ids").split(separator: ",").map(String.init).filter { !$0.isEmpty },
+                         gameId: r.str("game_id"))
+        }
+    }
+
+    func saveSavedSession(_ s: SavedSession) {
+        let now = clock()
+        let created = db.query("SELECT created_at FROM saved_sessions WHERE id = ?", [s.id]) { $0.long("created_at") }.first ?? now
+        db.exec("""
+            INSERT OR REPLACE INTO saved_sessions (id, name, child_ids, game_id, created_at, updated_at, deleted) VALUES (?, ?, ?, ?, ?, ?, 0)
+            """, [s.id, String(s.name.trimmingCharacters(in: .whitespaces).prefix(SavedSession.maxName)),
+                  s.childIds.prefix(SavedSession.maxChildren).joined(separator: ","), s.gameId, created, now])
+    }
+
+    func deleteSavedSession(_ id: String) { db.exec("UPDATE saved_sessions SET deleted = 1, updated_at = ? WHERE id = ?", [clock(), id]) }
+
+    // MARK: grown-up settings (device-wide)
+
+    func adultSettings() -> AdultSettings { AdultSettings.fromMap { setting($0) } }
+
+    func saveAdultSettings(_ a: AdultSettings) {
+        db.transaction { for (k, v) in a.toMap() { setSetting(k, v) } }
     }
 
     // MARK: entitlements and content packs
@@ -283,7 +380,8 @@ final class Repo: TrialSink {
     /// SET-12: delete all data on this device.
     func deleteEverything() {
         db.transaction {
-            for t in ["trials", "session_players", "sessions", "targets", "custom_items", "reward_state", "profiles", "device_settings"] {
+            for t in ["trials", "session_players", "sessions", "targets", "custom_items", "reward_state", "profiles", "device_settings",
+                      "new_words_checks", "target_history", "handover_notes", "saved_sessions"] {
                 db.exec("DELETE FROM \(t)")
             }
         }

@@ -41,7 +41,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
             "scoringButtons" to s.scoringButtons.code, "writtenWord" to s.writtenWord, "calmMode" to s.calmMode,
             "voiceVolume" to s.voiceVolume.toDouble(), "effectsVolume" to s.effectsVolume.toDouble(),
             "musicVolume" to s.musicVolume.toDouble(), "reviewThreshold" to s.reviewThreshold,
-            "voiceTrigger" to s.voiceTrigger, "recordPlayback" to s.recordPlayback,
+            "voiceTrigger" to s.voiceTrigger, "recordPlayback" to s.recordPlayback, "childSelfCheck" to s.childSelfCheck,
         ),
     )
 
@@ -58,6 +58,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
             voiceVolume = n("voiceVolume")?.toFloat() ?: d.voiceVolume, effectsVolume = n("effectsVolume")?.toFloat() ?: d.effectsVolume,
             musicVolume = n("musicVolume")?.toFloat() ?: d.musicVolume, reviewThreshold = n("reviewThreshold")?.toInt() ?: d.reviewThreshold,
             voiceTrigger = m["voiceTrigger"] as? Boolean ?: d.voiceTrigger, recordPlayback = m["recordPlayback"] as? Boolean ?: d.recordPlayback,
+            childSelfCheck = m["childSelfCheck"] as? Boolean ?: d.childSelfCheck,
         )
     }
 
@@ -65,6 +66,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
         id = str("id"), nickname = str("nickname"), avatarId = str("avatar_id"), group = strN("grp"),
         ageBand = AgeBand.parse(strN("age_band")), notes = str("notes"), settings = parseSettings(str("settings")),
         createdAt = long("created_at"), updatedAt = long("updated_at"), lastPlayedAt = longN("last_played_at"), archivedAt = longN("archived_at"),
+        theme = strN("theme"), lastActiveDay = strN("last_active_day"), growthLevel = int("growth_level"),
     )
 
     fun profiles(includeArchived: Boolean = false): List<Profile> =
@@ -78,6 +80,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
             put("id", p.id); put("nickname", p.nickname.trim()); put("avatar_id", p.avatarId); put("grp", p.group?.trim()?.ifEmpty { null })
             put("age_band", p.ageBand?.code); put("notes", p.notes); put("settings", settingsJson(p.settings.clamped()))
             put("last_played_at", p.lastPlayedAt); put("archived_at", p.archivedAt); put("created_at", p.createdAt); put("updated_at", now); put("deleted", 0)
+            put("theme", p.theme); put("last_active_day", p.lastActiveDay); put("growth_level", p.growthLevel.coerceAtLeast(0))
         }
         db.insertWithOnConflict("profiles", null, v, SQLiteDatabase.CONFLICT_REPLACE)
     }
@@ -108,7 +111,16 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
         execSQL("DELETE FROM targets WHERE profile_id = ?", arrayOf(id))
         execSQL("DELETE FROM custom_items WHERE profile_id = ?", arrayOf(id))
         execSQL("DELETE FROM reward_state WHERE profile_id = ?", arrayOf(id))
+        execSQL("DELETE FROM new_words_checks WHERE profile_id = ?", arrayOf(id))
+        execSQL("DELETE FROM target_history WHERE profile_id = ?", arrayOf(id))
+        execSQL("DELETE FROM handover_notes WHERE profile_id = ?", arrayOf(id))
         execSQL("DELETE FROM profiles WHERE id = ?", arrayOf(id))
+        // A saved session keeps its other children; one with nobody left is removed.
+        for (saved in savedSessions()) {
+            if (id !in saved.childIds) continue
+            val left = saved.childIds - id
+            if (left.isEmpty()) execSQL("DELETE FROM saved_sessions WHERE id = ?", arrayOf(saved.id)) else saveSavedSession(saved.copy(childIds = left))
+        }
     }
 
     /** RPT-08: clear history before a date (local day, exclusive). */
@@ -124,6 +136,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
         weight = int("weight"), excludedSounds = str("excluded_sounds").set(), hiddenItemIds = str("hidden_item_ids").set(),
         syllables = str("syllables").set().mapNotNull { it.toIntOrNull() }.toSet(),
         active = bool("active"), startedAt = long("started_at"), endedAt = longN("ended_at"),
+        status = TargetStatus.parse(strN("status")), achievedAt = longN("achieved_at"), listenFirst = bool("listen_first"),
     )
 
     fun targets(profileId: String): List<Target> =
@@ -137,6 +150,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
             put("weight", t.weight); put("excluded_sounds", t.excludedSounds.joined()); put("hidden_item_ids", t.hiddenItemIds.joined())
             put("syllables", t.syllables.map { it.toString() }.toSet().joined())
             put("active", t.active.i()); put("started_at", t.startedAt); put("ended_at", t.endedAt)
+            put("status", t.status.code); put("achieved_at", t.achievedAt); put("listen_first", t.listenFirst.i())
             put("created_at", t.startedAt); put("updated_at", now); put("deleted", 0)
         }
         db.insertWithOnConflict("targets", null, v, SQLiteDatabase.CONFLICT_REPLACE)
@@ -217,8 +231,14 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
             put("is_retry", trial.isRetry.i()); put("result", trial.result.code); put("completed_by", trial.completedBy.code)
             put("presented_at", trial.presentedAt); put("completed_at", trial.completedAt); put("scored_at", trial.scoredAt)
             put("score_edited", trial.scoreEdited.i()); put("tz_offset_min", trial.tzOffsetMin); put("game_id", trial.gameId)
-            put("seat", trial.seat); put("created_at", now); put("updated_at", now)
+            put("seat", trial.seat); put("source", trial.source.code); put("self_check", trial.selfCheck.code)
+            put("created_at", now); put("updated_at", now)
         })
+        // Keeps "last active day" current for the welcome back and the session planner.
+        db.execSQL(
+            "UPDATE profiles SET last_active_day = ? WHERE id = ? AND (last_active_day IS NULL OR last_active_day < ?)",
+            arrayOf<Any>(trial.localDay, trial.profileId, trial.localDay),
+        )
     }
 
     override fun rescore(trialId: String, result: Result, scoredAt: Long) =
@@ -232,6 +252,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
             repetitionIndex = int("repetition_index"), isRetry = bool("is_retry"), result = Result.parse(str("result")),
             completedBy = CompletedBy.parse(str("completed_by")), presentedAt = long("presented_at"), completedAt = long("completed_at"),
             scoredAt = longN("scored_at"), scoreEdited = bool("score_edited"), tzOffsetMin = int("tz_offset_min"), gameId = str("game_id"), seat = int("seat"),
+            source = TrialSource.parse(strN("source")), selfCheck = SelfCheck.parse(strN("self_check")),
         )
     }
 
@@ -271,6 +292,83 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    // ---- new words checks (kept apart from practice trials, never counted in practice accuracy)
+    fun saveCheckResult(r: NewWordsCheckResult) {
+        val now = clock()
+        db.insertWithOnConflict("new_words_checks", null, ContentValues().apply {
+            put("id", r.id); put("profile_id", r.profileId); put("target_id", r.targetId); put("sound_id", r.soundId)
+            put("position", r.position.code); put("word", r.word); put("result", r.result.code); put("completed_at", r.completedAt)
+            put("tz_offset_min", r.tzOffsetMin); put("created_at", now); put("updated_at", now); put("deleted", 0)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun checkResults(profileId: String): List<NewWordsCheckResult> =
+        query("SELECT * FROM new_words_checks WHERE profile_id = ? AND deleted = 0 ORDER BY completed_at", profileId) {
+            NewWordsCheckResult(
+                id = str("id"), profileId = str("profile_id"), targetId = str("target_id"), soundId = str("sound_id"),
+                position = Position.parse(str("position")), word = str("word"), result = Result.parse(str("result")),
+                completedAt = long("completed_at"), tzOffsetMin = int("tz_offset_min"),
+            )
+        }
+
+    // ---- target history
+    fun addHistory(e: TargetHistoryEntry) {
+        val now = clock()
+        db.insertWithOnConflict("target_history", null, ContentValues().apply {
+            put("id", e.id); put("profile_id", e.profileId); put("target_id", e.targetId); put("description", e.description)
+            put("origin", e.origin.code); put("at", e.at); put("tz_offset_min", e.tzOffsetMin)
+            put("created_at", now); put("updated_at", now); put("deleted", 0)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun history(profileId: String): List<TargetHistoryEntry> =
+        query("SELECT * FROM target_history WHERE profile_id = ? AND deleted = 0 ORDER BY at", profileId) {
+            TargetHistoryEntry(
+                id = str("id"), profileId = str("profile_id"), targetId = strN("target_id"), description = str("description"),
+                origin = HistoryOrigin.parse(str("origin")), at = long("at"), tzOffsetMin = int("tz_offset_min"),
+            )
+        }
+
+    // ---- handover notes ("Notes for the next adult"); dismissed notes are archived, never deleted
+    fun saveHandoverNote(n: HandoverNote) {
+        val now = clock()
+        db.insertWithOnConflict("handover_notes", null, ContentValues().apply {
+            put("id", n.id); put("profile_id", n.profileId); put("text", n.text.trim().take(HandoverNote.MAX_TEXT)); put("author", n.author.trim())
+            put("at", n.at); put("tz_offset_min", n.tzOffsetMin); put("archived_at", n.archivedAt)
+            put("created_at", n.at); put("updated_at", now); put("deleted", 0)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun handoverNotes(profileId: String, includeArchived: Boolean = false): List<HandoverNote> = query(
+        "SELECT * FROM handover_notes WHERE profile_id = ? AND deleted = 0 ${if (includeArchived) "" else "AND archived_at IS NULL"} ORDER BY at DESC", profileId,
+    ) {
+        HandoverNote(
+            id = str("id"), profileId = str("profile_id"), text = str("text"), author = str("author"), at = long("at"),
+            tzOffsetMin = int("tz_offset_min"), archivedAt = longN("archived_at"),
+        )
+    }
+
+    // ---- saved sessions (session planner)
+    fun savedSessions(): List<SavedSession> = query("SELECT * FROM saved_sessions WHERE deleted = 0 ORDER BY name COLLATE NOCASE") {
+        SavedSession(str("id"), str("name"), str("child_ids").split(',').filter { it.isNotBlank() }, str("game_id"))
+    }
+
+    fun saveSavedSession(s: SavedSession) {
+        val now = clock()
+        val created = query("SELECT created_at FROM saved_sessions WHERE id = ?", s.id) { long("created_at") }.firstOrNull() ?: now
+        db.insertWithOnConflict("saved_sessions", null, ContentValues().apply {
+            put("id", s.id); put("name", s.name.trim().take(SavedSession.MAX_NAME)); put("child_ids", s.childIds.take(SavedSession.MAX_CHILDREN).joinToString(","))
+            put("game_id", s.gameId); put("created_at", created); put("updated_at", now); put("deleted", 0)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun deleteSavedSession(id: String) = db.execSQL("UPDATE saved_sessions SET deleted = 1, updated_at = ? WHERE id = ?", arrayOf<Any>(clock(), id))
+
+    // ---- grown-up settings (device-wide)
+    fun adultSettings(): AdultSettings = AdultSettings.fromMap { setting(it) }
+
+    fun saveAdultSettings(a: AdultSettings) = db.transaction { for ((k, v) in a.toMap()) setSetting(k, v) }
+
     // ---- entitlements and content packs
     fun entitlements(): List<Entitlement> =
         query("SELECT * FROM entitlements WHERE deleted = 0") { Entitlement(str("type"), str("source"), longN("valid_until")) }
@@ -292,7 +390,10 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
 
     /** SET-12: delete all data on this device. */
     fun deleteEverything() = db.transaction {
-        for (t in listOf("trials", "session_players", "sessions", "targets", "custom_items", "reward_state", "profiles", "device_settings")) execSQL("DELETE FROM $t")
+        for (t in listOf(
+            "trials", "session_players", "sessions", "targets", "custom_items", "reward_state", "profiles", "device_settings",
+            "new_words_checks", "target_history", "handover_notes", "saved_sessions",
+        )) execSQL("DELETE FROM $t")
     }
 
     private inline fun <T> SQLiteDatabase.transaction(block: SQLiteDatabase.() -> T): T {
