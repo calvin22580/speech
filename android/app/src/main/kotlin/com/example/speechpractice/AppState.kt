@@ -49,6 +49,8 @@ sealed interface Screen {
     data object SessionPlanner : Screen { override val child = false }
     /** Practice away from the screen for one child: word hunts, routine cards, the fridge sheet and "Log it". */
     data class Away(val profileId: String) : Screen { override val child = false }
+    /** The weekly summary for parents: the 7 days ending [toDay], or ending today when null. */
+    data class WeeklySummary(val profileId: String, val toDay: String?) : Screen { override val child = false }
 }
 
 /** What a finished or quit game hands the reward screen. */

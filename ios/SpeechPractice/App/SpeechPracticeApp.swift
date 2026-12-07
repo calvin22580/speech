@@ -78,6 +78,7 @@ struct RootView: View {
         case .coachingCards: CoachingCardsScreen()
         case .sessionPlanner: SessionPlannerScreen()
         case .away(let p): AwayScreen(profileId: p)
+        case .weeklySummary(let p, let day): WeeklySummaryScreen(profileId: p, toDay: day)
         }
     }
 

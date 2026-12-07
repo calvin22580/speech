@@ -70,6 +70,7 @@ fun AdultHomeScreen(app: AppState) {
                 for (g in groups) Chip(g, groupFilter == g) { groupFilter = g }
             }
             TherapistNoteCards(app, profiles)
+            WeeklySummaryCards(app, profiles)
             SuggestionCards(app, profiles)
             AwaySection(app, profiles)
             SectionTitle("Children")
@@ -664,6 +665,13 @@ fun DeviceSettingsScreen(app: AppState) {
                 }
             }
             if (reminderRefused) Help("Notifications are switched off for this app. Allow them in the device's Settings, then choose a time again.")
+
+            SectionTitle("Weekly summary")
+            Help("A short, friendly summary of each child's week appears on the grown-ups' home screen on this day. It is also on each child's Progress page at any time.")
+            val summaryDay = remember(v) { app.repo.adultSettings().weeklySummaryDay }
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                for (d in 0..6) Chip(WeeklySummary.DAY_NAMES[d].take(3), summaryDay == d) { app.repo.setSetting(AdultSettings.SUMMARY_DAY, d.toString()); app.changed() }
+            }
 
             SectionTitle("Switching player")
             Row {

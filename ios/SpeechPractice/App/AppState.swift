@@ -47,6 +47,8 @@ enum Screen: Hashable {
     case sessionPlanner
     /// Practice away from the screen for one child: word hunts, routine cards, the fridge sheet and "Log it".
     case away(String)
+    /// The weekly summary for parents: the 7 days ending on the day given, or ending today when nil.
+    case weeklySummary(String, String?)
 
     var child: Bool {
         switch self {

@@ -254,3 +254,16 @@ Built one step at a time in the order the brief gives. Decisions made on Calvin'
 - **Session planner:** "last session" on the planner now counts game sessions only, so a log or a new words check doesn't make a child look up to date.
 - **Not done:** no undo for a log (a wrong one can be removed with "clear history before a date"), and own words added by the grown-up are not used in these activities yet.
 - **Data:** no database change. Logs use the step 1 `source` field and a session per log, so reports can show each activity once.
+
+### Step 7: weekly summary for parents
+
+- **When it shows:** a "This week" card for each child on the grown-ups' home screen on the chosen day (Sunday unless changed in Settings, Weekly summary). It stays until the grown-up taps "See the summary" or "Not now", or the next week's replaces it, so a parent who opens the app on Monday still sees Sunday's. It only appears for a child who had practised by then. "Weekly summary for parents" on each child's Progress page shows the 7 days up to today at any time.
+- **The week:** the 7 days ending on the summary day, compared with the 7 days before.
+- **Words and days:** every word practised, in the app and logged away from the screen.
+- **Accuracy:** for each current talking sound with scored practice in either week, "/k/ at the start of words" then "Last week 45% → this week 62%" on the next line (% Correct, in-app scored practice only, as in the reports). If it went down, the line is followed by "Accuracy varies from week to week; keep practising." and nothing else is said about it. Listening games are left out of this section; their results stay on the Progress page.
+- **New words check:** the latest check up to the end of the week, with its date, even if it was in an earlier week.
+- **Rewards this week:** stars (one for every word and check word), stickers (game stickers worked out from finished games, at most three a day as the game rule gives, plus the daily goal sticker), new vehicles, and new dress-up items. The app doesn't keep a date for each sticker, so stickers are counted from the games finished that week rather than read back.
+- **Idea to try:** one away-from-the-screen activity from step 6 (a word hunt where there is one, otherwise a routine card sentence), the same for the whole week.
+- **Wording:** positive and factual. A week with no practice says "No practice this week. A few minutes together, whenever suits you, is a great start." The page ends with "This is a practice tool, not an assessment."
+- **Sharing:** "Share as a picture" (a PNG, 1080 pixels wide, for messages) and "Share as a PDF" (one A4 page). Both use the first name only (the first word of the child's name on the device) and nothing else that identifies the child.
+- **Data:** no database change. The day uses the step 1 "weekly summary day" setting; each child's last seen week is kept as a device setting.

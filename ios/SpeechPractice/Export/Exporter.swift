@@ -61,6 +61,13 @@ enum Exporter {
         }
     }
 
+    /// A picture (PNG) through the share sheet, for example the weekly summary.
+    static func shareImage(_ image: UIImage, fileName: String) {
+        guard let png = image.pngData() else { return }
+        let url = dir().appendingPathComponent(fileName)
+        if (try? png.write(to: url, options: .completeFileProtection)) != nil { share([url]) } else { share([image]) }
+    }
+
     /// Plain text through the share sheet (mail, messages), for example a progress summary for the therapist.
     static func shareText(_ text: String) { share([text]) }
 

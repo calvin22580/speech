@@ -272,6 +272,12 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
         )
     }
 
+    /** The local day of a child's first practice of any kind, or null if they haven't practised yet. */
+    fun firstPracticeDay(profileId: String): String? =
+        query("SELECT completed_at, tz_offset_min FROM trials WHERE profile_id = ? AND deleted = 0 ORDER BY completed_at LIMIT 1", profileId) {
+            Dates.localDay(long("completed_at"), int("tz_offset_min"))
+        }.firstOrNull()
+
     /** Trials today for the daily goal, counted in SQL so the hub stays fast with large histories. */
     fun trialsSince(profileId: String, sinceMs: Long): Int =
         query("SELECT COUNT(*) AS n FROM trials WHERE profile_id = ? AND completed_at >= ? AND deleted = 0", profileId, sinceMs.toString()) { int("n") }.first()

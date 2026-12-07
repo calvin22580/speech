@@ -44,6 +44,7 @@ struct AdultHomeScreen: View {
                 .padding(.top, 8)
             }
             TherapistNoteCards(profiles: profiles)
+            WeeklySummaryCards(profiles: profiles)
             SuggestionCards(profiles: profiles)
             AwaySection(profiles: profiles)
             SectionTitle("Children")
@@ -864,6 +865,20 @@ struct DeviceSettingsScreen: View {
                 }
             }
             if reminderRefused { HelpText("Notifications are switched off for this app. Allow them in the device's Settings, then choose a time again.") }
+
+            SectionTitle("Weekly summary")
+            HelpText("A short, friendly summary of each child's week appears on the grown-ups' home screen on this day. It is also on each child's Progress page at any time.")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    let summaryDay = app.repo.adultSettings().weeklySummaryDay
+                    ForEach(0..<7, id: \.self) { d in
+                        Chip(String(WeeklySummary.dayNames[d].prefix(3)), summaryDay == d) {
+                            app.repo.setSetting(AdultSettings.summaryDayKey, String(d))
+                            app.changed()
+                        }
+                    }
+                }
+            }
 
             SectionTitle("Switching player")
             HStack {

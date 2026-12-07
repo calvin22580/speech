@@ -117,6 +117,9 @@ fun ProgressScreen(app: AppState, profileId: String) {
             }
             SwitchRow("Scored sessions only", scoredOnly, { scoredOnly = it })
             MetaText("$from to $to · ${trials.size} words practised · ${Stats.sessions(trials)} sessions · ${Stats.practiceDays(trials)} practice days")
+            OutlinedButton(onClick = { app.go(Screen.WeeklySummary(profileId, null)) }, modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp)) {
+                Text("Weekly summary for parents")
+            }
 
             // RPT-02: practice volume against the daily goal (last 7 days)
             SectionTitle("Practice this week")

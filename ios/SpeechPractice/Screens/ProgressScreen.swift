@@ -89,6 +89,7 @@ struct ProgressScreen: View {
         AdultScaffold(title: "Progress: \(profile.nickname)", onBack: { app.back() }) {
             filters(targets: targets)
             MetaText("\(from) to \(to) · \(trials.count) words practised · \(Stats.sessions(trials)) sessions · \(Stats.practiceDays(trials)) practice days")
+            Button("Weekly summary for parents") { app.go(.weeklySummary(profileId, nil)) }.buttonStyle(.bordered).frame(minHeight: 48).padding(.top, 6)
 
             // RPT-02: practice volume against the daily goal (last 7 days)
             SectionTitle("Practice this week")

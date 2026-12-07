@@ -56,6 +56,12 @@ object Exporter {
         }
     }
 
+    /** A picture (PNG) through the share sheet, for example the weekly summary. */
+    fun shareImage(context: Context, png: ByteArray, fileName: String, title: String) {
+        val file = File(dir(context), fileName).apply { writeBytes(png) }
+        share(context, listOf(file), "image/png", title = title)
+    }
+
     /** Plain text through the share sheet (email, messages), for example a progress summary for the therapist. */
     fun shareText(context: Context, subject: String, text: String, title: String) {
         val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, text)
