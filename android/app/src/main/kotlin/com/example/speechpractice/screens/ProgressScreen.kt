@@ -133,7 +133,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
                 val c = Stats.counts(tt)
                 CardBox {
                     Text(ReportHtml.targetLabel(app.pack, t), fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    MetaText(ReportHtml.levelName(t.level) + " · " + modeName(t.promptMode) + if (!t.active) " · ended" else "")
+                    MetaText(ReportHtml.levelName(t.level) + " · " + modeName(t.promptMode) + if (t.status == TargetStatus.ACHIEVED) " · achieved" else if (!t.active) " · ended" else "")
                     if (c.total == 0) Help("No practice in this period.")
                     else {
                         Row(Modifier.padding(vertical = 6.dp)) {

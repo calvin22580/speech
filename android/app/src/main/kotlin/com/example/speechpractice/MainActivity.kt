@@ -84,6 +84,8 @@ fun Route(app: AppState, screen: Screen) {
         Screen.SessionPlanner -> SessionPlannerScreen(app)
         is Screen.Away -> AwayScreen(app, screen.profileId)
         is Screen.WeeklySummary -> WeeklySummaryScreen(app, screen.profileId, screen.toDay)
+        is Screen.Certificates -> CertificatesScreen(app, screen.profileId)
+        is Screen.Certificate -> CertificateScreen(app, screen.profileId, screen.certId)
     }
 }
 

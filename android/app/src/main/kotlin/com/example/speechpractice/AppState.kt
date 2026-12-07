@@ -51,6 +51,10 @@ sealed interface Screen {
     data class Away(val profileId: String) : Screen { override val child = false }
     /** The weekly summary for parents: the 7 days ending [toDay], or ending today when null. */
     data class WeeklySummary(val profileId: String, val toDay: String?) : Screen { override val child = false }
+    /** All of one child's certificates (vehicles, caterpillars, sounds marked as achieved). */
+    data class Certificates(val profileId: String) : Screen { override val child = false }
+    /** One certificate, to print or share. [certId] is a Certificates.Certificate id. */
+    data class Certificate(val profileId: String, val certId: String) : Screen { override val child = false }
 }
 
 /** What a finished or quit game hands the reward screen. */

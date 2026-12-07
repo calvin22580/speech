@@ -19,8 +19,10 @@ enum Exporter {
     }
 
     /// `text` goes with the file as the message (for example a setup code); `footer` is printed at the foot of every page.
-    static func sharePdf(html: String, fileName: String, text: String? = nil, footer: String = ReportHtml.disclaimer, onDone: @escaping (Bool) -> Void) {
-        PdfMaker.make(html: html, footer: footer) { data in
+    /// `landscape` turns the page sideways (certificates); an empty footer leaves the foot of the page blank.
+    static func sharePdf(html: String, fileName: String, text: String? = nil, footer: String = ReportHtml.disclaimer, landscape: Bool = false,
+                         onDone: @escaping (Bool) -> Void) {
+        PdfMaker.make(html: html, footer: footer, landscape: landscape) { data in
             guard let data else { onDone(false); return }
             let url = dir().appendingPathComponent(fileName)
             do {
@@ -46,13 +48,14 @@ enum Exporter {
         if !urls.isEmpty { share(urls) }
     }
 
-    static func print(html: String, jobName: String, footer: String = ReportHtml.disclaimer, onDone: @escaping (Bool) -> Void) {
+    static func print(html: String, jobName: String, footer: String = ReportHtml.disclaimer, landscape: Bool = false, onDone: @escaping (Bool) -> Void) {
         guard UIPrintInteractionController.isPrintingAvailable else { onDone(false); return }
-        PdfMaker.make(html: html, footer: footer) { data in
+        PdfMaker.make(html: html, footer: footer, landscape: landscape) { data in
             guard let data else { onDone(false); return }
             let info = UIPrintInfo(dictionary: nil)
             info.jobName = jobName
             info.outputType = .general
+            if landscape { info.orientation = .landscape }
             let pc = UIPrintInteractionController.shared
             pc.printInfo = info
             pc.printingItem = data
@@ -98,19 +101,21 @@ private final class PdfMaker: NSObject, WKNavigationDelegate {
     private let web: WKWebView
     private let onDone: (Data?) -> Void
     private let footer: String
+    private let landscape: Bool
 
-    private init(footer: String, onDone: @escaping (Data?) -> Void) {
+    private init(footer: String, landscape: Bool, onDone: @escaping (Data?) -> Void) {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
-        web = WKWebView(frame: CGRect(x: 0, y: 0, width: 595, height: 842), configuration: config)
+        web = WKWebView(frame: landscape ? CGRect(x: 0, y: 0, width: 842, height: 595) : CGRect(x: 0, y: 0, width: 595, height: 842), configuration: config)
         self.onDone = onDone
         self.footer = footer
+        self.landscape = landscape
         super.init()
         web.navigationDelegate = self
     }
 
-    static func make(html: String, footer: String = ReportHtml.disclaimer, onDone: @escaping (Data?) -> Void) {
-        let m = PdfMaker(footer: footer, onDone: onDone)
+    static func make(html: String, footer: String = ReportHtml.disclaimer, landscape: Bool = false, onDone: @escaping (Data?) -> Void) {
+        let m = PdfMaker(footer: footer, landscape: landscape, onDone: onDone)
         active.insert(m)
         m.web.loadHTMLString(html, baseURL: nil)
     }
@@ -134,13 +139,14 @@ private final class PdfMaker: NSObject, WKNavigationDelegate {
     }
 
     private func render() -> Data? {
-        let paper = CGRect(x: 0, y: 0, width: 595.2, height: 841.8) // A4 in points
+        // A4 in points, upright or (certificates) sideways.
+        let paper = landscape ? CGRect(x: 0, y: 0, width: 841.8, height: 595.2) : CGRect(x: 0, y: 0, width: 595.2, height: 841.8)
         let renderer = FooterRenderer()
         renderer.footerText = footer
-        renderer.footerHeight = 40
+        renderer.footerHeight = footer.isEmpty ? 0 : 40
         renderer.addPrintFormatter(web.viewPrintFormatter(), startingAtPageAt: 0)
         renderer.setValue(NSValue(cgRect: paper), forKey: "paperRect")
-        renderer.setValue(NSValue(cgRect: paper.insetBy(dx: 40, dy: 42)), forKey: "printableRect")
+        renderer.setValue(NSValue(cgRect: footer.isEmpty ? paper.insetBy(dx: 28, dy: 28) : paper.insetBy(dx: 40, dy: 42)), forKey: "printableRect")
         let pages = renderer.numberOfPages
         guard pages > 0 else { return nil }
         let data = NSMutableData()
@@ -159,6 +165,7 @@ private final class FooterRenderer: UIPrintPageRenderer {
     var footerText = ReportHtml.disclaimer
 
     override func drawFooterForPage(at pageIndex: Int, in footerRect: CGRect) {
+        if footerText.isEmpty { return }
         let style = NSMutableParagraphStyle()
         style.alignment = .center
         let attrs: [NSAttributedString.Key: Any] = [

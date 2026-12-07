@@ -230,7 +230,7 @@ struct ProgressScreen: View {
         let threshold = profile.settings.reviewThreshold
         return CardBox {
             Text(ReportHtml.targetLabel(app.pack, t)).font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink)
-            MetaText(ReportHtml.levelName(t.level) + " · " + modeName(t.promptMode) + (t.active ? "" : " · ended"))
+            MetaText(ReportHtml.levelName(t.level) + " · " + modeName(t.promptMode) + (t.status == .achieved ? " · achieved" : t.active ? "" : " · ended"))
             if c.total == 0 {
                 HelpText("No practice in this period.")
             } else {

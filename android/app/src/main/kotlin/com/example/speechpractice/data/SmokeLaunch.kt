@@ -12,6 +12,7 @@ import com.example.speechpractice.core.Result
 import com.example.speechpractice.core.ScoringMode
 import com.example.speechpractice.core.Session
 import com.example.speechpractice.core.Trial
+import com.example.speechpractice.screens.markAchieved
 
 /**
  * Debug builds only: opens one screen straight away, with a demo child, so the smoke test on CI can launch every
@@ -54,6 +55,8 @@ fun AppState.openForSmokeTest(name: String) {
         name == "away" -> listOf(who, adult, Screen.Away(demo.id))
         name == "summary" -> listOf(who, adult, detail, Screen.Progress(demo.id), Screen.WeeklySummary(demo.id, null))
         name == "nextstep" -> { addReadySessions(demo, target); listOf(who, adult) }
+        name == "certificates" -> { addAchievedSound(demo); listOf(who, adult, detail, Screen.Certificates(demo.id)) }
+        name == "certificate" -> listOf(who, adult, detail, Screen.Certificates(demo.id), Screen.Certificate(demo.id, "ach:" + addAchievedSound(demo)))
         name == "session" -> {
             // A saved session so the screenshot shows the saved list and the one-tap button on the home screen.
             if (repo.savedSessions().isEmpty()) repo.saveSavedSession(com.example.speechpractice.core.SavedSession(repo.newId(), "Tuesday Group A", listOf(demo.id), "ladder"))
@@ -113,4 +116,21 @@ private fun AppState.addReadySessions(demo: com.example.speechpractice.core.Prof
         }
     }
     repo.importHistory(sessions, trials)
+}
+
+/**
+ * "certificates": a second sound for the demo child, marked as achieved, so the Achieved list and its certificate show.
+ * The demo child's first sound is left as it is for the other screens. Returns the achieved sound's id.
+ */
+private fun AppState.addAchievedSound(demo: com.example.speechpractice.core.Profile): String {
+    val targets = repo.targets(demo.id)
+    targets.firstOrNull { it.status == com.example.speechpractice.core.TargetStatus.ACHIEVED }?.let { return it.id }
+    val sound = listOf("s", "t", "f", "m").first { s -> targets.none { it.soundId == s } }
+    val now = System.currentTimeMillis()
+    val t = com.example.speechpractice.core.Target(
+        repo.newId(), demo.id, sound, com.example.speechpractice.core.Position.INITIAL, com.example.speechpractice.core.Level.WORDS,
+        com.example.speechpractice.core.PromptMode.LISTEN_AND_COPY, startedAt = now - 30L * 86_400_000L, active = false,
+    )
+    repo.saveTarget(t)
+    return markAchieved(demo.id, t).removePrefix("ach:")
 }

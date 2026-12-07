@@ -209,7 +209,8 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
 
             SectionTitle("Sounds – Production (${active.size} of ${Target.MAX_ACTIVE} active)")
             if (targets.isEmpty()) Help("No sounds yet. Add one so ${profile.nickname} can play.")
-            for (t in targets) {
+            // Sounds marked as achieved are listed in their own section below (Update Brief 4, 2.10).
+            for (t in targets.filter { it.status != TargetStatus.ACHIEVED }) {
                 CardBox(onClick = { app.go(Screen.TargetEditor(profileId, t.id)) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -229,6 +230,8 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
                 if (active.isNotEmpty() && others.isNotEmpty()) OutlinedButton(onClick = { copying = true }) { Text("Copy sounds to…") }
             }
             OutlinedButton(onClick = { app.go(Screen.CustomWords(profileId)) }, modifier = Modifier.padding(top = 8.dp)) { Text("Own words and pictures") }
+
+            AchievedSection(app, profile, targets) { message = it }
 
             ListeningSettings(app, profile)
 
@@ -414,6 +417,7 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
     // Start from what was saved, or from the ticks for the child's age (4–5: one and two syllables).
     var lengths by remember { mutableStateOf(existing?.syllables?.ifEmpty { null } ?: if (profile.ageBand == AgeBand.YOUNG) setOf(1, 2) else setOf(1, 2, 3, 4)) }
     var confirmReplace by remember { mutableStateOf(false) }
+    var confirmAchieved by remember { mutableStateOf(false) }
     var showExcluded by remember { mutableStateOf(existing?.excludedSounds?.isNotEmpty() == true) }
 
     val def = sound?.let { app.pack.soundById[it] }
@@ -538,8 +542,19 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
             if (existing != null) OutlinedButton(onClick = {
                 if (existing.active) { app.repo.setTargetActive(existing, false); app.changed() }; app.back()
             }, modifier = Modifier.padding(top = 8.dp)) { Text("Stop practising this sound") }
+            // Update Brief 4, 2.10: the sound moves to the Achieved list, keeps all its practice, and gets a certificate.
+            if (existing != null && existing.status == TargetStatus.ACTIVE) OutlinedButton(onClick = { confirmAchieved = true }, modifier = Modifier.padding(top = 8.dp)) {
+                Text("Mark this sound as achieved")
+            }
         }
     }
+    if (confirmAchieved && existing != null) AlertDialog(
+        onDismissRequest = { confirmAchieved = false },
+        title = { Text("Mark as achieved?") },
+        text = { Text("${ReportHtml.targetLabel(app.pack, existing)} moves to the Achieved list on ${profile.nickname}'s page and stops coming up in games. All its practice stays in Progress, and you can practise it again at any time. Next, you can print or share a certificate.") },
+        confirmButton = { Button(onClick = { confirmAchieved = false; app.replace(Screen.Certificate(profileId, app.markAchieved(profileId, existing))) }) { Text("Mark as achieved") } },
+        dismissButton = { TextButton(onClick = { confirmAchieved = false }) { Text("Cancel") } },
+    )
     if (confirmReplace) AlertDialog(
         onDismissRequest = { confirmReplace = false },
         title = { Text("Start a new target?") },

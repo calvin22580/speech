@@ -47,6 +47,8 @@ extension AppState {
         case "away": stack = [who, adult, .away(demo.id)]
         case "summary": stack = [who, adult, detail, .progress(demo.id), .weeklySummary(demo.id, nil)]
         case "nextstep": addReadySessions(demo, target); stack = [who, adult]
+        case "certificates": addAchievedSound(demo); stack = [who, adult, detail, .certificates(demo.id)]
+        case "certificate": stack = [who, adult, detail, .certificates(demo.id), .certificate(demo.id, "ach:" + addAchievedSound(demo))]
         case "session":
             // A saved session so the screenshot shows the saved list and the one-tap button on the home screen.
             if repo.savedSessions().isEmpty { repo.saveSavedSession(SavedSession(id: repo.newId(), name: "Tuesday Group A", childIds: [demo.id], gameId: "ladder")) }
@@ -71,6 +73,20 @@ extension AppState {
         default: stack = [who]
         }
         resetTo(stack)
+    }
+
+    /// "certificates": a second sound for the demo child, marked as achieved, so the Achieved list and its certificate show.
+    /// The demo child's first sound is left as it is for the other screens. Returns the achieved sound's id.
+    @discardableResult
+    private func addAchievedSound(_ demo: Profile) -> String {
+        let targets = repo.targets(demo.id)
+        if let done = targets.first(where: { $0.status == .achieved }) { return done.id }
+        let sound = ["s", "t", "f", "m"].first { s in !targets.contains { $0.soundId == s } } ?? "m"
+        let now = Dates.nowMs()
+        var t = Target(id: repo.newId(), profileId: demo.id, soundId: sound, position: .initial, level: .words, promptMode: .listenAndCopy, startedAt: now - 30 * 86_400_000)
+        t.active = false
+        repo.saveTarget(t)
+        return String(markAchieved(demo.id, t).dropFirst(4))
     }
 
     /// "nextstep": good scored sessions for the demo child's first sound, so the "Ready for the next step?" card shows.

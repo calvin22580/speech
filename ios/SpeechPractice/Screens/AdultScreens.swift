@@ -202,12 +202,15 @@ struct ProfileDetailScreen: View {
 
             SectionTitle("Sounds – Production (\(active.count) of \(Target.maxActive) active)")
             if targets.isEmpty { HelpText("No sounds yet. Add one so \(profile.nickname) can play.") }
-            ForEach(targets) { t in targetRow(t, activeCount: active.count) }
+            // Sounds marked as achieved are listed in their own section below (Update Brief 4, 2.10).
+            ForEach(targets.filter { $0.status != .achieved }) { t in targetRow(t, activeCount: active.count) }
             HStack {
                 Button("Add a sound") { app.go(.targetEditor(profileId, nil)) }.buttonStyle(.borderedProminent).disabled(active.count >= Target.maxActive)
                 if !active.isEmpty && !others.isEmpty { Button("Copy sounds to…") { sheet = .copy }.buttonStyle(.bordered) }
             }
             Button("Own words and pictures") { app.go(.customWords(profileId)) }.buttonStyle(.bordered).padding(.top, 8)
+
+            AchievedSection(profile: profile, targets: targets) { message = $0 }
 
             ListeningSettings(profile: profile)
 
@@ -510,6 +513,7 @@ struct TargetEditorForm: View {
     @State private var lengths: Set<Int>
     @State private var showExcluded: Bool
     @State private var confirmReplace = false
+    @State private var confirmAchieved = false
 
     init(profile: Profile, all: [Target], existing: Target?) {
         self.profile = profile
@@ -602,7 +606,19 @@ struct TargetEditorForm: View {
                     app.back()
                 }
                 .buttonStyle(.bordered).padding(.top, 8)
+                // Update Brief 4, 2.10: the sound moves to the Achieved list, keeps all its practice, and gets a certificate.
+                if e.status == .active {
+                    Button("Mark this sound as achieved") { confirmAchieved = true }.buttonStyle(.bordered).padding(.top, 8)
+                }
             }
+        }
+        .alert("Mark as achieved?", isPresented: $confirmAchieved) {
+            Button("Mark as achieved") {
+                if let e = existing { app.replace(.certificate(profile.id, app.markAchieved(profile.id, e))) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("\(existing.map { ReportHtml.targetLabel(app.pack, $0) } ?? "This sound") moves to the Achieved list on \(profile.nickname)'s page and stops coming up in games. All its practice stays in Progress, and you can practise it again at any time. Next, you can print or share a certificate.")
         }
         .alert("Start a new target?", isPresented: $confirmReplace) {
             Button("Start new target") { save() }

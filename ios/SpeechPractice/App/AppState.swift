@@ -49,6 +49,10 @@ enum Screen: Hashable {
     case away(String)
     /// The weekly summary for parents: the 7 days ending on the day given, or ending today when nil.
     case weeklySummary(String, String?)
+    /// All of one child's certificates (vehicles, caterpillars, sounds marked as achieved).
+    case certificates(String)
+    /// One certificate (profile, certificate id), to print or share.
+    case certificate(String, String)
 
     var child: Bool {
         switch self {
