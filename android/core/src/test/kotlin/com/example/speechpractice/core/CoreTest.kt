@@ -42,12 +42,55 @@ class ContentTest {
     }
 
     @Test fun derivesPositionsFromTranscription() {
-        assertEquals(listOf(SoundTarget("b", Position.INITIAL), SoundTarget("t", Position.FINAL), SoundTarget("k", Position.MEDIAL)), Ipa.deriveTargets("ˈbʌkɪt"))
-        // Initial clusters are not singleton targets: "truck" is not a /t/ word, but is /k/ final.
-        assertEquals(listOf(SoundTarget("k", Position.FINAL)), Ipa.deriveTargets("trʌk"))
+        // Consonants first, then the word's first full vowel ("u" as in duck; the unstressed /ɪ/ is not a target).
+        assertEquals(listOf(SoundTarget("b", Position.INITIAL), SoundTarget("t", Position.FINAL), SoundTarget("k", Position.MEDIAL), SoundTarget("u", Position.MEDIAL)), Ipa.deriveTargets("ˈbʌkɪt"))
+        // Initial clusters are not singleton targets: "truck" is not a /t/ word, but is /k/ final and an r-cluster word.
+        assertEquals(listOf(SoundTarget("k", Position.FINAL), SoundTarget("rclusters", Position.INITIAL), SoundTarget("u", Position.MEDIAL)), Ipa.deriveTargets("trʌk"))
         assertTrue(SoundTarget("sclusters", Position.INITIAL) in Ipa.deriveTargets("spuːn"))
         assertTrue(Ipa.deriveTargets("tʃeə").contains(SoundTarget("ch", Position.INITIAL)))
         assertFailsWith<IllegalArgumentException> { Ipa.deriveTargets("kæɣ") }
+    }
+
+    @Test fun derivesClustersAndVowels() {
+        fun t(ipa: String) = Ipa.deriveTargets(ipa).map { it.toString() }.toSet()
+        assertTrue("lclusters:initial" in t("klɒk"))
+        assertTrue("rclusters:initial" in t("treɪn"))
+        assertTrue("s3clusters:initial" in t("strɔː"))
+        assertFalse("sclusters:initial" in t("strɔː"))
+        assertTrue("finalclusters:final" in t("hænd"))
+        assertFalse("d:final" in t("hænd"))
+        // Vowels: two-symbol and three-symbol vowels are one sound; schwa is never a target.
+        assertEquals(setOf("t:initial", "ee:final"), t("tiː"))
+        assertEquals(setOf("igh:initial"), t("aɪ"))
+        assertTrue("igh:medial" in t("faɪə") || "igh:final" in t("faɪə"))
+        assertEquals(setOf("k:initial", "ar:final"), t("kɑː"))
+        assertTrue("a:initial" in t("æpəl"))
+        assertTrue("oa:final" in t("təmɑːtəʊ") && "ar:medial" in t("təmɑːtəʊ"))
+        // Every derived sound is in the pack, and the pack's words carry them.
+        for (i in pack.items) for (x in i.targetSet) assertNotNull(pack.soundById[x.sound], "${i.text} ${x.sound}")
+        val vowels = pack.sounds.filter { it.vowel }
+        assertTrue(vowels.size >= 15)
+        for (v in vowels) for (p in v.positionList) assertTrue(pack.items.count { SoundTarget(v.id, p) in it.targetSet } >= 3, "${v.id} ${p.code}")
+        for (c in listOf("sclusters", "lclusters", "rclusters", "s3clusters", "finalclusters")) assertTrue(pack.soundById.getValue(c).cluster)
+    }
+
+    @Test fun clusterAndVowelTargetsHaveWords() {
+        val engine = PracticeEngine(pack)
+        for (id in listOf("lclusters", "rclusters", "s3clusters")) assertTrue(engine.itemsFor(target("t", id, Position.INITIAL), null).size >= 5, id)
+        assertTrue(engine.itemsFor(target("t", "finalclusters", Position.FINAL), null).size >= 5)
+        assertTrue(engine.itemsFor(target("t", "ee", Position.FINAL), null).size >= 5)
+        // A cluster target keeps its words when one of its own single sounds is left out.
+        val withL = engine.itemsFor(target("t", "lclusters", Position.INITIAL), null).size
+        assertEquals(withL, engine.itemsFor(target("t", "lclusters", Position.INITIAL, excluded = setOf("l", "k")), null).size)
+        // Phrases avoid the cluster's main sound: no "Look, a…" for l-clusters.
+        val stems = engine.carrierStems(target("t", "lclusters", Position.INITIAL, Level.CARRIER))
+        assertTrue(stems.none { "l" in it.sounds })
+        // Clusters have no "on its own" level; vowels with a sound card do.
+        assertFalse(pack.soundById.getValue("rclusters").alone)
+        assertTrue(pack.soundById.getValue("ee").alone)
+        assertFalse(pack.soundById.getValue("a").alone)
+        assertEquals("ŏŏ", pack.symbol("oo_short"))
+        assertEquals("k", pack.symbol("k"))
     }
 
     @Test fun refusesTamperedPack() {
@@ -636,6 +679,83 @@ class DemoDataTest {
         assertEquals(null, VehicleRules.wordsToNext(2200 + 200 * 20))
     }
 
+    @Test fun newMapLooksAtFiveNineAndThirteenHundredWords() {
+        assertEquals(listOf(0), VehicleRules.mapLooks(499))
+        assertEquals(listOf(0, 5), VehicleRules.mapLooks(500))
+        assertEquals(listOf(0, 5, 6), VehicleRules.mapLooks(900))
+        assertEquals(listOf(0, 5, 6, 7), VehicleRules.mapLooks(1300))
+        assertEquals(listOf(0, 5, 6, 7, 1), VehicleRules.mapLooks(2600))
+        assertEquals(listOf(0, 5, 6, 7, 1, 2, 3, 4), VehicleRules.mapLooks(99999))
+        assertEquals(500, VehicleRules.wordsForLook(5))
+        assertEquals(1300, VehicleRules.wordsForLook(7))
+        assertEquals(2600, VehicleRules.wordsForLook(1))
+        assertEquals(50, VehicleRules.wordsToNext(450)) // the Autumn map comes before the next vehicle at 600
+        assertEquals(100, VehicleRules.wordsToNext(500))
+    }
+
+    @Test fun caterpillarAsksEveryTwentyParts() {
+        assertEquals(listOf(20, 40, 60, 80, 100, 120, 140), (1..200).filter { CaterpillarRules.asksAt(it) })
+        assertEquals(150, CaterpillarRules.TAIL_AT)
+    }
+
+    @Test fun soundTowerClimbsTheLevels() {
+        val engine = PracticeEngine(pack)
+        val t = target("t1", "k", Position.INITIAL, Level.WORDS)
+        val cat = pack.items.first { it.text == "cat" }
+        val base = PracticeItem(cat.id, null, t.id, "k", Position.INITIAL, Level.WORDS, PromptMode.LISTEN_AND_COPY, "cat", "cat", cat.image)
+        val floors = TowerRules.floors(engine, pack, t, base, Random(1))
+        // Sound on its own (k has a sound card), word, two words, a phrase and a sentence.
+        assertEquals(listOf(Level.ISOLATION, Level.WORDS, Level.TWO_WORD, Level.CARRIER, Level.SENTENCE), floors.map { it.level })
+        assertTrue(floors[0].isSoundCard)
+        assertEquals("cat", floors[1].display)
+        assertTrue(floors[2].display.split(" ").contains("cat") && floors[2].display != "cat")
+        assertEquals(cat.sentence, floors[4].display)
+        // The child's own level is saved under the target; the others are kept apart.
+        assertEquals("t1", floors[1].targetId)
+        assertEquals("t1@two_word", floors[2].targetId)
+        assertEquals(Level.TWO_WORD, TowerRules.levelOf(floors[2].targetId))
+        assertNull(TowerRules.levelOf("t1"))
+        assertNull(TowerRules.levelOf("listen:k:initial"))
+        assertEquals("t1", TowerRules.baseTargetId(floors[2].targetId))
+        // A cluster has no "on its own" floor.
+        val tr = target("t2", "rclusters", Position.INITIAL)
+        val train = pack.items.first { it.text == "train" }
+        val trainBase = base.copy(itemId = train.id, targetId = "t2", soundId = "rclusters", word = "train", display = "train", image = train.image)
+        assertEquals(Level.WORDS, TowerRules.floors(engine, pack, tr, trainBase, Random(1)).first().level)
+        // The listening floor: the word's own sound and one other sound that is not in the word.
+        repeat(10) { i ->
+            val (heard, choices) = TowerRules.listenStep(pack, t, base, Random(i))!!
+            assertEquals("listen:k:initial", heard.targetId)
+            assertEquals(2, choices.size)
+            assertTrue("k" in choices)
+            assertTrue(choices.none { it != "k" && it in cat.sounds })
+        }
+        assertEquals("g", TowerRules.listenStep(pack, t, base, Random(1))!!.second.first { it != "k" }) // k's partner sound
+        val (_, rChoices) = TowerRules.listenStep(pack, tr, trainBase, Random(2))!!
+        assertTrue(rChoices.all { pack.soundById.getValue(it).cluster })
+        // Opens at 500 words; it is a game like the others.
+        assertFalse(TowerRules.unlocked(499))
+        assertTrue(TowerRules.unlocked(500))
+        assertEquals("Sound Tower", Games.name("tower"))
+        // The tower's other levels and its listening floor count as this child's own practice.
+        val seq = engine.sequencer(listOf(t), null, emptyList())
+        assertTrue(seq.owns("t1@sentence"))
+        assertTrue(seq.owns("listen:k:initial"))
+        assertFalse(seq.owns("listen:s:initial"))
+        assertFalse(seq.owns("other@sentence"))
+        // Other levels are reported apart from the target's own scores.
+        val now = 1_700_000_000_000L
+        fun trial(id: String, targetId: String, level: Level, r: Result) = Trial(id, "s", "p1", targetId, cat.id, null, "cat", "k", Position.INITIAL, level,
+            PromptMode.LISTEN_AND_COPY, true, result = r, completedBy = CompletedBy.ADULT_SCORE, presentedAt = now, completedAt = now, tzOffsetMin = 0, gameId = "tower")
+        val trials = listOf(trial("a", "t1", Level.WORDS, Result.CORRECT), trial("b", "t1@sentence", Level.SENTENCE, Result.NOT_YET), trial("c", "t1@sentence", Level.SENTENCE, Result.CORRECT))
+        val rows = Stats.otherLevels(trials)
+        assertEquals(1, rows.size)
+        assertEquals(Level.SENTENCE, rows[0].level)
+        assertEquals(2, rows[0].counts.scored)
+        val html = ReportHtml.build("App", "Amira", "2023-11-14", "2023-11-14", "2023-11-14", pack, listOf(t), trials, emptyList())
+        assertTrue("Sound Tower: other levels" in html)
+    }
+
     @Test fun sillySentencesUseRealSubjectsAndPlaces() {
         assertEquals(SillyRules.WHO, SillyRules.box("cat", "animals", false))
         assertEquals(SillyRules.WHO, SillyRules.box("pirate", "fantasy", false))
@@ -664,12 +784,48 @@ class DemoDataTest {
         assertEquals(Level.ISOLATION, targets.first().level)
         assertEquals(setOf("t", "s", "sh"), targets.first().excludedSounds)
         assertEquals(true, ListeningRules.isListening(targets.first().id))
-        repeat(20) { i ->
+        // The choices come in a new order each time, so the right one is not always in the same place.
+        val firsts = HashSet<String>()
+        repeat(40) { i ->
             val shown = ListeningRules.options(plan, "s", kotlin.random.Random(i))
             assertEquals(3, shown.size)
             assertEquals(true, "s" in shown)
-            assertEquals(shown, plan.sounds.filter { it in shown })
+            assertEquals(3, shown.toSet().size)
+            firsts.add(shown.first())
         }
-        assertEquals(listOf("k", "t"), ListeningRules.options(ListeningPlan(listOf("k", "t"), choices = 5), "t", kotlin.random.Random(1)))
+        assertTrue(firsts.size >= 3)
+        assertEquals(setOf("k", "t"), ListeningRules.options(ListeningPlan(listOf("k", "t"), choices = 5), "t", kotlin.random.Random(1)).toSet())
+    }
+
+    @Test fun listeningSoundsComeInARandomOrder() {
+        val plan = ListeningPlan(listOf("k", "t"), setOf("initial"), 2, true)
+        val seq = PracticeEngine(pack).sequencer(ListeningRules.targets(plan, "p", 0), null, emptyList(), Random(7))
+        assertTrue(seq.randomOrder)
+        val order = List(60) { seq.next().soundId }
+        // Not simply taking turns, never more than three the same in a row, and both sounds come up.
+        assertTrue(order.zipWithNext().any { (a, b) -> a == b })
+        assertTrue(order.windowed(4).none { w -> w.toSet().size == 1 })
+        assertEquals(setOf("k", "t"), order.toSet())
+        // Talking targets keep taking turns as before.
+        assertFalse(PracticeEngine(pack).sequencer(listOf(target("a", "k", Position.INITIAL), target("b", "t", Position.INITIAL)), null, emptyList()).randomOrder)
+    }
+
+    @Test fun listeningWithAdultScoring() {
+        val plan = ListeningPlan(listOf("k", "t"), setOf("initial"), 2, save = false)
+        val sink = MemorySink()
+        val p = profile(trials = 10)
+        val seq = PracticeEngine(pack).sequencer(ListeningRules.targets(plan, "p1", 0), null, emptyList(), Random(3))
+        val session = Session("s1", "balloon", "t", 0, scored = true, scoringMode = ScoringMode.THREE, appVersion = "1", contentVersion = "1", players = listOf("p1"))
+        val r = SessionRunner(session, listOf(Seat(p, seq)), sink, tzOffsetMin = { 0 }, newId = { java.util.UUID.randomUUID().toString() })
+        r.currentOrNext()
+        // The grown-up's "With help" is saved even though the plan does not save automatic answers, and it can be changed.
+        assertTrue(r.completeListening(Result.WITH_HELP, CompletedBy.ADULT_SCORE, save = true, presentedAt = 0))
+        val t = sink.trials.values.single()
+        assertEquals(Result.WITH_HELP, t.result)
+        assertTrue(ListeningRules.isListening(t.targetId))
+        assertNotNull(r.lastScored)
+        r.undoLast(Result.CORRECT)
+        assertEquals(Result.CORRECT, sink.trials.values.single().result)
+        assertEquals(1, Stats.listening(sink.trials.values.toList()).single().counts.withHelp + Stats.listening(sink.trials.values.toList()).single().counts.correct)
     }
 }

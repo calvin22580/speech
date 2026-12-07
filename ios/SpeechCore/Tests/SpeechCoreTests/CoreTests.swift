@@ -51,11 +51,54 @@ final class ContentTests: XCTestCase {
     }
 
     func testDerivesPositionsFromTranscription() throws {
-        XCTAssertEqual(try Ipa.deriveTargets("ˈbʌkɪt"), [SoundTarget("b", .initial), SoundTarget("t", .final), SoundTarget("k", .medial)])
-        XCTAssertEqual(try Ipa.deriveTargets("trʌk"), [SoundTarget("k", .final)])
+        // Consonants first, then the word's first full vowel ("u" as in duck; the unstressed /ɪ/ is not a target).
+        XCTAssertEqual(try Ipa.deriveTargets("ˈbʌkɪt"), [SoundTarget("b", .initial), SoundTarget("t", .final), SoundTarget("k", .medial), SoundTarget("u", .medial)])
+        // Initial clusters are not singleton targets: "truck" is not a /t/ word, but is /k/ final and an r-cluster word.
+        XCTAssertEqual(try Ipa.deriveTargets("trʌk"), [SoundTarget("k", .final), SoundTarget("rclusters", .initial), SoundTarget("u", .medial)])
         XCTAssertTrue(try Ipa.deriveTargets("spuːn").contains(SoundTarget("sclusters", .initial)))
         XCTAssertTrue(try Ipa.deriveTargets("tʃeə").contains(SoundTarget("ch", .initial)))
         XCTAssertThrowsError(try Ipa.deriveTargets("kæɣ"))
+    }
+
+    func testDerivesClustersAndVowels() throws {
+        func t(_ ipa: String) throws -> Set<String> { Set(try Ipa.deriveTargets(ipa).map { "\($0.sound):\($0.position.rawValue)" }) }
+        XCTAssertTrue(try t("klɒk").contains("lclusters:initial"))
+        XCTAssertTrue(try t("treɪn").contains("rclusters:initial"))
+        XCTAssertTrue(try t("strɔː").contains("s3clusters:initial"))
+        XCTAssertFalse(try t("strɔː").contains("sclusters:initial"))
+        XCTAssertTrue(try t("hænd").contains("finalclusters:final"))
+        XCTAssertFalse(try t("hænd").contains("d:final"))
+        // Vowels: two-symbol and three-symbol vowels are one sound; schwa is never a target.
+        XCTAssertEqual(try t("tiː"), ["t:initial", "ee:final"])
+        XCTAssertEqual(try t("aɪ"), ["igh:initial"])
+        XCTAssertEqual(try t("kɑː"), ["k:initial", "ar:final"])
+        XCTAssertTrue(try t("æpəl").contains("a:initial"))
+        XCTAssertTrue(try t("təmɑːtəʊ").contains("oa:final"))
+        XCTAssertTrue(try t("təmɑːtəʊ").contains("ar:medial"))
+        // Every derived sound is in the pack, and the pack's words carry them.
+        for i in pack.items { for x in i.targetSet { XCTAssertNotNil(pack.soundById[x.sound], "\(i.text) \(x.sound)") } }
+        let vowels = pack.sounds.filter { $0.isVowel }
+        XCTAssertGreaterThanOrEqual(vowels.count, 15)
+        for v in vowels { for p in v.positionList { XCTAssertGreaterThanOrEqual(pack.items.filter { $0.targetSet.contains(SoundTarget(v.id, p)) }.count, 3, "\(v.id) \(p)") } }
+        for c in ["sclusters", "lclusters", "rclusters", "s3clusters", "finalclusters"] { XCTAssertTrue(pack.soundById[c]!.isCluster) }
+    }
+
+    func testClusterAndVowelTargetsHaveWords() {
+        let engine = PracticeEngine(pack: pack)
+        for id in ["lclusters", "rclusters", "s3clusters"] { XCTAssertGreaterThanOrEqual(engine.itemsFor(target("t", id, .initial), ageBand: nil).count, 5, id) }
+        XCTAssertGreaterThanOrEqual(engine.itemsFor(target("t", "finalclusters", .final), ageBand: nil).count, 5)
+        XCTAssertGreaterThanOrEqual(engine.itemsFor(target("t", "ee", .final), ageBand: nil).count, 5)
+        // A cluster target keeps its words when one of its own single sounds is left out.
+        let withL = engine.itemsFor(target("t", "lclusters", .initial), ageBand: nil).count
+        XCTAssertEqual(engine.itemsFor(target("t", "lclusters", .initial, excluded: ["l", "k"]), ageBand: nil).count, withL)
+        // Phrases avoid the cluster's main sound: no "Look, a…" for l-clusters.
+        XCTAssertTrue(engine.carrierStems(target("t", "lclusters", .initial, .carrier)).allSatisfy { !$0.sounds.contains("l") })
+        // Clusters have no "on its own" level; vowels with a sound card do.
+        XCTAssertFalse(pack.soundById["rclusters"]!.alone)
+        XCTAssertTrue(pack.soundById["ee"]!.alone)
+        XCTAssertFalse(pack.soundById["a"]!.alone)
+        XCTAssertEqual(pack.symbol("oo_short"), "ŏŏ")
+        XCTAssertEqual(pack.symbol("k"), "k")
     }
 
     func testRefusesTamperedPack() {
@@ -669,6 +712,92 @@ final class DemoDataTests: XCTestCase {
         XCTAssertNil(VehicleRules.wordsToNext(2200 + 200 * 20))
     }
 
+    func testNewMapLooksAtFiveNineAndThirteenHundredWords() {
+        XCTAssertEqual(VehicleRules.mapLooks(499), [0])
+        XCTAssertEqual(VehicleRules.mapLooks(500), [0, 5])
+        XCTAssertEqual(VehicleRules.mapLooks(900), [0, 5, 6])
+        XCTAssertEqual(VehicleRules.mapLooks(1300), [0, 5, 6, 7])
+        XCTAssertEqual(VehicleRules.mapLooks(2600), [0, 5, 6, 7, 1])
+        XCTAssertEqual(VehicleRules.mapLooks(99999), [0, 5, 6, 7, 1, 2, 3, 4])
+        XCTAssertEqual(VehicleRules.wordsForLook(5), 500)
+        XCTAssertEqual(VehicleRules.wordsForLook(7), 1300)
+        XCTAssertEqual(VehicleRules.wordsForLook(1), 2600)
+        XCTAssertEqual(VehicleRules.wordsToNext(450), 50) // the Autumn map comes before the next vehicle at 600
+        XCTAssertEqual(VehicleRules.wordsToNext(500), 100)
+    }
+
+    func testCaterpillarAsksEveryTwentyParts() {
+        XCTAssertEqual((1...200).filter { CaterpillarRules.asksAt($0) }, [20, 40, 60, 80, 100, 120, 140])
+        XCTAssertEqual(CaterpillarRules.tailAt, 150)
+    }
+
+    func testSoundTowerClimbsTheLevels() {
+        let engine = PracticeEngine(pack: pack)
+        let t = target("t1", "k", .initial, .words)
+        let cat = pack.items.first { $0.text == "cat" }!
+        let base = PracticeItem(itemId: cat.id, customItemId: nil, targetId: t.id, soundId: "k", position: .initial, level: .words,
+                                promptMode: .listenAndCopy, word: "cat", display: "cat", image: cat.image)
+        var rng = Rng(seed: 1)
+        let floors = TowerRules.floors(engine, pack, t, base, using: &rng)
+        // Sound on its own (k has a sound card), word, two words, a phrase and a sentence.
+        XCTAssertEqual(floors.map(\.level), [.isolation, .words, .twoWord, .carrier, .sentence])
+        XCTAssertTrue(floors[0].isSoundCard)
+        XCTAssertEqual(floors[1].display, "cat")
+        XCTAssertTrue(floors[2].display.split(separator: " ").contains("cat") && floors[2].display != "cat")
+        XCTAssertEqual(floors[4].display, cat.sentence)
+        // The child's own level is saved under the target; the others are kept apart.
+        XCTAssertEqual(floors[1].targetId, "t1")
+        XCTAssertEqual(floors[2].targetId, "t1@two_word")
+        XCTAssertEqual(TowerRules.levelOf(floors[2].targetId), .twoWord)
+        XCTAssertNil(TowerRules.levelOf("t1"))
+        XCTAssertNil(TowerRules.levelOf("listen:k:initial"))
+        XCTAssertEqual(TowerRules.baseTargetId(floors[2].targetId), "t1")
+        // A cluster has no "on its own" floor.
+        let tr = target("t2", "rclusters", .initial)
+        let train = pack.items.first { $0.text == "train" }!
+        var trainBase = base
+        trainBase.itemId = train.id; trainBase.targetId = "t2"; trainBase.soundId = "rclusters"; trainBase.word = "train"; trainBase.display = "train"
+        XCTAssertEqual(TowerRules.floors(engine, pack, tr, trainBase, using: &rng).first?.level, .words)
+        // The listening floor: the word's own sound and one other sound that is not in the word.
+        for i in 0..<10 {
+            var r = Rng(seed: UInt64(i))
+            let step = TowerRules.listenStep(pack, t, base, using: &r)!
+            XCTAssertEqual(step.item.targetId, "listen:k:initial")
+            XCTAssertEqual(step.choices.count, 2)
+            XCTAssertTrue(step.choices.contains("k"))
+            XCTAssertTrue(step.choices.allSatisfy { $0 == "k" || !cat.sounds.contains($0) })
+        }
+        var r1 = Rng(seed: 1)
+        XCTAssertEqual(TowerRules.listenStep(pack, t, base, using: &r1)!.choices.first { $0 != "k" }, "g") // k's partner sound
+        var r2 = Rng(seed: 2)
+        XCTAssertTrue(TowerRules.listenStep(pack, tr, trainBase, using: &r2)!.choices.allSatisfy { pack.soundById[$0]!.isCluster })
+        // Opens at 500 words; it is a game like the others.
+        XCTAssertFalse(TowerRules.unlocked(499))
+        XCTAssertTrue(TowerRules.unlocked(500))
+        XCTAssertEqual(Games.name("tower"), "Sound Tower")
+        // The tower's other levels and its listening floor count as this child's own practice.
+        let seq = engine.sequencer([t], ageBand: nil, custom: [])
+        XCTAssertTrue(seq.owns("t1@sentence"))
+        XCTAssertTrue(seq.owns("listen:k:initial"))
+        XCTAssertFalse(seq.owns("listen:s:initial"))
+        XCTAssertFalse(seq.owns("other@sentence"))
+        // Other levels are reported apart from the target's own scores.
+        let now: Int64 = 1_700_000_000_000
+        func trial(_ id: String, _ targetId: String, _ level: Level, _ r: TrialResult) -> Trial {
+            Trial(id: id, sessionId: "s", profileId: "p1", targetId: targetId, itemId: cat.id, customItemId: nil, itemText: "cat", soundId: "k",
+                  position: .initial, level: level, promptMode: .listenAndCopy, modelPlayed: true, result: r, completedBy: .adultScore,
+                  presentedAt: now, completedAt: now, tzOffsetMin: 0, gameId: "tower")
+        }
+        let trials = [trial("a", "t1", .words, .correct), trial("b", "t1@sentence", .sentence, .notYet), trial("c", "t1@sentence", .sentence, .correct)]
+        let rows = Stats.otherLevels(trials)
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(rows[0].level, .sentence)
+        XCTAssertEqual(rows[0].counts.scored, 2)
+        let html = ReportHtml.build(appName: "App", child: "Amira", from: "2023-11-14", to: "2023-11-14", created: "2023-11-14", pack: pack,
+                                    targets: [t], trials: trials, sessions: [])
+        XCTAssertTrue(html.contains("Sound Tower: other levels"))
+    }
+
     func testSillySentencesUseRealSubjectsAndPlaces() {
         XCTAssertEqual(SillyRules.box(word: "cat", category: "animals", plural: false), SillyRules.who)
         XCTAssertEqual(SillyRules.box(word: "pirate", category: "fantasy", plural: false), SillyRules.who)
@@ -696,13 +825,49 @@ final class DemoDataTests: XCTestCase {
         XCTAssertEqual(targets.first?.level, .isolation)
         XCTAssertEqual(targets.first?.excludedSounds, ["t", "s", "sh"])
         XCTAssertTrue(ListeningRules.isListening(targets[0].id))
-        var rng = SystemRandomNumberGenerator()
-        for _ in 0..<20 {
+        // The choices come in a new order each time, so the right one is not always in the same place.
+        var rng = Rng(seed: 5)
+        var firsts = Set<String>()
+        for _ in 0..<40 {
             let shown = ListeningRules.options(plan, correct: "s", using: &rng)
             XCTAssertEqual(shown.count, 3)
             XCTAssertTrue(shown.contains("s"))
-            XCTAssertEqual(shown, plan.sounds.filter { shown.contains($0) })
+            XCTAssertEqual(Set(shown).count, 3)
+            firsts.insert(shown[0])
         }
-        XCTAssertEqual(ListeningRules.options(ListeningPlan(sounds: ["k", "t"], choices: 5), correct: "t", using: &rng), ["k", "t"])
+        XCTAssertGreaterThanOrEqual(firsts.count, 3)
+        XCTAssertEqual(Set(ListeningRules.options(ListeningPlan(sounds: ["k", "t"], choices: 5), correct: "t", using: &rng)), ["k", "t"])
+    }
+
+    func testListeningSoundsComeInARandomOrder() {
+        let plan = ListeningPlan(sounds: ["k", "t"], places: ["initial"], choices: 2, save: true)
+        let seq = PracticeEngine(pack: pack).sequencer(ListeningRules.targets(plan, profileId: "p", now: 0), ageBand: nil, custom: [], rng: Rng(seed: 7))
+        XCTAssertTrue(seq.randomOrder)
+        let order = (0..<60).map { _ in seq.next().soundId }
+        // Not simply taking turns, never more than three the same in a row, and both sounds come up.
+        XCTAssertTrue(zip(order, order.dropFirst()).contains { $0 == $1 })
+        XCTAssertFalse((0..<(order.count - 3)).contains { i in Set(order[i..<(i + 4)]).count == 1 })
+        XCTAssertEqual(Set(order), ["k", "t"])
+        // Talking targets keep taking turns as before.
+        XCTAssertFalse(PracticeEngine(pack: pack).sequencer([target("a", "k", .initial), target("b", "t", .initial)], ageBand: nil, custom: []).randomOrder)
+    }
+
+    func testListeningWithAdultScoring() {
+        let plan = ListeningPlan(sounds: ["k", "t"], places: ["initial"], choices: 2, save: false)
+        let sink = MemorySink()
+        let p = profile(10)
+        let seq = PracticeEngine(pack: pack).sequencer(ListeningRules.targets(plan, profileId: "p1", now: 0), ageBand: nil, custom: [], rng: Rng(seed: 3))
+        let session = Session(id: "s1", gameId: "balloon", themeId: "t", startedAt: 0, scored: true, scoringMode: .three, appVersion: "1", contentVersion: "1", players: ["p1"])
+        var n = 0
+        let r = SessionRunner(session: session, seats: [Seat(profile: p, sequencer: seq)], sink: sink, newId: { n += 1; return "t\(n)" })
+        _ = r.currentOrNext()
+        // The grown-up's "With help" is saved even though the plan does not save automatic answers, and it can be changed.
+        XCTAssertTrue(r.completeListening(result: .withHelp, by: .adultScore, save: true, presentedAt: 0))
+        XCTAssertEqual(sink.all.count, 1)
+        XCTAssertEqual(sink.all[0].result, .withHelp)
+        XCTAssertTrue(ListeningRules.isListening(sink.all[0].targetId))
+        XCTAssertNotNil(r.lastScored)
+        _ = r.undoLast(.correct)
+        XCTAssertEqual(sink.all[0].result, .correct)
     }
 }
