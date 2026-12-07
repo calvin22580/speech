@@ -45,6 +45,8 @@ sealed interface Screen {
     data class SetupCodeScan(val profileId: String?) : Screen { override val child = false }
     /** Settings, Help for adults: the coaching card for each sound. */
     data object CoachingCards : Screen { override val child = false }
+    /** "Start a session": pick up to four children and a game, then straight into it. */
+    data object SessionPlanner : Screen { override val child = false }
 }
 
 /** What a finished or quit game hands the reward screen. */

@@ -371,6 +371,13 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
 
     fun deleteSavedSession(id: String) = db.execSQL("UPDATE saved_sessions SET deleted = 1, updated_at = ? WHERE id = ?", arrayOf<Any>(clock(), id))
 
+    /** A child's latest practice session for the planner's picker: its day and the words practised in it (as SessionPlanner.lastSession). */
+    fun lastSession(profileId: String): SessionPlanner.LastSession? = query(
+        "SELECT MAX(completed_at) AS at, MAX(tz_offset_min) AS tz, COUNT(*) AS n FROM trials WHERE profile_id = ? AND deleted = 0 " +
+            "AND source != 'new_words_check' GROUP BY session_id ORDER BY at DESC LIMIT 1",
+        profileId,
+    ) { SessionPlanner.LastSession(Dates.localDay(long("at"), int("tz")), int("n")) }.firstOrNull()
+
     // ---- grown-up settings (device-wide)
     fun adultSettings(): AdultSettings = AdultSettings.fromMap { setting(it) }
 

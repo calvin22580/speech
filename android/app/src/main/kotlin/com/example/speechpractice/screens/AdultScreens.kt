@@ -63,6 +63,7 @@ fun AdultHomeScreen(app: AppState) {
             }
             if (!ent.canAddProfile(profiles.size)) Help(if (ent.plan == Plan.FAMILY) "The Family plan has up to ${Plans.FAMILY_MAX_PROFILES} children. The Therapist plan has no limit. See Settings, Purchases."
                 else "The free version has one child. See Settings, Purchases for the full version.")
+            SessionStarter(app, profiles)
             if (profiles.size > 4) OutlinedTextField(search, { search = it }, label = { Text("Search") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
             if (groups.isNotEmpty()) FlowRow(Modifier.padding(top = 8.dp)) {
                 Chip("Everyone", groupFilter == null) { groupFilter = null }

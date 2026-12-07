@@ -34,6 +34,7 @@ struct AdultHomeScreen: View {
                 HelpText(ent.plan == .family ? "The Family plan has up to \(Plans.familyMaxProfiles) children. The Therapist plan has no limit. See Settings, Purchases."
                          : "The free version has one child. See Settings, Purchases for the full version.")
             }
+            SessionStarter(profiles: profiles)
             if profiles.count > 4 { TextField("Search", text: $search).textFieldStyle(.roundedBorder).padding(.top, 8) }
             if !groups.isEmpty {
                 Flow {

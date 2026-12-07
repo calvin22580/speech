@@ -226,3 +226,14 @@ Built one step at a time in the order the brief gives. Decisions made on Calvin'
 - **"Don't show again"** stops cards opening by themselves for every sound. It can be switched back on under Settings, Help for adults, which also lists every card.
 - **Not added:** a Help button on the new words check screen, because the brief puts it on the scoring bar during games.
 - **Data:** no database change. Two device settings: whether cards open by themselves, and which sounds' cards have been shown.
+
+### Step 5: session planner
+
+- **Where:** "Start a session" sits on the grown-ups' home screen under "Add a child", with each saved session beside it as a one-tap button. All of it is behind the adult gate.
+- **Picking children:** group chips (when there are groups) filter the list. Tap up to four children; a number shows the order they play in, and the first one picked goes first. Each child's row shows their sounds and their last session, for example "Last session 3 Dec (4 days ago) · 18 words", so the grown-up can see who is due. Children with no sounds chosen are greyed out and can't be picked. Archived children are not listed.
+- **Game:** a chip for each game plus "Surprise me" (the default), which picks any game when the session starts, so a saved "Surprise me" session gives a different game each time.
+- **Scoring:** a "Grown-up scores each turn" switch, on by default, remembered on the device for every planned session. The brief's saved-session fields have no scoring choice, so it is one setting rather than per session.
+- **Starting:** the game opens straight away with each child's own sounds, using the existing taking-turns system, with no walk along the map. A planned session is always a talking game: if the first child last played that game in Listening, its Talking/Listening choice is set back to Talking. A saved session skips any child who has since been archived or has no sounds, and says so if nobody is left.
+- **Afterwards:** "Home" on the reward screen comes back to the planner, ready for the next group. If the grown-ups' area has locked itself during a long game, it goes to the start screen instead of showing the planner unlocked.
+- **Saving:** "Save this session" asks for a name (for example "Tuesday Group A"). "Change" loads a saved session to edit, "Save changes" updates it, and "Delete" removes only the plan, never a child or their practice.
+- **Data:** no database change (the saved sessions table came in step 1). One device setting for the scoring switch.

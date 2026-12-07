@@ -43,6 +43,10 @@ extension AppState {
         case "scored": stack = [who, adult, detail, .play(demo.id, "ladder", true)]
         case "coach": coachOnOpen = target?.soundId ?? "k"; stack = [who, adult, detail, .play(demo.id, "ladder", true)]
         case "coachlist": stack = [who, adult, .deviceSettings, .coachingCards]
+        case "session":
+            // A saved session so the screenshot shows the saved list and the one-tap button on the home screen.
+            if repo.savedSessions().isEmpty { repo.saveSavedSession(SavedSession(id: repo.newId(), name: "Tuesday Group A", childIds: [demo.id], gameId: "ladder")) }
+            stack = [who, adult, .sessionPlanner]
         case "together": setParty([AppState.grownUp], for: demo.id); stack = [who, hub, .play(demo.id, "monster", false)]
         case let n where n.hasPrefix("game-"): stack = [who, hub, .play(demo.id, String(n.dropFirst(5)), false)]
         case "stickers": stack = [who, hub, .stickers(demo.id)]

@@ -15,6 +15,7 @@ enum SettingKey {
     static func seenGame(_ profileId: String, _ gameId: String) -> String { "seen:\(profileId):\(gameId)" }
     static let coachAuto = "coach_auto" // off once "Don't show again" is pressed on a coaching card; absent = on
     static func coachShown(_ soundId: String) -> String { "coach_shown:\(soundId)" }
+    static let sessionScored = "session_scored" // off when planned sessions start without grown-up scoring; absent = on
 }
 
 /// The hidden profile that holds a therapist's setup code while it is being made ("For therapists and teachers").
@@ -366,6 +367,14 @@ final class Repo: TrialSink {
     }
 
     func deleteSavedSession(_ id: String) { db.exec("UPDATE saved_sessions SET deleted = 1, updated_at = ? WHERE id = ?", [clock(), id]) }
+
+    /// A child's latest practice session for the planner's picker: its day and the words practised in it (as SessionPlanner.lastSession).
+    func lastSession(_ profileId: String) -> SessionPlanner.LastSession? {
+        db.query("""
+            SELECT MAX(completed_at) AS at, MAX(tz_offset_min) AS tz, COUNT(*) AS n FROM trials WHERE profile_id = ? AND deleted = 0
+            AND source != 'new_words_check' GROUP BY session_id ORDER BY at DESC LIMIT 1
+            """, [profileId]) { r in SessionPlanner.LastSession(day: Dates.localDay(r.long("at"), r.int("tz")), words: r.int("n")) }.first
+    }
 
     // MARK: grown-up settings (device-wide)
 

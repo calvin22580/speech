@@ -43,6 +43,11 @@ fun AppState.openForSmokeTest(name: String) {
         name == "scored" -> listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true))
         name == "coach" -> { coachOnOpen = target?.soundId ?: "k"; listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true)) }
         name == "coachlist" -> listOf(who, adult, Screen.DeviceSettings, Screen.CoachingCards)
+        name == "session" -> {
+            // A saved session so the screenshot shows the saved list and the one-tap button on the home screen.
+            if (repo.savedSessions().isEmpty()) repo.saveSavedSession(com.example.speechpractice.core.SavedSession(repo.newId(), "Tuesday Group A", listOf(demo.id), "ladder"))
+            listOf(who, adult, Screen.SessionPlanner)
+        }
         name == "together" -> { setParty(listOf(com.example.speechpractice.GROWN_UP), demo.id); listOf(who, hub, Screen.Play(demo.id, "monster", scored = false)) }
         name.startsWith("game-") -> listOf(who, hub, Screen.Play(demo.id, name.removePrefix("game-"), scored = false))
         name == "stickers" -> listOf(who, hub, Screen.Stickers(demo.id))

@@ -43,6 +43,8 @@ enum Screen: Hashable {
     case setupCodeScan(String?)
     /// Settings, Help for adults: the coaching card for each sound.
     case coachingCards
+    /// "Start a session": pick up to four children and a game, then straight into it.
+    case sessionPlanner
 
     var child: Bool {
         switch self {
