@@ -398,7 +398,8 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
     var showExcluded by remember { mutableStateOf(existing?.excludedSounds?.isNotEmpty() == true) }
 
     val def = sound?.let { app.pack.soundById[it] }
-    val validPositions = if (def == null) emptySet() else if (def.cluster) setOf(Position.INITIAL) else positions.filter { it in def.positionList }.toSet()
+    // A sound with one place only (clusters, "ng", some vowels) always uses that place.
+    val validPositions = if (def == null) emptySet() else if (def.positionList.size == 1) def.positionList.toSet() else positions.filter { it in def.positionList }.toSet()
     val activeOthers = all.count { it.active && it.id != existing?.id }
     val duplicates = validPositions.filter { p -> all.any { it.active && it.id != existing?.id && it.soundId == sound && it.position == p } }
     val tooMany = activeOthers + validPositions.size > Target.MAX_ACTIVE
@@ -425,11 +426,11 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
             SoundGrid(app, setOfNotNull(sound), { id ->
                 sound = id
                 val d = app.pack.soundById.getValue(id)
-                if (d.cluster && level == Level.ISOLATION) level = Level.WORDS
-                if (!d.cluster) positions = positions.filter { it in d.positionList }.toSet().ifEmpty { setOf(d.positionList.first()) }
+                if (d.card == null && level == Level.ISOLATION) level = Level.WORDS
+                positions = positions.filter { it in d.positionList }.toSet().ifEmpty { setOf(d.positionList.first()) }
             }, targetableOnly = true)
             if (def != null) {
-                if (!def.cluster) {
+                if (def.positionList.size > 1) {
                     SectionTitle("Word position")
                     Help(S.positionHelp + if (existing == null) " Pick more than one to add a sound for each." else "")
                     Row {
@@ -438,7 +439,7 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
                         }
                     }
                 }
-                LevelPicker(level, def.cluster) { level = it }
+                LevelPicker(level, noIsolation = def.card == null) { level = it }
                 PromptModePicker(mode) { mode = it }
 
                 if (level != Level.ISOLATION && previews.isNotEmpty()) {
@@ -796,10 +797,10 @@ fun CustomWordsScreen(app: AppState, profileId: String) {
             OutlinedTextField(emoji, { emoji = it.take(8) }, label = { Text("Picture (an emoji, optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
             SectionTitle("Which sound does it practise?")
             SoundGrid(app, setOfNotNull(sound), { sound = it; position = app.pack.soundById.getValue(it).positionList.first() }, targetableOnly = true)
-            if (def != null && !def.cluster) Row(Modifier.padding(top = 6.dp)) { for (p in def.positionList) Chip(kPositionShort(p), p == position) { position = p } }
+            if (def != null && def.positionList.size > 1) Row(Modifier.padding(top = 6.dp)) { for (p in def.positionList) Chip(kPositionShort(p), p == position) { position = p } }
             SwitchRow("Use for all children on this device", everyone, { everyone = it })
             Button(onClick = {
-                app.repo.saveCustomItem(CustomItem(app.repo.newId(), if (everyone) null else profileId, text.trim(), sound!!, if (def!!.cluster) Position.INITIAL else position, emoji.ifBlank { "⭐" }))
+                app.repo.saveCustomItem(CustomItem(app.repo.newId(), if (everyone) null else profileId, text.trim(), sound!!, if (def!!.positionList.size == 1) def.positionList.first() else position, emoji.ifBlank { "⭐" }))
                 text = ""; emoji = ""; app.changed()
             }, enabled = text.isNotBlank() && def != null) { Text("Add word") }
             Help("Own words show up when the child practises that sound at word level or above.")
@@ -977,8 +978,8 @@ fun ListeningSettings(app: AppState, profile: Profile) {
     val placeNames = mapOf("alone" to "On its own", "initial" to "Start of words", "medial" to "Middle of words", "final" to "End of words")
     val chosen = plan.sounds.toSet()
     val full = plan.sounds.size >= ListeningRules.MAX_SOUNDS
-    // Blends are a production target only, and a sixth sound cannot be added.
-    val off = app.pack.targetableSounds.map { it.id }.filter { it == "sclusters" || (full && it !in chosen) }.toSet()
+    // A sixth sound cannot be added.
+    val off = app.pack.targetableSounds.map { it.id }.filter { full && it !in chosen }.toSet()
 
     SectionTitle("Sounds – Listening (${plan.sounds.size} of ${ListeningRules.MAX_SOUNDS})")
     Help("For the listening games. Choose two to five sounds to compare. The app says a word or a sound, and ${profile.nickname} taps the sound they hear.")
@@ -994,6 +995,10 @@ fun ListeningSettings(app: AppState, profile: Profile) {
             if (place !in plan.places) save(plan.copy(places = plan.places + place))
             else if (plan.places.size > 1) save(plan.copy(places = plan.places - place))
         }
+    }
+    val notAlone = plan.sounds.mapNotNull { app.pack.soundById[it] }.filter { !it.alone }
+    if (ListeningRules.ALONE in plan.places && notAlone.isNotEmpty()) {
+        Help(notAlone.joinToString(", ") { shortSoundLabel(it) } + if (notAlone.size == 1) " can't be said on its own, so it is only heard in words." else " can't be said on their own, so they are only heard in words.")
     }
     StepperRow("Sounds to choose between", plan.choices, 2..5, 1, { save(plan.copy(choices = it)) }, help = "How many sounds are shown each time. The right one is always there.")
     SwitchRow("Save right and wrong answers to progress", plan.save, { save(plan.copy(save = it)) }, help = "A grown-up's own turns are never saved.")

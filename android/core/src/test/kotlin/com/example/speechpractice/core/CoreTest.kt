@@ -733,6 +733,16 @@ class DemoDataTest {
         assertEquals("g", TowerRules.listenStep(pack, t, base, Random(1))!!.second.first { it != "k" }) // k's partner sound
         val (_, rChoices) = TowerRules.listenStep(pack, tr, trainBase, Random(2))!!
         assertTrue(rChoices.all { pack.soundById.getValue(it).cluster })
+        // A target practised as a sound on its own climbs from the sound card through a word with the sound.
+        val iso = target("t3", "k", Position.INITIAL, Level.ISOLATION)
+        val card = PracticeItem(null, null, "t3", "k", Position.INITIAL, Level.ISOLATION, PromptMode.LISTEN_AND_COPY, "Coughing", "k", "x", isSoundCard = true)
+        val word = TowerRules.baseWord(engine, iso, card, null, Random(3))
+        assertFalse(word.isSoundCard)
+        assertTrue(pack.itemById.getValue(word.itemId!!).targetSet.any { it.sound == "k" && it.position == Position.INITIAL })
+        val isoFloors = TowerRules.floors(engine, pack, iso, word, Random(3))
+        assertEquals("t3", isoFloors[0].targetId)
+        assertEquals("t3@words", isoFloors[1].targetId)
+        assertEquals(base, TowerRules.baseWord(engine, t, base, null, Random(3)))
         // Opens at 500 words; it is a game like the others.
         assertFalse(TowerRules.unlocked(499))
         assertTrue(TowerRules.unlocked(500))

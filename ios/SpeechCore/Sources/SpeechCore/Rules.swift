@@ -422,6 +422,16 @@ public enum TowerRules {
     /// True when the game is open for a child with this many words.
     public static func unlocked(_ words: Int) -> Bool { words >= unlockWords }
 
+    /// The word a tower is built on. A target practised as a sound on its own gives a sound card, so a word with the sound
+    /// is found for it instead, and the tower climbs from the sound card through that word.
+    public static func baseWord<G: RandomNumberGenerator>(_ engine: PracticeEngine, _ target: Target, _ drawn: PracticeItem, ageBand: AgeBand?, using rng: inout G) -> PracticeItem {
+        if !drawn.isSoundCard { return drawn }
+        var words = target; words.level = .words
+        guard let w = engine.itemsFor(words, ageBand: ageBand).randomElement(using: &rng) else { return drawn }
+        return PracticeItem(itemId: w.id, customItemId: nil, targetId: target.id, soundId: target.soundId, position: target.position, level: .words,
+                            promptMode: target.promptMode, word: w.text, display: w.text, image: w.image)
+    }
+
     /// The talking floors for one word, lowest first. `base` is a word from the child's list for `target`.
     public static func floors<G: RandomNumberGenerator>(_ engine: PracticeEngine, _ pack: ContentPack, _ target: Target, _ base: PracticeItem, using rng: inout G) -> [PracticeItem] {
         var out: [PracticeItem] = []

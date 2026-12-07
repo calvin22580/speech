@@ -771,6 +771,18 @@ final class DemoDataTests: XCTestCase {
         XCTAssertEqual(TowerRules.listenStep(pack, t, base, using: &r1)!.choices.first { $0 != "k" }, "g") // k's partner sound
         var r2 = Rng(seed: 2)
         XCTAssertTrue(TowerRules.listenStep(pack, tr, trainBase, using: &r2)!.choices.allSatisfy { pack.soundById[$0]!.isCluster })
+        // A target practised as a sound on its own climbs from the sound card through a word with the sound.
+        let iso = target("t3", "k", .initial, .isolation)
+        let card = PracticeItem(itemId: nil, customItemId: nil, targetId: "t3", soundId: "k", position: .initial, level: .isolation,
+                                promptMode: .listenAndCopy, word: "Coughing", display: "k", image: "x", isSoundCard: true)
+        var r3 = Rng(seed: 3)
+        let word = TowerRules.baseWord(engine, iso, card, ageBand: nil, using: &r3)
+        XCTAssertFalse(word.isSoundCard)
+        XCTAssertTrue(pack.itemById[word.itemId!]!.targetSet.contains { $0.sound == "k" && $0.position == .initial })
+        let isoFloors = TowerRules.floors(engine, pack, iso, word, using: &r3)
+        XCTAssertEqual(isoFloors[0].targetId, "t3")
+        XCTAssertEqual(isoFloors[1].targetId, "t3@words")
+        XCTAssertEqual(TowerRules.baseWord(engine, t, base, ageBand: nil, using: &r3), base)
         // Opens at 500 words; it is a game like the others.
         XCTAssertFalse(TowerRules.unlocked(499))
         XCTAssertTrue(TowerRules.unlocked(500))

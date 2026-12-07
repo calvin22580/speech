@@ -78,38 +78,54 @@ fun ProfileFields(
     Spacer(Modifier.height(12.dp))
 }
 
+/** A short name for a sound's card in the grown-up's list: "“ee” as in key", "s-clusters". */
+fun shortSoundLabel(s: SoundDef) = when {
+    s.vowel -> s.label.removePrefix("vowel ")
+    s.cluster -> s.label.substringBefore(" (")
+    else -> s.label
+}
+
+private val soundGroups = listOf("consonant" to "Single sounds", "cluster" to "Clusters (sounds that go together)", "vowel" to "Vowels")
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SoundGrid(app: AppState, selected: Set<String>, onToggle: (String) -> Unit, targetableOnly: Boolean, disabled: Set<String> = emptySet()) {
     val sounds = if (targetableOnly) app.pack.targetableSounds else app.pack.sounds
     val ent = remember(app.version) { app.entitlements() }
-    FlowRow {
-        for (s in sounds) {
-            val sel = s.id in selected
-            val allowed = s.id !in disabled && (!targetableOnly || ent.canTarget(s.id))
-            Card(
-                onClick = { if (allowed) onToggle(s.id) },
-                modifier = Modifier.padding(4.dp).size(width = 92.dp, height = 84.dp).semantics { this.selected = sel; contentDescription = s.label },
-                colors = CardDefaults.cardColors(containerColor = if (sel) Palette.primary else Palette.card),
-                border = if (sel) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCBD2D9)),
-            ) {
-                Column(Modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Picture(s.emoji, 34.dp, Modifier.background(Color.White, CircleShape))
-                    Text(
-                        s.label + if (allowed) "" else " (locked)", fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2,
-                        color = if (sel) Color.White else if (allowed) Palette.ink else Palette.muted, fontWeight = FontWeight.SemiBold,
-                    )
+    // Single sounds first, then clusters, then vowels, each under its own heading.
+    for ((group, heading) in soundGroups) {
+        val inGroup = sounds.filter { it.group == group }
+        if (inGroup.isEmpty()) continue
+        Text(heading, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.muted, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp))
+        FlowRow {
+            for (s in inGroup) {
+                val sel = s.id in selected
+                val allowed = s.id !in disabled && (!targetableOnly || ent.canTarget(s.id))
+                Card(
+                    onClick = { if (allowed) onToggle(s.id) },
+                    modifier = Modifier.padding(4.dp).size(width = 92.dp, height = 84.dp).semantics { this.selected = sel; contentDescription = s.label },
+                    colors = CardDefaults.cardColors(containerColor = if (sel) Palette.primary else Palette.card),
+                    border = if (sel) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCBD2D9)),
+                ) {
+                    Column(Modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Picture(s.emoji, 34.dp, Modifier.background(Color.White, CircleShape))
+                        Text(
+                            shortSoundLabel(s) + if (allowed) "" else " (locked)", fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2,
+                            color = if (sel) Color.White else if (allowed) Palette.ink else Palette.muted, fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+/** [noIsolation]: the sound has no sound card (clusters, short vowels), so it cannot be practised on its own. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LevelPicker(level: Level, cluster: Boolean, onChange: (Level) -> Unit) {
+fun LevelPicker(level: Level, noIsolation: Boolean, onChange: (Level) -> Unit) {
     SectionTitle("Level")
-    val levels = Level.entries.filter { !(cluster && it == Level.ISOLATION) }
+    val levels = Level.entries.filter { !(noIsolation && it == Level.ISOLATION) }
     FlowRow { for (l in levels) Chip(ReportHtml.levelName(l), l == level) { onChange(l) } }
     Help(levelHelp(level))
 }

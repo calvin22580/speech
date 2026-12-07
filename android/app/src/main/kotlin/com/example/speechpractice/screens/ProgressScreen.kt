@@ -139,9 +139,30 @@ fun ProgressScreen(app: AppState, profileId: String) {
                     Text((app.pack.soundById[r.soundId]?.label ?: r.soundId) + " · " + ListeningRules.placeName(r.place), fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     Row(Modifier.padding(vertical = 6.dp)) {
                         Stat("% Right first time", Stats.whole(r.counts.pctCorrect()), Palette.correct, Modifier.weight(1f))
+                        // "With help" comes only from a grown-up scoring a listening game.
+                        if (r.counts.withHelp > 0) Stat("% With help", Stats.whole(r.counts.pctWithHelp()), Palette.help, Modifier.weight(1f))
                         Stat("% Another listen", Stats.whole(r.counts.pctNotYet()), Palette.notYet, Modifier.weight(1f))
                     }
                     MetaText("${r.counts.scored} heard")
+                }
+            }
+
+            // Sound Tower: the same sounds said at other levels, kept apart from each sound's own scores.
+            val climbed = Stats.otherLevels(trials)
+            if (climbed.isNotEmpty()) {
+                SectionTitle("Sound Tower: other levels")
+                Help("In Sound Tower each word is said at every level. Levels other than the one set for the sound are shown here and do not change the scores above.")
+                for (r in climbed) CardBox {
+                    Text(ReportHtml.soundPlace(app.pack, r.soundId, r.position) + " · " + ReportHtml.levelName(r.level), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    if (r.counts.scored == 0) MetaText("${r.counts.total} said, not scored")
+                    else {
+                        Row(Modifier.padding(vertical = 6.dp)) {
+                            Stat("% Correct", Stats.whole(r.counts.pctCorrect()), Palette.correct, Modifier.weight(1f))
+                            Stat("% With help", Stats.whole(r.counts.pctWithHelp()), Palette.help, Modifier.weight(1f))
+                            Stat("% Not yet", Stats.whole(r.counts.pctNotYet()), Palette.notYet, Modifier.weight(1f))
+                        }
+                        MetaText("${r.counts.scored} scored · ${r.counts.total - r.counts.scored} unscored or skipped")
+                    }
                 }
             }
 

@@ -364,6 +364,16 @@ object TowerRules {
     /** True when the game is open for a child with this many words. */
     fun unlocked(words: Int) = words >= UNLOCK_WORDS
 
+    /**
+     * The word a tower is built on. A target practised as a sound on its own gives a sound card, so a word with the sound is
+     * found for it instead, and the tower climbs from the sound card through that word.
+     */
+    fun baseWord(engine: PracticeEngine, target: Target, drawn: PracticeItem, ageBand: AgeBand?, random: kotlin.random.Random): PracticeItem {
+        if (!drawn.isSoundCard) return drawn
+        val w = engine.itemsFor(target.copy(level = Level.WORDS), ageBand).randomOrNull(random) ?: return drawn
+        return PracticeItem(w.id, null, target.id, target.soundId, target.position, Level.WORDS, target.promptMode, w.text, w.text, w.image)
+    }
+
     /** The talking floors for one word, lowest first. [base] is a word from the child's list for [target]. */
     fun floors(engine: PracticeEngine, pack: ContentPack, target: Target, base: PracticeItem, random: kotlin.random.Random): List<PracticeItem> {
         val out = ArrayList<PracticeItem>()
