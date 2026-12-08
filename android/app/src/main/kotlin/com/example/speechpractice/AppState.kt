@@ -216,9 +216,25 @@ class AppState(context: Context) {
     fun paint(profileId: String): Int =
         (repo.setting("paint_$profileId")?.toIntOrNull() ?: 0).coerceIn(0, com.example.speechpractice.core.VehicleRules.paintsUnlocked(totalWords(profileId)))
     fun setPaint(profileId: String, paint: Int) { repo.setSetting("paint_$profileId", paint.toString()); changed() }
-    fun mapStyle(profileId: String): Int =
-        (repo.setting("mapstyle_$profileId")?.toIntOrNull() ?: 0).coerceIn(0, com.example.speechpractice.core.VehicleRules.backgroundsUnlocked(totalWords(profileId)))
+    /** The map look the child chose, if they have earned it (see [com.example.speechpractice.core.VehicleRules.mapLooks]); else the everyday look. */
+    fun mapStyle(profileId: String): Int {
+        val chosen = repo.setting("mapstyle_$profileId")?.toIntOrNull() ?: 0
+        return if (chosen in com.example.speechpractice.core.VehicleRules.mapLooks(totalWords(profileId))) chosen else 0
+    }
     fun setMapStyle(profileId: String, style: Int) { repo.setSetting("mapstyle_$profileId", style.toString()); changed() }
+    /** The newest map look earned at 500, 900 or 1300 words that the child has not been shown yet, if any. */
+    fun newMapLook(profileId: String): Int? {
+        val rules = com.example.speechpractice.core.VehicleRules
+        val earned = rules.lookWords.count { totalWords(profileId) >= it }
+        val seen = repo.setting("lookseen_$profileId")?.toIntOrNull() ?: 0
+        return if (earned > seen) rules.FIRST_EARLY_LOOK + earned - 1 else null
+    }
+    /** Showing a new map look also puts it on the map. */
+    fun sawMapLook(profileId: String, look: Int) {
+        repo.setSetting("lookseen_$profileId", (look - com.example.speechpractice.core.VehicleRules.FIRST_EARLY_LOOK + 1).toString())
+        repo.setSetting("mapstyle_$profileId", look.toString())
+        changed()
+    }
     /** The newest vehicle the child has earned but not been shown yet, if any. */
     fun newVehicle(profileId: String): Int? {
         val open = com.example.speechpractice.core.VehicleRules.unlocked(totalWords(profileId))

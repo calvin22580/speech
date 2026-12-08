@@ -145,6 +145,31 @@ public enum Stats {
         }
     }
 
+    /// Sound Tower: practice at levels other than the target's own, one row for each target and level. These never
+    /// count in the target's own scores.
+    public struct LevelRow: Equatable {
+        public let targetId: String
+        public let soundId: String
+        public let position: Position
+        public let level: Level
+        public let counts: Counts
+    }
+
+    public static func otherLevels(_ trials: [Trial]) -> [LevelRow] {
+        var groups: [String: [Trial]] = [:]
+        for t in trials where TowerRules.levelOf(t.targetId) != nil { groups[t.targetId, default: []].append(t) }
+        let order = Level.allCases
+        return groups.compactMap { id, t -> LevelRow? in
+            guard let level = TowerRules.levelOf(id) else { return nil }
+            return LevelRow(targetId: TowerRules.baseTargetId(id), soundId: t[0].soundId, position: t[0].position, level: level, counts: counts(t))
+        }
+        .sorted { a, b in
+            if a.soundId != b.soundId { return a.soundId < b.soundId }
+            if a.position != b.position { return (Position.allCases.firstIndex(of: a.position) ?? 0) < (Position.allCases.firstIndex(of: b.position) ?? 0) }
+            return (order.firstIndex(of: a.level) ?? 0) < (order.firstIndex(of: b.level) ?? 0)
+        }
+    }
+
     /// RPT-05: per item once it has 3 or more scored trials, hardest first.
     public struct WordRow: Equatable {
         public let item: String

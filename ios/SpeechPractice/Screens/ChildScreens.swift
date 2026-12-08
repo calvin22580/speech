@@ -33,8 +33,10 @@ struct WelcomeScreen: View {
     private func finish(startGame: Bool = false) {
         let p = app.repo.createProfile(nickname: nickname, avatarId: avatar.isEmpty ? app.pack.avatars[0].id : avatar, group: group.isEmpty ? nil : group, ageBand: age)
         if let sid = sound, let s = app.pack.soundById[sid] {
-            let ps = s.isCluster ? [Position.initial] : s.positionList.filter { positions.contains($0) }
-            for pos in ps { app.repo.newTarget(p.id, sound: s.id, position: pos, level: level, mode: mode) }
+            // A sound with one place only (clusters, "ng", some vowels) always uses that place.
+            let ps = s.positionList.count == 1 ? s.positionList : s.positionList.filter { positions.contains($0) }
+            let lvl: Level = s.card == nil && level == .isolation ? .words : level
+            for pos in ps { app.repo.newTarget(p.id, sound: s.id, position: pos, level: lvl, mode: mode) }
         }
         app.repo.setSetting(SettingKey.setupDone, "1")
         app.lockAdult()
@@ -75,9 +77,16 @@ struct WelcomeScreen: View {
             case 3:
                 SectionTitle("First sound to practise")
                 HelpText("You can add more sounds and change these at any time.")
-                SoundGrid(selected: Set([sound].compactMap { $0 }), targetableOnly: true) { id in sound = sound == id ? nil : id }
+                SoundGrid(selected: Set([sound].compactMap { $0 }), targetableOnly: true) { id in
+                    sound = sound == id ? nil : id
+                    if let d = app.pack.soundById[id] {
+                        if d.card == nil && level == .isolation { level = .words }
+                        let kept = positions.intersection(d.positionList)
+                        positions = kept.isEmpty ? Set(d.positionList.prefix(1)) : kept
+                    }
+                }
                 if let sid = sound, let s = app.pack.soundById[sid] {
-                    if !s.isCluster {
+                    if s.positionList.count > 1 {
                         SectionTitle("Word position")
                         HelpText(S.positionHelp)
                         HStack {
@@ -86,11 +95,11 @@ struct WelcomeScreen: View {
                             }
                         }
                     }
-                    LevelPicker(level: $level, cluster: s.isCluster)
+                    LevelPicker(level: $level, noIsolation: s.card == nil)
                     PromptModePicker(mode: $mode)
                 }
                 Button("Next") { step = 4 }.buttonStyle(.borderedProminent).padding(.top, 8)
-                    .disabled(!(sound.flatMap { app.pack.soundById[$0] }.map { $0.isCluster || !positions.intersection($0.positionList).isEmpty } ?? false))
+                    .disabled(!(sound.flatMap { app.pack.soundById[$0] }.map { $0.positionList.count == 1 || !positions.intersection($0.positionList).isEmpty } ?? false))
             case 5:
                 SectionTitle("Your first game together")
                 HelpText("About five minutes is plenty. Here is all you need to know.")
@@ -144,6 +153,8 @@ struct GameMap: View {
     @EnvironmentObject var app: AppState
     let games: [String]
     let allowed: (String) -> Bool
+    /// What a locked place still needs ("500 words" for Sound Tower), shown under its name.
+    var lockNote: (String) -> String? = { _ in nil }
     let avatar: Avatar
     let item: String?
     let rockets: [[Int]]
@@ -213,6 +224,27 @@ struct GameMap: View {
             func spot(_ k: Int) -> CGPoint {
                 CGPoint(x: (CGFloat(k) * 0.618034 + 0.07).truncatingRemainder(dividingBy: 1) * sz.width,
                         y: (CGFloat(k) * 0.381966 + 0.19).truncatingRemainder(dividingBy: 1) * sz.height)
+            }
+            // The newer looks (Autumn, Candy, Lavender) wash the sky and scatter leaves, sprinkles or flowers about.
+            if let sky = MapStyle.sky[look] { ctx.fill(Path(CGRect(origin: .zero, size: sz)), with: .color(sky.opacity(0.6))) }
+            if let c = MapStyle.sprinkle[look] {
+                for k in 0..<60 {
+                    let x = (CGFloat(k) * 0.754877 + 0.13).truncatingRemainder(dividingBy: 1) * sz.width
+                    let y = (CGFloat(k) * 0.569840 + 0.31).truncatingRemainder(dividingBy: 1) * sz.height
+                    let r: CGFloat = d * (k % 4 == 0 ? 0.05 : 0.035)
+                    if look == 5 {
+                        ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r * 0.6, width: r * 2, height: r * 1.2)), with: .color(c.opacity(0.8)))
+                    } else if look == 6 {
+                        var bit = Path(); bit.move(to: CGPoint(x: x - r, y: y - r * 0.4)); bit.addLine(to: CGPoint(x: x + r, y: y + r * 0.4))
+                        ctx.stroke(bit, with: .color(c.opacity(0.85)), style: StrokeStyle(lineWidth: r * 0.7, lineCap: .round))
+                    } else {
+                        for a in 0..<4 {
+                            let ang = CGFloat(a) * .pi / 2
+                            ctx.fill(Path(ellipseIn: CGRect(x: x + r * 0.6 * cos(ang) - r * 0.55, y: y + r * 0.6 * sin(ang) - r * 0.55, width: r * 1.1, height: r * 1.1)), with: .color(c.opacity(0.75)))
+                        }
+                        ctx.fill(Path(ellipseIn: CGRect(x: x - r * 0.4, y: y - r * 0.4, width: r * 0.8, height: r * 0.8)), with: .color(Color(hex: 0xFFE27A)))
+                    }
+                }
             }
             switch kind {
             case 0:
@@ -329,12 +361,16 @@ struct GameMap: View {
                                         .padding(.horizontal, 10).padding(.vertical, 3)
                                         .background(Capsule().fill(Color.white.opacity(0.92)))
                                         .frame(maxWidth: d * 1.15)
+                                    if !ok, let note = lockNote(g) {
+                                        Label(note, systemImage: "lock.fill").font(.brand(12, .black)).foregroundColor(.white)
+                                            .padding(.horizontal, 8).padding(.vertical, 2).background(Capsule().fill(Theme.inkSoft))
+                                    }
                                 }
                                 .opacity(ok ? 1 : 0.75)
                             }
                             .buttonStyle(SquishStyle())
                             .disabled(!ok || walking)
-                            .accessibilityLabel(ok ? Games.name(g) : "\(Games.name(g)), locked")
+                            .accessibilityLabel(ok ? Games.name(g) : "\(Games.name(g)), locked" + (lockNote(g).map { " until \($0)" } ?? ""))
                             .position(pts[i])
                         }
 
@@ -526,6 +562,9 @@ struct HubScreen: View {
         let world = reward.currentWorld % 3
         let ride = app.vehicle(profileId)
         let fresh = app.newVehicle(profileId)
+        // A new map look (500, 900 and 1300 words) is shown after any new vehicle.
+        let freshLook = fresh == nil ? app.newMapLook(profileId) : nil
+        let words = app.totalWords(profileId)
         GeometryReader { geo in
         // Held upright, the child's panel becomes a strip across the top and the map runs down the screen.
         let upright = geo.size.height > geo.size.width
@@ -612,7 +651,10 @@ struct HubScreen: View {
                         Text("Ask your grown-up to choose your sounds.").font(.brand(24)).foregroundColor(Theme.ink).padding(24).panel().frame(maxWidth: .infinity)
                         Spacer()
                     } else {
-                        GameMap(games: Games.ids, allowed: { ent.canPlay($0) }, avatar: app.avatar(profile.avatarId), item: reward.equippedItem,
+                        // Sound Tower opens at 500 words; until then its place shows how many words it needs.
+                        GameMap(games: Games.ids, allowed: { ent.canPlay($0) && ($0 != "tower" || TowerRules.unlocked(words)) },
+                                lockNote: { $0 == "tower" && !TowerRules.unlocked(words) ? "\(TowerRules.unlockWords) words" : nil },
+                                avatar: app.avatar(profile.avatarId), item: reward.equippedItem,
                                 rockets: app.parkedRockets(profileId), start: app.mapPlace(profileId), calm: calm,
                                 vehicle: ride, paint: app.paint(profileId), style: app.mapStyle(profileId), world: world) { g in
                             app.setMapPlace(profileId, g)
@@ -626,13 +668,16 @@ struct HubScreen: View {
             if let fresh {
                 NewVehicleCard(vehicle: fresh, calm: calm) { app.voice.effect(.pop); app.sawVehicle(profileId, fresh) }
                     .onAppear { app.voice.speak("You got a new vehicle!") }
+            } else if let freshLook {
+                NewMapLookCard(look: freshLook, calm: calm) { app.voice.effect(.pop); app.sawMapLook(profileId, freshLook) }
+                    .onAppear { app.voice.speak("You got a new map!") }
             }
         }
         .frame(width: geo.size.width, height: geo.size.height)
         }
         .onAppear {
             app.applyVolumes(profile)
-            if fresh == nil {
+            if fresh == nil && freshLook == nil {
                 // Every fifty words in a day earns a "well done", said once.
                 let fifty = today / 50 * 50
                 let mark = "\(app.startOfTodayMs()):\(fifty)"
@@ -920,13 +965,28 @@ struct AdultSummaryView: View {
     let onDismiss: () -> Void
     @State private var note = ""
 
+    /// Listening answers and Sound Tower's other levels have their own ids ("listen:k:initial", "<target>@sentence").
+    private func label(_ tid: String, _ targets: [String: Target]) -> String {
+        if let heard = ListeningRules.parts(tid) {
+            let alone = heard.place == ListeningRules.alone
+            return "Listening: " + ReportHtml.soundPlace(app.pack, heard.sound, alone ? .initial : Position(rawValue: heard.place) ?? .initial)
+                + (alone ? " (on its own)" : "")
+        }
+        if let level = TowerRules.levelOf(tid) {
+            guard var t = targets[TowerRules.baseTargetId(tid)] else { return "Target" }
+            t.level = level
+            return ReportHtml.targetLabel(app.pack, t)
+        }
+        return targets[tid].map { ReportHtml.targetLabel(app.pack, $0) } ?? "Target"
+    }
+
     var body: some View {
         let targets = Dictionary(uniqueKeysWithValues: app.repo.targets(profileId).map { ($0.id, $0) })
         NavigationStack {
             Form {
                 ForEach(result.summary.keys.sorted(), id: \.self) { tid in
                     let c = result.summary[tid]!
-                    Section(targets[tid].map { ReportHtml.targetLabel(app.pack, $0) } ?? "Target") {
+                    Section(label(tid, targets)) {
                         Text("Trials \(c.total) · Correct \(c.correct) · With help \(c.withHelp) · Not yet \(c.notYet) · Skipped \(c.skipped)")
                         Text("% Correct \(Stats.whole(c.pctCorrect)) · % With help \(Stats.whole(c.pctWithHelp)) · % Not yet \(Stats.whole(c.pctNotYet))")
                             .foregroundColor(Palette.muted)
@@ -961,6 +1021,13 @@ struct StickerBookScreen: View {
     /// Earlier layouts of the book, so "Undo" can step back.
     @State private var history: [[StickerPlacement]] = []
     @State private var alive = false
+    @State private var dressPop: CGFloat = 1
+
+    private func popDress(_ calm: Bool) {
+        guard !calm else { return }
+        dressPop = 1.25
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.45)) { dressPop = 1 }
+    }
 
     private func save(_ reward: RewardState, _ placements: [StickerPlacement]) {
         history.append(reward.placements)
@@ -978,7 +1045,8 @@ struct StickerBookScreen: View {
         let open = StickerBook.pagesOpen(reward)
         let tray = StickerBook.tray(reward)
         let full = StickerBook.isFull(reward, page: page)
-        let calm = app.calm(app.repo.profile(profileId))
+        let me = app.repo.profile(profileId)
+        let calm = app.calm(me)
         Upright { upright in
         AnyLayout(upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))).callAsFunction {
             VStack(alignment: .leading, spacing: 8) {
@@ -1081,14 +1149,19 @@ struct StickerBookScreen: View {
                 }
                 if !items.isEmpty {
                     Text("Dress up").font(.brand(18, .black)).foregroundColor(Theme.ink)
+                    HStack(spacing: 8) {
+                    // The child's own character wears what they pick, with a little pop each time.
+                    AvatarBubble(avatar: app.avatar(me?.avatarId ?? ""), size: 62, item: reward.equippedItem)
+                        .scaleEffect(dressPop)
+                        .accessibilityLabel("My character")
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack {
-                            Button { var r = reward; r.equippedItem = nil; app.repo.saveRewards(r); app.changed() } label: {
+                            Button { var r = reward; r.equippedItem = nil; app.repo.saveRewards(r); app.changed(); popDress(calm) } label: {
                                 Image(systemName: "xmark").font(.system(size: 22, weight: .heavy)).foregroundColor(Theme.inkSoft).frame(width: 60, height: 60)
                                     .background(Circle().fill(Theme.paper))
                             }.buttonStyle(SquishStyle()).accessibilityLabel("Nothing")
                             ForEach(items) { it in
-                                Button { var r = reward; r.equippedItem = it.emoji; app.repo.saveRewards(r); app.voice.effect(.pop); app.changed() } label: {
+                                Button { var r = reward; r.equippedItem = it.emoji; app.repo.saveRewards(r); app.voice.effect(.pop); app.changed(); popDress(calm) } label: {
                                     WearableItem(emoji: it.emoji, size: 50).frame(width: 60, height: 60)
                                         .background(Circle().fill(Theme.paper))
                                         .overlay(Circle().stroke(Theme.sun, lineWidth: reward.equippedItem == it.emoji ? 4 : 0))
@@ -1096,6 +1169,7 @@ struct StickerBookScreen: View {
                             }
                         }
                         .padding(4)
+                    }
                     }
                 }
             }

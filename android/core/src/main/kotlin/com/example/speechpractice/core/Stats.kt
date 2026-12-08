@@ -99,6 +99,17 @@ object Stats {
             .map { (id, t) -> ListeningRules.parts(id)!!.let { (sound, place) -> ListeningRow(sound, place, counts(t)) } }
             .sortedWith(compareBy<ListeningRow> { it.soundId }.thenBy { ListeningRules.places.indexOf(it.place) })
 
+    /**
+     * Sound Tower: practice at levels other than the target's own, one row for each target and level. These never
+     * count in the target's own scores.
+     */
+    data class LevelRow(val targetId: String, val soundId: String, val position: Position, val level: Level, val counts: Counts)
+
+    fun otherLevels(trials: List<Trial>): List<LevelRow> =
+        trials.filter { TowerRules.levelOf(it.targetId) != null }.groupBy { it.targetId }
+            .map { (id, t) -> LevelRow(TowerRules.baseTargetId(id), t.first().soundId, t.first().position, TowerRules.levelOf(id)!!, counts(t)) }
+            .sortedWith(compareBy<LevelRow> { it.soundId }.thenBy { it.position.ordinal }.thenBy { it.level.ordinal })
+
     /** RPT-05: per item once it has 3 or more scored trials, hardest first. */
     data class WordRow(val item: String, val counts: Counts)
 

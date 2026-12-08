@@ -84,7 +84,14 @@ class SessionRunner(
      * Listening games: the child picked the sound they heard. One go for each word, with no repeats or retries. It is saved
      * as a scored trial only when [save] is on and the go is the child's own; a grown-up's go is never saved.
      */
-    fun completeListening(correct: Boolean, save: Boolean, presentedAt: Long): Boolean {
+    fun completeListening(correct: Boolean, save: Boolean, presentedAt: Long): Boolean =
+        completeListening(if (correct) Result.CORRECT else Result.NOT_YET, CompletedBy.LISTENING, save, presentedAt)
+
+    /**
+     * A listening answer. Without scoring the app marks it ([CompletedBy.LISTENING]: right first time or not). With
+     * scoring on, the grown-up's button gives the result, the same three as in talking games, and it is always saved.
+     */
+    fun completeListening(result: Result, by: CompletedBy, save: Boolean, presentedAt: Long): Boolean {
         val item = currentItem ?: return false
         if (isFinished) return false
         if (seat.guest) {
@@ -96,8 +103,8 @@ class SessionRunner(
                     id = newId(), sessionId = session.id, profileId = seat.profile.id, targetId = item.targetId,
                     itemId = item.itemId, customItemId = item.customItemId, itemText = item.display,
                     soundId = item.soundId, position = item.position, level = item.level, promptMode = item.promptMode,
-                    modelPlayed = true, repetitionIndex = 1, isRetry = false, result = if (correct) Result.CORRECT else Result.NOT_YET,
-                    completedBy = CompletedBy.LISTENING, presentedAt = presentedAt, completedAt = now, scoredAt = now,
+                    modelPlayed = true, repetitionIndex = 1, isRetry = false, result = result,
+                    completedBy = by, presentedAt = presentedAt, completedAt = now, scoredAt = now,
                     tzOffsetMin = tzOffsetMin(), gameId = session.gameId, seat = currentSeat,
                 )
                 sink.write(trial)
