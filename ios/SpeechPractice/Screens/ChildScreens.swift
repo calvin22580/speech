@@ -1302,7 +1302,8 @@ struct StickerBookScreen: View {
                                     WearableItem(emoji: it.emoji, size: 50).frame(width: 60, height: 60)
                                         .background(Circle().fill(Theme.paper))
                                         .overlay(Circle().stroke(Theme.sun, lineWidth: reward.equippedItem == it.emoji ? 4 : 0))
-                                }.buttonStyle(SquishStyle()).accessibilityLabel(it.id)
+                                }.buttonStyle(SquishStyle()).accessibilityLabel(dressName(it.id))
+                                .accessibilityAddTraits(reward.equippedItem == it.emoji ? .isSelected : [])
                             }
                         }
                         .padding(4)
@@ -1320,5 +1321,15 @@ struct StickerBookScreen: View {
             page = min(page, open - 1)
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { alive = true }
         }
+    }
+}
+
+/// A name VoiceOver can read for a dress-up item ("cap", "top hat", "dino"), from its id in the content pack.
+private func dressName(_ id: String) -> String {
+    let n = id.hasPrefix("t_") ? String(id.dropFirst(2)) : id
+    switch n {
+    case "tophat": return "top hat"
+    case "party": return "party hat"
+    default: return n.replacingOccurrences(of: "_", with: " ")
     }
 }

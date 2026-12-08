@@ -1087,7 +1087,8 @@ fun StickerBookScreen(app: AppState, profileId: String) {
                         }
                         items(items) { it2 ->
                             Box(Modifier.border(3.dp, if (reward.equippedItem == it2.emoji) Theme.sun else Color.Transparent, CircleShape)
-                                .tapTarget { app.repo.saveRewards(reward.copy(equippedItem = it2.emoji)); app.voice.effect(Effect.POP); app.changed() }, contentAlignment = Alignment.Center) {
+                                .tapTarget { app.repo.saveRewards(reward.copy(equippedItem = it2.emoji)); app.voice.effect(Effect.POP); app.changed() }
+                                .semantics { contentDescription = dressName(it2.id); selected = reward.equippedItem == it2.emoji }, contentAlignment = Alignment.Center) {
                                 WearableItem(it2.emoji, 50.dp)
                             }
                         }
@@ -1112,4 +1113,11 @@ fun StickerBookScreen(app: AppState, profileId: String) {
 private fun PlayerName(name: String, on: Boolean) {
     Text(name, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = if (on) Theme.ink else Theme.inkSoft, maxLines = 1,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.width(58.dp))
+}
+
+/** A name TalkBack can read for a dress-up item ("cap", "top hat", "dino"), from its id in the content pack. */
+private fun dressName(id: String) = when (val n = id.removePrefix("t_")) {
+    "tophat" -> "top hat"
+    "party" -> "party hat"
+    else -> n.replace('_', ' ')
 }
