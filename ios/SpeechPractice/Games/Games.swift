@@ -1163,7 +1163,7 @@ struct PairsGame: View {
                             }
                             // White only on the green; dark writing on yellow and coral keeps it readable (UX-20).
                             .foregroundColor(level.name == "Easy" ? Color.white : Theme.ink)
-                            .padding(.horizontal, 22).frame(maxWidth: .infinity, minHeight: 60)
+                            .padding(.horizontal, 22).frame(maxWidth: .infinity, minHeight: 64)
                         }
                         .buttonStyle(ChunkyButtonStyle(color: level.color, dark: level.dark, radius: 22, depth: 5))
                     }

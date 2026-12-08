@@ -1108,7 +1108,7 @@ struct PracticePrompt: View {
             let dockH = below ? dock : geo.size.height
             let bigSide = min(gameH * 0.66, gameW * (below ? 0.8 : 0.62), 320)
             let small = below ? min(dockW * 0.4, dockH - (showText ? 76 : 28) - (host.isGroup ? 44 : 0))
-                : min(dock - 28, geo.size.height * (showText ? 0.36 : 0.42) - (host.isGroup ? 30 : 0))
+                : min(dock - 28, geo.size.height * (showText ? 0.36 : 0.42) - 18 - (host.isGroup ? 30 : 0))
             let textW = below ? dockW * 0.46 : dock - 16
             let arrange = below ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 8))
             ZStack(alignment: .topLeading) {
@@ -1145,7 +1145,7 @@ struct PracticePrompt: View {
                     HStack(spacing: 8) {
                         Text(big && item.promptMode == .listenAndCopy ? "Listen!" : S.sayIt).font(.brand(24, .black)).foregroundColor(Theme.brand)
                             .lineLimit(1).minimumScaleFactor(0.7)
-                        RoundButton(symbol: "speaker.wave.2.fill", label: "Hear it again", color: Theme.sky, tint: .white, size: 46) { playModel() }
+                        RoundButton(symbol: "speaker.wave.2.fill", label: "Hear it again", color: Theme.sky, tint: .white, size: 64) { playModel() }
                     }
                     if recordOn {
                         // Press to start recording, press again to stop. "Listen back" stays until the word is finished.

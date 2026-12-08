@@ -1188,7 +1188,7 @@ struct StickerBookScreen: View {
         AnyLayout(upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))).callAsFunction {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    RoundButton(symbol: "house.fill", label: "Home", size: 56) { app.back() }
+                    RoundButton(symbol: "house.fill", label: "Home", size: 64) { app.back() }
                     // The title is dropped on small phones rather than cut short.
                     ViewThatFits(in: .horizontal) {
                         Text("My sticker book").font(.brand(22, .black)).foregroundColor(Theme.ink).lineLimit(1).fixedSize()

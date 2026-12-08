@@ -280,11 +280,11 @@ private fun ScrollArrow(left: Boolean, glow: Boolean, calm: Boolean, modifier: M
         t.animateFloat(0f, 1f, infiniteRepeatable(tween(420), RepeatMode.Reverse), label = "bob").value
     } else 0f
     Box(
-        modifier.padding(horizontal = 6.dp).offset(x = (if (left) -6 else 6).dp * bob).size(48.dp)
+        modifier.padding(horizontal = 6.dp).offset(x = (if (left) -6 else 6).dp * bob).size(64.dp)
             .shadow(4.dp, CircleShape).background(if (glow) Theme.sun else Color.White.copy(alpha = 0.9f), CircleShape)
             .squish(onClick = onClick).semantics { contentDescription = if (left) "Look left" else "Look right" },
         contentAlignment = Alignment.Center,
-    ) { Icon(iconFor(if (left) "back" else "next"), contentDescription = null, tint = Theme.ink, modifier = Modifier.size(26.dp)) }
+    ) { Icon(iconFor(if (left) "back" else "next"), contentDescription = null, tint = Theme.ink, modifier = Modifier.size(32.dp)) }
 }
 
 /** This scene's pictures along the bottom: the ones found so far, and a question mark for each still hiding. */

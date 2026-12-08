@@ -409,7 +409,7 @@ struct CaterpillarPicture: View {
                             Text(parts.count == 1 ? "1 leg" : "\(parts.count) legs").font(.brand(18, .black)).foregroundColor(Theme.ink)
                                 .padding(.horizontal, 14).frame(height: 40).panel(radius: 20)
                             Spacer()
-                            RoundButton(symbol: saved ? "checkmark" : "camera.fill", label: "Save a picture to photos", size: 48) { savePicture() }
+                            RoundButton(symbol: saved ? "checkmark" : "camera.fill", label: "Save a picture to photos", size: 64) { savePicture() }
                         }
                         .padding(.horizontal, 12)
                         // The caterpillar winds down the screen, and the view follows the newest part.
@@ -787,7 +787,7 @@ struct SillySentenceCard: View {
         return Button { tap(t) } label: {
             tileFace(t, narrow: narrow)
                 .padding(.horizontal, 4)
-                .frame(maxWidth: .infinity, minHeight: narrow ? 58 : 48)
+                .frame(maxWidth: .infinity, minHeight: narrow ? 64 : 48)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.sun, lineWidth: pending == t.id ? 4 : 0))
                 .shadow(color: Theme.shadow, radius: 2, y: 1)

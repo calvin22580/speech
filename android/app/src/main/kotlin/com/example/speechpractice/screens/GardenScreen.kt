@@ -73,7 +73,7 @@ fun GardenScreen(app: AppState, profileId: String) {
         val upright = isUpright()
         val header: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RoundButton("home", "Back to the map", { app.back() }, size = 56.dp)
+                RoundButton("home", "Back to the map", { app.back() })
                 Text(Garden.NAME, fontSize = 26.sp, fontWeight = FontWeight.Black, color = Theme.ink)
             }
         }

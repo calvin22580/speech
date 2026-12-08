@@ -1,5 +1,7 @@
 package com.example.speechpractice.screens
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -270,7 +272,7 @@ fun WhoIsPlayingScreen(app: AppState) {
         WorldBackground(0, dim = 0.1f)
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Pip("wave", if (isUpright()) 56.dp else 84.dp, modifier = Modifier.clickable { app.voice.speak(S.whoIsPlaying) })
+                Pip("wave", if (isUpright()) 56.dp else 84.dp, modifier = Modifier.clickable { app.voice.speak(S.whoIsPlaying) }.semantics { contentDescription = "Hear it again" })
                 Spacer(Modifier.width(8.dp))
                 val upright = isUpright()
                 Box(Modifier.weight(1f)) {
@@ -810,20 +812,23 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                     onDismiss()
                     app.go(Screen.Play(profile.id, gameId, scored))
                 }, Modifier.fillMaxWidth(), color = Theme.brand, height = 72.dp)
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                val setScored: (Boolean) -> Unit = { on ->
+                    if (app.adultUnlocked) { app.adultInput(); scored = on } else {
+                        // Once the grown-up's check is passed the game starts straight away with scoring on, with no second tap.
+                        gated.run {
+                            app.barOnLeft = left
+                            app.setParty(others, profile.id)
+                            onDismiss()
+                            app.go(Screen.Play(profile.id, gameId, on))
+                        }
+                    }
+                }
+                // The whole row is the switch, so TalkBack reads "Grown-up scoring" with it.
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp).toggleable(scored, role = Role.Switch, onValueChange = setScored)) {
                     Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(16.dp))
                     Text(tr(" Grown-up scoring"), Modifier.weight(1f), fontSize = 15.sp, color = Theme.inkSoft)
-                    Switch(scored, { on ->
-                        if (app.adultUnlocked) { app.adultInput(); scored = on } else {
-                            // Once the grown-up's check is passed the game starts straight away with scoring on, with no second tap.
-                            gated.run {
-                                app.barOnLeft = left
-                                app.setParty(others, profile.id)
-                                onDismiss()
-                                app.go(Screen.Play(profile.id, gameId, on))
-                            }
-                        }
-                    })
+                    Switch(scored, onCheckedChange = null)
                 }
                 if (scored) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("Scoring bar: "), fontSize = 14.sp)
@@ -983,7 +988,7 @@ fun StickerBookScreen(app: AppState, profileId: String) {
     val pagePart: @Composable (Modifier) -> Unit = { m ->
         Column(m) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                RoundButton("home", "Home", { app.back() }, size = 56.dp)
+                RoundButton("home", "Home", { app.back() })
                 Text(if (upright) "" else "My sticker book", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1, modifier = Modifier.weight(1f))
                 if (history.isNotEmpty()) RoundButton("undo", "Undo", {
                     val last = history.removeAt(history.lastIndex)

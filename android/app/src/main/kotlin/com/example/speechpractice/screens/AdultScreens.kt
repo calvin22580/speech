@@ -1,5 +1,9 @@
 package com.example.speechpractice.screens
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -231,7 +235,7 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
                         Switch(t.active, { on ->
                             if (on && active.size >= Target.MAX_ACTIVE) message = "A child can have up to ${Target.MAX_ACTIVE} active sounds. Turn one off first."
                             else { app.repo.setTargetActive(t, on); app.changed() }
-                        })
+                        }, Modifier.semantics { contentDescription = ReportHtml.targetLabel(app.pack, t) })
                     }
                 }
             }
@@ -364,8 +368,9 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(trf("Copy {name}'s active sounds (with their settings) to:", "name" to profile.nickname))
-                    for (o in others) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(o.id in chosen, { chosen = if (it) chosen + o.id else chosen - o.id })
+                    for (o in others) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .toggleable(o.id in chosen, role = Role.Checkbox) { chosen = if (it) chosen + o.id else chosen - o.id }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(o.id in chosen, onCheckedChange = null)
                         Text(o.nickname + (o.group?.let { " · $it" } ?: ""))
                     }
                     Help(trf("Sounds a child already has are skipped. A child can have up to {MAX_ACTIVE} active sounds.", "MAX_ACTIVE" to Target.MAX_ACTIVE))

@@ -490,7 +490,7 @@ fun CaterpillarGame(c: GameController) {
                         Text(if (parts.size == 1) "1 leg" else "${parts.size} legs", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Theme.ink,
                             modifier = Modifier.panel(20.dp).padding(horizontal = 14.dp, vertical = 8.dp))
                         Spacer(Modifier.weight(1f))
-                        RoundButton(if (saved) "check" else "camera", "Save a picture to photos", { savePicture() }, size = 48.dp)
+                        RoundButton(if (saved) "check" else "camera", "Save a picture to photos", { savePicture() })
                     }
                     // The caterpillar winds down the screen: one row left to right, the next right to left.
                     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(horizontal = 16.dp)) {
@@ -722,7 +722,7 @@ fun SillySentences(c: GameController) {
                             for (t in trays[s]) key(t.id) {
                                 val used = placed[t.slot]?.id == t.id
                                 Box(
-                                    Modifier.fillMaxWidth().heightIn(min = if (narrow) 58.dp else 48.dp).alpha(if (used) 0.35f else 1f)
+                                    Modifier.fillMaxWidth().heightIn(min = if (narrow) 64.dp else 48.dp).alpha(if (used) 0.35f else 1f)
                                         .squish(enabled = !used && !done && !c.busy && pending == null) { tap(t) }
                                         .background(Color.White, RoundedCornerShape(12.dp))
                                         .then(if (pending == t.id) Modifier.border(4.dp, Theme.sun, RoundedCornerShape(12.dp)) else Modifier)

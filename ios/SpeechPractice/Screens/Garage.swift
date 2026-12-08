@@ -70,7 +70,7 @@ struct GarageView: View {
                 Image(systemName: "car.fill").font(.system(size: 26, weight: .heavy)).foregroundColor(Theme.sky)
                 Text("My garage").font(.brand(30, .black)).foregroundColor(Theme.ink)
                 Spacer()
-                Button { done() } label: { Text("Done").font(.brand(18, .black)).foregroundColor(.white).padding(.horizontal, 22).frame(minHeight: 48) }
+                Button { done() } label: { Text("Done").font(.brand(18, .black)).foregroundColor(.white).padding(.horizontal, 22).frame(minHeight: 64) }
                     .buttonStyle(ChunkyButtonStyle(color: Theme.brand, dark: Theme.brandDark, radius: 18, depth: 4))
             }
             Text(nextLine(words, open)).font(.brand(17, .bold)).foregroundColor(Theme.inkSoft)
