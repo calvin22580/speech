@@ -247,12 +247,12 @@ fun rememberGated(app: AppState) = remember { Gated(app) }
 
 @Composable
 fun SectionTitle(text: String) {
-    Text(text, fontSize = 20.sp, fontWeight = FontWeight.Black, color = Palette.ink, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+    Text(tr(text), fontSize = 20.sp, fontWeight = FontWeight.Black, color = Palette.ink, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
 }
 
 @Composable
 fun Help(text: String) {
-    Text(text, fontSize = 14.sp, color = Palette.muted, modifier = Modifier.padding(bottom = 6.dp))
+    Text(tr(text), fontSize = 14.sp, color = Palette.muted, modifier = Modifier.padding(bottom = 6.dp))
 }
 
 @Composable
@@ -260,33 +260,33 @@ fun ConfirmTypedDialog(title: String, body: String, word: String, onDismiss: () 
     var typed by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { Text(tr(title)) },
         text = {
             Column {
-                Text(body)
+                Text(tr(body))
                 Spacer(Modifier.height(8.dp))
-                Text("Type $word to confirm.", fontWeight = FontWeight.Bold)
+                Text(trf("Type {word} to confirm.", "word" to word), fontWeight = FontWeight.Bold)
                 OutlinedTextField(typed, { typed = it }, singleLine = true)
             }
         },
-        confirmButton = { Button(onClick = onConfirm, enabled = typed.trim().equals(word, ignoreCase = true), colors = ButtonDefaults.buttonColors(containerColor = Palette.notYet)) { Text("Delete") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { Button(onClick = onConfirm, enabled = typed.trim().equals(word, ignoreCase = true), colors = ButtonDefaults.buttonColors(containerColor = Palette.notYet)) { Text(tr("Delete")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
 @Composable
 fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(selected = selected, onClick = onClick, label = { Text(label, fontSize = 16.sp) }, modifier = Modifier.padding(end = 6.dp).heightIn(min = 40.dp))
+    FilterChip(selected = selected, onClick = onClick, label = { Text(tr(label), fontSize = 16.sp) }, modifier = Modifier.padding(end = 6.dp).heightIn(min = 40.dp))
 }
 
 @Composable
 fun StepperRow(label: String, value: Int, range: IntRange, step: Int, onChange: (Int) -> Unit, help: String? = null) {
     Column(Modifier.padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), fontSize = 16.sp)
-            OutlinedButton(onClick = { onChange((value - step).coerceIn(range)) }, enabled = value > range.first, modifier = Modifier.semantics { contentDescription = "Decrease $label" }) { Text("–") }
+            Text(tr(label), Modifier.weight(1f), fontSize = 16.sp)
+            OutlinedButton(onClick = { onChange((value - step).coerceIn(range)) }, enabled = value > range.first, modifier = Modifier.semantics { contentDescription = trf("Decrease {label}", "label" to tr(label)) }) { Text("–") }
             Text("$value", Modifier.width(56.dp), textAlign = TextAlign.Center, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            OutlinedButton(onClick = { onChange((value + step).coerceIn(range)) }, enabled = value < range.last, modifier = Modifier.semantics { contentDescription = "Increase $label" }) { Text("+") }
+            OutlinedButton(onClick = { onChange((value + step).coerceIn(range)) }, enabled = value < range.last, modifier = Modifier.semantics { contentDescription = trf("Increase {label}", "label" to tr(label)) }) { Text("+") }
         }
         help?.let { Help(it) }
     }
@@ -296,7 +296,7 @@ fun StepperRow(label: String, value: Int, range: IntRange, step: Int, onChange: 
 fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, help: String? = null) {
     Column(Modifier.padding(vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), fontSize = 16.sp)
+            Text(tr(label), Modifier.weight(1f), fontSize = 16.sp)
             Switch(checked, onChange)
         }
         help?.let { Help(it) }
@@ -305,10 +305,20 @@ fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, help
 
 @Composable
 fun AdultScaffold(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+    // Update Brief 4, 3.4: grown-ups' screens follow the language picked in Settings; Arabic and Urdu are mirrored.
+    // With English picked, the layout follows the device as before.
+    if (AdultLanguage.code == com.example.speechpractice.core.AdultText.ENGLISH.code) AdultScaffoldBody(title, onBack, actions, content)
+    else androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides if (AdultLanguage.rtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr,
+    ) { AdultScaffoldBody(title, onBack, actions, content) }
+}
+
+@Composable
+private fun AdultScaffoldBody(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(Palette.bg).systemBarsPadding()) {
         Row(Modifier.fillMaxWidth().background(Color.White).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(iconFor("back"), contentDescription = "Back", tint = Theme.ink) }
-            Text(title, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp), color = Palette.ink)
+            if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) { Icon(iconFor("back"), contentDescription = tr("Back"), tint = Theme.ink) }
+            Text(tr(title), fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 8.dp), color = Palette.ink)
             actions()
         }
         HorizontalDivider(color = Theme.line)

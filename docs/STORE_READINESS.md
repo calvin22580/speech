@@ -33,6 +33,7 @@ When both exist and a test purchase works in TestFlight, switch on `enforceTrial
 | Kids category: no third-party analytics or adverts | True. The only outside code is Apple's own StoreKit | Done |
 | Kids category: links out and purchases behind a parental gate | True. Purchases, the privacy link and settings are all in the grown-ups' area behind the gate | Done |
 | Microphone purpose text | "Only used if a grown-up switches on voice features. Sound stays on this device and is never saved or sent." | Done (in the app) |
+| Camera purpose text | "Only used when a grown-up taps Scan a setup code. The camera reads the code a therapist gives you. No pictures are taken, saved or sent anywhere." | Done (in the app) |
 | Notifications | Optional daily reminder, switched on by a grown-up, no marketing | Done |
 | Export compliance | No encryption beyond Apple's own. Answer "None of the algorithms mentioned" | To set at upload |
 | Screenshots | iPhone 6.9 inch and iPad 13 inch, landscape | Being prepared |
@@ -46,7 +47,7 @@ When both exist and a test purchase works in TestFlight, switch on `enforceTrial
 | Target audience | Ages 5 and under, and 6 to 8 | To set (other thread owns Play setup) |
 | Families policy | Complies: no adverts, no analytics, no accounts, no links out of the child area | Done in the app |
 | Data safety form | No data collected, no data shared. Data is not encrypted in transit because nothing is sent | To set |
-| Permissions declared | Microphone (optional voice features), notifications (optional reminder), run at start-up (to keep the reminder after a restart), billing | Done in the app |
+| Permissions declared | Microphone (optional voice features), camera (optional, only to scan a therapist's setup code; not required, so devices without a camera can still install), notifications (optional reminder), run at start-up (to keep the reminder after a restart), billing | Done in the app |
 | Content rating questionnaire | Education. No to everything. Result: Everyone / PEGI 3 | To set |
 | Privacy policy link | Same page as Apple | Needs hosting |
 | Teacher Approved programme | Apply after launch | Later |
@@ -60,7 +61,7 @@ When both exist and a test purchase works in TestFlight, switch on `enforceTrial
 | Profiling and location off | Neither exists in the app |
 | Parental controls made clear | The grown-ups' gate and optional PIN are explained during setup |
 | UK and EU GDPR | No personal data leaves the device, so there is no processing by us and nothing to request or delete beyond the in-app "Delete all data" |
-| United States COPPA | No personal information is collected from children, including voice: microphone sound is used on the device only for the moment and then discarded |
+| United States COPPA | No personal information is collected from children, including voice: microphone sound is used on the device only for the moment and then discarded. The camera only reads a setup code and keeps no pictures |
 | Apple Kids category and Google Families | See the tables above |
 
 ## Listing text (draft)

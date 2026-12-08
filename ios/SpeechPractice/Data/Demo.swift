@@ -17,6 +17,9 @@ extension AppState {
         let h = DemoData.history(profileId: p.id, targets: targets, engine: engine, ageBand: p.ageBand, nowMs: now, tzOffsetMin: tz,
                                  appVersion: appVersion, contentVersion: pack.version, newId: repo.newId)
         repo.importHistory(h.sessions, h.trials)
+        if let t = targets.first {
+            for c in DemoData.checks(pack, target: t, nowMs: now, tzOffsetMin: tz, newId: repo.newId) { repo.saveCheckResult(c) }
+        }
 
         var state = repo.rewards(p.id)
         var perDay: [String: Int] = [:]

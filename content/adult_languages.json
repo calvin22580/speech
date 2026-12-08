@@ -1,0 +1,11 @@
+{
+  "_about": "Languages for the grown-ups' screens (Update Brief 4, 3.4). Wording is in content/adult_text.csv, one column per code below; tools/adult_text.py keeps it in step with the apps. Every language starts as needs_review: a first draft made by machine translation, shown only when an adult switches on \"Show languages that still need checking\" in Settings. When a native speaker has checked a language, set status to reviewed and fill in reviewer (name and date). Children's content (target words, phrases, the bird's voice) always stays in English.",
+  "languages": [
+    {"code": "pl", "name": "Polski", "english": "Polish", "rtl": false, "status": "needs_review", "reviewer": ""},
+    {"code": "ur", "name": "اردو", "english": "Urdu", "rtl": true, "status": "needs_review", "reviewer": ""},
+    {"code": "pa", "name": "ਪੰਜਾਬੀ", "english": "Punjabi", "rtl": false, "status": "needs_review", "reviewer": ""},
+    {"code": "ro", "name": "Română", "english": "Romanian", "rtl": false, "status": "needs_review", "reviewer": ""},
+    {"code": "ar", "name": "العربية", "english": "Arabic", "rtl": true, "status": "needs_review", "reviewer": ""},
+    {"code": "bn", "name": "বাংলা", "english": "Bengali", "rtl": false, "status": "needs_review", "reviewer": ""}
+  ]
+}

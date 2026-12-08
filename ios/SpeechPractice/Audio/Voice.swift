@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 import UIKit
 
-enum Effect: String, CaseIterable { case tap, pop, cheer, step, flip, ding, coin, munch, whoosh, slide, climb, sparkle, match, sticker }
+enum Effect: String, CaseIterable { case tap, pop, cheer, step, flip, ding, coin, munch, whoosh, slide, climb, sparkle, match, sticker, rattle }
 
 /**
  Spoken prompts and sound effects (UX-01, spec 9.4). Words, sentences and instructions are pre-recorded in one British
@@ -63,13 +63,19 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate 
         return nil
     }
 
+    /// A word recorded on its own, said at the end of a sentence ("cat!" in "It's a cat!", "cat?" in "Is it a cat?").
+    private func fileWithoutStop(_ text: String) -> URL? {
+        let bare = text.trimmingCharacters(in: CharacterSet(charactersIn: ".!? "))
+        return bare == text ? nil : file(bare)
+    }
+
     /// Recorded clips that together say `text`: the whole line, or a recorded opener ("I can see a") plus a recorded word.
     private func recorded(_ text: String) -> [URL]? {
         if let u = file(text) { return [u] }
         var idx = text.startIndex
         while let space = text[idx...].firstIndex(of: " ") {
             let left = String(text[..<space]), right = String(text[text.index(after: space)...])
-            if let a = file(left), let b = file(right) { return [a, b] }
+            if let a = file(left), let b = file(right) ?? fileWithoutStop(right) { return [a, b] }
             idx = text.index(after: space)
         }
         return nil

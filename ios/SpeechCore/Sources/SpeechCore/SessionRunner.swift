@@ -180,7 +180,8 @@ public final class SessionRunner {
 
     /// Completes the current attempt. Independent play: .unscored by .childTap. Scored play: the adult's tap completes the trial (SCR-04).
     @discardableResult
-    public func complete(_ result: TrialResult, by: CompletedBy, modelPlayed: Bool, presentedAt: Int64) -> StepOutcome? {
+    /// `selfCheck` is the child's own check of their recording, when they made one (Update Brief 4, 2.3).
+    public func complete(_ result: TrialResult, by: CompletedBy, modelPlayed: Bool, presentedAt: Int64, selfCheck: SelfCheck = .none) -> StepOutcome? {
         guard !isFinished || retryPending, turnIsLogged, let item = currentItem else { return nil }
         let now = clock()
         let isRetry = retryPending
@@ -191,7 +192,7 @@ public final class SessionRunner {
             soundId: item.soundId, position: item.position, level: item.level, promptMode: item.promptMode,
             modelPlayed: modelPlayed, repetitionIndex: repIndex, isRetry: isRetry, result: result, completedBy: by,
             presentedAt: presentedAt, completedAt: now, scoredAt: (result.isScored || result == .skipped) ? now : nil,
-            tzOffsetMin: tzOffsetMin(), gameId: session.gameId, seat: currentSeat
+            tzOffsetMin: tzOffsetMin(), gameId: session.gameId, seat: currentSeat, selfCheck: selfCheck
         )
         sink.write(trial) // ENG-10: written immediately
         trials.append(trial)

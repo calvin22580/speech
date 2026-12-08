@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import com.example.speechpractice.data.openForSmokeTest
 import com.example.speechpractice.screens.*
 import com.example.speechpractice.ui.AppTheme
+import com.example.speechpractice.ui.calmColours
 import com.example.speechpractice.ui.LocalAppState
 import kotlinx.coroutines.delay
 
@@ -27,7 +28,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) intent?.getStringExtra("smoke")?.let { app.openForSmokeTest(it) } // debug builds only
         val store = com.example.speechpractice.data.Store(applicationContext, app)
         store.refresh()
-        com.example.speechpractice.data.Reminder.schedule(applicationContext, com.example.speechpractice.data.Reminder.hour(app.repo))
+        com.example.speechpractice.data.Reminder.schedule(applicationContext, app.repo)
         setContent {
             AppTheme {
               CompositionLocalProvider(LocalAppState provides app, com.example.speechpractice.ui.LocalStore provides store) {
@@ -43,7 +44,9 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().pointerInput(Unit) {
                     awaitPointerEventScope { while (true) { awaitPointerEvent(); if (app.adultUnlocked) app.adultInput() } }
                 }) {
-                    Route(app, screen)
+                    // Calm mode's softer colours on that child's screens (Update Brief 4, 2.9).
+                    val soft = remember(screen) { app.softColours(screen) }
+                    Box(Modifier.fillMaxSize().calmColours(soft)) { Route(app, screen) }
                     KeyboardDone()
                 }
               }
@@ -67,15 +70,32 @@ fun Route(app: AppState, screen: Screen) {
         is Screen.Play -> GameScreen(app, screen.profileId, screen.gameId, screen.scored)
         is Screen.Reward -> RewardScreen(app, screen.profileId, screen.result)
         is Screen.Stickers -> StickerBookScreen(app, screen.profileId)
+        is Screen.Garden -> GardenScreen(app, screen.profileId)
         Screen.AdultHome -> AdultHomeScreen(app)
         is Screen.ProfileDetail -> ProfileDetailScreen(app, screen.profileId)
         is Screen.TargetEditor -> TargetEditorScreen(app, screen.profileId, screen.targetId)
         is Screen.Progress -> ProgressScreen(app, screen.profileId)
         Screen.BulkAdd -> BulkAddScreen(app)
         Screen.GroupOverview -> GroupOverviewScreen(app)
+        Screen.ImpactReport -> ImpactReportScreen(app)
+        is Screen.ProfileExport -> ProfileExportScreen(app, screen.profileId)
+        Screen.ProfileImport -> ProfileImportScreen(app)
+        is Screen.Usage -> UsageScreen(app, screen.weekStart)
+        Screen.Feedback -> FeedbackScreen(app)
+        is Screen.GettingStarted -> GettingStartedScreen(app, screen.profileId, screen.answer)
         Screen.DeviceSettings -> DeviceSettingsScreen(app)
         Screen.About -> AboutScreen(app)
         is Screen.CustomWords -> CustomWordsScreen(app, screen.profileId)
+        is Screen.CheckWords -> NewWordsCheckScreen(app, screen.profileId, screen.targetId)
+        Screen.SetupCodeCreate -> SetupCodeCreateScreen(app)
+        Screen.SetupCodeShow -> SetupCodeShowScreen(app)
+        is Screen.SetupCodeScan -> SetupCodeScanScreen(app, screen.profileId)
+        Screen.CoachingCards -> CoachingCardsScreen(app)
+        Screen.SessionPlanner -> SessionPlannerScreen(app)
+        is Screen.Away -> AwayScreen(app, screen.profileId)
+        is Screen.WeeklySummary -> WeeklySummaryScreen(app, screen.profileId, screen.toDay)
+        is Screen.Certificates -> CertificatesScreen(app, screen.profileId)
+        is Screen.Certificate -> CertificateScreen(app, screen.profileId, screen.certId)
     }
 }
 

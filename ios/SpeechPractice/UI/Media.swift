@@ -46,6 +46,9 @@ final class Media {
 
     func image(ref: String) -> UIImage? { assetName(ref).flatMap(image(named:)) }
 
+    /// The picture file itself (WebP), for a printed page such as the homework card.
+    func imageData(named name: String) -> Data? { url("images", name + ".webp").flatMap { try? Data(contentsOf: $0) } }
+
     /// Decodes these pictures in the background so they are ready before they are drawn.
     func preload(_ refs: [String]) {
         let names = refs.compactMap(assetName).filter { cache.object(forKey: $0 as NSString) == nil }

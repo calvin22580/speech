@@ -323,7 +323,7 @@ struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.scaled(20, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 18).padding(.bottom, 4)
+        Text(tr(text)).font(.scaled(20, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 18).padding(.bottom, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -332,7 +332,7 @@ struct HelpText: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.scaled(14)).foregroundColor(Palette.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 4)
+        Text(tr(text)).font(.scaled(14)).foregroundColor(Palette.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 4)
     }
 }
 
@@ -343,7 +343,7 @@ struct Chip: View {
     init(_ label: String, _ selected: Bool, action: @escaping () -> Void) { self.label = label; self.selected = selected; self.action = action }
     var body: some View {
         Button(action: action) {
-            Text(label).font(.scaled(16, weight: selected ? .semibold : .regular))
+            Text(tr(label)).font(.scaled(16, weight: selected ? .semibold : .regular))
                 .padding(.horizontal, 14).frame(minHeight: 40)
                 .foregroundColor(selected ? .white : Palette.ink)
                 .background(Capsule().fill(selected ? Palette.primary : Color.white))
@@ -391,7 +391,7 @@ struct StepperRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Stepper(value: Binding(get: { value }, set: { onChange(min(max($0, range.lowerBound), range.upperBound)) }), in: range, step: step) {
-                HStack { Text(label); Spacer(); Text("\(value)").font(.scaled(18, weight: .bold)).monospacedDigit() }
+                HStack { Text(tr(label)); Spacer(); Text("\(value)").font(.scaled(18, weight: .bold)).monospacedDigit() }
             }
             if let help { HelpText(help) }
         }
@@ -406,7 +406,7 @@ struct SwitchRow: View {
     let onChange: (Bool) -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Toggle(label, isOn: Binding(get: { isOn }, set: onChange))
+            Toggle(tr(label), isOn: Binding(get: { isOn }, set: onChange))
             if let help { HelpText(help) }
         }
         .padding(.vertical, 4)
@@ -423,9 +423,9 @@ struct AdultScaffold<Content: View, Actions: View>: View {
         VStack(spacing: 0) {
             HStack {
                 if let onBack {
-                    Button(action: onBack) { Label("Back", systemImage: "chevron.left").font(.scaled(17, weight: .semibold)) }.frame(minHeight: 48).tint(Theme.brand)
+                    Button(action: onBack) { Label(tr("Back"), systemImage: "chevron.left").font(.scaled(17, weight: .semibold)) }.frame(minHeight: 48).tint(Theme.brand)
                 }
-                Text(title).font(.scaled(22, weight: .bold)).foregroundColor(Palette.ink).lineLimit(1).padding(.leading, 8)
+                Text(tr(title)).font(.scaled(22, weight: .bold)).foregroundColor(Palette.ink).lineLimit(1).padding(.leading, 8)
                 Spacer()
                 actions()
             }
@@ -438,6 +438,7 @@ struct AdultScaffold<Content: View, Actions: View>: View {
             }
         }
         .background(Palette.bg.ignoresSafeArea())
+        .modifier(AdultDirection())
     }
 }
 
@@ -470,18 +471,19 @@ struct ConfirmTypedView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section { Text(message) }
+                Section { Text(tr(message)) }
                 Section {
-                    TextField("Type \(word) to confirm", text: $typed).autocorrectionDisabled().textInputAutocapitalization(.never)
+                    TextField(trf("Type {word} to confirm", ("word", word)), text: $typed).autocorrectionDisabled().textInputAutocapitalization(.never)
                 }
                 Section {
-                    Button("Delete", role: .destructive, action: onConfirm)
+                    Button(tr("Delete"), role: .destructive, action: onConfirm)
                         .disabled(typed.trimmingCharacters(in: .whitespaces).lowercased() != word.lowercased())
                 }
             }
-            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) } }
+            .navigationTitle(tr(title)).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel"), action: onCancel) } }
         }
+        .modifier(AdultDirection())
     }
 }
 

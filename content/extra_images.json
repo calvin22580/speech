@@ -1272,5 +1272,101 @@
   "aspect": "1:1",
   "size": "512",
   "raw": false
+ },
+ "item_t_dino": {
+  "subject": "a small friendly green dinosaur",
+  "emoji": "🦕",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "item_t_leaf": {
+  "subject": "a green leaf",
+  "emoji": "🍃",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "item_t_medal": {
+  "subject": "a gold medal on a ribbon",
+  "emoji": "🏅",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "item_t_scarf": {
+  "subject": "a red and yellow striped football scarf",
+  "emoji": "🧣",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "item_t_gem": {
+  "subject": "a sparkly blue gem",
+  "emoji": "💠",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "item_t_heart": {
+  "subject": "a red heart",
+  "emoji": "💖",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "item_t_goggles": {
+  "subject": "a pair of driving goggles",
+  "emoji": "🥽",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "item_t_car": {
+  "subject": "a little red toy car",
+  "emoji": "🚗",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "item_t_feather": {
+  "subject": "a colourful feather",
+  "emoji": "🦚",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "item_t_daisy": {
+  "subject": "a white daisy",
+  "emoji": "🌸",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "item_t_star": {
+  "subject": "a golden star",
+  "emoji": "✨",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
+ "item_t_moon": {
+  "subject": "a smiling crescent moon with little stars",
+  "emoji": "🌛",
+  "cut": true,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
  }
 }

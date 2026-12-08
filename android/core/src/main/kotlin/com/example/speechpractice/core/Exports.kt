@@ -13,10 +13,14 @@ object Games {
         "hide" to "Hide and Seek",
         "caterpillar" to "Caterpillar",
         "sentences" to "Silly Sentences",
+        // Talking games (Update Brief 4, 2.7)
+        "busy" to "Busy Picture",
+        "box" to "What's in the Box?",
+        "describe" to "Describe and Find",
         "tower" to "Sound Tower",
     )
 
-    fun name(id: String) = names[id] ?: id
+    fun name(id: String) = names[id] ?: if (id == AwayFromScreen.GAME_ID) AwayFromScreen.NAME else id
 }
 
 /** EXP-07: replace a nickname with initials or a code for sharing outside the family or school. */
@@ -73,13 +77,54 @@ object Csv {
         }
         return sb.toString()
     }
+
+    /**
+     * The child's own checks (Update Brief 4, 2.3), one row per word they checked. A file of its own, so the practice files
+     * above stay as they were. agreed is yes or no when the grown-up scored Correct or Not yet, and blank otherwise.
+     */
+    fun selfChecks(child: String, trials: List<Trial>): String {
+        val sb = StringBuilder(BOM)
+        sb.append("trial_id,session_id,child,date_local,time_local,timestamp_utc,game,target_sound,position,level,item,child_check,adult_result,agreed\n")
+        for (t in trials.filter { it.selfCheck != SelfCheck.NONE }.sortedBy { it.completedAt }) {
+            sb.append(
+                row(
+                    t.id, t.sessionId, child, t.localDay, Dates.localTime(t.completedAt, t.tzOffsetMin), Dates.isoUtc(t.completedAt),
+                    Games.name(t.gameId), t.soundId, t.position.code, t.level.code, t.itemText, t.selfCheck.code, t.result.code,
+                    ChildSelfCheck.agrees(t)?.let { yn(it) },
+                ),
+            ).append('\n')
+        }
+        return sb.toString()
+    }
+
+    /** New words check results, one row per word. A file of its own, so the practice files above stay as they were. */
+    fun newWordsChecks(child: String, checks: List<NewWordsCheckResult>): String {
+        val sb = StringBuilder(BOM)
+        sb.append("check_id,child,date_local,time_local,timestamp_utc,target_sound,position,word,result\n")
+        for (c in checks.sortedBy { it.completedAt }) {
+            sb.append(
+                row(
+                    c.id, child, c.localDay, Dates.localTime(c.completedAt, c.tzOffsetMin), Dates.isoUtc(c.completedAt),
+                    c.soundId, c.position.code, c.word, c.result.code,
+                ),
+            ).append('\n')
+        }
+        return sb.toString()
+    }
 }
 
 /** Builds the printable report as HTML; each platform turns it into a PDF or sends it to print. */
 object ReportHtml {
     const val DISCLAIMER = "Results are adult judgements recorded during practice. This is not an assessment."
 
-    data class Options(val wordHighlights: Boolean = true, val sessionNotes: Boolean = true)
+    /**
+     * [therapistQrSvg] and [therapistCode]: an optional QR code (and the same code as text) carrying a summary of the
+     * period for the therapist to scan with the app (Update Brief 4, 1.1). Left out unless the adult switches it on.
+     */
+    data class Options(
+        val wordHighlights: Boolean = true, val sessionNotes: Boolean = true,
+        val therapistQrSvg: String? = null, val therapistCode: String? = null,
+    )
 
     private fun h(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
@@ -107,8 +152,10 @@ object ReportHtml {
     fun build(
         appName: String, child: String, fromDay: String, toDay: String, createdDay: String,
         pack: ContentPack, targets: List<Target>, trials: List<Trial>, sessions: List<Session>, options: Options = Options(),
+        checks: List<NewWordsCheckResult> = emptyList(), away: List<Trial> = emptyList(),
     ): String {
         val byTarget = trials.groupBy { it.targetId }
+        val checkRuns = NewWordsCheck.runs(checks)
         val shown = targets.filter { byTarget.containsKey(it.id) || it.active }
         val sb = StringBuilder()
         sb.append(
@@ -138,8 +185,43 @@ object ReportHtml {
         for (tg in shown) {
             val series = Stats.series(byTarget[tg.id].orEmpty(), bySession = true)
             sb.append("<div class=chart><p><b>${h(targetLabel(pack, tg))}</b></p>")
-            if (series.isEmpty()) sb.append("<p>No scored sessions in this period.</p>") else sb.append(lineChart(series))
+            val checkPoints = NewWordsCheck.chartPoints(series.map { it.label }, checkRuns.filter { it.targetId == tg.id })
+            if (series.isEmpty()) sb.append("<p>No scored sessions in this period.</p>") else sb.append(lineChart(series, checkPoints))
             sb.append("</div>")
+        }
+
+        if (checkRuns.isNotEmpty()) {
+            sb.append("<h2>New words check</h2><table><tr><th>Date</th><th>Target</th><th>Words</th><th>Correct</th><th>With help</th><th>Not yet</th><th>% Correct</th></tr>")
+            val targetById = targets.associateBy { it.id }
+            for (r in checkRuns) {
+                val tg = targetById[r.targetId]
+                val first = r.words.first()
+                val label = tg?.let { targetLabel(pack, it) } ?: "${pack.soundById[first.soundId]?.label ?: first.soundId}, ${first.position.code}"
+                sb.append("<tr><td>${r.day}</td><td>${h(label)}</td><td>${r.counts.scored}</td><td>${r.counts.correct}</td><td>${r.counts.withHelp}</td><td>${r.counts.notYet}</td><td>${Stats.whole(r.counts.pctCorrect())}</td></tr>")
+            }
+            sb.append("</table><p style='font-size:10pt'>The new words check uses words with the target sound that the child has not practised in the app, scored by an adult. These results are kept separate from practice accuracy and are not included in any figure above.</p>")
+        }
+
+        val awayLogs = AwayFromScreen.logs(away)
+        if (awayLogs.isNotEmpty()) {
+            sb.append("<h2>Practice away from the screen</h2><table><tr><th>Date</th><th>Target</th><th>Activity</th><th>Words</th><th>Correct</th><th>With help</th><th>Not yet</th></tr>")
+            val targetById = targets.associateBy { it.id }
+            for (l in awayLogs) {
+                val label = targetById[l.targetId]?.let { targetLabel(pack, it) } ?: "${pack.soundById[l.soundId]?.label ?: l.soundId}, ${l.position.code}"
+                sb.append("<tr><td>${l.day}</td><td>${h(label)}</td><td>${h(l.activity)}</td><td>${l.counts.total}</td><td>${l.counts.correct}</td><td>${l.counts.withHelp}</td><td>${l.counts.notYet}</td></tr>")
+            }
+            sb.append("</table><p style='font-size:10pt'>Activities done away from the screen and logged by the adult afterwards. They count towards practice and rewards, and are kept separate from the in-app practice figures above.</p>")
+        }
+
+        if (ChildSelfCheck.any(trials)) {
+            sb.append("<h2>Child's own check</h2>")
+            val rows = shown.mapNotNull { tg -> ChildSelfCheck.agreement(byTarget[tg.id].orEmpty())?.let { tg to it } }
+            if (rows.isEmpty()) sb.append("<p>No words were checked by both the child and the adult in this period.</p>") else {
+                sb.append("<table><tr><th>Target</th><th>Words checked by both</th><th>Child agreed with adult</th></tr>")
+                for ((tg, a) in rows) sb.append("<tr><td>${h(targetLabel(pack, tg))}</td><td>${a.compared}</td><td>${Stats.whole(a.pct)}</td></tr>")
+                sb.append("</table>")
+            }
+            sb.append("<p style='font-size:10pt'>${h(ChildSelfCheck.NOTE)}</p>")
         }
 
         sb.append("<h2>Practice volume (trials per week)</h2>")
@@ -181,15 +263,22 @@ object ReportHtml {
                 for (s in notes) sb.append("<p class=note><b>${Dates.localDay(s.startedAt, 0)} · ${h(Games.name(s.gameId))}:</b> ${h(s.note)}</p>")
             }
         }
+        if (options.therapistQrSvg != null) {
+            sb.append("<div style='page-break-inside: avoid'><h2>For the therapist</h2><table style='width:auto'><tr><td style='border:none;padding:0 10pt 0 0'>${options.therapistQrSvg}</td>")
+            sb.append("<td style='border:none;vertical-align:top'>Scan this QR code with the app (Settings, For therapists and teachers, Scan or type a summary) to see this period's figures on screen: words practised, accuracy and new words check results. It holds no name.")
+            options.therapistCode?.let { sb.append("<p style='font-family:monospace;font-size:9pt;word-break:break-all'>${h(it)}</p>") }
+            sb.append("</td></tr></table></div>")
+        }
         sb.append("<div class=foot>$DISCLAIMER</div></body></html>")
         return sb.toString()
     }
 
     /** Black-and-white friendly: % Correct solid line with circles, % With help dashed with squares (EXP-02). */
-    fun lineChart(points: List<Stats.Point>): String {
+    fun lineChart(points: List<Stats.Point>, checks: List<Pair<Double, Double>> = emptyList()): String {
         val w = 640; val hgt = 200; val left = 40; val bottom = 30; val top = 10; val right = 10
         val pw = w - left - right; val ph = hgt - top - bottom
-        fun x(i: Int) = left + if (points.size == 1) pw / 2.0 else i * pw / (points.size - 1.0)
+        fun xAt(i: Double) = left + if (points.size == 1) pw / 2.0 else i * pw / (points.size - 1.0)
+        fun x(i: Int) = xAt(i.toDouble())
         fun y(p: Double) = top + ph - p / 100.0 * ph
         val sb = StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='100%' viewBox='0 0 $w $hgt'>")
         for (g in listOf(0, 25, 50, 75, 100)) {
@@ -206,6 +295,13 @@ object ReportHtml {
         points.forEachIndexed { i, p -> if (i % every == 0) sb.append("<text x='${x(i)}' y='${hgt - 10}' font-size='9' text-anchor='middle'>${p.label.substring(5)}</text>") }
         sb.append("<circle cx='${left + 10}' cy='${top + 6}' r='3.5'/><text x='${left + 18}' y='${top + 10}' font-size='10'>% Correct (solid)</text>")
         sb.append("<rect x='${left + 127}' y='${top + 3}' width='6' height='6' fill='#fff' stroke='#000'/><text x='${left + 138}' y='${top + 10}' font-size='10'>% With help (dashed)</text>")
+        if (checks.isNotEmpty()) {
+            // New words check: dotted line with triangles, drawn only when there are checks, so other charts stay as they were.
+            val k = checks.map { xAt(it.first) to y(it.second) }
+            if (k.size > 1) sb.append("<polyline fill='none' stroke='#000' stroke-width='1.5' stroke-dasharray='2,3' points='${k.joinToString(" ") { "${it.first},${it.second}" }}'/>")
+            k.forEach { sb.append("<polygon points='${it.first},${it.second - 4.5} ${it.first - 4.5},${it.second + 3.5} ${it.first + 4.5},${it.second + 3.5}' fill='#fff' stroke='#000'/>") }
+            sb.append("<polygon points='${left + 262},${top + 1.5} ${left + 257.5},${top + 9.5} ${left + 266.5},${top + 9.5}' fill='#fff' stroke='#000'/><text x='${left + 272}' y='${top + 10}' font-size='10'>New words check, % Correct (dotted)</text>")
+        }
         sb.append("</svg>")
         return sb.toString()
     }

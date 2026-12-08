@@ -169,9 +169,10 @@ class SessionRunner(
 
     /**
      * Completes the current attempt. In independent play [result] is UNSCORED and [by] CHILD_TAP;
-     * in scored play the adult's tap completes the trial (SCR-04).
+     * in scored play the adult's tap completes the trial (SCR-04). [selfCheck] is the child's own check of their
+     * recording, when they made one (Update Brief 4, 2.3).
      */
-    fun complete(result: Result, by: CompletedBy, modelPlayed: Boolean, presentedAt: Long): StepOutcome {
+    fun complete(result: Result, by: CompletedBy, modelPlayed: Boolean, presentedAt: Long, selfCheck: SelfCheck = SelfCheck.NONE): StepOutcome {
         check(!isFinished || retryPending) { "Game already finished" }
         check(turnIsLogged) { "This turn is completed with completeUnlogged()" }
         val item = currentItem ?: error("No item presented")
@@ -184,7 +185,7 @@ class SessionRunner(
             soundId = item.soundId, position = item.position, level = item.level, promptMode = item.promptMode,
             modelPlayed = modelPlayed, repetitionIndex = repIndex, isRetry = isRetry, result = result, completedBy = by,
             presentedAt = presentedAt, completedAt = now, scoredAt = if (result.isScored || result == Result.SKIPPED) now else null,
-            tzOffsetMin = tzOffsetMin(), gameId = session.gameId, seat = currentSeat,
+            tzOffsetMin = tzOffsetMin(), gameId = session.gameId, seat = currentSeat, selfCheck = selfCheck,
         )
         sink.write(trial) // ENG-10: written immediately
         log.add(trial)

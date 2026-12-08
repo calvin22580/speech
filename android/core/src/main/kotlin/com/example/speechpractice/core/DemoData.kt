@@ -80,6 +80,18 @@ object DemoData {
         return History(sessions, trials)
     }
 
+    /** Two new words checks on the first target (24 and 10 days ago), so testers can see the check line and report section. */
+    fun checks(pack: ContentPack, target: Target, nowMs: Long, tzOffsetMin: Int, newId: () -> String): List<NewWordsCheckResult> {
+        val words = NewWordsCheck.words(pack, target)
+        val runs = listOf(24 to "CNHCNNHNCN", 10 to "CCHCNCCHCN")
+        return runs.flatMap { (daysAgo, pattern) ->
+            words.mapIndexed { i, w ->
+                val r = when (pattern[i % pattern.length]) { 'C' -> Result.CORRECT; 'H' -> Result.WITH_HELP; else -> Result.NOT_YET }
+                NewWordsCheckResult(newId(), target.profileId, target.id, target.soundId, target.position, w.text, r, nowMs - daysAgo * DAY + i * 20_000L, tzOffsetMin)
+            }
+        }
+    }
+
     private fun pickResult(progress: Double, random: Random): Result {
         val correct = 0.35 + 0.55 * progress
         val withHelp = (1 - correct) * 0.6

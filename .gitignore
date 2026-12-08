@@ -20,5 +20,6 @@ ios/SpeechCore/.swiftpm/
 # Misc
 .DS_Store
 content/build/validation-report.md
+content/build/busy_*.png
 __pycache__/
 *.pyc

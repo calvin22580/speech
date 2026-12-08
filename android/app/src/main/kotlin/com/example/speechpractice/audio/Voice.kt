@@ -120,13 +120,19 @@ class Voice(context: Context) {
         return manifest[key] ?: manifest[key.replace("'", "’")] ?: manifest[key.replace("’", "'")]
     }
 
+    /** A word recorded on its own, said at the end of a sentence ("cat!" in "It's a cat!", "cat?" in "Is it a cat?"). */
+    private fun fileWithoutStop(text: String): String? {
+        val bare = text.trim().trimEnd('.', '!', '?')
+        return if (bare == text.trim()) null else file(bare)
+    }
+
     /** Recorded clips that together say [text]: the whole line, or a recorded opener plus a recorded word. */
     private fun recorded(text: String): List<String>? {
         file(text)?.let { return listOf(it) }
         var i = text.indexOf(' ')
         while (i >= 0) {
             val a = file(text.substring(0, i))
-            val b = file(text.substring(i + 1))
+            val b = file(text.substring(i + 1)) ?: fileWithoutStop(text.substring(i + 1))
             if (a != null && b != null) return listOf(a, b)
             i = text.indexOf(' ', i + 1)
         }
@@ -253,4 +259,4 @@ class Voice(context: Context) {
     }
 }
 
-enum class Effect { TAP, POP, CHEER, STEP, FLIP, DING, COIN, MUNCH, WHOOSH, SLIDE, CLIMB, SPARKLE, MATCH, STICKER }
+enum class Effect { TAP, POP, CHEER, STEP, FLIP, DING, COIN, MUNCH, WHOOSH, SLIDE, CLIMB, SPARKLE, MATCH, STICKER, RATTLE }

@@ -53,8 +53,8 @@ fun ProfileFields(
     val groups = remember(v) { app.repo.profiles(includeArchived = true).mapNotNull { it.group }.distinct().sorted() }
     OutlinedTextField(
         nickname, { onNick(it.take(Profile.MAX_NICKNAME)) },
-        label = { Text("First name or nickname") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-        supportingText = { Text("${nickname.length}/${Profile.MAX_NICKNAME}. Avoid full names.") },
+        label = { Text(tr("First name or nickname")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+        supportingText = { Text(trf("{length}/{MAX_NICKNAME}. Avoid full names.", "length" to nickname.length, "MAX_NICKNAME" to Profile.MAX_NICKNAME)) },
     )
     SectionTitle("Picture")
     Help("Children find themselves by this picture, so give each child a different one.")
@@ -73,7 +73,7 @@ fun ProfileFields(
     Row { for (a in listOf(AgeBand.YOUNG, AgeBand.OLDER, null)) Chip(ageLabel(a), age == a) { onAge(a) } }
     Help("Younger children get shorter words (up to two syllables).")
     SectionTitle("Group (optional)")
-    OutlinedTextField(group, { onGroup(it.take(30)) }, label = { Text("For example: Class 2, Tuesday group") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(group, { onGroup(it.take(30)) }, label = { Text(tr("For example: Class 2, Tuesday group")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
     if (groups.isNotEmpty()) FlowRow(Modifier.padding(top = 4.dp)) { for (g in groups) Chip(g, g == group) { onGroup(if (g == group) "" else g) } }
     Spacer(Modifier.height(12.dp))
 }
@@ -142,14 +142,14 @@ fun PromptModePicker(mode: PromptMode, onChange: (PromptMode) -> Unit) {
 
 /** A small "number of trials" style label used in lists. */
 @Composable
-fun MetaText(text: String) = Text(text, fontSize = 14.sp, color = Palette.muted)
+fun MetaText(text: String) = Text(tr(text), fontSize = 14.sp, color = Palette.muted)
 
 @Composable
 fun SliderRow(label: String, value: Float, onChange: (Float) -> Unit) {
     var local by remember(value) { mutableFloatStateOf(value) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-        Text(label, Modifier.width(120.dp), fontSize = 16.sp)
-        Slider(local, { local = it }, onValueChangeFinished = { onChange(local) }, modifier = Modifier.weight(1f).semantics { contentDescription = label })
+        Text(tr(label), Modifier.width(120.dp), fontSize = 16.sp)
+        Slider(local, { local = it }, onValueChangeFinished = { onChange(local) }, modifier = Modifier.weight(1f).semantics { contentDescription = tr(label) })
         Text("${(local * 100).toInt()}%", Modifier.width(52.dp), textAlign = TextAlign.End)
     }
 }
