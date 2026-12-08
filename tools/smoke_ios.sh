@@ -2,9 +2,10 @@
 # Smoke test for the iOS simulator build, run by CI (.github/workflows/ios.yml).
 # Installs the app on an iPhone and an iPad simulator, opens every main screen (debug builds accept "-smoke <screen>",
 # which jumps straight to a screen with a demo child), saves a screenshot of each, and fails if the app crashes.
-# Usage: tools/smoke_ios.sh path/to/SpeechPractice.app output-folder
+# Usage: tools/smoke_ios.sh path/to/SpeechPractice.app output-folder [iPhone|iPad]
+# With no third argument both simulators run one after the other; CI runs them as two jobs side by side.
 set -uo pipefail
-APP=$1; OUT=$2; BUNDLE=uk.speechpractice.app
+APP=$1; OUT=$2; KINDS=${3:-"iPhone iPad"}; BUNDLE=uk.speechpractice.app
 SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences game-tower game-busy game-box game-describe listen listen-pairs listen-scored together scored stickers newlook adult profile target progress words group settings plans about bulk check setupcode setupshow scan coach coachlist session away summary nextstep selfcheck certificates certificate reminder firstthen theme themedress garden welcomeback season-spring season-summer season-autumn season-water season-space listenfirst handover handovergame impact moveout movein language language-rtl usage feedback notherapist"
 CHILD_SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences game-tower game-busy game-box game-describe listen listen-pairs listen-scored together scored stickers newlook check setupcode setupshow scan coach selfcheck firstthen theme themedress garden welcomeback season-water listenfirst handovergame"
 ADULT_SCREENS="adult profile target progress words group settings plans about bulk coachlist session away summary nextstep certificates certificate reminder impact moveout language language-rtl usage feedback notherapist"
@@ -42,7 +43,7 @@ check() {
   fi
 }
 
-for kind in iPhone iPad; do
+for kind in $KINDS; do
   udid=$(pick "$kind")
   if [ -z "$udid" ]; then echo "::error::No $kind simulator available"; fail=1; continue; fi
   echo "== $kind ($udid)"

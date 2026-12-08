@@ -2,9 +2,10 @@
 # Smoke test for the Android debug build, run on an emulator by CI (.github/workflows/android.yml).
 # Opens every main screen (debug builds accept a "smoke" extra that jumps straight to a screen with a demo child),
 # saves a screenshot of each, first at phone size and then at tablet size, and fails if the app crashes.
-# Usage: tools/smoke_android.sh path/to/app-debug.apk output-folder
+# Usage: tools/smoke_android.sh path/to/app-debug.apk output-folder [phone|tablet]
+# With no third argument both sizes run one after the other; CI runs them as two jobs side by side.
 set -uo pipefail
-APK=$1; OUT=$2; PKG=uk.speechpractice.app  # applicationId; Kotlin classes stay in com.example.speechpractice
+APK=$1; OUT=$2; PART=${3:-all}; PKG=uk.speechpractice.app  # applicationId; Kotlin classes stay in com.example.speechpractice
 SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences game-tower game-busy game-box game-describe listen listen-pairs listen-scored together scored stickers newlook adult profile target progress words group settings plans about bulk check setupcode setupshow scan coach coachlist session away summary nextstep selfcheck certificates certificate reminder firstthen theme themedress garden welcomeback season-spring season-summer season-autumn season-water season-space listenfirst handover handovergame impact moveout movein language language-rtl usage feedback notherapist"
 CHILD_SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences game-tower game-busy game-box game-describe listen listen-pairs listen-scored together scored stickers newlook check setupcode setupshow scan coach selfcheck firstthen theme themedress garden welcomeback season-water listenfirst handovergame"
 ADULT_SCREENS="adult profile target progress words group settings plans about bulk coachlist session away summary nextstep certificates certificate reminder impact moveout language language-rtl usage feedback notherapist"
@@ -30,18 +31,23 @@ run() {
   fi
 }
 
-run phone-welcome                       # fresh install: first-run setup
-for s in $SCREENS; do run "phone-$s" --es smoke "$s"; done
-# The child's screens once more, pinned sideways (the emulator starts upright, so the pass above is the upright one).
-for s in $CHILD_SCREENS; do run "phone-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
+if [ "$PART" = all ] || [ "$PART" = phone ]; then
+  run phone-welcome                       # fresh install: first-run setup
+  for s in $SCREENS; do run "phone-$s" --es smoke "$s"; done
+  # The child's screens once more, pinned sideways (the emulator starts upright, so the pass above is the upright one).
+  for s in $CHILD_SCREENS; do run "phone-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
+fi
 
-adb shell wm size 1600x2560             # tablet-sized display
-adb shell wm density 320
-for s in $SCREENS; do run "tablet-$s" --es smoke "$s"; done
-for s in $CHILD_SCREENS; do run "tablet-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
-# On the tablet, the grown-ups' screens sideways too: therapists often keep a tablet in a case that stands it sideways.
-for s in $ADULT_SCREENS; do run "tablet-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
-adb shell wm size reset
-adb shell wm density reset
+if [ "$PART" = all ] || [ "$PART" = tablet ]; then
+  adb shell wm size 1600x2560             # tablet-sized display
+  adb shell wm density 320
+  [ "$PART" = tablet ] && run tablet-welcome   # fresh install on this emulator: first-run setup at tablet size
+  for s in $SCREENS; do run "tablet-$s" --es smoke "$s"; done
+  for s in $CHILD_SCREENS; do run "tablet-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
+  # On the tablet, the grown-ups' screens sideways too: therapists often keep a tablet in a case that stands it sideways.
+  for s in $ADULT_SCREENS; do run "tablet-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
+  adb shell wm size reset
+  adb shell wm density reset
+fi
 
 exit $fail
