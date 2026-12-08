@@ -29,6 +29,12 @@ fun AppState.openForSmokeTest(name: String) {
     for (s in pack.sounds) repo.setSetting(Settings.coachShown(s.id), "1")
     unlockAdult()
     bonusWords = 0
+    // "season-*" show the map in another season ("season-water" and "season-space": winter in those worlds).
+    seasonDay = when (name) {
+        "season-spring" -> "2027-04-15"; "season-summer" -> "2027-07-15"; "season-autumn" -> "2027-10-15"
+        "season-winter", "season-water", "season-space" -> "2027-01-15"; else -> null
+    }
+    mapWorld = when (name) { "season-water" -> 1; "season-space" -> 2; else -> null }
     // Screenshots should show the map, not the "new vehicle" card ("newvehicle" shows the card on purpose).
     repo.setSetting("vehseen_${demo.id}", if (name == "newvehicle") "0" else "11")
     // "listen" and "listen-pairs" show the listening games; every other screen shows the talking ones.
@@ -88,11 +94,12 @@ fun AppState.openForSmokeTest(name: String) {
             repo.setSetting(com.example.speechpractice.core.Garden.seenKey(demo.id), "999999")
             listOf(who, hub, Screen.Garden(demo.id))
         }
-        name == "welcome" -> {
+        name == "welcomeback" -> {
             // Last here ten days ago, so the map opens with the "welcome back".
             repo.profile(demo.id)?.let { repo.saveProfile(it.copy(lastActiveDay = com.example.speechpractice.core.Dates.addDays(today(), -10))) }
             listOf(who, hub)
         }
+        name.startsWith("season-") -> listOf(who, hub)
         name == "theme" -> listOf(who, hub)
         name == "themedress" -> listOf(who, hub, Screen.Stickers(demo.id))
         name == "adult" -> listOf(who, adult)

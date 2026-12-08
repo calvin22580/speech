@@ -42,6 +42,15 @@ extension AppState {
             repo.saveProfile(now)
         }
         if name != "reminder" { Reminder.save(repo, minutes: nil, days: AdultSettings.allDays) }
+        // "season-*" show the map in another season ("season-water" and "season-space": winter in those worlds).
+        switch name {
+        case "season-spring": seasonDay = "2027-04-15"
+        case "season-summer": seasonDay = "2027-07-15"
+        case "season-autumn": seasonDay = "2027-10-15"
+        case "season-winter", "season-water", "season-space": seasonDay = "2027-01-15"
+        default: seasonDay = nil
+        }
+        mapWorld = name == "season-water" ? 1 : name == "season-space" ? 2 : nil
         let who = Screen.whoIsPlaying, hub = Screen.hub(demo.id), adult = Screen.adultHome, detail = Screen.profileDetail(demo.id)
         let stack: [Screen]
         switch name {
@@ -80,10 +89,11 @@ extension AppState {
             // Every plant already seen, so the screenshot is not caught halfway through a plant growing in.
             repo.setSetting(Garden.seenKey(demo.id), "999999")
             stack = [who, hub, .garden(demo.id)]
-        case "welcome":
+        case "welcomeback":
             // Last here ten days ago, so the map opens with the "welcome back".
             if var now = repo.profile(demo.id) { now.lastActiveDay = Dates.addDays(today(), -10); repo.saveProfile(now) }
             stack = [who, hub]
+        case let n where n.hasPrefix("season-"): stack = [who, hub]
         case "theme": stack = [who, hub]
         case "themedress": stack = [who, hub, .stickers(demo.id)]
         case "adult": stack = [who, adult]

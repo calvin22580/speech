@@ -91,6 +91,20 @@ data class WordMatch(val categories: List<String>, val include: List<String> = e
  */
 data class ThemeDef(val id: String, val name: String, val match: WordMatch, val decorations: List<String>)
 
+/** A season's map pictures (Update Brief 4, 2.4): [land] for the garden and water worlds, [space] for the space world. */
+data class SeasonPictures(val land: List<String>, val space: List<String>)
+
+/**
+ * A weekly visitor on the map (Update Brief 4, 2.4). [home] is "land", "water" or "space", and decides how it is drawn
+ * in the other worlds. [says] is what the bird says when it is tapped. Its picture is visitor_<id>.
+ */
+data class VisitorDef(val id: String, val home: String, val says: String) {
+    val picture get() = "visitor_$id"
+}
+
+/** Seasonal pictures (winter, spring, summer, autumn, christmas) and visitors, from content/world.json. */
+data class WorldContent(val seasons: Map<String, SeasonPictures>, val visitors: List<VisitorDef>)
+
 /** A room for word hunts ("Find 5 things in the kitchen…"). */
 data class AwayRoom(val id: String, val name: String, val emoji: String, val match: WordMatch)
 
@@ -144,6 +158,8 @@ data class ContentPack(
     val nextStep: NextStepContent? = null,
     /** Favourite themes. Packs made before this field have none, and the theme picker is not shown. */
     val themes: List<ThemeDef> = emptyList(),
+    /** Seasonal pictures and visitors. Packs made before this field have none, and the map is drawn as before. */
+    val world: WorldContent? = null,
 ) {
     val soundById by lazy { sounds.associateBy { it.id } }
     private val checkTexts by lazy { checkWords.map { it.text.trim().lowercase() }.toSet() }
@@ -225,6 +241,14 @@ data class ContentPack(
             themes = j.obj("themes")?.objsOrEmpty("themes").orEmpty().map {
                 ThemeDef(it.str("id"), it.str("name"), WordMatch(it.strs("categories"), it.strs("include"), it.strs("exclude")), it.strs("decorations"))
             },
+            world = j.obj("world")?.let { w ->
+                WorldContent(
+                    seasons = w.obj("seasons")?.m.orEmpty().mapNotNull { (k, v) ->
+                        (v as? Map<String, Any?>)?.let { J(it) }?.let { k to SeasonPictures(it.strs("land"), it.strs("space")) }
+                    }.toMap(),
+                    visitors = w.objsOrEmpty("visitors").map { VisitorDef(it.str("id"), it.str("home"), it.str("says")) },
+                )
+            },
         )
     }
 
@@ -277,6 +301,7 @@ data class ContentPack(
             if ("{next}" !in n.move) fail("Next step move button must use {next}")
         }
         if (themes.map { it.id }.toSet().size != themes.size) fail("Two themes with the same id")
+        world?.let { w -> if (w.visitors.map { it.id }.toSet().size != w.visitors.size) fail("Two visitors with the same id") }
         for (i in avatarItems) if (i.theme != null && themes.isNotEmpty() && themes.none { it.id == i.theme }) fail("Dress-up item ${i.id} has unknown theme ${i.theme}")
         if (checksum.length != 64) fail("Bad checksum")
     }

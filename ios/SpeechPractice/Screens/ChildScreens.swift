@@ -140,27 +140,36 @@ struct WelcomeScreen: View {
 
 // MARK: - The map: a land bigger than the screen to drag around; each game is a place, and the child's friend rides to it
 
-/// The favourite theme's pictures dotted about the map's land, clear of the places and the road (Update Brief 4, 2.6).
-private struct ThemeScenery: View {
-    let names: [String]
+/// The favourite theme's pictures (Update Brief 4, 2.6) and the season's (2.4) dotted about the map's land, clear of the
+/// places and the road, with this week's visitor among them. Only the visitor can be tapped.
+private struct MapScenery: View {
+    let theme: [String]
+    let season: [String]
+    let visitor: VisitorDef?
+    let world: Int
+    let calm: Bool
     let land: CGSize
     let places: [CGPoint]
     let d: CGFloat
 
     var body: some View {
         let deco = d * 0.42
-        let spots: [(Double, Double)] = names.isEmpty ? [] : MapDecor.spots(w: Double(land.width), h: Double(land.height),
-                                                                            places: places.map { (Double($0.x), Double($0.y)) },
-                                                                            d: Double(d), size: Double(deco), count: 6)
+        let scenery = World.scenery(w: Double(land.width), h: Double(land.height), places: places.map { (Double($0.x), Double($0.y)) },
+                                    d: Double(d), size: Double(deco), visitor: visitor != nil, theme: theme, season: season)
         ZStack {
-            ForEach(Array(spots.enumerated()), id: \.offset) { k, spot in
-                Art(name: names[k % names.count]).frame(width: deco, height: deco)
+            ForEach(Array(scenery.pictures.enumerated()), id: \.offset) { _, p in
+                Art(name: p.name).frame(width: deco, height: deco)
+                    .position(x: CGFloat(p.x), y: CGFloat(p.y))
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            if let visitor, let spot = scenery.visitor {
+                MapVisitor(visitor: visitor, world: world, size: d * 0.5, calm: calm)
+                    .id(visitor.id)
                     .position(x: CGFloat(spot.0), y: CGFloat(spot.1))
             }
         }
         .frame(width: land.width, height: land.height)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
@@ -182,6 +191,9 @@ struct GameMap: View {
     var theme: String? = nil
     /// The child's garden (Update Brief 4, 2.5): drawn as its own place, with the garden friend, when `games` includes it.
     var garden: GardenLook? = nil
+    /// The season's touches and pictures (nil when the grown-up switched them off) and this week's visitor (Update Brief 4, 2.4).
+    var season: World.Look? = nil
+    var visitor: VisitorDef? = nil
     let onArrive: (String) -> Void
     @State private var at: String?
     @State private var walking = false
@@ -253,6 +265,7 @@ struct GameMap: View {
                     ctx.fill(Path(ellipseIn: hill.offsetBy(dx: 0, dy: d * 0.07)), with: .color(dark.opacity(0.55)))
                     ctx.fill(Path(ellipseIn: hill), with: .color(land.opacity(i % 2 == 0 ? 1 : 0.9)))
                     ctx.fill(Path(ellipseIn: CGRect(x: p.x - w * 0.36, y: p.y - h * 0.38, width: w * 0.5, height: h * 0.3)), with: .color(Color.white.opacity(0.14)))
+                    ctx.seasonHill(season, hill, d)
                 }
                 for k in 0..<30 {
                     let c = spot(k)
@@ -261,9 +274,10 @@ struct GameMap: View {
                     if !onHill || near { continue }
                     let r: CGFloat = d * (k % 3 == 0 ? 0.12 : 0.09)
                     ctx.fill(Path(CGRect(x: c.x - r * 0.16, y: c.y, width: r * 0.32, height: r * 1.1)), with: .color(Color(hex: 0x8A5A3C)))
-                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r * 1.3, width: r * 2, height: r * 2)), with: .color(dark))
+                    ctx.seasonTree(season, k, c.x, c.y, r, dark)
                 }
             case 1:
+                ctx.seasonWater(season, pts, d, sz)
                 // Wooden bridges from island to island, then the islands on top of their ends.
                 for i in 1..<max(pts.count, 1) {
                     var bridge = Path()
@@ -275,11 +289,13 @@ struct GameMap: View {
                 for p in pts {
                     let w: CGFloat = d * 1.75, h: CGFloat = d * 1.4
                     let isle = CGRect(x: p.x - w / 2, y: p.y - h * 0.47, width: w, height: h)
-                    ctx.fill(Path(ellipseIn: isle.insetBy(dx: -d * 0.12, dy: -d * 0.1)), with: .color(Color.white.opacity(0.4)))
+                    ctx.seasonShore(season, isle, d)
                     ctx.fill(Path(ellipseIn: isle), with: .color(land))
                     ctx.fill(Path(ellipseIn: isle.insetBy(dx: d * 0.2, dy: d * 0.18)), with: .color(Color.white.opacity(0.16)))
+                    ctx.seasonIsland(season, isle, d)
                 }
             default:
+                ctx.seasonSky(season, pts, d, sz)
                 // A dotted flight path, then a planet for every place.
                 for i in 1..<max(pts.count, 1) {
                     var way = Path()
@@ -339,8 +355,10 @@ struct GameMap: View {
                             path.stroke(look > 0 ? MapStyle.road[look] : Color(hex: 0xE9D9B0), style: StrokeStyle(lineWidth: max(15, d * 0.15), lineCap: .round, lineJoin: .round))
                         }
 
-                        // The favourite theme's pictures dotted about the land, clear of the places and the road.
-                        ThemeScenery(names: Themes.decorations(app.pack, theme), land: size, places: pts, d: d)
+                        // The favourite theme's pictures and the season's dotted about the land, clear of the places and the
+                        // road, and this week's visitor somewhere among them.
+                        MapScenery(theme: Themes.decorations(app.pack, theme), season: season?.pictures(world) ?? [], visitor: visitor,
+                                   world: world, calm: calm, land: size, places: pts, d: d)
 
                         ForEach(Array(games.enumerated()), id: \.element) { i, g in
                             let ok = allowed(g)
@@ -568,11 +586,14 @@ struct HubScreen: View {
         let worlds = app.rewards.worldsUnlocked(reward)
         let calm = app.calm(profile)
         let ent = app.entitlements()
-        let world = reward.currentWorld % 3
+        let world = app.mapWorld ?? reward.currentWorld % 3
         let ride = app.vehicle(profileId)
         // Calm mode has no surprise pop-ups: a new vehicle is shown on the reward screen instead (Update Brief 4, 2.9).
         let fresh = profile.settings.calmMode ? nil : app.newVehicle(profileId)
         let gardenLevel = app.gardenLevel(profileId)
+        // The map follows the seasons, unless the grown-up switched that off, and has a visitor each week (Update Brief 4, 2.4).
+        let season = World.look(app.pack, day: app.seasonDay ?? app.today(), on: app.repo.adultSettings().seasonalDecorations)
+        let visitor = World.visitor(app.pack, day: app.seasonDay ?? app.today(), avatarId: profile.avatarId)
         GeometryReader { geo in
         // Held upright, the child's panel becomes a strip across the top and the map runs down the screen.
         let upright = geo.size.height > geo.size.width
@@ -668,7 +689,7 @@ struct HubScreen: View {
                         GameMap(games: Games.ids + [Garden.place], allowed: { $0 == Garden.place || ent.canPlay($0) }, avatar: app.avatar(profile.avatarId), item: reward.equippedItem,
                                 rockets: app.parkedRockets(profileId), start: app.mapPlace(profileId), calm: calm,
                                 vehicle: ride, paint: app.paint(profileId), style: app.mapStyle(profileId), world: world, theme: profile.theme,
-                                garden: GardenLook(friend: Garden.friend(profile.avatarId), level: gardenLevel)) { g in
+                                garden: GardenLook(friend: Garden.friend(profile.avatarId), level: gardenLevel), season: season, visitor: visitor) { g in
                             app.setMapPlace(profileId, g)
                             if g == Garden.place { app.go(.garden(profileId)) } else { setupGame = g }
                         }

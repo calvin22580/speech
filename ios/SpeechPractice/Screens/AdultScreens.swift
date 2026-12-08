@@ -943,6 +943,14 @@ struct DeviceSettingsScreen: View {
                 }
             }
 
+            // Update Brief 4, 2.4: on by default. Only the season's touches go; the weekly visitor stays.
+            SectionTitle("The children's map")
+            SwitchRow(label: "Seasonal decorations", isOn: app.repo.adultSettings().seasonalDecorations,
+                      help: "Snow in winter, flowers in spring, sunshine in summer, autumn leaves and Christmas in December, by this device's date.") { on in
+                app.repo.setSetting(AdultSettings.seasonalKey, on ? nil : "off")
+                app.changed()
+            }
+
             NextStepSettings()
 
             SectionTitle("Switching player")

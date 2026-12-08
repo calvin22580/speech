@@ -280,7 +280,7 @@ fun HubScreen(app: AppState, profileId: String) {
     val gated = rememberGated(app)
     var setupGame by remember { mutableStateOf<String?>(null) }
     val ent = remember(v) { app.entitlements() }
-    val world = reward.currentWorld % 3
+    val world = app.mapWorld ?: (reward.currentWorld % 3)
     val ride = remember(v) { app.vehicle(profileId) }
     // Calm mode has no surprise pop-ups: a new vehicle is shown on the reward screen instead (Update Brief 4, 2.9).
     val fresh = remember(v) { if (profile.settings.calmMode) null else app.newVehicle(profileId) }
@@ -288,6 +288,9 @@ fun HubScreen(app: AppState, profileId: String) {
     // Back after a week or more away: a warm welcome by name, with no mention of the days missed (Update Brief 4, 2.5).
     var welcome by remember { mutableStateOf(false) }
     val gardenLevel = remember(v) { app.gardenLevel(profileId) }
+    // The map follows the seasons, unless the grown-up switched that off, and has a visitor each week (Update Brief 4, 2.4).
+    val season = remember(v) { World.look(app.pack, app.seasonDay ?: app.today(), app.repo.adultSettings().seasonalDecorations) }
+    val visitor = remember(v) { World.visitor(app.pack, app.seasonDay ?: app.today(), profile.avatarId) }
     LaunchedEffect(profileId) {
         welcome = app.arrive(profileId)
         app.applyVolumes(profile)
@@ -394,8 +397,8 @@ fun HubScreen(app: AppState, profileId: String) {
                     }
                 } else {
                     GameMap(app, profileId, { ent.canPlay(it) }, app.avatar(profile.avatarId), reward.equippedItem, calm, Modifier.fillMaxSize().padding(top = 8.dp),
-                        vehicle = ride, paint = app.paint(profileId), style = app.mapStyle(profileId), world = reward.currentWorld % 3, theme = profile.theme,
-                        garden = GardenLook(Garden.friend(profile.avatarId), gardenLevel)) { g -> if (g == Garden.PLACE) app.go(Screen.Garden(profileId)) else setupGame = g }
+                        vehicle = ride, paint = app.paint(profileId), style = app.mapStyle(profileId), world = world, theme = profile.theme,
+                        garden = GardenLook(Garden.friend(profile.avatarId), gardenLevel), season = season, visitor = visitor) { g -> if (g == Garden.PLACE) app.go(Screen.Garden(profileId)) else setupGame = g }
                 }
             }
         }
@@ -422,7 +425,7 @@ fun HubScreen(app: AppState, profileId: String) {
 fun GameMap(
     app: AppState, profileId: String, allowed: (String) -> Boolean, avatar: Avatar, item: String?, calm: Boolean,
     modifier: Modifier = Modifier, vehicle: String? = null, paint: Int = 0, style: Int = 0, world: Int = 0, theme: String? = null,
-    garden: GardenLook? = null, onArrive: (String) -> Unit,
+    garden: GardenLook? = null, season: World.Look? = null, visitor: VisitorDef? = null, onArrive: (String) -> Unit,
 ) {
     // Which world the map is in: 0 garden (hills and a winding path), 1 water (islands and bridges), 2 space (planets).
     val kind = world % 3
@@ -502,6 +505,7 @@ fun GameMap(
                                 drawOval(dark.copy(alpha = 0.55f), Offset(c.x - hw / 2, c.y - hh * 0.42f + dp * 0.07f), Size(hw, hh))
                                 drawOval(land.copy(alpha = if (i % 2 == 0) 1f else 0.9f), Offset(c.x - hw / 2, c.y - hh * 0.42f), Size(hw, hh))
                                 drawOval(Color.White.copy(alpha = 0.14f), Offset(c.x - hw * 0.36f, c.y - hh * 0.38f), Size(hw * 0.5f, hh * 0.3f))
+                                seasonHill(season, androidx.compose.ui.geometry.Rect(Offset(c.x - hw / 2, c.y - hh * 0.42f), Size(hw, hh)), dp)
                             }
                             for (k in 0 until 30) {
                                 val x = ((k * 0.618034f + 0.07f) % 1f) * size.width
@@ -511,7 +515,7 @@ fun GameMap(
                                 if (!onHill || near) continue
                                 val r = dp * (if (k % 3 == 0) 0.12f else 0.09f)
                                 drawRect(Color(0xFF8A5A3C), Offset(x - r * 0.16f, y), Size(r * 0.32f, r * 1.1f))
-                                drawCircle(dark, r, Offset(x, y - r * 0.3f))
+                                seasonTree(season, k, x, y, r, dark)
                             }
                             // The winding path: it bends one way and then the other between each pair of places.
                             val path = androidx.compose.ui.graphics.Path()
@@ -532,6 +536,7 @@ fun GameMap(
                                 style = Stroke(width = (dp * 0.15f).coerceAtLeast(15.dp.toPx()), cap = StrokeCap.Round, join = StrokeJoin.Round))
                         }
                         1 -> {
+                            seasonWater(season, ps, dp)
                             // Wooden bridges from island to island, then the islands on top of their ends.
                             for (i in 1 until ps.size) {
                                 drawLine(Color(0xFF7A4E2E), ps[i - 1], ps[i], strokeWidth = dp * 0.24f)
@@ -541,14 +546,17 @@ fun GameMap(
                                 val iw = dp * 1.75f
                                 val ih = dp * 1.4f
                                 val top = Offset(c.x - iw / 2, c.y - ih * 0.47f)
-                                drawOval(Color.White.copy(alpha = 0.4f), Offset(top.x - dp * 0.12f, top.y - dp * 0.1f), Size(iw + dp * 0.24f, ih + dp * 0.2f))
+                                val isle = androidx.compose.ui.geometry.Rect(top, Size(iw, ih))
+                                seasonShore(season, isle, dp)
                                 drawOval(land, top, Size(iw, ih))
                                 drawOval(Color.White.copy(alpha = 0.16f), Offset(top.x + dp * 0.2f, top.y + dp * 0.18f), Size(iw - dp * 0.4f, ih - dp * 0.36f))
+                                seasonIsland(season, isle, dp)
                             }
                         }
                         else -> {
                             // A dotted flight path, then a planet for every place.
                             val planets = listOf(Color(0xFFF29E4C), Color(0xFF7BC6F2), Color(0xFFE87CA8), Color(0xFF9C8CF0), Color(0xFF6FD3B0), Color(0xFFF2D15C))
+                            seasonSky(season, ps, dp)
                             for (i in 1 until ps.size) {
                                 val way = androidx.compose.ui.graphics.Path()
                                 way.moveTo(ps[i - 1].x, ps[i - 1].y)
@@ -570,16 +578,18 @@ fun GameMap(
                     }
                 }
 
-                // The favourite theme's pictures dotted about the land, clear of the places and the road (Update Brief 4, 2.6).
+                // The favourite theme's pictures (Update Brief 4, 2.6) and the season's (2.4) dotted about the land, clear of
+                // the places and the road, and this week's visitor somewhere among them.
                 val decor = remember(theme) { Themes.decorations(app.pack, theme) }
-                if (decor.isNotEmpty()) {
-                    val pic = d * 0.42f
-                    val spots = remember(w, h, d, n) {
-                        MapDecor.spots(w.value, h.value, pts.map { it.first.value to it.second.value }, d.value, pic.value, 6)
-                    }
-                    spots.forEachIndexed { k, (x, y) ->
-                        Art(decor[k % decor.size], Modifier.offset(x.dp - pic / 2, y.dp - pic / 2).size(pic).clearAndSetSemantics {})
-                    }
+                val seasonal = season?.pictures(kind).orEmpty()
+                val pic = d * 0.42f
+                val scenery = remember(w, h, d, n, decor, seasonal, visitor != null) {
+                    World.scenery(w.value, h.value, pts.map { it.first.value to it.second.value }, d.value, pic.value, visitor != null, decor, seasonal)
+                }
+                for (p in scenery.pictures) Art(p.name, Modifier.offset(p.x.dp - pic / 2, p.y.dp - pic / 2).size(pic).clearAndSetSemantics {})
+                if (visitor != null) scenery.visitor?.let { (x, y) ->
+                    val vs = d * 0.5f
+                    key(visitor.id) { MapVisitor(app, visitor, kind, vs, calm, Modifier.offset(x.dp - vs / 2, y.dp - vs / 2)) }
                 }
 
                 for (i in games.indices) {

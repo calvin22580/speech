@@ -157,6 +157,31 @@ struct ThemeContent: Decodable, Equatable, Sendable {
     let themes: [ThemeDef]
 }
 
+/// A season's map pictures (Update Brief 4, 2.4): `land` for the garden and water worlds, `space` for the space world.
+public struct SeasonPictures: Decodable, Equatable, Sendable {
+    public let land: [String]
+    public let space: [String]
+
+    public init(land: [String], space: [String]) { self.land = land; self.space = space }
+}
+
+/// A weekly visitor on the map (Update Brief 4, 2.4). `home` is "land", "water" or "space", and decides how it is drawn
+/// in the other worlds. `says` is what the bird says when it is tapped. Its picture is visitor_<id>.
+public struct VisitorDef: Decodable, Equatable, Sendable {
+    public let id: String
+    public let home: String
+    public let says: String
+    public var picture: String { "visitor_" + id }
+
+    public init(id: String, home: String, says: String) { self.id = id; self.home = home; self.says = says }
+}
+
+/// Seasonal pictures (winter, spring, summer, autumn, christmas) and visitors, from content/world.json.
+public struct WorldContent: Decodable, Equatable, Sendable {
+    public let seasons: [String: SeasonPictures]
+    public let visitors: [VisitorDef]
+}
+
 /// A room for word hunts ("Find 5 things in the kitchen…").
 public struct AwayRoom: Decodable, Equatable, Sendable {
     public let id: String
@@ -277,6 +302,8 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     /// Favourite themes. Packs made before this field have none, and the theme picker is not shown.
     private let themeContent: ThemeContent?
     public var themes: [ThemeDef] { themeContent?.themes ?? [] }
+    /// Seasonal pictures and visitors. Packs made before this field have none, and the map is drawn as before.
+    public let world: WorldContent?
 
     private lazy var checkTexts: Set<String> = Set(checkWords.map { $0.text.trimmingCharacters(in: .whitespaces).lowercased() })
 
@@ -297,7 +324,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
         case schema, id, locale, version, checksum, release, sounds, carrierStems, describingWords, actionWords, soundPairs, avatars, stickerPacks, goalStickers, avatarItems, items
         case checkWordList = "checkWords"
         case coachingCardList = "coachingCards"
-        case away, nextStep
+        case away, nextStep, world
         case themeContent = "themes"
     }
 
@@ -372,6 +399,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
             if !n.move.contains("{next}") { throw fail("Next step move button must use {next}") }
         }
         if Set(themes.map(\.id)).count != themes.count { throw fail("Two themes with the same id") }
+        if let w = world, Set(w.visitors.map(\.id)).count != w.visitors.count { throw fail("Two visitors with the same id") }
         for i in avatarItems {
             if let t = i.theme, !themes.isEmpty, !themes.contains(where: { $0.id == t }) { throw fail("Dress-up item \(i.id) has unknown theme \(t)") }
         }

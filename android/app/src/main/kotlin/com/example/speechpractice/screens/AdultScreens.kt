@@ -722,6 +722,12 @@ fun DeviceSettingsScreen(app: AppState) {
                 for (d in 0..6) Chip(WeeklySummary.DAY_NAMES[d].take(3), summaryDay == d) { app.repo.setSetting(AdultSettings.SUMMARY_DAY, d.toString()); app.changed() }
             }
 
+            // Update Brief 4, 2.4: on by default. Only the season's touches go; the weekly visitor stays.
+            SectionTitle("The children's map")
+            val seasonal = remember(v) { app.repo.adultSettings().seasonalDecorations }
+            SwitchRow("Seasonal decorations", seasonal, { on -> app.repo.setSetting(AdultSettings.SEASONAL, if (on) null else "off"); app.changed() },
+                help = "Snow in winter, flowers in spring, sunshine in summer, autumn leaves and Christmas in December, by this device's date.")
+
             SectionTitle("Ready for the next step?")
             val storedRule = remember(v) { app.repo.setting(AdultSettings.NEXT_STEP) }
             val nextRule = NextStep.rule(app.pack, storedRule)

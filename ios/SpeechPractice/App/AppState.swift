@@ -340,6 +340,9 @@ final class AppState: ObservableObject {
     /// Set by the smoke test so the garage can be photographed with everything collected.
     var bonusWords = 0
     var showGarageOnOpen = false
+    /// Set by the smoke test to photograph the map in another season and world (Update Brief 4, 2.4).
+    var seasonDay: String?
+    var mapWorld: Int?
     /// Every word the child has ever practised.
     func totalWords(_ profileId: String) -> Int { repo.trialsSince(profileId, 0) + bonusWords }
     /// The vehicle the child rides on the map: the one they chose, else their newest. Nil means on foot.

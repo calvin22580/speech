@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the theme and garden pictures (Update Brief 4, 2.6 and 2.5) from pictures the app already has, so they match
+"""Makes the theme, garden, season and visitor pictures (Update Brief 4, 2.6, 2.5 and 2.4) from pictures the app already has, so they match
 the rest of the art.
 
 Each theme in content/themes.json names its map decorations (deco_<name>) and each themed dress-up item in
@@ -44,7 +44,21 @@ SOURCES = {
     "plant_tree": "orchard", "plant_seed": "seed",
     # The garden friend that grows bigger: a hedgehog, or a rabbit for a child whose own friend is the hedgehog.
     "garden_hedgehog": "av_hedgehog", "garden_rabbit": "av_rabbit",
+    # A world that changes (content/world.json): seasonal map pictures (some reuse the pictures above)...
+    "season_snowman": "snowman", "season_sledge": "sledge", "season_scarf": "scarf",
+    "season_wreath": "wreath", "season_gift": "gift", "season_reindeer": "deer",
+    "season_chick": "chick", "season_egg": "egg", "season_duck": "duck",
+    "season_sun": "sun", "season_bucket": "bucket", "season_shell": "shell", "season_kite": "kite",
+    "season_apple": "apple",
+    # ...and the weekly visitors.
+    "visitor_hedgehog": "av_hedgehog", "visitor_whale": "av_whale", "visitor_robot": "robot", "visitor_owl": "av_owl",
+    "visitor_penguin": "av_penguin", "visitor_fox": "av_fox", "visitor_octopus": "av_octopus", "visitor_koala": "av_koala",
+    "visitor_turtle": "av_turtle", "visitor_bear": "av_bear", "visitor_dolphin": "av_dolphin", "visitor_monkey": "av_monkey",
+    "visitor_frog": "av_frog", "visitor_lion": "av_lion",
 }
+
+# Pictures with a hole in the middle (the wreath): the white inside is made see-through too.
+HOLES = {"season_wreath"}
 
 # Kept on their full square, not trimmed, so the dress-up positions for the animal friends (AvatarFit) still fit.
 UNTRIMMED = {"garden_hedgehog", "garden_rabbit"}
@@ -75,6 +89,30 @@ def no_shadow(img):
     return Image.fromarray(out)
 
 
+def no_hole(img):
+    """Clears the white joined to the middle of the picture, for a ring-shaped picture such as a wreath."""
+    import numpy as np
+    from collections import deque
+    a = np.asarray(img).astype(np.int16)
+    h, w, _ = a.shape
+    pale = (a[:, :, :3].min(axis=2) > 225) & (a[:, :, 3] > 0)
+    out = np.asarray(img).copy()
+    start = (h // 2, w // 2)
+    if not pale[start]:
+        return img
+    seen = np.zeros((h, w), bool)
+    seen[start] = True
+    q = deque([start])
+    while q:
+        y, x = q.popleft()
+        out[y, x, 3] = 0
+        for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+            if 0 <= ny < h and 0 <= nx < w and not seen[ny, nx] and pale[ny, nx]:
+                seen[ny, nx] = True
+                q.append((ny, nx))
+    return Image.fromarray(out)
+
+
 def main(argv):
     force = "--force" in argv
     words = {r["text"]: r["item_id"] for r in csv.DictReader(open(os.path.join(ROOT, "content", "wordbank.csv"), encoding="utf-8"))
@@ -90,6 +128,8 @@ def main(argv):
         img = cut_out(Image.open(src))
         if name.startswith("item_"):
             img = no_shadow(img)  # a worn item has no shadow under it
+        if name in HOLES:
+            img = no_hole(img)
         # Trim the see-through edges so the picture fills its square, then put it back on a square canvas.
         box = None if name in UNTRIMMED else img.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
         if name in UNTRIMMED:
