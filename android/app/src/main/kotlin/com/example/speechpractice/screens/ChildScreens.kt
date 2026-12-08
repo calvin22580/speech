@@ -156,6 +156,7 @@ fun WelcomeScreen(app: AppState) {
                     Button(onClick = { step = if (guideOn) 6 else 3 }, enabled = nickname.isNotBlank()) { Text(tr(if (guideOn) "Next" else "Next: choose a sound")) }
                 }
                 6 -> if (nt != null) {
+                    NoTherapistNotice(nt)
                     TherapistQuestion(nt, answer) { answer = it }
                     when (answer) {
                         true -> {
@@ -172,7 +173,6 @@ fun WelcomeScreen(app: AppState) {
                         }
                         null -> {}
                     }
-                    NoTherapistNotice(nt)
                 } else {
                     // Not reached: the question is only shown when the content pack has the path.
                 }

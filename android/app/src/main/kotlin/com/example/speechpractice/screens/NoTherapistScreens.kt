@@ -82,6 +82,8 @@ fun GettingStartedScreen(app: AppState, profileId: String, initialAnswer: Boolea
     var sound by remember { mutableStateOf<String?>(null) }
     AdultScaffold(c.title, onBack = { app.back() }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 40.dp)) {
+            // At the top, so it is seen without scrolling.
+            NoTherapistNotice(c)
             TherapistQuestion(c, answer) { answer = it }
             when (answer) {
                 true -> {
@@ -102,7 +104,6 @@ fun GettingStartedScreen(app: AppState, profileId: String, initialAnswer: Boolea
                 }
                 null -> {}
             }
-            NoTherapistNotice(c)
         }
     }
 }

@@ -101,6 +101,7 @@ struct WelcomeScreen: View {
                     .disabled(nickname.trimmingCharacters(in: .whitespaces).isEmpty)
             case 6:
                 if let c = app.pack.noTherapist {
+                    NoTherapistNotice(content: c)
                     TherapistQuestion(content: c, answer: answer) { answer = $0 }
                     if answer == true {
                         HelpText(NoTherapist.text(c.yesHelp, name: nickname))
@@ -112,7 +113,6 @@ struct WelcomeScreen: View {
                         NoTherapistGuide(content: c, name: nickname, sound: $sound)
                         Button(tr("Next")) { withCode = false; step = 4 }.buttonStyle(.borderedProminent).padding(.top, 12).disabled(sound == nil)
                     }
-                    NoTherapistNotice(content: c)
                 }
             case 3:
                 SectionTitle("First sound to practise")

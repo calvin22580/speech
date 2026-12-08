@@ -92,6 +92,8 @@ struct GettingStartedScreen: View {
         if let profile = app.repo.profile(profileId), let c = app.pack.noTherapist {
             let shown = answered ? answer : initialAnswer
             AdultScaffold(title: c.title, onBack: { app.back() }) {
+                // At the top, so it is seen without scrolling.
+                NoTherapistNotice(content: c)
                 TherapistQuestion(content: c, answer: shown) { answer = $0; answered = true }
                 if shown == true {
                     HelpText(NoTherapist.text(c.yesHelp, name: profile.nickname))
@@ -108,7 +110,6 @@ struct GettingStartedScreen: View {
                     }
                     .buttonStyle(.borderedProminent).frame(minHeight: 48).padding(.top, 12).disabled(sound == nil)
                 }
-                NoTherapistNotice(content: c)
             }
         } else {
             Color.clear.onAppear { app.back() }
