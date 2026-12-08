@@ -78,6 +78,8 @@ fun Route(app: AppState, screen: Screen) {
         Screen.BulkAdd -> BulkAddScreen(app)
         Screen.GroupOverview -> GroupOverviewScreen(app)
         Screen.ImpactReport -> ImpactReportScreen(app)
+        is Screen.ProfileExport -> ProfileExportScreen(app, screen.profileId)
+        Screen.ProfileImport -> ProfileImportScreen(app)
         Screen.DeviceSettings -> DeviceSettingsScreen(app)
         Screen.About -> AboutScreen(app)
         is Screen.CustomWords -> CustomWordsScreen(app, screen.profileId)

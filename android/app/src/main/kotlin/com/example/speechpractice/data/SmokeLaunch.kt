@@ -130,6 +130,8 @@ fun AppState.openForSmokeTest(name: String) {
         name == "scan" -> listOf(who, adult, detail, Screen.SetupCodeScan(demo.id))
         name == "group" -> listOf(who, adult, Screen.GroupOverview)
         name == "impact" -> listOf(who, adult, Screen.ImpactReport)
+        name == "moveout" -> listOf(who, adult, Screen.DeviceSettings, Screen.ProfileExport(demo.id))
+        name == "movein" -> listOf(who, adult, Screen.DeviceSettings, Screen.ProfileImport)
         name == "plans" -> { showPlansOnOpen = true; listOf(who, adult, Screen.DeviceSettings) }
         name == "settings" -> listOf(who, adult, Screen.DeviceSettings)
         name == "about" -> listOf(who, adult, Screen.About)

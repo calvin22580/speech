@@ -38,6 +38,10 @@ enum Screen: Hashable {
     case bulkAdd, groupOverview, deviceSettings, about
     /// Group impact report for SENCos and head teachers: a group, a date range, PDF and spreadsheet.
     case impactReport
+    /// Export one child or a group to a password-locked file for another device (the child picked first, if given).
+    case profileExport(String?)
+    /// Open a profile file from another device and add, merge or copy its children.
+    case profileImport
     case customWords(String)
     /// The new words check for one target (profile, target), run and scored by an adult.
     case checkWords(String, String)

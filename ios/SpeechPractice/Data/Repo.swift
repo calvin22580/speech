@@ -424,6 +424,121 @@ final class Repo: TrialSink {
         db.exec("INSERT OR IGNORE INTO content_packs (id, locale, version, installed_at) VALUES (?, ?, ?, ?)", [pack.id, pack.locale, pack.version, clock()])
     }
 
+    // MARK: moving children to another device (Update Brief 4, 3.3)
+
+    /// Every record of these children, for a profile file. Rewards go in the plain form both apps read.
+    func exportRows(_ profileIds: [String]) -> ProfileMove.Tables {
+        let ids = Array(Set(profileIds)).filter { $0 != setupDraftId }
+        let q = ids.map { _ in "?" }.joined(separator: ",")
+        let a: [Any?] = ids.map { $0 }
+        func rows(_ sql: String, _ args: [Any?]) -> [ProfileMove.Row] { db.query(sql, args) { $0.values() } }
+        func own(_ table: String) -> [ProfileMove.Row] { rows("SELECT * FROM \(table) WHERE deleted = 0 AND profile_id IN (\(q))", a) }
+        return [
+            "profiles": rows("SELECT * FROM profiles WHERE deleted = 0 AND id IN (\(q))", a),
+            "targets": own("targets"),
+            "target_history": own("target_history"),
+            "custom_items": rows("SELECT * FROM custom_items WHERE deleted = 0 AND (profile_id IN (\(q)) OR id IN (SELECT custom_item_id FROM trials WHERE profile_id IN (\(q))))", a + a),
+            "sessions": rows("SELECT * FROM sessions WHERE deleted = 0 AND id IN (SELECT session_id FROM session_players WHERE profile_id IN (\(q)) "
+                + "UNION SELECT session_id FROM trials WHERE profile_id IN (\(q)))", a + a),
+            "session_players": rows("SELECT * FROM session_players WHERE profile_id IN (\(q))", a),
+            "trials": own("trials"),
+            "new_words_checks": own("new_words_checks"),
+            "handover_notes": own("handover_notes"),
+            "reward_state": ids.compactMap { id in
+                guard let at = db.query("SELECT updated_at FROM reward_state WHERE profile_id = ?", [id], { $0.long("updated_at") }).first else { return nil }
+                return ProfileMove.rewardRow(rewards(id), updatedAt: at)
+            },
+        ]
+    }
+
+    private var tableColumns: [String: Set<String>] = [:]
+    private func columnsOf(_ table: String) -> Set<String> {
+        if let c = tableColumns[table] { return c }
+        let c = Set(db.query("PRAGMA table_info(\(table))") { $0.str("name") })
+        tableColumns[table] = c
+        return c
+    }
+
+    /// Adds a row as it is; columns this version doesn't know are left out. `replace`: replace a row with the same key.
+    private func addRow(_ table: String, _ row: ProfileMove.Row, replace: Bool = false) {
+        let known = columnsOf(table)
+        let cols = row.keys.filter { known.contains($0) }.sorted()
+        guard !cols.isEmpty else { return }
+        let args: [Any?] = cols.map { c -> Any? in
+            switch row[c] ?? .null {
+            case let .text(s): return s
+            case let .int(i): return i
+            case let .real(d): return d
+            case .null: return nil
+            }
+        }
+        let verb = replace ? "INSERT OR REPLACE" : "INSERT OR IGNORE"
+        db.exec("\(verb) INTO \(table) (\(cols.joined(separator: ", "))) VALUES (\(cols.map { _ in "?" }.joined(separator: ", ")))", args)
+    }
+
+    /// Adds one child's records from a profile file, already prepared by ProfileMove (a copy has new ids; a merge has
+    /// the local child's id). Only adds: records already here are kept. On a merge the newest targets are kept: when the
+    /// file's are newer, the targets here are ended (kept with their data); when not, the file's are added as ended.
+    /// Rewards never go down. Returns the child's id, or nil when the rows hold no child.
+    @discardableResult
+    func importChild(_ rows: ProfileMove.Tables, mergeInto: Profile?, historyLine: String, tzOffsetMin: Int) -> String? {
+        guard let incoming = rows["profiles"]?.first, let pid = mergeInto?.id ?? incoming["id"]?.string else { return nil }
+        let now = clock()
+        let incomingTargets = rows["targets"] ?? []
+        db.transaction {
+            let newer = mergeInto == nil || ProfileMove.incomingTargetsNewer(targets(pid), incomingTargets)
+            for table in ProfileMove.tables {
+                let list = rows[table] ?? []
+                switch table {
+                case "profiles":
+                    if let mergeInto {
+                        let here = profile(pid) ?? mergeInto
+                        var p = here
+                        p.growthLevel = max(here.growthLevel, Int(incoming["growth_level"]?.int64 ?? 0))
+                        p.lastActiveDay = [here.lastActiveDay, incoming["last_active_day"]?.string].compactMap { $0 }.max()
+                        p.lastPlayedAt = [here.lastPlayedAt, incoming["last_played_at"]?.int64].compactMap { $0 }.max()
+                        saveProfile(p)
+                    } else {
+                        list.forEach { addRow(table, $0) }
+                    }
+                case "targets":
+                    for r in list {
+                        guard let id = r["id"]?.string else { continue }
+                        let existing = db.query("SELECT updated_at FROM targets WHERE id = ?", [id]) { $0.long("updated_at") }.first
+                        var row = r
+                        if !newer {
+                            row["active"] = .int(0)
+                            if row["ended_at"] == nil || row["ended_at"] == .null { row["ended_at"] = .int(now) }
+                        }
+                        if let existing {
+                            if newer && (r["updated_at"]?.int64 ?? 0) > existing { addRow(table, row, replace: true) }
+                        } else {
+                            addRow(table, row)
+                        }
+                    }
+                case "reward_state":
+                    if let r = list.first {
+                        let theirs = ProfileMove.rewardsFrom(r, profileId: pid)
+                        saveRewards(mergeInto == nil ? theirs : ProfileMove.mergeRewards(rewards(pid), theirs))
+                    }
+                default:
+                    list.forEach { addRow(table, $0) }
+                }
+            }
+            if mergeInto != nil && newer {
+                let keep = Set(incomingTargets.compactMap { $0["id"]?.string })
+                for t in targets(pid) where t.active && !keep.contains(t.id) {
+                    var ended = t
+                    ended.active = false
+                    ended.endedAt = t.endedAt ?? now
+                    saveTarget(ended)
+                }
+            }
+            addHistory(TargetHistoryEntry(id: newId(), profileId: pid, targetId: nil, description: historyLine, origin: .manual, at: now, tzOffsetMin: tzOffsetMin))
+        }
+        return pid
+    }
+
     /// SET-12: delete all data on this device.
     func deleteEverything() {
         db.transaction {

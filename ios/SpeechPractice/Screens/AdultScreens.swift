@@ -996,6 +996,14 @@ struct DeviceSettingsScreen: View {
                 Button("Scan or type a summary") { app.go(.setupCodeScan(nil)) }.buttonStyle(.bordered)
             }
 
+            // Update Brief 4, 3.3
+            SectionTitle("Move children to another device")
+            HelpText("Export a child (or a whole group) to a file locked with a password, then import it on the other phone or tablet, iPhone or Android.")
+            Flow {
+                Button("Export profile") { app.go(.profileExport(nil)) }.buttonStyle(.bordered)
+                Button("Import profile") { app.go(.profileImport) }.buttonStyle(.bordered)
+            }
+
             SectionTitle("Backups")
             SwitchRow(label: "Include in device backups", isOn: backupsOn,
                       help: "When on, the app's data is included in your own iCloud or computer backup if you use one. Nothing is sent to us.") { app.setBackups($0) }

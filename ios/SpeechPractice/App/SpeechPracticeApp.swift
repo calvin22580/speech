@@ -77,6 +77,8 @@ struct RootView: View {
         case .bulkAdd: BulkAddScreen()
         case .groupOverview: GroupOverviewScreen()
         case .impactReport: ImpactReportScreen()
+        case .profileExport(let p): ProfileExportScreen(profileId: p)
+        case .profileImport: ProfileImportScreen()
         case .deviceSettings: DeviceSettingsScreen()
         case .about: AboutScreen()
         case .customWords(let p): CustomWordsScreen(profileId: p)

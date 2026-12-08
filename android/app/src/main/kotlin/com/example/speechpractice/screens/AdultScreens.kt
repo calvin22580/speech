@@ -665,6 +665,7 @@ private val Color0 = androidx.compose.ui.graphics.Color(0xFFEDE6D8)
 
 // ---------------------------------------------------------------- device settings (SET-08..12, ADL-05)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DeviceSettingsScreen(app: AppState) {
     val v = app.version
@@ -782,6 +783,14 @@ fun DeviceSettingsScreen(app: AppState) {
                 Button(onClick = { app.go(Screen.SetupCodeCreate) }) { Text("Create setup code") }
                 Spacer(Modifier.width(8.dp))
                 OutlinedButton(onClick = { app.go(Screen.SetupCodeScan(null)) }) { Text("Scan or type a summary") }
+            }
+
+            // Update Brief 4, 3.3
+            SectionTitle("Move children to another device")
+            Help("Export a child (or a whole group) to a file locked with a password, then import it on the other phone or tablet, Android or iPhone.")
+            FlowRow {
+                OutlinedButton(onClick = { app.go(Screen.ProfileExport(null)) }, modifier = Modifier.padding(end = 8.dp)) { Text("Export profile") }
+                OutlinedButton(onClick = { app.go(Screen.ProfileImport) }) { Text("Import profile") }
             }
 
             SectionTitle("Backups")

@@ -129,6 +129,8 @@ extension AppState {
         case "scan": stack = [who, adult, detail, .setupCodeScan(demo.id)]
         case "group": stack = [who, adult, .groupOverview]
         case "impact": stack = [who, adult, .impactReport]
+        case "moveout": stack = [who, adult, .deviceSettings, .profileExport(demo.id)]
+        case "movein": stack = [who, adult, .deviceSettings, .profileImport]
         case "plans": showPlansOnOpen = true; stack = [who, adult, .deviceSettings]
         case "settings": stack = [who, adult, .deviceSettings]
         case "about": stack = [who, adult, .about]

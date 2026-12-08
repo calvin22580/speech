@@ -36,6 +36,10 @@ sealed interface Screen {
     data object GroupOverview : Screen { override val child = false }
     /** Group impact report for SENCos and head teachers: a group, a date range, PDF and spreadsheet. */
     data object ImpactReport : Screen { override val child = false }
+    /** Export one child or a group to a password-locked file for another device ([profileId] picked first, if given). */
+    data class ProfileExport(val profileId: String?) : Screen { override val child = false }
+    /** Open a profile file from another device and add, merge or copy its children. */
+    data object ProfileImport : Screen { override val child = false }
     data object DeviceSettings : Screen { override val child = false }
     data object About : Screen { override val child = false }
     data class CustomWords(val profileId: String) : Screen { override val child = false }

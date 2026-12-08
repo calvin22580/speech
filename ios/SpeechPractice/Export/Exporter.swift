@@ -73,6 +73,14 @@ enum Exporter {
         if (try? png.write(to: url, options: .completeFileProtection)) != nil { share([url]) } else { share([image]) }
     }
 
+    /// Any file through the share sheet (AirDrop, Mail, Files): a profile file for moving children (Update Brief 4, 3.3).
+    static func shareData(_ data: Data, fileName: String) -> Bool {
+        let url = dir().appendingPathComponent(fileName)
+        guard (try? data.write(to: url, options: .completeFileProtection)) != nil else { return false }
+        share([url])
+        return true
+    }
+
     /// Plain text through the share sheet (mail, messages), for example a progress summary for the therapist.
     static func shareText(_ text: String) { share([text]) }
 

@@ -425,6 +425,112 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
         put("id", pack.id); put("locale", pack.locale); put("version", pack.version); put("installed_at", clock())
     }, SQLiteDatabase.CONFLICT_IGNORE)
 
+    // ---- moving children to another device (Update Brief 4, 3.3)
+    private fun Cursor.moveRow(): MoveRow = LinkedHashMap<String, Any?>().also { m ->
+        for (i in 0 until columnCount) m[getColumnName(i)] = when (getType(i)) {
+            Cursor.FIELD_TYPE_NULL -> null
+            Cursor.FIELD_TYPE_INTEGER -> getLong(i)
+            Cursor.FIELD_TYPE_FLOAT -> getDouble(i)
+            else -> getString(i)
+        }
+    }
+
+    private fun moveRows(sql: String, args: List<String>): List<MoveRow> =
+        db.rawQuery(sql, args.toTypedArray()).use { c -> buildList { while (c.moveToNext()) add(c.moveRow()) } }
+
+    /** Every record of these children, for a profile file. Rewards go in the plain form both apps read. */
+    fun exportRows(profileIds: Collection<String>): MoveTables {
+        val ids = profileIds.distinct().filter { it != SETUP_DRAFT_ID }
+        val q = ids.joinToString(",") { "?" }
+        fun own(table: String) = moveRows("SELECT * FROM $table WHERE deleted = 0 AND profile_id IN ($q)", ids)
+        return linkedMapOf(
+            "profiles" to moveRows("SELECT * FROM profiles WHERE deleted = 0 AND id IN ($q)", ids),
+            "targets" to own("targets"),
+            "target_history" to own("target_history"),
+            "custom_items" to moveRows(
+                "SELECT * FROM custom_items WHERE deleted = 0 AND (profile_id IN ($q) OR id IN (SELECT custom_item_id FROM trials WHERE profile_id IN ($q)))", ids + ids,
+            ),
+            "sessions" to moveRows(
+                "SELECT * FROM sessions WHERE deleted = 0 AND id IN (SELECT session_id FROM session_players WHERE profile_id IN ($q) " +
+                    "UNION SELECT session_id FROM trials WHERE profile_id IN ($q))", ids + ids,
+            ),
+            "session_players" to moveRows("SELECT * FROM session_players WHERE profile_id IN ($q)", ids),
+            "trials" to own("trials"),
+            "new_words_checks" to own("new_words_checks"),
+            "handover_notes" to own("handover_notes"),
+            "reward_state" to ids.mapNotNull { id ->
+                val at = query("SELECT updated_at FROM reward_state WHERE profile_id = ?", id) { long("updated_at") }.firstOrNull() ?: return@mapNotNull null
+                ProfileMove.rewardRow(rewards(id), at)
+            },
+        )
+    }
+
+    private val tableColumns = HashMap<String, Set<String>>()
+    private fun columnsOf(table: String) = tableColumns.getOrPut(table) { query("PRAGMA table_info($table)") { str("name") }.toSet() }
+
+    /** Adds a row as it is; columns this version doesn't know are left out. [conflict]: ignore (keep what's here) or replace. */
+    private fun SQLiteDatabase.addRow(table: String, row: MoveRow, conflict: Int) {
+        val known = columnsOf(table)
+        val cv = ContentValues()
+        for ((k, v) in row) if (k in known) when (v) {
+            null -> cv.putNull(k)
+            is String -> cv.put(k, v)
+            is Long -> cv.put(k, v)
+            is Int -> cv.put(k, v)
+            is Double -> cv.put(k, v)
+            is Boolean -> cv.put(k, v.i())
+            is Number -> cv.put(k, v.toLong())
+            else -> cv.put(k, v.toString())
+        }
+        insertWithOnConflict(table, null, cv, conflict)
+    }
+
+    /**
+     * Adds one child's records from a profile file, already prepared by [ProfileMove] (a copy has new ids; a merge has
+     * the local child's id). Only adds: records already here are kept. On a merge the newest targets are kept: when the
+     * file's are newer, the targets here are ended (kept with their data); when not, the file's are added as ended.
+     * Rewards never go down. Returns the child's id.
+     */
+    fun importChild(rows: MoveTables, mergeInto: Profile?, historyLine: String, tzOffsetMin: Int): String = db.transaction {
+        val now = clock()
+        val incoming = rows["profiles"]?.firstOrNull() ?: throw ProfileMove.NotAFile()
+        val pid = mergeInto?.id ?: incoming["id"] as? String ?: throw ProfileMove.NotAFile()
+        val incomingTargets = rows["targets"].orEmpty()
+        val newer = mergeInto == null || ProfileMove.incomingTargetsNewer(targets(pid), incomingTargets)
+        for (table in ProfileMove.TABLES) {
+            val list = rows[table].orEmpty()
+            when (table) {
+                "profiles" -> if (mergeInto == null) list.forEach { addRow(table, it, SQLiteDatabase.CONFLICT_IGNORE) } else {
+                    val here = profile(pid) ?: mergeInto
+                    fun n(k: String) = (incoming[k] as? Number)?.toLong()
+                    saveProfile(here.copy(
+                        growthLevel = maxOf(here.growthLevel, n("growth_level")?.toInt() ?: 0),
+                        lastActiveDay = listOfNotNull(here.lastActiveDay, incoming["last_active_day"] as? String).maxOrNull(),
+                        lastPlayedAt = listOfNotNull(here.lastPlayedAt, n("last_played_at")).maxOrNull(),
+                    ))
+                }
+                "targets" -> for (r in list) {
+                    val id = r["id"] as? String ?: continue
+                    val existing = this@Repo.query("SELECT updated_at FROM targets WHERE id = ?", id) { long("updated_at") }.firstOrNull()
+                    val row = if (newer) r else r + mapOf("active" to 0L, "ended_at" to (r["ended_at"] ?: now))
+                    if (existing == null) addRow(table, row, SQLiteDatabase.CONFLICT_IGNORE)
+                    else if (newer && ((r["updated_at"] as? Number)?.toLong() ?: 0L) > existing) addRow(table, row, SQLiteDatabase.CONFLICT_REPLACE)
+                }
+                "reward_state" -> list.firstOrNull()?.let { r ->
+                    val theirs = ProfileMove.rewardsFrom(r, pid)
+                    saveRewards(if (mergeInto == null) theirs else ProfileMove.mergeRewards(rewards(pid), theirs))
+                }
+                else -> list.forEach { addRow(table, it, SQLiteDatabase.CONFLICT_IGNORE) }
+            }
+        }
+        if (mergeInto != null && newer) {
+            val keep = incomingTargets.mapNotNull { it["id"] as? String }.toSet()
+            for (t in targets(pid)) if (t.active && t.id !in keep) saveTarget(t.copy(active = false, endedAt = t.endedAt ?: now))
+        }
+        addHistory(TargetHistoryEntry(newId(), pid, null, historyLine, HistoryOrigin.MANUAL, now, tzOffsetMin))
+        pid
+    }
+
     /** SET-12: delete all data on this device. */
     fun deleteEverything() = db.transaction {
         for (t in listOf(

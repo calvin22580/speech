@@ -94,6 +94,12 @@ object Exporter {
         }
     }
 
+    /** Any file through the share sheet: a profile file for moving children to another device (Update Brief 4, 3.3). */
+    fun shareFile(context: Context, name: String, bytes: ByteArray, title: String) {
+        val f = File(dir(context), name).apply { writeBytes(bytes) }
+        share(context, listOf(f), "application/octet-stream", title = title)
+    }
+
     private fun share(context: Context, files: List<File>, mime: String, text: String? = null, title: String = "Share report") {
         val uris = files.map { uri(context, it) }
         val intent = if (uris.size == 1) {

@@ -1,4 +1,5 @@
 import Foundation
+import SpeechCore
 import SQLite3
 
 private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
@@ -19,6 +20,20 @@ struct Row {
     func long(_ c: String) -> Int64 { sqlite3_column_int64(stmt, idx(c)) }
     func longN(_ c: String) -> Int64? { isNull(c) ? nil : long(c) }
     func bool(_ c: String) -> Bool { int(c) != 0 }
+
+    /// Every column as it is stored, for a profile file (Update Brief 4, 3.3).
+    func values() -> ProfileMove.Row {
+        var out: ProfileMove.Row = [:]
+        for (name, i) in columns {
+            switch sqlite3_column_type(stmt, i) {
+            case SQLITE_NULL: out[name] = .null
+            case SQLITE_INTEGER: out[name] = .int(sqlite3_column_int64(stmt, i))
+            case SQLITE_FLOAT: out[name] = .real(sqlite3_column_double(stmt, i))
+            default: out[name] = sqlite3_column_text(stmt, i).map { .text(String(cString: $0)) } ?? .null
+            }
+        }
+        return out
+    }
 }
 
 /**
