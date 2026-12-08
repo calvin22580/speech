@@ -13,6 +13,9 @@ CHILD_SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-m
 ADULT_SCREENS="adult profile target progress words group settings plans about bulk coachlist session away summary nextstep certificates certificate reminder impact moveout language language-rtl usage feedback notherapist"
 mkdir -p "$OUT"
 adb install -r "$APK" || exit 1
+# Give the emulator a punch-hole camera, like most phones testers use, so the sideways screenshots show whether anything
+# sits under it. (Android's developer option "Display cutout: Punch hole".) Skipped quietly if the image doesn't have it.
+adb shell cmd overlay enable com.android.internal.display.cutout.emulation.hole > /dev/null 2>&1 && sleep 3 || true
 fail=0
 
 run() {
