@@ -61,11 +61,11 @@ object WeeklySummary {
     /**
      * The summary of the 7 days ending [toDay]. [trials] are all the child's practice trials, in the app and away from the
      * screen; [finishedGames] has one local day for each finished game (for stickers); [starsNow] is the child's star
-     * count today, used to work out which dress-up items were opened that week.
+     * count today, used to work out which dress-up items were opened that week ([theme] adds the favourite theme's items).
      */
     fun build(
         pack: ContentPack, nickname: String, targets: List<Target>, trials: List<Trial>, checks: List<NewWordsCheckResult>,
-        finishedGames: List<String>, goalDays: Set<String>, starsNow: Int, toDay: String, idea: String?,
+        finishedGames: List<String>, goalDays: Set<String>, starsNow: Int, toDay: String, idea: String?, theme: String? = null,
     ): Summary {
         val from = Dates.addDays(toDay, -6)
         val lastFrom = Dates.addDays(toDay, -13)
@@ -96,7 +96,8 @@ object WeeklySummary {
         val vehicles = (VehicleRules.unlocked(wordsBefore) until VehicleRules.unlocked(wordsBefore + week.size)).map { VehicleRules.names[it] }
         val gameStickers = finishedGames.filter { it in from..toDay }.groupingBy { it }.eachCount().values.sumOf { minOf(it, RewardRules.STICKERS_PER_DAY) }
         val stickers = gameStickers + goalDays.count { it in from..toDay }
-        val items = pack.avatarItems.filter { it.stars in (starsStart + 1)..starsEnd }
+        // Dress-up items the child can actually wear: the everyday ones and their favourite theme's (Update Brief 4, 2.6).
+        val items = pack.avatarItems.filter { it.stars in (starsStart + 1)..starsEnd && (it.theme == null || it.theme == theme) }
         return Summary(
             firstName(nickname), from, toDay, week.size, Stats.practiceDays(week), lines, check,
             Rewards(starsWeek, vehicles, stickers, items), idea,

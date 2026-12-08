@@ -35,6 +35,12 @@ extension AppState {
             now.settings.firstThen = calmShot
             repo.saveProfile(now)
         }
+        // "theme" and "themedress" show a favourite theme (map pictures, dress-up items); every other screen shows none.
+        let themeShot: String? = name == "theme" ? "dinosaurs" : name == "themedress" ? "football" : nil
+        if var now = repo.profile(demo.id), now.theme != themeShot {
+            now.theme = themeShot
+            repo.saveProfile(now)
+        }
         if name != "reminder" { Reminder.save(repo, minutes: nil, days: AdultSettings.allDays) }
         let who = Screen.whoIsPlaying, hub = Screen.hub(demo.id), adult = Screen.adultHome, detail = Screen.profileDetail(demo.id)
         let stack: [Screen]
@@ -70,6 +76,8 @@ extension AppState {
         case "together": setParty([AppState.grownUp], for: demo.id); stack = [who, hub, .play(demo.id, "monster", false)]
         case let n where n.hasPrefix("game-"): stack = [who, hub, .play(demo.id, String(n.dropFirst(5)), false)]
         case "stickers": stack = [who, hub, .stickers(demo.id)]
+        case "theme": stack = [who, hub]
+        case "themedress": stack = [who, hub, .stickers(demo.id)]
         case "adult": stack = [who, adult]
         case "profile": stack = [who, adult, detail]
         case "target": stack = [who, adult, detail, .targetEditor(demo.id, target?.id)]

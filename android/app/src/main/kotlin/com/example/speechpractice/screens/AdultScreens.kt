@@ -244,6 +244,8 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
                 OutlinedButton(onClick = { app.resetSetupDraft(from = profile); app.go(Screen.SetupCodeCreate) }, enabled = active.isNotEmpty()) { Text("Make a code from these sounds") }
             }
 
+            ThemePicker(app, profile)
+
             SectionTitle("Practice settings")
             StepperRow("Words per game", s.trialsPerGame, 10..50, 5, { saveSettings(s.copy(trialsPerGame = it)) })
             Text("Say each word", fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))

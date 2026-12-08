@@ -44,7 +44,7 @@ fun AppState.weeklySummary(profile: Profile, toDay: String): WeeklySummary.Summa
     val idea = if (pack.away == null) null else WeeklySummary.idea(pack, usable, awayWords(profile), Random("${profile.id}|$toDay".hashCode()))
     return WeeklySummary.build(
         pack, profile.nickname, targets, repo.trials(profile.id) + repo.awayTrials(profile.id), repo.checkResults(profile.id),
-        finished, rewards.goalDays, rewards.stars, toDay, idea,
+        finished, rewards.goalDays, rewards.stars, toDay, idea, profile.theme,
     )
 }
 

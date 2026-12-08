@@ -56,7 +56,8 @@ class RewardRules(private val pack: ContentPack) {
 
     fun worldsUnlocked(s: RewardState) = (1 + s.completedGames / GAMES_PER_WORLD).coerceAtMost(WORLDS)
 
-    fun unlockedItems(stars: Int) = pack.avatarItems.filter { stars >= it.stars }
+    /** Dress-up items unlocked by [stars]: the everyday ones, plus those of the child's favourite [theme]. */
+    fun unlockedItems(stars: Int, theme: String? = null) = pack.avatarItems.filter { stars >= it.stars && (it.theme == null || it.theme == theme) }
 
     /**
      * Applies a finished or quit game. Every completed trial earns a star whatever its score (RWD-01);
@@ -420,17 +421,27 @@ object AvatarFit {
         "unicorn" to floatArrayOf(0.46f, 0.2f, 0.22f),
         "whale" to floatArrayOf(0.43f, 0.4f, 0.19f),
     )
-    private val ids = mapOf("🧢" to "cap", "🎀" to "bow", "🕶️" to "glasses", "🎩" to "tophat", "👑" to "crown", "🥳" to "party")
+    private val ids = mapOf(
+        "🧢" to "cap", "🎀" to "bow", "🕶️" to "glasses", "🎩" to "tophat", "👑" to "crown", "🥳" to "party",
+        // Theme items (Update Brief 4, 2.6).
+        "🦕" to "t_dino", "🍃" to "t_leaf", "🏅" to "t_medal", "🧣" to "t_scarf", "💠" to "t_gem", "💖" to "t_heart",
+        "🥽" to "t_goggles", "🚗" to "t_car", "🦚" to "t_feather", "🌸" to "t_daisy", "✨" to "t_star", "🌛" to "t_moon",
+    )
 
     /** [item] is the accessory's id or its emoji. */
     fun spot(avatarId: String, item: String): Spot {
         val f = faces[avatarId] ?: floatArrayOf(0.43f, 0.23f, 0.2f)
-        return when (ids[item] ?: item) {
-            "glasses" -> Spot(0.5f, f[0], (f[1] * 2.5f).coerceIn(0.45f, 0.8f), 0f)
+        val id = ids[item] ?: item
+        return when (id) {
+            "glasses", "t_goggles" -> Spot(0.5f, f[0], (f[1] * 2.5f).coerceIn(0.45f, 0.8f), 0f)
             "bow" -> Spot(0.5f + f[1] * 0.95f, f[2] + 0.04f, 0.34f, 16f)
+            // Hung round the neck, under the chin.
+            "t_medal" -> Spot(0.5f, 0.86f, 0.3f, 0f)
+            "t_scarf" -> Spot(0.5f, 0.82f, 0.5f, 0f)
             "crown" -> Spot(0.5f, f[2] - 0.08f, 0.46f, 0f)
             "party" -> Spot(0.5f, f[2] - 0.13f, 0.44f, 8f)
-            else -> Spot(0.5f, f[2] - 0.1f, 0.56f, 0f)
+            // Other theme items are clipped on by one ear, like the bow.
+            else -> if (id.startsWith("t_")) Spot(0.5f + f[1] * 0.95f, f[2] + 0.03f, 0.28f, 16f) else Spot(0.5f, f[2] - 0.1f, 0.56f, 0f)
         }
     }
 }

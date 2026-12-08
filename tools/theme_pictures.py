@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Makes the theme pictures (Update Brief 4, 2.6) from pictures the app already has, so they match the rest of the art.
+
+Each theme in content/themes.json names its map decorations (deco_<name>) and each themed dress-up item in
+content/config.json has a picture item_<id>. Both are cut out of an existing word, avatar or sentence picture: the
+white background is made see-through with the same cut_out() that tools/gen_images.py uses. Nothing is drawn by AI
+and no network is needed.
+
+  python3 tools/theme_pictures.py            # makes any that are missing
+  python3 tools/theme_pictures.py --force    # makes them all again
+"""
+import csv
+import os
+import sys
+
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gen_images import cut_out  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+IMAGES = os.path.join(ROOT, "content", "assets", "images")
+
+# New picture -> the picture it is cut from: a word from the word bank, or an existing picture file name.
+SOURCES = {
+    # Map decorations, four per theme.
+    "deco_dinosaur": "dinosaur", "deco_volcano": "volcano", "deco_dragon": "dragon", "deco_leaf": "leaf",
+    "deco_football": "football", "deco_goal": "goal", "deco_trophy": "trophy", "deco_medal": "medal",
+    "deco_unicorn": "av_unicorn", "deco_rainbow": "rainbow", "deco_castle": "castle", "deco_gem": "gem",
+    "deco_car": "car", "deco_bus": "bus", "deco_truck": "truck", "deco_jet": "jet",
+    "deco_giraffe": "giraffe", "deco_elephant": "elephant", "deco_zebra": "zebra", "deco_monkey": "monkey",
+    "deco_rocket": "rocket", "deco_earth": "earth", "deco_moon": "ss_moon", "deco_star": "star",
+    # Themed dress-up items, two per theme.
+    "item_t_dino": "dinosaur", "item_t_leaf": "leaf",
+    "item_t_medal": "medal", "item_t_scarf": "scarf",
+    "item_t_gem": "gem", "item_t_heart": "heart",
+    "item_t_goggles": "goggles", "item_t_car": "car",
+    "item_t_feather": "feather", "item_t_daisy": "daisy",
+    "item_t_star": "star", "item_t_moon": "ss_moon",
+}
+
+
+def no_shadow(img):
+    """Clears the soft grey shadow under the picture: pale, greyish pixels joined to the see-through edge, bottom quarter only."""
+    import numpy as np
+    from collections import deque
+    a = np.asarray(img).astype(np.int16)
+    h, w, _ = a.shape
+    rgb = a[:, :, :3]
+    pale = (rgb.min(axis=2) > 170) & ((rgb.max(axis=2) - rgb.min(axis=2)) < 34)
+    clear = a[:, :, 3] < 40
+    top = int(h * 0.72)
+    gone = np.zeros((h, w), bool)
+    q = deque((y, x) for y in range(top, h) for x in range(w) if clear[y, x])
+    seen = clear.copy()
+    while q:
+        y, x = q.popleft()
+        for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+            if top <= ny < h and 0 <= nx < w and not seen[ny, nx] and pale[ny, nx]:
+                seen[ny, nx] = True
+                gone[ny, nx] = True
+                q.append((ny, nx))
+    out = np.asarray(img).copy()
+    out[gone, 3] = 0
+    return Image.fromarray(out)
+
+
+def main(argv):
+    force = "--force" in argv
+    words = {r["text"]: r["item_id"] for r in csv.DictReader(open(os.path.join(ROOT, "content", "wordbank.csv"), encoding="utf-8"))
+             if r["type"] == "word"}
+    made = 0
+    for name, source in SOURCES.items():
+        out = os.path.join(IMAGES, name + ".webp")
+        if os.path.exists(out) and not force:
+            continue
+        src = os.path.join(IMAGES, words.get(source, source) + ".webp")
+        if not os.path.exists(src):
+            sys.exit(f"{name}: no picture for {source}")
+        img = cut_out(Image.open(src))
+        if name.startswith("item_"):
+            img = no_shadow(img)  # a worn item has no shadow under it
+        # Trim the see-through edges so the picture fills its square, then put it back on a square canvas.
+        box = img.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
+        if box:
+            img = img.crop(box)
+            side = max(img.size)
+            square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+            square.paste(img, ((side - img.width) // 2, (side - img.height) // 2))
+            img = square.resize((384, 384), Image.LANCZOS)
+        img.save(out, "WEBP", quality=86, method=6)
+        made += 1
+    print(f"Made {made} theme pictures")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

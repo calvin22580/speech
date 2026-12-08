@@ -1,0 +1,49 @@
+{
+  "_about": "Favourite themes (Update Brief 4, 2.6). A grown-up picks one on the child's profile page. Words that fit the theme come up first in games: a word fits when its word bank category is listed under categories, or the word itself is under include, and it is not under exclude. A theme only changes the order: it never adds a word that the child's sounds, positions or left-out sounds would not already allow. decorations are pictures (content/assets/images/deco_<name>.webp, made by tools/theme_pictures.py) shown on the map; the first one is the theme's picture in the picker. Themed dress-up items are in content/config.json (avatarItems with a theme). Placeholder word lists until the SLT lead approves them (then set status to approved and add reviewer).",
+  "status": "placeholder",
+  "reviewer": "",
+  "themes": [
+    {
+      "id": "dinosaurs", "name": "Dinosaurs",
+      "categories": [],
+      "include": ["dinosaur", "dragon", "volcano", "egg", "rock", "lizard", "python", "snake", "turtle", "tooth", "teeth", "jungle", "hatching", "creature", "leaf", "cliff", "thunder", "bones", "cave", "claw", "fossil", "roar", "tail"],
+      "exclude": [],
+      "decorations": ["deco_dinosaur", "deco_volcano", "deco_dragon", "deco_leaf"]
+    },
+    {
+      "id": "football", "name": "Football",
+      "categories": [],
+      "include": ["football", "goal", "ball", "boot", "shirt", "shorts", "sock", "medal", "trophy", "match", "catch", "badge", "scarf", "stopwatch", "athlete", "whistle", "team", "kick", "net", "pitch", "flag", "shin pad"],
+      "exclude": [],
+      "decorations": ["deco_football", "deco_goal", "deco_trophy", "deco_medal"]
+    },
+    {
+      "id": "unicorns", "name": "Unicorns",
+      "categories": ["fantasy"],
+      "include": ["rainbow", "star", "castle", "princess", "horse", "heart", "gem", "ring", "cloud", "sparkle", "glitter", "crown", "tulip", "rose", "daisy", "cupcake", "lollipop", "snowflake", "unicorn"],
+      "exclude": ["ghost", "witch", "witches", "pirate", "shield", "creature"],
+      "decorations": ["deco_unicorn", "deco_rainbow", "deco_castle", "deco_gem"]
+    },
+    {
+      "id": "vehicles", "name": "Vehicles",
+      "categories": ["vehicles"],
+      "include": ["kite", "skateboard", "sledge", "parachute", "road", "station", "bridge", "ticket", "luggage", "engineer", "skis", "cab", "van", "tractor", "train", "plane", "helicopter", "lorry"],
+      "exclude": [],
+      "decorations": ["deco_car", "deco_bus", "deco_truck", "deco_jet"]
+    },
+    {
+      "id": "animals", "name": "Animals",
+      "categories": ["animals"],
+      "include": ["feather", "zoo", "nest", "farm"],
+      "exclude": [],
+      "decorations": ["deco_giraffe", "deco_elephant", "deco_zebra", "deco_monkey"]
+    },
+    {
+      "id": "space", "name": "Space",
+      "categories": [],
+      "include": ["rocket", "star", "sun", "earth", "galaxy", "night", "robot", "jet", "cloud", "light", "moon", "planet", "comet", "alien", "astronaut", "telescope"],
+      "exclude": [],
+      "decorations": ["deco_rocket", "deco_earth", "deco_moon", "deco_star"]
+    }
+  ]
+}

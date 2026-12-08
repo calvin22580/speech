@@ -22,7 +22,7 @@ extension AppState {
         }
         return WeeklySummary.build(pack, nickname: profile.nickname, targets: targets, trials: repo.trials(profile.id) + repo.awayTrials(profile.id),
                                    checks: repo.checkResults(profile.id), finishedGames: finished, goalDays: rewards.goalDays,
-                                   starsNow: rewards.stars, toDay: toDay, idea: idea)
+                                   starsNow: rewards.stars, toDay: toDay, idea: idea, theme: profile.theme)
     }
 }
 

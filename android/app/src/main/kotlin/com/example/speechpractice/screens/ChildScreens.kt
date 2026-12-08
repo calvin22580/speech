@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -386,7 +387,7 @@ fun HubScreen(app: AppState, profileId: String) {
                     }
                 } else {
                     GameMap(app, profileId, { ent.canPlay(it) }, app.avatar(profile.avatarId), reward.equippedItem, calm, Modifier.fillMaxSize().padding(top = 8.dp),
-                        vehicle = ride, paint = app.paint(profileId), style = app.mapStyle(profileId), world = reward.currentWorld % 3) { g -> setupGame = g }
+                        vehicle = ride, paint = app.paint(profileId), style = app.mapStyle(profileId), world = reward.currentWorld % 3, theme = profile.theme) { g -> setupGame = g }
                 }
             }
         }
@@ -412,7 +413,8 @@ fun HubScreen(app: AppState, profileId: String) {
 @Composable
 fun GameMap(
     app: AppState, profileId: String, allowed: (String) -> Boolean, avatar: Avatar, item: String?, calm: Boolean,
-    modifier: Modifier = Modifier, vehicle: String? = null, paint: Int = 0, style: Int = 0, world: Int = 0, onArrive: (String) -> Unit,
+    modifier: Modifier = Modifier, vehicle: String? = null, paint: Int = 0, style: Int = 0, world: Int = 0, theme: String? = null,
+    onArrive: (String) -> Unit,
 ) {
     // Which world the map is in: 0 garden (hills and a winding path), 1 water (islands and bridges), 2 space (planets).
     val kind = world % 3
@@ -555,6 +557,18 @@ fun GameMap(
                                 drawOval(Color.Black.copy(alpha = 0.12f), Offset(c.x - r * 0.75f, c.y + r * 0.35f), Size(r * 0.22f, r * 0.16f))
                             }
                         }
+                    }
+                }
+
+                // The favourite theme's pictures dotted about the land, clear of the places and the road (Update Brief 4, 2.6).
+                val decor = remember(theme) { Themes.decorations(app.pack, theme) }
+                if (decor.isNotEmpty()) {
+                    val pic = d * 0.42f
+                    val spots = remember(w, h, d, n) {
+                        MapDecor.spots(w.value, h.value, pts.map { it.first.value to it.second.value }, d.value, pic.value, 6)
+                    }
+                    spots.forEachIndexed { k, (x, y) ->
+                        Art(decor[k % decor.size], Modifier.offset(x.dp - pic / 2, y.dp - pic / 2).size(pic).clearAndSetSemantics {})
                     }
                 }
 
@@ -834,7 +848,9 @@ fun StickerBookScreen(app: AppState, profileId: String) {
     // Earlier layouts of the book, so "Undo" can step back.
     val history = remember { mutableStateListOf<List<StickerPlacement>>() }
     var size by remember { mutableStateOf(IntSize(1, 1)) }
-    val items = app.rewards.unlockedItems(reward.stars)
+    // The favourite theme's dress-up items come first (Update Brief 4, 2.6).
+    val theme = remember(v) { app.repo.profile(profileId)?.theme }
+    val items = Themes.dressUp(app.pack, reward.stars, theme, reward.equippedItem)
     val open = StickerBook.pagesOpen(reward)
     val tray = StickerBook.tray(reward)
     val full = StickerBook.isFull(reward, page)

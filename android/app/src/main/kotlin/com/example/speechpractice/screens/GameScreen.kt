@@ -246,7 +246,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
     val plan = remember { ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profileId))) }
     val listenSeq = remember {
         if (!scored && plan.ready && gameId in ListeningRules.games && app.repo.setting(ListeningRules.modeKey(profileId, gameId)) == "listen")
-            app.engine.sequencer(ListeningRules.targets(plan, profileId, System.currentTimeMillis()), saved.ageBand, emptyList()).takeIf { !it.isEmpty }
+            app.engine.sequencer(ListeningRules.targets(plan, profileId, System.currentTimeMillis()), saved.ageBand, emptyList(), theme = saved.theme).takeIf { !it.isEmpty }
         else null
     }
     val listening = listenSeq != null
@@ -259,7 +259,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
     val scope = rememberCoroutineScope()
 
     val host = remember {
-        val seq = listenSeq ?: app.engine.sequencer(targets, profile.ageBand, custom)
+        val seq = listenSeq ?: app.engine.sequencer(targets, profile.ageBand, custom, theme = profile.theme)
         if (seq.isEmpty) null else {
             // Seats: this child first, then anyone chosen on the "Who's playing?" row (other children, or a grown-up joining in).
             val seats = arrayListOf(Seat(profile, seq))
@@ -276,8 +276,8 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
                     // In a listening game another child listens for their own chosen sounds, or this child's if they have none.
                     val s = if (listening) {
                         val own = ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(p.id)))
-                        app.engine.sequencer(ListeningRules.targets(if (own.ready) own else plan, p.id, System.currentTimeMillis()), p.ageBand, emptyList())
-                    } else app.engine.sequencer(app.repo.targets(p.id).filter { it.active }, p.ageBand, app.repo.customItems(p.id))
+                        app.engine.sequencer(ListeningRules.targets(if (own.ready) own else plan, p.id, System.currentTimeMillis()), p.ageBand, emptyList(), theme = p.theme)
+                    } else app.engine.sequencer(app.repo.targets(p.id).filter { it.active }, p.ageBand, app.repo.customItems(p.id), theme = p.theme)
                     if (s.isEmpty) continue
                     seats.add(Seat(p, s))
                     players.add(Player(p.nickname, app.avatar(p.avatarId), guest = false, item = app.repo.rewards(p.id).equippedItem))

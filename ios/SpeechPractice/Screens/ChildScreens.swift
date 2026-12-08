@@ -140,6 +140,30 @@ struct WelcomeScreen: View {
 
 // MARK: - The map: a land bigger than the screen to drag around; each game is a place, and the child's friend rides to it
 
+/// The favourite theme's pictures dotted about the map's land, clear of the places and the road (Update Brief 4, 2.6).
+private struct ThemeScenery: View {
+    let names: [String]
+    let land: CGSize
+    let places: [CGPoint]
+    let d: CGFloat
+
+    var body: some View {
+        let deco = d * 0.42
+        let spots: [(Double, Double)] = names.isEmpty ? [] : MapDecor.spots(w: Double(land.width), h: Double(land.height),
+                                                                            places: places.map { (Double($0.x), Double($0.y)) },
+                                                                            d: Double(d), size: Double(deco), count: 6)
+        ZStack {
+            ForEach(Array(spots.enumerated()), id: \.offset) { k, spot in
+                Art(name: names[k % names.count]).frame(width: deco, height: deco)
+                    .position(x: CGFloat(spot.0), y: CGFloat(spot.1))
+            }
+        }
+        .frame(width: land.width, height: land.height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 struct GameMap: View {
     @EnvironmentObject var app: AppState
     let games: [String]
@@ -154,6 +178,8 @@ struct GameMap: View {
     var style = 0
     /// Which world the map is in: 0 garden (hills and a winding path), 1 water (islands and bridges), 2 space (planets).
     var world = 0
+    /// The child's favourite theme: its pictures are dotted about the land (Update Brief 4, 2.6).
+    var theme: String? = nil
     let onArrive: (String) -> Void
     @State private var at: String?
     @State private var walking = false
@@ -308,6 +334,9 @@ struct GameMap: View {
                             path.stroke(Color(hex: 0xB98F5E), style: StrokeStyle(lineWidth: max(20, d * 0.2), lineCap: .round, lineJoin: .round))
                             path.stroke(look > 0 ? MapStyle.road[look] : Color(hex: 0xE9D9B0), style: StrokeStyle(lineWidth: max(15, d * 0.15), lineCap: .round, lineJoin: .round))
                         }
+
+                        // The favourite theme's pictures dotted about the land, clear of the places and the road.
+                        ThemeScenery(names: Themes.decorations(app.pack, theme), land: size, places: pts, d: d)
 
                         ForEach(Array(games.enumerated()), id: \.element) { i, g in
                             let ok = allowed(g)
@@ -615,7 +644,7 @@ struct HubScreen: View {
                     } else {
                         GameMap(games: Games.ids, allowed: { ent.canPlay($0) }, avatar: app.avatar(profile.avatarId), item: reward.equippedItem,
                                 rockets: app.parkedRockets(profileId), start: app.mapPlace(profileId), calm: calm,
-                                vehicle: ride, paint: app.paint(profileId), style: app.mapStyle(profileId), world: world) { g in
+                                vehicle: ride, paint: app.paint(profileId), style: app.mapStyle(profileId), world: world, theme: profile.theme) { g in
                             app.setMapPlace(profileId, g)
                             setupGame = g
                         }
@@ -987,7 +1016,8 @@ struct StickerBookScreen: View {
     var body: some View {
         let _ = app.version
         let reward = app.repo.rewards(profileId)
-        let items = app.rewards.unlockedItems(reward.stars)
+        // The favourite theme's dress-up items come first (Update Brief 4, 2.6).
+        let items = Themes.dressUp(app.pack, stars: reward.stars, theme: app.repo.profile(profileId)?.theme, wearing: reward.equippedItem)
         let open = StickerBook.pagesOpen(reward)
         let tray = StickerBook.tray(reward)
         let full = StickerBook.isFull(reward, page: page)

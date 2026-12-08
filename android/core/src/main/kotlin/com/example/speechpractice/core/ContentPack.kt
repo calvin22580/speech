@@ -36,7 +36,8 @@ data class Avatar(val id: String, val emoji: String, val name: String, val color
 
 data class StickerPack(val id: String, val stickers: List<String>)
 
-data class AvatarItem(val id: String, val emoji: String, val stars: Int)
+/** A dress-up item. One with a [theme] is offered only to a child who picked that favourite theme (Update Brief 4, 2.6). */
+data class AvatarItem(val id: String, val emoji: String, val stars: Int, val theme: String? = null)
 
 data class PackItem(
     val id: String,
@@ -83,6 +84,12 @@ data class WordMatch(val categories: List<String>, val include: List<String> = e
         return t !in exc && (item.category in categories || t in inc)
     }
 }
+
+/**
+ * A favourite theme (Update Brief 4, 2.6), from content/themes.json: the words that fit it come up first in games, and
+ * its [decorations] (picture names) are shown on the map. The first decoration is the theme's picture in the picker.
+ */
+data class ThemeDef(val id: String, val name: String, val match: WordMatch, val decorations: List<String>)
 
 /** A room for word hunts ("Find 5 things in the kitchen…"). */
 data class AwayRoom(val id: String, val name: String, val emoji: String, val match: WordMatch)
@@ -135,6 +142,8 @@ data class ContentPack(
     val away: AwayActivities? = null,
     /** Ready for the next step? hints. Packs made before this field have none, and no hint is shown. */
     val nextStep: NextStepContent? = null,
+    /** Favourite themes. Packs made before this field have none, and the theme picker is not shown. */
+    val themes: List<ThemeDef> = emptyList(),
 ) {
     val soundById by lazy { sounds.associateBy { it.id } }
     private val checkTexts by lazy { checkWords.map { it.text.trim().lowercase() }.toSet() }
@@ -178,7 +187,7 @@ data class ContentPack(
             avatars = j.objs("avatars").map { Avatar(it.str("id"), it.str("emoji"), it.str("name"), it.str("color")) },
             stickerPacks = j.objs("stickerPacks").map { StickerPack(it.str("id"), it.strs("stickers")) },
             goalStickers = j.strs("goalStickers"),
-            avatarItems = j.objs("avatarItems").map { AvatarItem(it.str("id"), it.str("emoji"), it.int("stars")) },
+            avatarItems = j.objs("avatarItems").map { AvatarItem(it.str("id"), it.str("emoji"), it.int("stars"), it.strOrNull("theme")) },
             items = j.objs("items").map {
                 PackItem(
                     it.str("id"), it.str("text"), it.str("article"), it.str("ipa"), it.strs("targets"), it.strs("sounds"),
@@ -212,6 +221,9 @@ data class ContentPack(
                     levelNames = levels("levelNames").mapNotNull { (a, b) -> (b as? String)?.let { a to it } }.toMap(),
                     card = n.str("card"), move = n.str("move"), notYet = n.str("notYet"), later = n.str("later"),
                 )
+            },
+            themes = j.obj("themes")?.objsOrEmpty("themes").orEmpty().map {
+                ThemeDef(it.str("id"), it.str("name"), WordMatch(it.strs("categories"), it.strs("include"), it.strs("exclude")), it.strs("decorations"))
             },
         )
     }
@@ -264,6 +276,8 @@ data class ContentPack(
             for (p in listOf("{name}", "{level}", "{next}", "{sound}")) if (p !in n.card) fail("Next step card must use $p")
             if ("{next}" !in n.move) fail("Next step move button must use {next}")
         }
+        if (themes.map { it.id }.toSet().size != themes.size) fail("Two themes with the same id")
+        for (i in avatarItems) if (i.theme != null && themes.isNotEmpty() && themes.none { it.id == i.theme }) fail("Dress-up item ${i.id} has unknown theme ${i.theme}")
         if (checksum.length != 64) fail("Bad checksum")
     }
 }

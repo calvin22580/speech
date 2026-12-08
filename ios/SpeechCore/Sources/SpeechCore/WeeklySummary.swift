@@ -86,7 +86,7 @@ public enum WeeklySummary {
     /// screen; `finishedGames` has one local day for each finished game (for stickers); `starsNow` is the child's star
     /// count today, used to work out which dress-up items were opened that week.
     public static func build(_ pack: ContentPack, nickname: String, targets: [Target], trials: [Trial], checks: [NewWordsCheckResult],
-                             finishedGames: [String], goalDays: Set<String>, starsNow: Int, toDay: String, idea: String?) -> Summary {
+                             finishedGames: [String], goalDays: Set<String>, starsNow: Int, toDay: String, idea: String?, theme: String? = nil) -> Summary {
         let from = Dates.addDays(toDay, -6)
         let lastFrom = Dates.addDays(toDay, -13), lastTo = Dates.addDays(toDay, -7)
         let practice = trials.filter { $0.source != .newWordsCheck }
@@ -117,7 +117,8 @@ public enum WeeklySummary {
         for d in finishedGames where d >= from && d <= toDay { perDay[d, default: 0] += 1 }
         let gameStickers = perDay.values.reduce(0) { $0 + min($1, RewardRules.stickersPerDay) }
         let stickers = gameStickers + goalDays.filter { $0 >= from && $0 <= toDay }.count
-        let items = pack.avatarItems.filter { $0.stars > starsStart && $0.stars <= starsEnd }
+        // Dress-up items the child can actually wear: the everyday ones and their favourite theme's (Update Brief 4, 2.6).
+        let items = pack.avatarItems.filter { $0.stars > starsStart && $0.stars <= starsEnd && ($0.theme == nil || $0.theme == theme) }
         return Summary(child: firstName(nickname), fromDay: from, toDay: toDay, words: week.count, days: Stats.practiceDays(week), targets: lines,
                        check: check, rewards: Rewards(stars: starsWeek, vehicles: vehicles, stickers: stickers, items: items), idea: idea)
     }

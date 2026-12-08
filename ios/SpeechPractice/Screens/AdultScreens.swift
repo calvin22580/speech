@@ -221,6 +221,8 @@ struct ProfileDetailScreen: View {
                 Button("Make a code from these sounds") { app.resetSetupDraft(from: profile); app.go(.setupCodeCreate) }.buttonStyle(.bordered).disabled(active.isEmpty)
             }
 
+            ThemePicker(profile: profile)
+
             settingsSection(profile)
 
             SectionTitle("This device")

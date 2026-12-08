@@ -237,10 +237,10 @@ struct GameScreen: View {
         let plan = ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profileId)))
         var listening = !scored && plan.ready && ListeningRules.games.contains(gameId)
             && app.repo.setting(ListeningRules.modeKey(profileId, gameId)) == "listen"
-        var seq = app.engine.sequencer(listening ? ListeningRules.targets(plan, profileId: profileId, now: Dates.nowMs()) : [], ageBand: profile.ageBand, custom: [])
+        var seq = app.engine.sequencer(listening ? ListeningRules.targets(plan, profileId: profileId, now: Dates.nowMs()) : [], ageBand: profile.ageBand, custom: [], theme: profile.theme)
         if seq.isEmpty {
             listening = false
-            seq = app.engine.sequencer(app.repo.targets(profileId).filter(\.active), ageBand: profile.ageBand, custom: app.repo.customItems(profileId))
+            seq = app.engine.sequencer(app.repo.targets(profileId).filter(\.active), ageBand: profile.ageBand, custom: app.repo.customItems(profileId), theme: profile.theme)
         }
         if seq.isEmpty { empty = true; return }
         // In a listening game each word is heard once: there is nothing to say three times.
@@ -253,11 +253,11 @@ struct GameScreen: View {
                 seats.append(Seat(profile: profile, sequencer: seq, guest: true))
                 players.append(Player(id: seats.count - 1, name: "Grown-up", avatar: nil, item: nil, guest: true))
             } else if var p = app.repo.profile(other), !seats.contains(where: { !$0.guest && $0.profile.id == p.id }) {
-                var s = app.engine.sequencer(app.repo.targets(p.id).filter(\.active), ageBand: p.ageBand, custom: app.repo.customItems(p.id))
+                var s = app.engine.sequencer(app.repo.targets(p.id).filter(\.active), ageBand: p.ageBand, custom: app.repo.customItems(p.id), theme: p.theme)
                 if listening {
                     // Another child listens for their own chosen sounds, or this child's if they have none.
                     let theirs = ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(p.id)))
-                    s = app.engine.sequencer(ListeningRules.targets(theirs.ready ? theirs : plan, profileId: p.id, now: Dates.nowMs()), ageBand: p.ageBand, custom: [])
+                    s = app.engine.sequencer(ListeningRules.targets(theirs.ready ? theirs : plan, profileId: p.id, now: Dates.nowMs()), ageBand: p.ageBand, custom: [], theme: p.theme)
                     p.settings.repetitions = 1
                 }
                 if s.isEmpty { continue }

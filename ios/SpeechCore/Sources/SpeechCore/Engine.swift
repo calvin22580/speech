@@ -175,9 +175,10 @@ public final class PracticeEngine {
         }
     }
 
-    /// A fresh sequencer for one player's active targets.
-    public func sequencer(_ targets: [Target], ageBand: AgeBand?, custom: [CustomItem], rng: Rng = Rng()) -> ItemSequencer {
-        ItemSequencer(engine: self, pack: pack, targets: targets.filter { $0.active }, ageBand: ageBand, custom: custom, rng: rng)
+    /// A fresh sequencer for one player's active targets. Words that fit the child's favourite `theme` come first.
+    public func sequencer(_ targets: [Target], ageBand: AgeBand?, custom: [CustomItem], rng: Rng = Rng(), theme: String? = nil) -> ItemSequencer {
+        ItemSequencer(engine: self, pack: pack, targets: targets.filter { $0.active }, ageBand: ageBand, custom: custom, rng: rng,
+                      favourite: Themes.itemIds(pack, theme))
     }
 }
 
@@ -201,11 +202,14 @@ public final class ItemSequencer {
     public func owns(_ targetId: String) -> Bool { sources.contains { $0.target.id == targetId } }
     private var lastStemId: String?
     private var lastModifier: String?
+    /// Words that fit the child's favourite theme (Update Brief 4, 2.6): they lead each new deck.
+    private let favourite: Set<String>
 
-    init(engine: PracticeEngine, pack: ContentPack, targets: [Target], ageBand: AgeBand?, custom: [CustomItem], rng: Rng) {
+    init(engine: PracticeEngine, pack: ContentPack, targets: [Target], ageBand: AgeBand?, custom: [CustomItem], rng: Rng, favourite: Set<String> = []) {
         self.engine = engine
         self.pack = pack
         self.rng = rng
+        self.favourite = favourite
         for t in targets {
             let items = buildItems(t, ageBand: ageBand, custom: custom)
             if !items.isEmpty { sources.append(Source(target: t, items: items)) }
@@ -253,7 +257,11 @@ public final class ItemSequencer {
 
     private func draw(_ src: Source) -> PracticeItem {
         if src.deck.isEmpty {
-            var fresh = src.items.shuffled(using: &rng)
+            let shuffled = src.items.shuffled(using: &rng)
+            var fresh = favourite.isEmpty ? shuffled : Themes.favouritesFirst(shuffled) { item in
+                if let id = item.itemId { return self.favourite.contains(id) }
+                return false
+            }
             if fresh.count > 1 && fresh[0].identity == lastIdentity { fresh.swapAt(0, 1) }
             src.deck = fresh
         }

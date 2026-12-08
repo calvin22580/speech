@@ -140,9 +140,9 @@ class PracticeEngine(
         Level.SENTENCE -> sentence ?: word
     }
 
-    /** Creates a fresh sequencer for one player's active targets. */
-    fun sequencer(targets: List<Target>, ageBand: AgeBand?, custom: List<CustomItem>, random: Random = Random.Default) =
-        ItemSequencer(this, pack, targets.filter { it.active }, ageBand, custom, random)
+    /** Creates a fresh sequencer for one player's active targets. Words that fit the child's favourite [theme] come first. */
+    fun sequencer(targets: List<Target>, ageBand: AgeBand?, custom: List<CustomItem>, random: Random = Random.Default, theme: String? = null) =
+        ItemSequencer(this, pack, targets.filter { it.active }, ageBand, custom, random, Themes.itemIds(pack, theme))
 }
 
 class ItemSequencer internal constructor(
@@ -152,6 +152,8 @@ class ItemSequencer internal constructor(
     ageBand: AgeBand?,
     custom: List<CustomItem>,
     private val random: Random,
+    /** Words that fit the child's favourite theme (Update Brief 4, 2.6): they lead each new deck. */
+    private val favourite: Set<String> = emptySet(),
 ) {
     private class Source(val target: Target, var items: List<PracticeItem>) {
         var deck = ArrayDeque<PracticeItem>()
@@ -212,7 +214,8 @@ class ItemSequencer internal constructor(
 
     private fun draw(src: Source): PracticeItem {
         if (src.deck.isEmpty()) {
-            val fresh = src.items.shuffled(random).toMutableList()
+            val shuffled = src.items.shuffled(random)
+            val fresh = (if (favourite.isEmpty()) shuffled else Themes.favouritesFirst(shuffled) { it.itemId in favourite }).toMutableList()
             if (fresh.size > 1 && fresh.first().identity == lastIdentity) {
                 fresh[0] = fresh[1].also { fresh[1] = fresh[0] }
             }

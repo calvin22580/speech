@@ -53,10 +53,12 @@ public struct StickerPack: Decodable, Equatable, Sendable {
     public let stickers: [String]
 }
 
+/// A dress-up item. One with a `theme` is offered only to a child who picked that favourite theme (Update Brief 4, 2.6).
 public struct AvatarItem: Decodable, Equatable, Hashable, Sendable, Identifiable {
     public let id: String
     public let emoji: String
     public let stars: Int
+    public let theme: String?
 }
 
 public struct PackItem: Decodable, Equatable, Sendable, Identifiable {
@@ -129,6 +131,30 @@ public struct WordMatch: Decodable, Equatable, Sendable {
         let t = item.text.trimmingCharacters(in: .whitespaces).lowercased()
         return !exclude.contains { $0.lowercased() == t } && (categories.contains(item.category) || include.contains { $0.lowercased() == t })
     }
+}
+
+/// A favourite theme (Update Brief 4, 2.6), from content/themes.json: the words that fit it come up first in games, and
+/// its `decorations` (picture names) are shown on the map. The first decoration is the theme's picture in the picker.
+public struct ThemeDef: Decodable, Equatable, Sendable {
+    public let id: String
+    public let name: String
+    public let match: WordMatch
+    public let decorations: [String]
+
+    enum CodingKeys: String, CodingKey { case id, name, decorations }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id); name = try c.decode(String.self, forKey: .name)
+        decorations = try c.decodeIfPresent([String].self, forKey: .decorations) ?? []
+        match = try WordMatch(from: decoder)
+    }
+}
+
+/// content/themes.json as it sits in the pack.
+struct ThemeContent: Decodable, Equatable, Sendable {
+    let status: String
+    let themes: [ThemeDef]
 }
 
 /// A room for word hunts ("Find 5 things in the kitchen…").
@@ -248,6 +274,9 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     public let away: AwayActivities?
     /// Ready for the next step? hints. Packs made before this field have none, and no hint is shown.
     public let nextStep: NextStepContent?
+    /// Favourite themes. Packs made before this field have none, and the theme picker is not shown.
+    private let themeContent: ThemeContent?
+    public var themes: [ThemeDef] { themeContent?.themes ?? [] }
 
     private lazy var checkTexts: Set<String> = Set(checkWords.map { $0.text.trimmingCharacters(in: .whitespaces).lowercased() })
 
@@ -269,6 +298,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
         case checkWordList = "checkWords"
         case coachingCardList = "coachingCards"
         case away, nextStep
+        case themeContent = "themes"
     }
 
     /// Parses and validates a pack. Throws InvalidContentPack when it should be refused.
@@ -340,6 +370,10 @@ public final class ContentPack: Decodable, @unchecked Sendable {
             }
             for p in ["{name}", "{level}", "{next}", "{sound}"] where !n.card.contains(p) { throw fail("Next step card must use \(p)") }
             if !n.move.contains("{next}") { throw fail("Next step move button must use {next}") }
+        }
+        if Set(themes.map(\.id)).count != themes.count { throw fail("Two themes with the same id") }
+        for i in avatarItems {
+            if let t = i.theme, !themes.isEmpty, !themes.contains(where: { $0.id == t }) { throw fail("Dress-up item \(i.id) has unknown theme \(t)") }
         }
         if checksum.count != 64 { throw fail("Bad checksum") }
     }

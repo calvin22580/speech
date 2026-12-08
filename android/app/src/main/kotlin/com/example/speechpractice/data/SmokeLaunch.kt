@@ -41,6 +41,10 @@ fun AppState.openForSmokeTest(name: String) {
     if (demoNow.settings.calmMode != calmShot || demoNow.settings.firstThen != calmShot) {
         repo.saveProfile(demoNow.copy(settings = demoNow.settings.copy(calmMode = calmShot, firstThen = calmShot)))
     }
+    // "theme" and "themedress" show a favourite theme (map pictures, dress-up items); every other screen shows none.
+    val themeShot = when (name) { "theme" -> "dinosaurs"; "themedress" -> "football"; else -> null }
+    val demoTheme = repo.profile(demo.id) ?: demo
+    if (demoTheme.theme != themeShot) repo.saveProfile(demoTheme.copy(theme = themeShot))
     if (name != "reminder") Reminder.save(repo, null, com.example.speechpractice.core.AdultSettings.ALL_DAYS)
     val who = Screen.WhoIsPlaying
     val hub = Screen.Hub(demo.id)
@@ -79,6 +83,8 @@ fun AppState.openForSmokeTest(name: String) {
         name == "together" -> { setParty(listOf(com.example.speechpractice.GROWN_UP), demo.id); listOf(who, hub, Screen.Play(demo.id, "monster", scored = false)) }
         name.startsWith("game-") -> listOf(who, hub, Screen.Play(demo.id, name.removePrefix("game-"), scored = false))
         name == "stickers" -> listOf(who, hub, Screen.Stickers(demo.id))
+        name == "theme" -> listOf(who, hub)
+        name == "themedress" -> listOf(who, hub, Screen.Stickers(demo.id))
         name == "adult" -> listOf(who, adult)
         name == "profile" -> listOf(who, adult, detail)
         name == "target" -> listOf(who, adult, detail, Screen.TargetEditor(demo.id, target?.id))

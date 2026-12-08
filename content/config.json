@@ -112,6 +112,18 @@
     {"id":"glasses","emoji":"🕶️","stars":120},
     {"id":"tophat","emoji":"🎩","stars":200},
     {"id":"crown","emoji":"👑","stars":350},
-    {"id":"party","emoji":"🥳","stars":500}
+    {"id":"party","emoji":"🥳","stars":500},
+    {"id":"t_dino","emoji":"🦕","stars":40,"theme":"dinosaurs"},
+    {"id":"t_leaf","emoji":"🍃","stars":150,"theme":"dinosaurs"},
+    {"id":"t_medal","emoji":"🏅","stars":40,"theme":"football"},
+    {"id":"t_scarf","emoji":"🧣","stars":150,"theme":"football"},
+    {"id":"t_gem","emoji":"💠","stars":40,"theme":"unicorns"},
+    {"id":"t_heart","emoji":"💖","stars":150,"theme":"unicorns"},
+    {"id":"t_goggles","emoji":"🥽","stars":40,"theme":"vehicles"},
+    {"id":"t_car","emoji":"🚗","stars":150,"theme":"vehicles"},
+    {"id":"t_feather","emoji":"🦚","stars":40,"theme":"animals"},
+    {"id":"t_daisy","emoji":"🌸","stars":150,"theme":"animals"},
+    {"id":"t_star","emoji":"✨","stars":40,"theme":"space"},
+    {"id":"t_moon","emoji":"🌛","stars":150,"theme":"space"}
   ]
 }

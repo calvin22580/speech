@@ -1042,6 +1042,78 @@
    "id": "party",
    "emoji": "🥳",
    "stars": 500
+  },
+  {
+   "id": "t_dino",
+   "emoji": "🦕",
+   "stars": 40,
+   "theme": "dinosaurs"
+  },
+  {
+   "id": "t_leaf",
+   "emoji": "🍃",
+   "stars": 150,
+   "theme": "dinosaurs"
+  },
+  {
+   "id": "t_medal",
+   "emoji": "🏅",
+   "stars": 40,
+   "theme": "football"
+  },
+  {
+   "id": "t_scarf",
+   "emoji": "🧣",
+   "stars": 150,
+   "theme": "football"
+  },
+  {
+   "id": "t_gem",
+   "emoji": "💠",
+   "stars": 40,
+   "theme": "unicorns"
+  },
+  {
+   "id": "t_heart",
+   "emoji": "💖",
+   "stars": 150,
+   "theme": "unicorns"
+  },
+  {
+   "id": "t_goggles",
+   "emoji": "🥽",
+   "stars": 40,
+   "theme": "vehicles"
+  },
+  {
+   "id": "t_car",
+   "emoji": "🚗",
+   "stars": 150,
+   "theme": "vehicles"
+  },
+  {
+   "id": "t_feather",
+   "emoji": "🦚",
+   "stars": 40,
+   "theme": "animals"
+  },
+  {
+   "id": "t_daisy",
+   "emoji": "🌸",
+   "stars": 150,
+   "theme": "animals"
+  },
+  {
+   "id": "t_star",
+   "emoji": "✨",
+   "stars": 40,
+   "theme": "space"
+  },
+  {
+   "id": "t_moon",
+   "emoji": "🌛",
+   "stars": 150,
+   "theme": "space"
   }
  ],
  "items": [
@@ -13046,5 +13118,209 @@
   "move": "Move to {next}",
   "notYet": "Not yet",
   "later": "Remind me later"
+ },
+ "themes": {
+  "status": "placeholder",
+  "themes": [
+   {
+    "id": "dinosaurs",
+    "name": "Dinosaurs",
+    "categories": [],
+    "include": [
+     "dinosaur",
+     "dragon",
+     "volcano",
+     "egg",
+     "rock",
+     "lizard",
+     "python",
+     "snake",
+     "turtle",
+     "tooth",
+     "teeth",
+     "jungle",
+     "hatching",
+     "creature",
+     "leaf",
+     "cliff",
+     "thunder",
+     "bones",
+     "cave",
+     "claw",
+     "fossil",
+     "roar",
+     "tail"
+    ],
+    "exclude": [],
+    "decorations": [
+     "deco_dinosaur",
+     "deco_volcano",
+     "deco_dragon",
+     "deco_leaf"
+    ]
+   },
+   {
+    "id": "football",
+    "name": "Football",
+    "categories": [],
+    "include": [
+     "football",
+     "goal",
+     "ball",
+     "boot",
+     "shirt",
+     "shorts",
+     "sock",
+     "medal",
+     "trophy",
+     "match",
+     "catch",
+     "badge",
+     "scarf",
+     "stopwatch",
+     "athlete",
+     "whistle",
+     "team",
+     "kick",
+     "net",
+     "pitch",
+     "flag",
+     "shin pad"
+    ],
+    "exclude": [],
+    "decorations": [
+     "deco_football",
+     "deco_goal",
+     "deco_trophy",
+     "deco_medal"
+    ]
+   },
+   {
+    "id": "unicorns",
+    "name": "Unicorns",
+    "categories": [
+     "fantasy"
+    ],
+    "include": [
+     "rainbow",
+     "star",
+     "castle",
+     "princess",
+     "horse",
+     "heart",
+     "gem",
+     "ring",
+     "cloud",
+     "sparkle",
+     "glitter",
+     "crown",
+     "tulip",
+     "rose",
+     "daisy",
+     "cupcake",
+     "lollipop",
+     "snowflake",
+     "unicorn"
+    ],
+    "exclude": [
+     "ghost",
+     "witch",
+     "witches",
+     "pirate",
+     "shield",
+     "creature"
+    ],
+    "decorations": [
+     "deco_unicorn",
+     "deco_rainbow",
+     "deco_castle",
+     "deco_gem"
+    ]
+   },
+   {
+    "id": "vehicles",
+    "name": "Vehicles",
+    "categories": [
+     "vehicles"
+    ],
+    "include": [
+     "kite",
+     "skateboard",
+     "sledge",
+     "parachute",
+     "road",
+     "station",
+     "bridge",
+     "ticket",
+     "luggage",
+     "engineer",
+     "skis",
+     "cab",
+     "van",
+     "tractor",
+     "train",
+     "plane",
+     "helicopter",
+     "lorry"
+    ],
+    "exclude": [],
+    "decorations": [
+     "deco_car",
+     "deco_bus",
+     "deco_truck",
+     "deco_jet"
+    ]
+   },
+   {
+    "id": "animals",
+    "name": "Animals",
+    "categories": [
+     "animals"
+    ],
+    "include": [
+     "feather",
+     "zoo",
+     "nest",
+     "farm"
+    ],
+    "exclude": [],
+    "decorations": [
+     "deco_giraffe",
+     "deco_elephant",
+     "deco_zebra",
+     "deco_monkey"
+    ]
+   },
+   {
+    "id": "space",
+    "name": "Space",
+    "categories": [],
+    "include": [
+     "rocket",
+     "star",
+     "sun",
+     "earth",
+     "galaxy",
+     "night",
+     "robot",
+     "jet",
+     "cloud",
+     "light",
+     "moon",
+     "planet",
+     "comet",
+     "alien",
+     "astronaut",
+     "telescope"
+    ],
+    "exclude": [],
+    "decorations": [
+     "deco_rocket",
+     "deco_earth",
+     "deco_moon",
+     "deco_star"
+    ]
+   }
+  ]
  }
 }
