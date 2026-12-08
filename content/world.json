@@ -1,0 +1,26 @@
+{
+  "about": "A world that changes (Update Brief 4, 2.4). Seasonal pictures on the map, chosen by the device's date, and the weekly visitors. Pictures are names in content/assets/images (made by tools/theme_pictures.py). land = the garden and water worlds, space = the space world. christmas is used instead of winter in December. Visitors take turns, one a week; home (land, water or space) is where the visitor lives, and decides how it is drawn elsewhere (a pond, a rubber ring or a space bubble). says is what the bird says when the visitor is tapped.",
+  "seasons": {
+    "winter": {"land": ["season_snowman", "season_sledge", "season_scarf"], "space": ["deco_star"]},
+    "christmas": {"land": ["season_wreath", "season_gift", "season_reindeer", "season_snowman"], "space": ["deco_star", "season_gift"]},
+    "spring": {"land": ["plant_tulip", "season_chick", "season_egg", "season_duck"], "space": ["deco_rainbow"]},
+    "summer": {"land": ["season_sun", "season_bucket", "season_shell", "season_kite"], "space": ["season_sun"]},
+    "autumn": {"land": ["deco_leaf", "season_apple", "plant_mushroom"], "space": ["deco_moon"]}
+  },
+  "visitors": [
+    {"id": "hedgehog", "home": "land", "says": "A hedgehog has come to visit. Hello, hedgehog!"},
+    {"id": "whale", "home": "water", "says": "A whale has come to visit. Hello, whale!"},
+    {"id": "robot", "home": "space", "says": "A robot has come to visit. Hello, robot!"},
+    {"id": "owl", "home": "land", "says": "An owl has come to visit. Hello, owl!"},
+    {"id": "penguin", "home": "water", "says": "A penguin has come to visit. Hello, penguin!"},
+    {"id": "fox", "home": "land", "says": "A fox has come to visit. Hello, fox!"},
+    {"id": "octopus", "home": "water", "says": "An octopus has come to visit. Hello, octopus!"},
+    {"id": "koala", "home": "land", "says": "A koala has come to visit. Hello, koala!"},
+    {"id": "turtle", "home": "water", "says": "A turtle has come to visit. Hello, turtle!"},
+    {"id": "bear", "home": "land", "says": "A bear has come to visit. Hello, bear!"},
+    {"id": "dolphin", "home": "water", "says": "A dolphin has come to visit. Hello, dolphin!"},
+    {"id": "monkey", "home": "land", "says": "A monkey has come to visit. Hello, monkey!"},
+    {"id": "frog", "home": "water", "says": "A frog has come to visit. Hello, frog!"},
+    {"id": "lion", "home": "land", "says": "A lion has come to visit. Hello, lion!"}
+  ]
+}

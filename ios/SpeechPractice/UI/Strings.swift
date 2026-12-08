@@ -6,6 +6,9 @@ enum S {
     /// Web pages kept in this project's docs folder. Change both here and in the store listings if they move.
     static let privacyUrl = "https://calvin22580.github.io/speech/privacy.html"
     static let termsUrl = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
+    /// Where "Send to the developer" and "Send feedback" go: the adult's email app opens with it filled in. With no
+    /// email app (or an empty address) the share sheet opens instead. Change it here and in Strings.kt.
+    static let developerEmail = "support@steadylamp.com"
     static let whoIsPlaying = "Who's playing? Tap your picture."
     static let hubHello = "Hello %@! Pick a game."
     static let noTargets = "Ask your grown-up to choose your sounds."
@@ -40,6 +43,9 @@ enum S {
         "hide": "Your friend is hiding behind a picture. Tap one, say the word, and look!",
         "caterpillar": "Say the word, then choose the next part of your caterpillar. How long can it grow?",
         "sentences": "Pick a word from each box to make a silly sentence. Say your words as you go!",
+        "box": "Something is hiding in the box! Pick a picture, say it, and open the box to see.",
+        "busy": "Pictures are hiding all around. Find one, tap it and say what you found!",
+        "describe": "Peek at your secret picture and tell your partner about it, without saying its name. Can they find it?",
         "tower": "Listen for the sound, then say the word in bigger and bigger ways. Every one adds a floor to your tower!",
     ]
     static func hello(_ name: String) -> String { String(format: hubHello, name) }

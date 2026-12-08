@@ -71,6 +71,9 @@ object Media {
     }
 
     fun has(name: String) = image(name) != null
+
+    /** The picture file itself (WebP), for a printed page such as the homework card. */
+    fun imageBytes(name: String): ByteArray? = try { assets?.open("media/images/$name.webp")?.use { it.readBytes() } } catch (_: Exception) { null }
 }
 
 /** Draws a picture reference at a square size: the illustration when there is one, otherwise the emoji or text. */

@@ -39,6 +39,9 @@ final class Media {
     }
 
     func image(ref: String) -> UIImage? { assetName(ref).flatMap(image(named:)) }
+
+    /// The picture file itself (WebP), for a printed page such as the homework card.
+    func imageData(named name: String) -> Data? { url("images", name + ".webp").flatMap { try? Data(contentsOf: $0) } }
 }
 
 /// Draws a picture reference at a square size: the illustration when there is one, otherwise the emoji or text.

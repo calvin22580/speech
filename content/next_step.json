@@ -1,0 +1,23 @@
+{
+  "_about": "Ready for the next step? hints (Update Brief 4, 2.1). A card on the grown-ups' home screen when a child may be ready to move a sound up a level. The grown-up always decides; the app never changes the level by itself. rule: the default for every device (a grown-up can change it in Settings): threshold = % Correct (With help does not count), sessions = how many sessions in a row, minTrials = scored turns a session needs to count. nextLevel: which level to suggest after each level (a level left out never gets a card). levelNames: how each level is written on the card. card: {name} is the child's first name, {level} and {next} are level names, {sound} is the sound and place, {threshold} is the %, {lastSessions} is 'last 3 sessions' or 'last session'. Placeholder wording until the SLT lead approves it (then set status to approved and add reviewer).",
+  "status": "placeholder",
+  "reviewer": "",
+  "rule": { "threshold": 80, "sessions": 3, "minTrials": 20 },
+  "nextLevel": {
+    "isolation": "words",
+    "words": "carrier",
+    "two_word": "carrier",
+    "carrier": "sentence"
+  },
+  "levelNames": {
+    "isolation": "the sound on its own",
+    "words": "single words",
+    "two_word": "two-word phrases",
+    "carrier": "carrier phrases",
+    "sentence": "sentences"
+  },
+  "card": "{name} has scored {threshold}% or more at {level} for {sound} in the {lastSessions}. You or {name}'s therapist may want to try {next} next.",
+  "move": "Move to {next}",
+  "notYet": "Not yet",
+  "later": "Remind me later"
+}

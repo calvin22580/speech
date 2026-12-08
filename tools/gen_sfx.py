@@ -39,6 +39,21 @@ def sweep(f0, f1, dur, vol=0.6, noise=0.0):
     return x * env * vol
 
 
+def rattle():
+    """Something shaken in a box: three shakes, each a soft knock and a scatter of little clicks."""
+    rng = np.random.default_rng(7)
+    parts = []
+    for k, start in enumerate((0.0, 0.3, 0.6)):
+        parts.append((start, note(170 + 20 * k, 0.16, "mallet", 0.6)))
+        for j in range(9):
+            n = int(R * 0.025)
+            t = np.arange(n) / R
+            click = rng.uniform(-1, 1, n) * np.exp(-t * 260) * 0.5
+            click = np.convolve(click, np.ones(4) / 4, mode="same")
+            parts.append((start + 0.01 + j * 0.017 + rng.uniform(0, 0.008), click))
+    return mix(parts, 0.9)
+
+
 N = {"C5": 523.25, "D5": 587.33, "E5": 659.25, "G5": 783.99, "A5": 880.0, "C6": 1046.5, "D6": 1174.66, "E6": 1318.51, "G6": 1567.98, "C7": 2093.0, "G4": 392.0, "E4": 329.63, "C4": 261.63}
 
 SOUNDS = {
@@ -57,14 +72,19 @@ SOUNDS = {
     "cheer": lambda: mix([(0, note(N["C5"], 0.4, "mallet", 0.7)), (0.13, note(N["E5"], 0.4, "mallet", 0.7)), (0.26, note(N["G5"], 0.4, "mallet", 0.7)),
                           (0.42, note(N["C6"], 1.3, "mallet", 0.9)), (0.42, note(N["E6"], 1.3, "bell", 0.45)), (0.42, note(N["G6"], 1.3, "bell", 0.35)),
                           (0.75, note(N["C7"], 0.8, "bell", 0.25)), (0.9, note(N["G6"], 0.8, "bell", 0.2))], 1.9),
+    "rattle": rattle,
     "sticker": lambda: mix([(0, sweep(500, 1500, 0.18, 0.5)), (0.16, note(N["A5"], 0.5, "bell", 0.6)), (0.28, note(N["D6"], 0.9, "bell", 0.7))], 1.2),
 }
 
+import sys
+only = set(sys.argv[1:])  # e.g. "rattle": write only these
 os.makedirs(OUT, exist_ok=True)
 for name, make in SOUNDS.items():
+    if only and name not in only:
+        continue
     x = make()
     x = x / max(np.abs(x).max(), 1e-6) * 0.7
     fade = int(R * 0.01); x[-fade:] *= np.linspace(1, 0, fade)
     w = wave.open(os.path.join(OUT, name + ".wav"), "wb")
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((x * 32767).astype(np.int16).tobytes()); w.close()
-print("wrote", len(SOUNDS), "sound effects")
+print("wrote", len(only) if only else len(SOUNDS), "sound effects")

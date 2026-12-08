@@ -24,6 +24,17 @@ import shutil
 import sys
 from collections import Counter, defaultdict
 
+import check_words
+import away_activities
+import coaching_cards
+import next_step
+import themes
+import world
+import listen_first
+import busy_scenes
+import adult_text
+import no_therapist
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(ROOT, 'content', 'wordbank.csv')
 CONFIG_PATH = os.path.join(ROOT, 'content', 'config.json')
@@ -272,6 +283,27 @@ def main(argv):
             if n < 5:
                 warnings.append(f'{s["id"]} {pos}: fewer than 5 words — the app will warn adults (ENG-09)')
 
+    # New words check lists (content/check_words.csv): never practised, kept apart from the word bank.
+    check_entries, check_lines = check_words.check(ROOT, config, rows, derive_targets, parse_targets, picture, release, errors, warnings)
+    # Coaching cards for grown-ups (content/coaching_cards.csv).
+    coaching_entries, coaching_lines = coaching_cards.check(ROOT, config, picture, release, errors, warnings)
+    # Away from the screen activities (content/away_activities.json).
+    away_entry, away_lines = away_activities.check(ROOT, rows, release, errors, warnings)
+    # Ready for the next step? hints (content/next_step.json).
+    next_entry, next_lines = next_step.check(ROOT, release, errors, warnings)
+    # Favourite themes (content/themes.json).
+    themes_entry, themes_lines = themes.check(ROOT, rows, config, release, errors, warnings)
+    # A world that changes: seasonal pictures and weekly visitors (content/world.json).
+    world_entry, world_lines = world.check(ROOT, errors, warnings)
+    # Listen first word lists (content/listen_first.csv).
+    listen_entries, listen_lines = listen_first.check(ROOT, config, rows, derive_targets, release, errors, warnings)
+    # Busy picture scenes (content/busy_scenes.json, drawn by tools/busy_scenes.py).
+    busy_entries, busy_lines = busy_scenes.check(ROOT, errors, warnings)
+    # Grown-ups' screens in other languages (content/adult_languages.json and content/adult_text.csv).
+    language_entries, language_lines = adult_text.check(ROOT, release, errors, warnings)
+    # The "No therapist yet" path, built switched off (content/no_therapist.json).
+    no_therapist_entry, no_therapist_lines = no_therapist.check(ROOT, release, errors, warnings)
+
     status = Counter(r['status'] for r in rows)
     os.makedirs(BUILD_DIR, exist_ok=True)
     report = [
@@ -282,6 +314,16 @@ def main(argv):
         f'## Errors ({len(errors)})', *[f'- {e}' for e in errors], '',
         f'## Warnings ({len(warnings)})', *[f'- {w}' for w in warnings], '',
         '## Words per sound and position', '', '| Sound | Position | Words |', '|---|---|---|', *coverage_lines, '',
+        *check_lines,
+        *coaching_lines,
+        *away_lines,
+        *next_lines,
+        *themes_lines,
+        *world_lines,
+        *listen_lines,
+        *busy_lines,
+        *language_lines,
+        *no_therapist_lines,
     ]
     with open(os.path.join(BUILD_DIR, 'validation-report.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(report))
@@ -343,6 +385,16 @@ def main(argv):
         'goalStickers': config['goalStickers'],
         'avatarItems': config['avatarItems'],
         'items': items,
+        'checkWords': check_entries,
+        'coachingCards': coaching_entries,
+        'away': away_entry,
+        'nextStep': next_entry,
+        'themes': themes_entry,
+        'world': world_entry,
+        'listenFirst': listen_entries,
+        'busyScenes': busy_entries or [],
+        'adultLanguages': language_entries,
+        'noTherapist': no_therapist_entry,
     }
     name = f'content-pack.{config["locale"]}.json'
     out = os.path.join(BUILD_DIR, name)
