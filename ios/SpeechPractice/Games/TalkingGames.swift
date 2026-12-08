@@ -1,7 +1,13 @@
 import SpeechCore
 import SwiftUI
+import UIKit
 
 // Talking games (Update Brief 4, 2.7): saying words in sentences. Never offered in Listening mode. Mirrors TalkingGames.kt.
+
+/// Space under the pause button and star row.
+private let topBarSpace: CGFloat = 78
+/// Tablets have far more room, so fixed sizes grow there.
+private let bigScale: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 1.7 : 1
 
 /// A busy picture colour (0xAARRGGBB).
 func sceneColour(_ v: UInt32) -> Color {
@@ -327,5 +333,228 @@ struct BusyPicture: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - What's in the box?
+
+/// Box and ribbon colours, a different pair for each box.
+private let boxLooks: [(Color, Color)] = [
+    (Color(hex: 0xE85D75), Color(hex: 0xFFD23F)),
+    (Color(hex: 0x4AA8FF), Color.white),
+    (Color(hex: 0x7A5CD6), Color(hex: 0x6CCB5F)),
+    (Color(hex: 0xF5821F), Color(hex: 0x4AA8FF)),
+    (Color(hex: 0x1F9D6B), Color(hex: 0xFF8FB1)),
+]
+
+/// What's in the box?: a present box shakes and rattles. The child guesses what is inside from 2 or 3 pictures by tapping
+/// one and saying it ("Is it a cat?"), the grown-up scores as usual, and the box opens. Whatever is inside is a nice
+/// surprise: a right guess gets "You guessed it!", any other "Surprise!", never a wrong answer. Players take turns, a box each.
+struct WhatsInTheBox: View {
+    @ObservedObject var c: GameHost
+    @State private var box = 0
+    @State private var choices: [PracticeItem] = []
+    @State private var inside = 0
+    @State private var guess: Int?
+    @State private var open = false
+    @State private var opened: [Int: Int] = [:]
+    @State private var note: String?
+    @State private var confetti = 0
+    @State private var ending = false
+    @State private var tilt: Double = 0
+    @State private var dealt = false
+
+    private func deal() {
+        choices = TalkingGames.distinctChoices(c.drawForTurn(TalkingGames.boxChoices(c.ageBand)))
+        inside = choices.indices.randomElement() ?? 0
+        guess = nil
+        open = false
+        dealt = true
+    }
+
+    /// Three shakes in time with the rattle. Calm mode: smaller shakes.
+    private func rattle() async {
+        c.effect(.rattle)
+        let a: Double = c.calm ? 3 : 9
+        for k in 0..<3 {
+            let s = a * (1 - 0.2 * Double(k))
+            for to in [s, -s, 0] {
+                withAnimation(.easeInOut(duration: 0.07)) { tilt = to }
+                await sleepMs(70)
+            }
+            await sleepMs(90)
+        }
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let area = CGSize(width: geo.size.width - 24, height: geo.size.height - topBarSpace - 10)
+            let wide = area.width > area.height * 1.15
+            let n = CGFloat(max(1, choices.count))
+            ZStack {
+                WorldBackground(world: c.theme, dim: 0.15)
+                if wide {
+                    let side = min(area.height * 0.72, area.width * 0.4, 300 * bigScale)
+                    let card = min((area.height - 12 * (n - 1)) / n, area.width * 0.26, 150 * bigScale)
+                    HStack {
+                        Spacer(minLength: 0)
+                        present(side)
+                        Spacer(minLength: 0)
+                        VStack(spacing: 12) { cards(card) }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(EdgeInsets(top: topBarSpace, leading: 12, bottom: 10, trailing: 12))
+                } else {
+                    let side = min(area.width * 0.62, area.height * 0.46, 300 * bigScale)
+                    let card = min((area.width - 12 * (n - 1)) / n, area.height * 0.26, 150 * bigScale)
+                    VStack {
+                        Spacer(minLength: 0)
+                        present(side)
+                        Spacer(minLength: 0)
+                        HStack(spacing: 12) { cards(card) }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(EdgeInsets(top: topBarSpace, leading: 12, bottom: 10, trailing: 12))
+                }
+                if let note {
+                    VStack {
+                        Text(note).font(.brand(22, .black)).foregroundColor(.white).lineLimit(1)
+                            .padding(.horizontal, 18).padding(.vertical, 8).background(Capsule().fill(Theme.grape))
+                            .transition(.scale.combined(with: .opacity))
+                        Spacer()
+                    }
+                    .padding(.top, topBarSpace)
+                }
+                ConfettiBurst(key: confetti, calm: c.calm, count: 30)
+                if ending { Finale(c: c, art: "game_box", title: resultTitle, rows: c.isGroup ? rows : []) }
+            }
+        }
+        .onAppear { if !dealt { deal() } }
+        .task(id: box) {
+            await sleepMs(500)
+            if !open { await rattle() }
+            guard AutoPlay.on(c) else { return }
+            await sleepMs(800)
+            if guess == nil, c.prompt == nil, !choices.isEmpty { pick(0) }
+        }
+    }
+
+    private var rows: [ResultRow] { c.players.enumerated().map { i, p in ResultRow(id: i, player: p, count: opened[i] ?? 0) } }
+    private var resultTitle: String {
+        let total = opened.values.reduce(0, +)
+        if c.isGroup { return "Together you opened \(total) boxes!" }
+        return total == 1 ? "You opened a box!" : "You opened \(total) boxes!"
+    }
+
+    private func present(_ side: CGFloat) -> some View {
+        PresentBox(look: boxLooks[box % boxLooks.count], side: side, open: open, inside: choices.indices.contains(inside) ? choices[inside] : nil, calm: c.calm)
+            .rotationEffect(.degrees(tilt), anchor: .bottom)
+            .contentShape(Rectangle())
+            .onTapGesture { if !open && !c.busy { Task { await rattle() } } }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(open ? "The box is open" : "A box with something inside")
+            .accessibilityHint(open ? "" : "Tap to shake it")
+            .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder private func cards(_ side: CGFloat) -> some View {
+        ForEach(Array(choices.enumerated()), id: \.offset) { i, item in
+            Button { pick(i) } label: {
+                PictureCard(ref: item.image, size: side)
+                    .overlay(RoundedRectangle(cornerRadius: side * 0.2, style: .continuous).stroke(Theme.sun, lineWidth: guess == i ? 6 : 0))
+            }
+            .buttonStyle(SquishStyle())
+            .disabled(guess != nil || open || c.busy || ending)
+            .accessibilityLabel(item.word).accessibilityHint("Is it this?")
+        }
+    }
+
+    private func pick(_ i: Int) {
+        guard guess == nil, !open, !c.busy, !ending, choices.indices.contains(i) else { return }
+        guess = i
+        c.effect(.tap)
+        let item = choices[i]
+        c.showPrompt(item, frame: TalkingGames.guessSentence(item, article: TalkingGames.article(c.app.pack, item))) { _ in
+            let who = c.stepPlayer
+            opened[who, default: 0] += 1
+            Task {
+                withAnimation(c.calm ? .easeOut(duration: 0.3) : .spring(response: 0.5, dampingFraction: 0.5)) { open = true }
+                c.effect(.pop)
+                await c.pause(500)
+                let surprise = choices[inside]
+                if i == inside {
+                    confetti += 1
+                    c.effect(.sparkle); Haptics.success()
+                    withAnimation(.spring()) { note = "You guessed it!" }
+                } else {
+                    c.effect(.ding)
+                    withAnimation(.spring()) { note = "Surprise!" }
+                }
+                await c.sayAndWait(TalkingGames.revealLine(surprise, article: TalkingGames.article(c.app.pack, surprise)), atMost: 3000)
+                await c.pause(900)
+                withAnimation { note = nil }
+                if c.finished {
+                    withAnimation(.spring()) { ending = true }
+                    c.effect(.cheer)
+                    await c.pause(3000)
+                    c.gameEnded()
+                } else {
+                    box += 1
+                    deal()
+                }
+            }
+        }
+    }
+}
+
+/// The present: a box with a ribbon and a bow. Opening lifts the lid and what's inside rises out.
+private struct PresentBox: View {
+    let look: (Color, Color)
+    let side: CGFloat
+    let open: Bool
+    let inside: PracticeItem?
+    let calm: Bool
+    var body: some View {
+        let paper = look.0
+        let ribbon = look.1
+        ZStack(alignment: .bottom) {
+            // What's inside rises out from behind the front of the box.
+            if let inside, open {
+                PictureCard(ref: inside.image, size: side * 0.62)
+                    .offset(y: -side * 0.8)
+                    .transition(.offset(y: side * 0.6).combined(with: .opacity))
+            }
+            Canvas { ctx, size in
+                let w = size.width, h = size.height
+                ctx.fill(Path(ellipseIn: CGRect(x: w * 0.02, y: h * 0.9, width: w * 0.96, height: h * 0.12)), with: .color(.black.opacity(0.12)))
+                ctx.fill(Path(roundedRect: CGRect(x: w * 0.04, y: 0, width: w * 0.92, height: h * 0.96), cornerRadius: w * 0.05), with: .color(paper))
+                ctx.fill(Path(CGRect(x: w * 0.7, y: 0, width: w * 0.26, height: h * 0.96)), with: .color(.black.opacity(0.08)))
+                ctx.fill(Path(CGRect(x: w * 0.42, y: 0, width: w * 0.16, height: h * 0.96)), with: .color(ribbon))
+                ctx.fill(Path(CGRect(x: w * 0.04, y: 0, width: w * 0.92, height: h * 0.05)), with: .color(.black.opacity(0.1)))
+            }
+            .frame(width: side, height: side * 0.78)
+            if !open {
+                Text("?").font(.brand(side * 0.18, .black)).foregroundColor(paper)
+                    .frame(width: side * 0.26, height: side * 0.26)
+                    .background(Circle().fill(Color.white).shadow(color: Theme.shadow, radius: 3, y: 2))
+                    .offset(y: -side * 0.3)
+            }
+            // The lid and bow.
+            Canvas { ctx, size in
+                let w = size.width, h = size.height
+                ctx.fill(Path(roundedRect: CGRect(x: 0, y: h * 0.45, width: w, height: h * 0.55), cornerRadius: w * 0.04), with: .color(paper))
+                ctx.fill(Path(CGRect(x: 0, y: h * 0.45, width: w, height: h * 0.12)), with: .color(.white.opacity(0.18)))
+                ctx.fill(Path(CGRect(x: w * 0.42, y: h * 0.45, width: w * 0.16, height: h * 0.55)), with: .color(ribbon))
+                ctx.fill(Path(ellipseIn: CGRect(x: w * 0.22, y: h * 0.02, width: w * 0.27, height: h * 0.5)), with: .color(ribbon))
+                ctx.fill(Path(ellipseIn: CGRect(x: w * 0.51, y: h * 0.02, width: w * 0.27, height: h * 0.5)), with: .color(ribbon))
+                ctx.fill(Path(ellipseIn: CGRect(x: w * 0.29, y: h * 0.15, width: w * 0.12, height: h * 0.24)), with: .color(paper.opacity(0.35)))
+                ctx.fill(Path(ellipseIn: CGRect(x: w * 0.59, y: h * 0.15, width: w * 0.12, height: h * 0.24)), with: .color(paper.opacity(0.35)))
+                ctx.fill(Path(ellipseIn: CGRect(x: w * 0.43, y: h * 0.31, width: w * 0.14, height: w * 0.14)), with: .color(ribbon))
+            }
+            .frame(width: side * 1.04, height: side * 0.3)
+            .rotationEffect(.degrees(open && !calm ? 22 : 0))
+            .offset(x: open && !calm ? side * 0.25 : 0, y: -side * 0.72 - (open ? side * 0.55 : 0))
+        }
+        .frame(width: side, height: side * 1.25, alignment: .bottom)
     }
 }

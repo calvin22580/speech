@@ -5,7 +5,8 @@ The scenes are drawn by the apps from simple shapes, so they stay sharp at any s
 
     python3 tools/busy_scenes.py --build     writes content/busy_scenes.json from the drawings below
     python3 tools/busy_scenes.py --preview   also draws each scene to content/build/busy_<id>.png to look at
-    python3 tools/busy_scenes.py --art       redraws the game picture content/assets/images/game_busy.webp
+
+The game picture game_busy.webp is drawn by tools/game_art.py.
 
 tools/validate_content.py calls `check(...)` to read content/busy_scenes.json into the content pack.
 
@@ -568,37 +569,9 @@ def build(preview=False):
         print('Previews in content/build/busy_*.png')
 
 
-def art():
-    """game_busy.webp: a corner of the park with a magnifying glass, 512 x 512 on white like the other game pictures."""
-    from PIL import Image, ImageDraw
-    sc = park()
-    k = 512 / 62
-    img = render(sc, k, {6: os.path.join(ROOT, 'content', 'assets', 'images', 'W0011.webp'), 7: os.path.join(ROOT, 'content', 'assets', 'images', 'W0040.webp')})
-    x0 = int(96 * k)
-    crop = img.crop((x0, int(38 * k), x0 + 512, int(38 * k) + 512)).convert('RGBA')
-    S = 2
-    big = crop.resize((1024, 1024), Image.LANCZOS)
-    d = ImageDraw.Draw(big)
-    cx, cy, r = 600, 470, 230
-    d.line([(cx + r * 0.68, cy + r * 0.68), (cx + r * 1.45, cy + r * 1.45)], fill=(122, 82, 48, 255), width=70)
-    d.ellipse([cx - r - 26, cy - r - 26, cx + r + 26, cy + r + 26], fill=(255, 182, 39, 255))
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(220, 243, 255, 140))
-    d.ellipse([cx - r * 0.6, cy - r * 0.7, cx - r * 0.2, cy - r * 0.35], fill=(255, 255, 255, 170))
-    mask = Image.new('L', big.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, 1023, 1023], radius=180, fill=255)
-    out = Image.new('RGBA', big.size, (255, 255, 255, 255))
-    out.paste(big, (0, 0), mask)
-    out = out.resize((512, 512), Image.LANCZOS).convert('RGB')
-    path = os.path.join(ROOT, 'content', 'assets', 'images', 'game_busy.webp')
-    out.save(path, 'WEBP', quality=88)
-    print(f'Wrote {os.path.relpath(path, ROOT)}')
-
-
 if __name__ == '__main__':
     args = sys.argv[1:]
     if '--build' in args or '--preview' in args:
         build('--preview' in args)
-    if '--art' in args:
-        art()
     if not args:
         print(__doc__)

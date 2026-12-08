@@ -63,11 +63,12 @@ fun ListenFirstOverlay(app: AppState, words: List<PackItem>, calm: Boolean, onDo
         val upright = maxHeight > maxWidth
         val pic = if (upright) minOf(maxWidth * 0.5f, maxHeight * 0.3f, 240.dp) else minOf(maxHeight * 0.42f, maxWidth * 0.26f, 240.dp)
         val gap = pic * 1.35f
+        val reach = maxWidth / 2 + pic
         // The pictures: in Calm mode only the word being said, still; otherwise a slow parade from right to left.
         Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
             words.forEachIndexed { i, item -> key(i) {
                 val ahead = i - clock.value
-                val seen = if (calm) i == index else kotlin.math.abs(ahead) * gap < maxWidth / 2 + pic
+                val seen = if (calm) i == index else gap * kotlin.math.abs(ahead) < reach
                 if (seen) {
                     val focus by animateFloatAsState(if (i == index) 1f else 0.78f, tween(if (calm) 600 else 400), label = "focus")
                     val x = if (calm) 0.dp else gap * ahead

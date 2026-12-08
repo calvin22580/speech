@@ -6,8 +6,13 @@ public enum TalkingGames {
     /// Busy picture: find pictures hidden in a big scene and say a sentence about each one.
     public static let busy = "busy"
 
+    /// What's in the box?: a box shakes, the child guesses what is inside from 2 or 3 pictures by saying the word, then it opens.
+    public static let box = "box"
+
     /// All talking games, in the order they join the map.
-    public static let ids = [busy]
+    public static let ids = [busy, box]
+
+    private static let articles: Set<String> = ["a", "an", "some", "the"]
 
     /// Pictures hidden in each busy picture: 8 for 4–5 year olds, 10 for older children (the brief asks for 8 to 12).
     public static func busyCount(_ ageBand: AgeBand?, places: Int) -> Int { min(ageBand == .older ? 10 : 8, places) }
@@ -34,12 +39,31 @@ public enum TalkingGames {
     /// The sentence the child says about a picture they found: "I found a cat". Only for single words: at the phrase and
     /// sentence levels the word is already in a phrase, and a sound on its own has no word. Words without an article
     /// ("tennis") are said on their own, as usual. The trial still records the word itself, so reports don't change.
-    public static func foundSentence(_ item: PracticeItem, article: String?) -> String? {
-        if item.isSoundCard || item.level != .words { return nil }
-        switch article {
-        case "a", "an", "some", "the": return "I found \(article!) \(item.word)"
-        default: return nil
-        }
+    public static func foundSentence(_ item: PracticeItem, article: String?) -> String? { withArticle(item, article).map { "I found " + $0 } }
+
+    /// The guess the child says in What's in the box?: "Is it a cat?". Single words only, like `foundSentence`.
+    public static func guessSentence(_ item: PracticeItem, article: String?) -> String? { withArticle(item, article).map { "Is it \($0)?" } }
+
+    /// "a cat" for a single word with an article; nil when the word is said as usual.
+    private static func withArticle(_ item: PracticeItem, _ article: String?) -> String? {
+        guard !item.isSoundCard, item.level == .words, let a = article, articles.contains(a) else { return nil }
+        return a + " " + item.word
+    }
+
+    /// Pictures to choose between in What's in the box?: 2 for 4–5 year olds, 3 for older children.
+    public static func boxChoices(_ ageBand: AgeBand?) -> Int { ageBand == .older ? 3 : 2 }
+
+    /// The choices with no word twice (a list with only one word gives one choice).
+    public static func distinctChoices(_ items: [PracticeItem]) -> [PracticeItem] {
+        var seen = Set<String>()
+        return items.filter { seen.insert($0.identity).inserted }
+    }
+
+    /// What the bird says when the box opens, whatever was guessed: "It's a cat!" ("It's tennis!" when there's no article).
+    public static func revealLine(_ item: PracticeItem, article: String?) -> String {
+        if item.isSoundCard { return item.display }
+        if let a = article, articles.contains(a) { return "It's \(a) \(item.word)!" }
+        return "It's \(item.word)!"
     }
 
     /// "#RRGGBB" or "#RRGGBBAA" as 0xAARRGGBB. Anything unreadable is see-through.

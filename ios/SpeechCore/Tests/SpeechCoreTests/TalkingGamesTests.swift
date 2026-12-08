@@ -16,6 +16,27 @@ final class TalkingGamesTests: XCTestCase {
             XCTAssertFalse(ListeningRules.games.contains(id), "\(id) must not be offered in Listening mode")
         }
         XCTAssertEqual("Busy Picture", Games.name(TalkingGames.busy))
+        XCTAssertEqual("What's in the Box?", Games.name(TalkingGames.box))
+        // The "First, then" board doesn't put a full stop after a question mark.
+        XCTAssertEqual("First, What's in the Box? Then, stars.", FirstThen.spoken(Games.name(TalkingGames.box), .stars))
+    }
+
+    func testWhatsInTheBoxGuessesAndOpens() {
+        XCTAssertEqual(2, TalkingGames.boxChoices(.young))
+        XCTAssertEqual(2, TalkingGames.boxChoices(nil))
+        XCTAssertEqual(3, TalkingGames.boxChoices(.older))
+        XCTAssertEqual("Is it a cat?", TalkingGames.guessSentence(item("cat"), article: "a"))
+        XCTAssertEqual("Is it an apple?", TalkingGames.guessSentence(item("apple"), article: "an"))
+        XCTAssertNil(TalkingGames.guessSentence(item("tennis"), article: "none"))
+        XCTAssertNil(TalkingGames.guessSentence(item("red cat", level: .twoWord), article: "a"))
+        // The box opens the same way whatever was guessed: no right or wrong.
+        XCTAssertEqual("It's a cat!", TalkingGames.revealLine(item("cat"), article: "a"))
+        XCTAssertEqual("It's some peas!", TalkingGames.revealLine(item("peas", level: .carrier), article: "some"))
+        XCTAssertEqual("It's tennis!", TalkingGames.revealLine(item("tennis"), article: "none"))
+        XCTAssertEqual("k", TalkingGames.revealLine(item("k", level: .isolation, itemId: nil, card: true), article: nil))
+        let cat = item("cat", itemId: "w1")
+        let choices = TalkingGames.distinctChoices([cat, cat, item("kite", itemId: "w2")])
+        XCTAssertEqual(["w1", "w2"], choices.map(\.itemId))
     }
 
     func testTheChildSaysASentenceAboutWhatTheyFound() {

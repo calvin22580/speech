@@ -22,6 +22,27 @@ class TalkingGamesTest {
             assertFalse(id in ListeningRules.games, "$id must not be offered in Listening mode")
         }
         assertEquals("Busy Picture", Games.name(TalkingGames.BUSY))
+        assertEquals("What's in the Box?", Games.name(TalkingGames.BOX))
+        // The "First, then" board doesn't put a full stop after a question mark.
+        assertEquals("First, What's in the Box? Then, stars.", FirstThen.spoken(Games.name(TalkingGames.BOX), FirstThen.Prize.STARS))
+    }
+
+    @Test fun whatsInTheBoxGuessesAndOpens() {
+        assertEquals(2, TalkingGames.boxChoices(AgeBand.YOUNG))
+        assertEquals(2, TalkingGames.boxChoices(null))
+        assertEquals(3, TalkingGames.boxChoices(AgeBand.OLDER))
+        assertEquals("Is it a cat?", TalkingGames.guessSentence(item("cat"), "a"))
+        assertEquals("Is it an apple?", TalkingGames.guessSentence(item("apple"), "an"))
+        assertNull(TalkingGames.guessSentence(item("tennis"), "none"))
+        assertNull(TalkingGames.guessSentence(item("red cat", Level.TWO_WORD), "a"))
+        // The box opens the same way whatever was guessed: no right or wrong.
+        assertEquals("It's a cat!", TalkingGames.revealLine(item("cat"), "a"))
+        assertEquals("It's some peas!", TalkingGames.revealLine(item("peas", Level.CARRIER), "some"))
+        assertEquals("It's tennis!", TalkingGames.revealLine(item("tennis"), "none"))
+        assertEquals("k", TalkingGames.revealLine(item("k", Level.ISOLATION, itemId = null, card = true), null))
+        val cat = item("cat", itemId = "w1")
+        val choices = TalkingGames.distinctChoices(listOf(cat, cat.copy(display = "cat"), item("kite", itemId = "w2")))
+        assertEquals(listOf("w1", "w2"), choices.map { it.itemId })
     }
 
     @Test fun theChildSaysASentenceAboutWhatTheyFound() {

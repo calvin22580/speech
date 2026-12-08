@@ -539,6 +539,7 @@ struct GamePlayView: View {
         case "caterpillar": CaterpillarGame(c: host)
         case "sentences": SillySentences(c: host)
         case "busy": BusyPicture(c: host)
+        case "box": WhatsInTheBox(c: host)
         default: PairsGame(c: host)
         }
     }

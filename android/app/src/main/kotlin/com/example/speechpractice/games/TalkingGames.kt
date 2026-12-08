@@ -8,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -302,6 +303,167 @@ private fun FoundTray(hidden: List<Hidden>, found: List<Int>) {
                     Text("?", fontSize = (pic.value * 0.5f).sp, fontWeight = FontWeight.Black, color = Theme.inkSoft)
                 }
             }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ What's in the box?
+
+/** Box and ribbon colours, a different pair for each box. */
+private val BOX_LOOKS = listOf(
+    Color(0xFFE85D75) to Color(0xFFFFD23F),
+    Color(0xFF4AA8FF) to Color(0xFFFFFFFF),
+    Color(0xFF7A5CD6) to Color(0xFF6CCB5F),
+    Color(0xFFF5821F) to Color(0xFF4AA8FF),
+    Color(0xFF1F9D6B) to Color(0xFFFF8FB1),
+)
+
+/**
+ * What's in the box?: a present box shakes and rattles. The child guesses what is inside from 2 or 3 pictures by tapping
+ * one and saying it ("Is it a cat?"), the grown-up scores as usual, and the box opens. Whatever is inside is a nice
+ * surprise: a right guess gets "You guessed it!", any other "Surprise!", never a wrong answer. Players take turns, a box each.
+ */
+@Composable
+fun WhatsInTheBox(c: GameController) {
+    val pack = c.app.pack
+    var box by remember { mutableIntStateOf(0) }
+    val choices = remember(box) { TalkingGames.distinctChoices(c.drawForTurn(TalkingGames.boxChoices(c.ageBand))) }
+    val inside = remember(box) { choices.indices.randomOrNull() ?: 0 }
+    var guess by remember(box) { mutableStateOf<Int?>(null) }
+    var open by remember(box) { mutableStateOf(false) }
+    val opened = remember { mutableStateMapOf<Int, Int>() }
+    var note by remember { mutableStateOf<String?>(null) }
+    var confetti by remember { mutableIntStateOf(0) }
+    var ending by remember { mutableStateOf(false) }
+    val tilt = remember(box) { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+
+    /** Three shakes in time with the rattle. Calm mode: smaller shakes. */
+    suspend fun rattle() {
+        c.effect(Effect.RATTLE)
+        val a = if (c.calm) 3f else 9f
+        repeat(3) { k ->
+            for (to in listOf(a, -a, 0f)) tilt.animateTo(to * (1f - 0.2f * k), tween(70))
+            delay(90)
+        }
+    }
+    LaunchedEffect(box) { delay(500); rattle() }
+
+    fun pick(i: Int) {
+        if (guess != null || open || c.busy || ending || i !in choices.indices) return
+        guess = i
+        c.effect(Effect.TAP)
+        val item = choices[i]
+        c.prompt(item, frame = TalkingGames.guessSentence(item, TalkingGames.article(pack, item))) {
+            val who = c.stepPlayer
+            opened[who] = (opened[who] ?: 0) + 1
+            scope.launch {
+                open = true
+                c.effect(Effect.POP)
+                pause(c, 500)
+                val surprise = choices[inside]
+                if (i == inside) { confetti++; c.effect(Effect.SPARKLE); note = "You guessed it!" } else { c.effect(Effect.DING); note = "Surprise!" }
+                c.sayAndWait(TalkingGames.revealLine(surprise, TalkingGames.article(pack, surprise)), atMost = 3000)
+                pause(c, 900)
+                note = null
+                if (c.finished) { ending = true; c.effect(Effect.CHEER); pause(c, 3000); c.ended() } else box++
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        WorldBackground(c.theme, dim = 0.15f)
+        BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().padding(top = TOP_BAR, start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+            val wide = maxWidth > maxHeight * 1.15f
+            val n = choices.size.coerceAtLeast(1)
+            val look = BOX_LOOKS[box % BOX_LOOKS.size]
+            val present: @Composable (Dp) -> Unit = { side ->
+                PresentBox(look, side, tilt.value, open, choices.getOrNull(inside), c.calm) { if (!open && !c.busy) scope.launch { rattle() } }
+            }
+            val cards: @Composable (Dp) -> Unit = { side ->
+                choices.forEachIndexed { i, item ->
+                    key(box * 10 + i) {
+                        Box(
+                            Modifier.squish(enabled = guess == null && !open && !c.busy && !ending) { pick(i) }
+                                .then(if (guess == i) Modifier.border(6.dp, Theme.sun, RoundedCornerShape(side * 0.2f)) else Modifier)
+                                .semantics { contentDescription = item.word + ". Is it this?" },
+                        ) { PictureCard(item.image, side) }
+                    }
+                }
+            }
+            if (wide) {
+                val side = minOf(maxHeight * 0.72f, maxWidth * 0.4f, 300.dp * big())
+                val card = minOf((maxHeight - 12.dp * (n - 1)) / n, maxWidth * 0.26f, 150.dp * big())
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    present(side)
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { cards(card) }
+                }
+            } else {
+                val side = minOf(maxWidth * 0.62f, maxHeight * 0.46f, 300.dp * big())
+                val card = minOf((maxWidth - 12.dp * (n - 1)) / n, maxHeight * 0.26f, 150.dp * big())
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
+                    present(side)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { cards(card) }
+                }
+            }
+            note?.let {
+                Text(it, fontSize = 22.sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1,
+                    modifier = Modifier.align(Alignment.TopCenter).background(Theme.grape, CircleShape).padding(horizontal = 18.dp, vertical = 8.dp))
+            }
+        }
+        ConfettiBurst(confetti, c.calm, 30)
+        if (ending) {
+            val total = opened.values.sum()
+            val title = if (c.isGroup) "Together you opened $total boxes!" else if (total == 1) "You opened a box!" else "You opened $total boxes!"
+            val rows = if (c.isGroup) c.players.mapIndexed { i, p -> ResultRow(p, opened[i] ?: 0) } else emptyList()
+            Finale(c, "game_box", title = title, rows = rows)
+        }
+    }
+}
+
+/** The present: a box with a ribbon and a bow. Tapping it shakes it again. Opening lifts the lid and what's inside rises out. */
+@Composable
+private fun PresentBox(look: Pair<Color, Color>, side: Dp, tilt: Float, open: Boolean, inside: PracticeItem?, calm: Boolean, onTap: () -> Unit) {
+    val lift by animateFloatAsState(if (open) 1f else 0f, if (calm) tween(300) else spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessLow), label = "lid")
+    val (paper, ribbon) = look
+    Box(
+        Modifier.size(side, side * 1.25f)
+            .graphicsLayer { rotationZ = tilt; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) }
+            .squish(enabled = !open, onClick = onTap)
+            .semantics { contentDescription = if (open) "The box is open" else "A box with something inside. Tap to shake it" },
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        // What's inside rises out from behind the front of the box.
+        if (inside != null && lift > 0.01f) PictureCard(inside.image, side * 0.62f, Modifier.offset(y = -side * (0.2f + 0.6f * lift)))
+        Canvas(Modifier.size(side, side * 0.78f)) {
+            val w = size.width; val h = size.height
+            drawOval(Color.Black.copy(alpha = 0.12f), Offset(w * 0.02f, h * 0.9f), Size(w * 0.96f, h * 0.12f))
+            drawRoundRect(paper, Offset(w * 0.04f, 0f), Size(w * 0.92f, h * 0.96f), CornerRadius(w * 0.05f))
+            drawRect(Color.Black.copy(alpha = 0.08f), Offset(w * 0.7f, 0f), Size(w * 0.26f, h * 0.96f))
+            drawRect(ribbon, Offset(w * 0.42f, 0f), Size(w * 0.16f, h * 0.96f))
+            drawRect(Color.Black.copy(alpha = 0.1f), Offset(w * 0.04f, 0f), Size(w * 0.92f, h * 0.05f))
+        }
+        if (!open) Box(
+            Modifier.offset(y = -side * 0.3f).size(side * 0.26f).shadow(3.dp, CircleShape).background(Color.White, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Text("?", fontSize = (side.value * 0.18f).sp, fontWeight = FontWeight.Black, color = paper) }
+        // The lid and bow.
+        Canvas(
+            Modifier.offset(y = -side * 0.72f).size(side * 1.04f, side * 0.3f).graphicsLayer {
+                translationY = -side.toPx() * 0.55f * lift
+                translationX = if (calm) 0f else side.toPx() * 0.25f * lift
+                rotationZ = if (calm) 0f else 22f * lift
+            },
+        ) {
+            val w = size.width; val h = size.height
+            drawRoundRect(paper, Offset(0f, h * 0.45f), Size(w, h * 0.55f), CornerRadius(w * 0.04f))
+            drawRect(Color.White.copy(alpha = 0.18f), Offset(0f, h * 0.45f), Size(w, h * 0.12f))
+            drawRect(ribbon, Offset(w * 0.42f, h * 0.45f), Size(w * 0.16f, h * 0.55f))
+            drawOval(ribbon, Offset(w * 0.22f, h * 0.02f), Size(w * 0.27f, h * 0.5f))
+            drawOval(ribbon, Offset(w * 0.51f, h * 0.02f), Size(w * 0.27f, h * 0.5f))
+            drawOval(paper.copy(alpha = 0.35f), Offset(w * 0.29f, h * 0.15f), Size(w * 0.12f, h * 0.24f))
+            drawOval(paper.copy(alpha = 0.35f), Offset(w * 0.59f, h * 0.15f), Size(w * 0.12f, h * 0.24f))
+            drawCircle(ribbon, w * 0.07f, Offset(w * 0.5f, h * 0.38f))
         }
     }
 }

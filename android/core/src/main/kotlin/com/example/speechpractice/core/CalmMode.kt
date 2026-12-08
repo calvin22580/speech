@@ -47,5 +47,6 @@ object FirstThen {
     }
 
     /** What the bird says over the board. */
-    fun spoken(game: String, p: Prize) = "First, $game. Then, ${if (p == Prize.STICKER) "a sticker" else "stars"}."
+    fun spoken(game: String, p: Prize) =
+        "First, ${if (game.endsWith("?") || game.endsWith("!")) game else "$game."} Then, ${if (p == Prize.STICKER) "a sticker" else "stars"}."
 }

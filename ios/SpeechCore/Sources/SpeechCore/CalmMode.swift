@@ -44,5 +44,7 @@ public enum FirstThen {
     }
 
     /// What the bird says over the board.
-    public static func spoken(_ game: String, _ p: Prize) -> String { "First, \(game). Then, \(p == .sticker ? "a sticker" : "stars")." }
+    public static func spoken(_ game: String, _ p: Prize) -> String {
+        "First, \(game.hasSuffix("?") || game.hasSuffix("!") ? game : game + ".") Then, \(p == .sticker ? "a sticker" : "stars")."
+    }
 }

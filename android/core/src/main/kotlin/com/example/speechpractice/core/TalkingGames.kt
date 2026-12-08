@@ -10,8 +10,13 @@ object TalkingGames {
     /** Busy picture: find pictures hidden in a big scene and say a sentence about each one. */
     const val BUSY = "busy"
 
+    /** What's in the box?: a box shakes, the child guesses what is inside from 2 or 3 pictures by saying the word, then it opens. */
+    const val BOX = "box"
+
     /** All talking games, in the order they join the map. */
-    val ids = listOf(BUSY)
+    val ids = listOf(BUSY, BOX)
+
+    private val ARTICLES = setOf("a", "an", "some", "the")
 
     /** Pictures hidden in each busy picture: 8 for 4–5 year olds, 10 for older children (the brief asks for 8 to 12). */
     fun busyCount(ageBand: AgeBand?, places: Int): Int = minOf(if (ageBand == AgeBand.OLDER) 10 else 8, places)
@@ -35,12 +40,26 @@ object TalkingGames {
      * sentence levels the word is already in a phrase, and a sound on its own has no word. Words without an article
      * ("tennis") are said on their own, as usual. The trial still records the word itself, so reports don't change.
      */
-    fun foundSentence(item: PracticeItem, article: String?): String? {
-        if (item.isSoundCard || item.level != Level.WORDS) return null
-        return when (article) {
-            "a", "an", "some", "the" -> "I found $article ${item.word}"
-            else -> null
-        }
+    fun foundSentence(item: PracticeItem, article: String?): String? = withArticle(item, article)?.let { "I found $it" }
+
+    /** The guess the child says in What's in the box?: "Is it a cat?". Single words only, like [foundSentence]. */
+    fun guessSentence(item: PracticeItem, article: String?): String? = withArticle(item, article)?.let { "Is it $it?" }
+
+    /** "a cat" for a single word with an article; null when the word is said as usual. */
+    private fun withArticle(item: PracticeItem, article: String?): String? =
+        if (item.isSoundCard || item.level != Level.WORDS || article !in ARTICLES) null else "$article ${item.word}"
+
+    /** Pictures to choose between in What's in the box?: 2 for 4–5 year olds, 3 for older children. */
+    fun boxChoices(ageBand: AgeBand?): Int = if (ageBand == AgeBand.OLDER) 3 else 2
+
+    /** The choices with no word twice (a list with only one word gives one choice). */
+    fun distinctChoices(items: List<PracticeItem>): List<PracticeItem> = items.distinctBy { it.identity }
+
+    /** What the bird says when the box opens, whatever was guessed: "It's a cat!" ("It's tennis!" when there's no article). */
+    fun revealLine(item: PracticeItem, article: String?): String = when {
+        item.isSoundCard -> item.display
+        article in ARTICLES -> "It's $article ${item.word}!"
+        else -> "It's ${item.word}!"
     }
 
     /** "#RRGGBB" or "#RRGGBBAA" as 0xAARRGGBB. Anything unreadable is see-through. */
