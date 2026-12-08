@@ -94,3 +94,53 @@ jobs:
           name: android-screenshots-${{ matrix.size }}
           path: smoke-android/
           retention-days: 14
+
+  # Plays every game to the end, like a child tapping whatever they can (tools/playthrough_android.py), in three groups
+  # side by side. A report for now: it fails only if the app crashes. Stuck games show as warnings with a screenshot.
+  playthrough:
+    name: Play every game to the end (${{ matrix.part.name }})
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - name: first six games
+            games: game-ladder game-balloon game-monster game-dig game-rocket game-pairs
+          - name: next seven games
+            games: game-hide game-caterpillar game-sentences game-tower game-busy game-box game-describe
+          - name: listening, scored and together
+            games: listen listen-pairs listen-scored scored together
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: speech-practice-debug-apk
+          path: apk
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Play each game to the reward screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r apk/app-debug.apk
+            python3 tools/playthrough_android.py playthrough-android ${{ matrix.part.games }}
+      - name: Print where each game ended into the log
+        if: always()
+        run: pip install -q pillow && bash tools/print_shots.sh playthrough-android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-playthrough-${{ strategy.job-index }}
+          path: playthrough-android/
+          retention-days: 14
