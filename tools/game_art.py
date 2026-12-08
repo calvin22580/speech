@@ -135,7 +135,45 @@ def box():
     save(img, 'game_box')
 
 
-DRAW = {'busy': busy, 'box': box}
+def describe():
+    """A speech bubble with a secret card, and four pictures to choose from with the right one ringed."""
+    img = canvas()
+    d = ImageDraw.Draw(img)
+    # the speech bubble with its tail
+    shadow(img, [60, 420, 560, 500], 35, 18)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([60, 70, 560, 450], radius=90, fill=rgb('#4AA8FF'))
+    d.polygon([(170, 430), (300, 430), (150, 560)], fill=rgb('#4AA8FF'))
+    # the secret card, face down, a little tilted
+    secret = Image.new('RGBA', (250, 250), rgb('#7A5CD6'))
+    sd = ImageDraw.Draw(secret)
+    for k in range(-250, 250, 46):
+        sd.line([(k, 0), (k + 250, 250)], fill=rgb('#8C72E0'), width=16)
+    mask = Image.new('L', secret.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, 249, 249], radius=48, fill=255)
+    secret.putalpha(mask)
+    sd = ImageDraw.Draw(secret)
+    sd.rounded_rectangle([0, 0, 249, 249], radius=48, outline=(255, 255, 255, 255), width=10)
+    sd.arc([80, 48, 170, 138], start=200, end=60, fill=(255, 255, 255, 255), width=26)
+    sd.line([(156, 124), (126, 158)], fill=(255, 255, 255, 255), width=26)
+    sd.ellipse([111, 172, 141, 202], fill=(255, 255, 255, 255))
+    secret = secret.rotate(-6, resample=Image.BICUBIC, expand=True)
+    img.alpha_composite(secret, (310 - secret.width // 2, 260 - secret.height // 2))
+    # four pictures to choose from, the cat ringed
+    side = 200
+    spots = [(580, 610, 'W0001'), (810, 610, 'W0004'), (580, 840, 'W0035'), (810, 840, 'W0007')]
+    for cx, cy, word in spots:
+        card(img, word, cx, cy, side)
+    d = ImageDraw.Draw(img)
+    cx, cy = 810, 610
+    d.rounded_rectangle([cx - side / 2 - 16, cy - side / 2 - 16, cx + side / 2 + 16, cy + side / 2 + 16], radius=56, outline=rgb('#FFB627'), width=18)
+    # a tick on the ringed card
+    d.ellipse([cx + 52, cy - 142, cx + 142, cy - 52], fill=rgb('#3FB950'))
+    d.line([(cx + 74, cy - 98), (cx + 92, cy - 78), (cx + 122, cy - 116)], fill=(255, 255, 255, 255), width=14, joint='curve')
+    save(img, 'game_describe')
+
+
+DRAW = {'busy': busy, 'box': box, 'describe': describe}
 
 if __name__ == '__main__':
     for name in (sys.argv[1:] or DRAW):

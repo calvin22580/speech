@@ -268,6 +268,11 @@ struct GameScreen: View {
                 players.append(Player(id: seats.count - 1, name: p.nickname, avatar: app.avatar(p.avatarId), item: app.repo.rewards(p.id).equippedItem, guest: false))
             }
         }
+        // Describe and find takes two: a child on their own gets a grown-up joining in (Update Brief 4, 2.7).
+        if TalkingGames.needsPartner(gameId, seats: seats.count) {
+            seats.append(Seat(profile: profile, sequencer: seq, guest: true))
+            players.append(Player(id: seats.count - 1, name: "Grown-up", avatar: nil, item: nil, guest: true))
+        }
         let session = Session(id: app.repo.newId(), gameId: gameId, themeId: "\(gameId)-\(reward.currentWorld % 3)", startedAt: Dates.nowMs(),
                               scored: scored, scoringMode: profile.settings.scoringButtons, appVersion: app.appVersion,
                               contentVersion: app.pack.version, players: seats.filter { !$0.guest }.map(\.profile.id))
@@ -540,6 +545,7 @@ struct GamePlayView: View {
         case "sentences": SillySentences(c: host)
         case "busy": BusyPicture(c: host)
         case "box": WhatsInTheBox(c: host)
+        case "describe": DescribeAndFind(c: host)
         default: PairsGame(c: host)
         }
     }

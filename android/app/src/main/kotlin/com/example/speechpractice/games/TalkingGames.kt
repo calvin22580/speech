@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -35,7 +36,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.speechpractice.audio.Effect
@@ -465,5 +468,235 @@ private fun PresentBox(look: Pair<Color, Color>, side: Dp, tilt: Float, open: Bo
             drawOval(paper.copy(alpha = 0.35f), Offset(w * 0.59f, h * 0.15f), Size(w * 0.12f, h * 0.24f))
             drawCircle(ribbon, w * 0.07f, Offset(w * 0.5f, h * 0.38f))
         }
+    }
+}
+
+// ------------------------------------------------------------------ Describe and find
+
+private enum class Describe { HANDOVER, PEEK, FIND, FOUND }
+
+private const val MORE = "Not that one. Tell them a bit more!"
+
+/**
+ * Describe and find (2 players): the describer peeks at a secret picture while the finder closes their eyes, and tells
+ * them about it without saying its name. The finder picks it from 4 pictures; a wrong pick just fades ("Tell them a bit
+ * more!") until it is found, never a fail. The describer then says the word ("It's a cat!") and the grown-up scores it as
+ * usual. The next player along finds, so two players swap each go. A go belongs to the describer: their words, their
+ * turn, so only a child's own goes are scored and logged.
+ */
+@Composable
+fun DescribeAndFind(c: GameController) {
+    val pack = c.app.pack
+    var round by remember { mutableIntStateOf(0) }
+    val describer = remember(round) { c.turn }
+    val finder = TalkingGames.finder(describer, c.players.size)
+    val choices = remember(round) { TalkingGames.distinctChoices(c.drawForTurn(TalkingGames.DESCRIBE_CHOICES)) }
+    val secret = remember(round) { choices.indices.randomOrNull() ?: 0 }
+    var phase by remember(round) { mutableStateOf(Describe.HANDOVER) }
+    val tried = remember(round) { mutableStateListOf<Int>() }
+    val found = remember { mutableStateMapOf<Int, Int>() }
+    var note by remember { mutableStateOf<String?>(null) }
+    var confetti by remember { mutableIntStateOf(0) }
+    var ending by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val shown = phase == Describe.PEEK || phase == Describe.FOUND
+    val flip by animateFloatAsState(if (shown) 180f else 0f, if (c.calm) tween(200) else tween(450), label = "flip")
+
+    LaunchedEffect(round) { pause(c, 400); c.say("Close your eyes, no peeking!") }
+    // "Not that one" shows for a moment, then the finder's question comes back.
+    LaunchedEffect(note) { if (note == MORE) { delay(2500); if (note == MORE) note = null } }
+
+    fun peek() {
+        if (phase != Describe.HANDOVER || c.busy || ending) return
+        c.effect(Effect.FLIP)
+        phase = Describe.PEEK
+        c.say("Tell them about it, but don't say its name!")
+    }
+
+    /** The describer forgot: back to eyes closed, then another peek. */
+    fun peekAgain() {
+        if (phase != Describe.FIND || c.busy || ending) return
+        phase = Describe.HANDOVER
+        c.say("Close your eyes, no peeking!")
+    }
+
+    fun ready() {
+        if (phase != Describe.PEEK || c.busy || ending) return
+        c.effect(Effect.FLIP)
+        phase = Describe.FIND
+        c.say("Which one is it?")
+    }
+
+    fun pick(i: Int) {
+        if (phase != Describe.FIND || c.busy || ending || i in tried || i !in choices.indices) return
+        if (i != secret) {
+            tried.add(i)
+            c.effect(Effect.TAP)
+            note = MORE
+            c.say(MORE)
+            return
+        }
+        phase = Describe.FOUND
+        confetti++
+        c.effect(Effect.SPARKLE)
+        note = "You found it!"
+        scope.launch {
+            c.sayAndWait("You found it!", atMost = 2000)
+            pause(c, 400)
+            note = null
+            val item = choices[secret]
+            c.prompt(item, frame = TalkingGames.describeSentence(item, TalkingGames.article(pack, item))) {
+                found[finder] = (found[finder] ?: 0) + 1
+                scope.launch {
+                    pause(c, 700)
+                    if (c.finished) { ending = true; c.effect(Effect.CHEER); pause(c, 3000); c.ended() } else round++
+                }
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        WorldBackground(c.theme, dim = 0.15f)
+        BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().padding(top = TOP_BAR, start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+            val w = maxWidth
+            val h = maxHeight
+            val wide = w > h * 1.15f
+            val describerName = c.name(describer)
+            val finderName = c.name(finder)
+            // Phones held sideways have little height: smaller words so everything fits.
+            val compact = h < 420.dp
+            val secretCard: @Composable (Dp, Boolean) -> Unit = { side, tappable ->
+                Box(
+                    Modifier.size(side)
+                        .graphicsLayer { rotationY = flip; cameraDistance = 14f * density }
+                        .squish(enabled = tappable && !c.busy && !ending) { if (phase == Describe.HANDOVER) peek() else peekAgain() }
+                        .semantics { contentDescription = if (shown) choices.getOrNull(secret)?.word ?: "" else "The secret picture" },
+                ) {
+                    if (flip <= 90f) SecretBack(side)
+                    else Box(Modifier.graphicsLayer { rotationY = 180f }) { choices.getOrNull(secret)?.let { PictureCard(it.image, side) } }
+                }
+            }
+            if (phase == Describe.HANDOVER || phase == Describe.PEEK) {
+                // Only the describer looks: a big card, what to do, and help getting started.
+                val title = if (phase == Describe.HANDOVER) "$describerName, it's your turn to describe!" else "Tell $finderName about it. Don't say its name!"
+                val sub = if (phase == Describe.HANDOVER) "$finderName, close your eyes!" else null
+                val words: @Composable () -> Unit = {
+                    DescribeLabel(title, if (compact) 20 else 24)
+                    if (sub != null) DescribeLabel(sub, if (compact) 18 else 20, Theme.grape, Color.White)
+                    if (phase == Describe.PEEK) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (clue in TalkingGames.clues) {
+                                Text(clue, fontSize = if (compact) 15.sp else 18.sp, fontWeight = FontWeight.ExtraBold, color = Theme.ink, maxLines = 1,
+                                    modifier = Modifier.squish { c.say(clue) }.shadow(2.dp, CircleShape).background(Color.White, CircleShape)
+                                        .padding(horizontal = 16.dp, vertical = if (compact) 5.dp else 8.dp).semantics { role = Role.Button })
+                            }
+                        }
+                    }
+                    val tall = if (compact) 60.dp else 72.dp
+                    if (phase == Describe.HANDOVER) BigButton("Peek", "ic:eye", { peek() }, enabled = !c.busy, height = tall)
+                    else BigButton("Ready", "ic:check", { ready() }, color = Theme.brand, enabled = !c.busy, height = tall)
+                }
+                if (wide) {
+                    val side = minOf(h * 0.86f, w * 0.42f, 300.dp * big())
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        secretCard(side, phase == Describe.HANDOVER)
+                        Column(
+                            Modifier.widthIn(max = w * 0.5f).verticalScroll(rememberScrollState()),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+                        ) { words() }
+                    }
+                } else {
+                    val side = minOf(w * 0.66f, h * (if (phase == Describe.PEEK) 0.36f else 0.46f), 300.dp * big())
+                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+                        secretCard(side, phase == Describe.HANDOVER)
+                        words()
+                    }
+                }
+            } else {
+                // The finder looks at the 4 pictures. The face-down card can be peeked at again (eyes closed first).
+                val n = choices.size.coerceAtLeast(1)
+                val gap = 12.dp
+                val title = if (phase == Describe.FIND) "$finderName, which one is it?" else "$describerName, say it!"
+                val small = minOf(if (wide) h * 0.4f else w * 0.24f, 120.dp * big())
+                val cols2 = if (n > 2) 2 else n
+                val rows2 = (n + 1) / 2
+                val gridArea = if (wide) DpSize(w - small - gap * 3, h - 56.dp) else DpSize(w, h - small - 56.dp - gap * 2)
+                val inGrid = minOf((gridArea.width - gap * (cols2 - 1)) / cols2, (gridArea.height - gap * (rows2 - 1)) / rows2)
+                val inRow = minOf((gridArea.width - gap * (n - 1)) / n, gridArea.height)
+                val oneRow = wide && inRow >= inGrid
+                val card = minOf(if (oneRow) inRow else inGrid, 200.dp * big())
+                val option: @Composable (Int) -> Unit = { i ->
+                    val item = choices[i]
+                    val faded = i in tried || (phase == Describe.FOUND && i != secret)
+                    key(round * 10 + i) {
+                        Box(
+                            Modifier.alpha(if (faded) 0.3f else 1f)
+                                .squish(enabled = phase == Describe.FIND && i !in tried && !c.busy && !ending) { pick(i) }
+                                .then(if (phase == Describe.FOUND && i == secret) Modifier.border(6.dp, Theme.sun, RoundedCornerShape(card * 0.2f)) else Modifier)
+                                .semantics { contentDescription = item.word + ". Is it this one?" },
+                        ) { PictureCard(item.image, card) }
+                    }
+                }
+                val grid: @Composable () -> Unit = {
+                    if (oneRow) Row(horizontalArrangement = Arrangement.spacedBy(gap)) { for (i in choices.indices) option(i) }
+                    else Column(verticalArrangement = Arrangement.spacedBy(gap), horizontalAlignment = Alignment.CenterHorizontally) {
+                        for (r in 0 until rows2) Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            for (i in r * 2 until minOf(r * 2 + 2, n)) option(i)
+                        }
+                    }
+                }
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    DescribeLabel(title, 22)
+                    if (wide) {
+                        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                            secretCard(small, phase == Describe.FIND)
+                            grid()
+                        }
+                    } else {
+                        Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
+                            secretCard(small, phase == Describe.FIND)
+                            grid()
+                        }
+                    }
+                }
+            }
+            note?.let {
+                Text(it, fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 2,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.TopCenter).background(Theme.grape, RoundedCornerShape(22.dp)).padding(horizontal = 18.dp, vertical = 8.dp))
+            }
+        }
+        ConfettiBurst(confetti, c.calm, 30)
+        if (ending) {
+            val total = found.values.sum()
+            val title = if (total == 1) "Together you found a picture!" else "Together you found $total pictures!"
+            Finale(c, "game_describe", title = title, rows = c.players.mapIndexed { i, p -> ResultRow(p, found[i] ?: 0) })
+        }
+    }
+}
+
+/** A line of instructions on a rounded label, readable over the background. */
+@Composable
+private fun DescribeLabel(text: String, size: Int, back: Color = Color.White, ink: Color = Theme.ink) {
+    Text(
+        text, fontSize = size.sp, fontWeight = FontWeight.Black, color = ink, textAlign = TextAlign.Center, maxLines = 2,
+        modifier = Modifier.shadow(2.dp, RoundedCornerShape(22.dp)).background(back, RoundedCornerShape(22.dp)).padding(horizontal = 18.dp, vertical = 8.dp),
+    )
+}
+
+/** The back of the secret card: purple stripes and a question mark. */
+@Composable
+private fun SecretBack(side: Dp) {
+    val shape = RoundedCornerShape(side * 0.2f)
+    Box(Modifier.size(side).shadow(6.dp, shape).clip(shape).background(Theme.grape).border(side * 0.03f, Color.White, shape), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val step = size.width / 6f
+            var x = -size.height
+            while (x < size.width) {
+                drawLine(Color(0xFF8C72E0), Offset(x, 0f), Offset(x + size.height, size.height), strokeWidth = step * 0.35f)
+                x += step
+            }
+        }
+        Text("?", fontSize = (side.value * 0.5f).sp, fontWeight = FontWeight.Black, color = Color.White)
     }
 }

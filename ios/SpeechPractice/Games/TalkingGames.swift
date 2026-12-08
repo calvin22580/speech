@@ -558,3 +558,321 @@ private struct PresentBox: View {
         .frame(width: side, height: side * 1.25, alignment: .bottom)
     }
 }
+
+// MARK: - Describe and find
+
+private enum DescribeStep { case handover, peek, find, found }
+
+private let describeMore = "Not that one. Tell them a bit more!"
+
+/// Describe and find (2 players): the describer peeks at a secret picture while the finder closes their eyes, and tells
+/// them about it without saying its name. The finder picks it from 4 pictures; a wrong pick just fades ("Tell them a bit
+/// more!") until it is found, never a fail. The describer then says the word ("It's a cat!") and the grown-up scores it as
+/// usual. The next player along finds, so two players swap each go. A go belongs to the describer: their words, their
+/// turn, so only a child's own goes are scored and logged.
+struct DescribeAndFind: View {
+    @ObservedObject var c: GameHost
+    @State private var round = 0
+    @State private var describer = 0
+    @State private var choices: [PracticeItem] = []
+    @State private var secret = 0
+    @State private var step: DescribeStep = .handover
+    @State private var tried: Set<Int> = []
+    @State private var found: [Int: Int] = [:]
+    @State private var note: String?
+    @State private var confetti = 0
+    @State private var ending = false
+    @State private var dealt = false
+
+    private var finder: Int { TalkingGames.finder(describer, players: c.players.count) }
+    private var shown: Bool { step == .peek || step == .found }
+
+    private func deal() {
+        describer = c.turn
+        choices = TalkingGames.distinctChoices(c.drawForTurn(TalkingGames.describeChoices))
+        secret = choices.indices.randomElement() ?? 0
+        step = .handover
+        tried = []
+        dealt = true
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let area = CGSize(width: max(1, geo.size.width - 24), height: max(1, geo.size.height - topBarSpace - 10))
+            let wide = area.width > area.height * 1.15
+            ZStack {
+                WorldBackground(world: c.theme, dim: 0.15)
+                Group {
+                    if step == .handover || step == .peek { privateView(area, wide) } else { findView(area, wide) }
+                }
+                .frame(width: area.width, height: area.height)
+                .padding(EdgeInsets(top: topBarSpace, leading: 12, bottom: 10, trailing: 12))
+                if let note {
+                    VStack {
+                        Text(note).font(.brand(20, .black)).foregroundColor(.white).multilineTextAlignment(.center).lineLimit(2)
+                            .padding(.horizontal, 18).padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.grape))
+                            .transition(.scale.combined(with: .opacity))
+                        Spacer()
+                    }
+                    .padding(.top, topBarSpace)
+                }
+                ConfettiBurst(key: confetti, calm: c.calm, count: 30)
+                if ending { Finale(c: c, art: "game_describe", title: resultTitle, rows: rows) }
+            }
+        }
+        .onAppear { if !dealt { deal() } }
+        .task(id: note) {
+            // "Not that one" shows for a moment, then the finder's question comes back.
+            guard note == describeMore else { return }
+            await sleepMs(2500)
+            if note == describeMore { withAnimation { note = nil } }
+        }
+        .task(id: round) {
+            await c.pause(400)
+            c.say("Close your eyes, no peeking!")
+            guard AutoPlay.on(c) else { return }
+            await sleepMs(900)
+            peek()
+            await sleepMs(900)
+            ready()
+            await sleepMs(900)
+            pick(secret)
+        }
+    }
+
+    private var rows: [ResultRow] { c.players.enumerated().map { i, p in ResultRow(id: i, player: p, count: found[i] ?? 0) } }
+    private var resultTitle: String {
+        let total = found.values.reduce(0, +)
+        return total == 1 ? "Together you found a picture!" : "Together you found \(total) pictures!"
+    }
+
+    // Only the describer looks: a big card, what to do, and help getting started.
+    @ViewBuilder private func privateView(_ area: CGSize, _ wide: Bool) -> some View {
+        let compact = area.height < 420
+        if wide {
+            let side = min(area.height * 0.86, area.width * 0.42, 300 * bigScale)
+            HStack {
+                Spacer(minLength: 0)
+                secretCard(side, tappable: step == .handover)
+                Spacer(minLength: 0)
+                VStack(spacing: compact ? 8 : 12) { words(compact) }.frame(maxWidth: area.width * 0.5)
+                Spacer(minLength: 0)
+            }
+        } else {
+            let side = min(area.width * 0.66, area.height * (step == .peek ? 0.36 : 0.46), 300 * bigScale)
+            VStack(spacing: 12) {
+                Spacer(minLength: 0)
+                secretCard(side, tappable: step == .handover)
+                words(compact)
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    /// Phones held sideways have little height: `compact` uses smaller words so everything fits.
+    @ViewBuilder private func words(_ compact: Bool) -> some View {
+        DescribeLabel(text: step == .handover ? "\(c.name(describer)), it's your turn to describe!" : "Tell \(c.name(finder)) about it. Don't say its name!", size: compact ? 20 : 24)
+        if step == .handover {
+            DescribeLabel(text: "\(c.name(finder)), close your eyes!", size: compact ? 18 : 20, back: Theme.grape, ink: .white)
+            BigButton("Peek", "sf:eye.fill", height: compact ? 60 : 72, enabled: !c.busy) { peek() }
+        } else {
+            VStack(spacing: compact ? 6 : 8) {
+                ForEach(TalkingGames.clues, id: \.self) { clue in
+                    Button { c.say(clue) } label: {
+                        Text(clue).font(.brand(compact ? 15 : 18, .black)).foregroundColor(Theme.ink).lineLimit(1)
+                            .padding(.horizontal, 16).padding(.vertical, compact ? 5 : 8)
+                            .background(Capsule().fill(Color.white).shadow(color: Theme.shadow, radius: 2, y: 1))
+                    }
+                    .buttonStyle(SquishStyle())
+                }
+            }
+            BigButton("Ready", "sf:checkmark", color: Theme.brand, height: compact ? 60 : 72, enabled: !c.busy) { ready() }
+        }
+    }
+
+    // The finder looks at the 4 pictures. The face-down card can be peeked at again (eyes closed first).
+    @ViewBuilder private func findView(_ area: CGSize, _ wide: Bool) -> some View {
+        let n = max(1, choices.count)
+        let gap: CGFloat = 12
+        let small = min(wide ? area.height * 0.4 : area.width * 0.24, 120 * bigScale)
+        let cols = n > 2 ? 2 : n
+        let rowCount = (n + 1) / 2
+        let grid = wide ? CGSize(width: area.width - small - gap * 3, height: area.height - 56)
+            : CGSize(width: area.width, height: area.height - small - 56 - gap * 2)
+        let inGrid = min((grid.width - gap * CGFloat(cols - 1)) / CGFloat(cols), (grid.height - gap * CGFloat(rowCount - 1)) / CGFloat(rowCount))
+        let inRow = min((grid.width - gap * CGFloat(n - 1)) / CGFloat(n), grid.height)
+        let oneRow = wide && inRow >= inGrid
+        let card = max(40, min(oneRow ? inRow : inGrid, 200 * bigScale))
+        VStack(spacing: 0) {
+            DescribeLabel(text: step == .find ? "\(c.name(finder)), which one is it?" : "\(c.name(describer)), say it!", size: 22)
+            if wide {
+                HStack {
+                    Spacer(minLength: 0)
+                    secretCard(small, tappable: step == .find)
+                    Spacer(minLength: 0)
+                    options(card, oneRow: oneRow, gap: gap)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxHeight: .infinity)
+            } else {
+                VStack {
+                    Spacer(minLength: 0)
+                    secretCard(small, tappable: step == .find)
+                    Spacer(minLength: 0)
+                    options(card, oneRow: false, gap: gap)
+                    Spacer(minLength: 0)
+                }
+                .frame(maxHeight: .infinity)
+            }
+        }
+    }
+
+    @ViewBuilder private func options(_ card: CGFloat, oneRow: Bool, gap: CGFloat) -> some View {
+        if oneRow {
+            HStack(spacing: gap) { ForEach(choices.indices, id: \.self) { i in option(i, card) } }
+        } else {
+            VStack(spacing: gap) {
+                ForEach(0..<((choices.count + 1) / 2), id: \.self) { r in
+                    HStack(spacing: gap) {
+                        ForEach((r * 2)..<min(r * 2 + 2, choices.count), id: \.self) { i in option(i, card) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func option(_ i: Int, _ card: CGFloat) -> some View {
+        let item = choices[i]
+        let faded = tried.contains(i) || (step == .found && i != secret)
+        return Button { pick(i) } label: {
+            PictureCard(ref: item.image, size: card)
+                .overlay(RoundedRectangle(cornerRadius: card * 0.2, style: .continuous).stroke(Theme.sun, lineWidth: step == .found && i == secret ? 6 : 0))
+        }
+        .buttonStyle(SquishStyle())
+        .opacity(faded ? 0.3 : 1)
+        .disabled(step != .find || tried.contains(i) || c.busy || ending)
+        .accessibilityLabel(item.word).accessibilityHint("Is it this one?")
+    }
+
+    /// The secret card: face down with a question mark, turning over to show the picture to the describer.
+    private func secretCard(_ side: CGFloat, tappable: Bool) -> some View {
+        ZStack {
+            SecretBack(side: side).opacity(shown ? 0 : 1)
+            if choices.indices.contains(secret) {
+                PictureCard(ref: choices[secret].image, size: side)
+                    .opacity(shown ? 1 : 0)
+                    .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+            }
+        }
+        .frame(width: side, height: side)
+        .rotation3DEffect(.degrees(shown ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+        .animation(c.calm ? .easeOut(duration: 0.2) : .easeInOut(duration: 0.45), value: shown)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard tappable else { return }
+            if step == .handover { peek() } else { peekAgain() }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(shown && choices.indices.contains(secret) ? choices[secret].word : "The secret picture")
+        .accessibilityAddTraits(tappable ? .isButton : [])
+    }
+
+    private func peek() {
+        guard step == .handover, !c.busy, !ending else { return }
+        c.effect(.flip)
+        step = .peek
+        c.say("Tell them about it, but don't say its name!")
+    }
+
+    /// The describer forgot: back to eyes closed, then another peek.
+    private func peekAgain() {
+        guard step == .find, !c.busy, !ending else { return }
+        step = .handover
+        c.say("Close your eyes, no peeking!")
+    }
+
+    private func ready() {
+        guard step == .peek, !c.busy, !ending else { return }
+        c.effect(.flip)
+        step = .find
+        c.say("Which one is it?")
+    }
+
+    private func pick(_ i: Int) {
+        guard step == .find, !c.busy, !ending, !tried.contains(i), choices.indices.contains(i) else { return }
+        if i != secret {
+            tried.insert(i)
+            c.effect(.tap)
+            withAnimation(.spring()) { note = describeMore }
+            c.say(describeMore)
+            return
+        }
+        step = .found
+        confetti += 1
+        c.effect(.sparkle); Haptics.success()
+        withAnimation(.spring()) { note = "You found it!" }
+        let who = finder
+        let item = choices[secret]
+        Task {
+            await c.sayAndWait("You found it!", atMost: 2000)
+            await c.pause(400)
+            withAnimation { note = nil }
+            c.showPrompt(item, frame: TalkingGames.describeSentence(item, article: TalkingGames.article(c.app.pack, item))) { _ in
+                found[who, default: 0] += 1
+                Task {
+                    await c.pause(700)
+                    if c.finished {
+                        withAnimation(.spring()) { ending = true }
+                        c.effect(.cheer)
+                        await c.pause(3000)
+                        c.gameEnded()
+                    } else {
+                        round += 1
+                        deal()
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A line of instructions on a rounded label, readable over the background.
+private struct DescribeLabel: View {
+    let text: String
+    let size: CGFloat
+    var back: Color = .white
+    var ink: Color = Theme.ink
+    var body: some View {
+        Text(text).font(.brand(size, .black)).foregroundColor(ink).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+            .padding(.horizontal, 18).padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(back).shadow(color: Theme.shadow, radius: 2, y: 1))
+    }
+}
+
+/// The back of the secret card: purple stripes and a question mark.
+private struct SecretBack: View {
+    let side: CGFloat
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: side * 0.2, style: .continuous)
+        ZStack {
+            shape.fill(Theme.grape)
+            Canvas { ctx, size in
+                let gap = size.width / 6
+                var x = -size.height
+                while x < size.width {
+                    var p = Path()
+                    p.move(to: CGPoint(x: x, y: 0))
+                    p.addLine(to: CGPoint(x: x + size.height, y: size.height))
+                    ctx.stroke(p, with: .color(Color(red: 0x8C / 255, green: 0x72 / 255, blue: 0xE0 / 255)), lineWidth: gap * 0.35)
+                    x += gap
+                }
+            }
+            .clipShape(shape)
+            shape.stroke(Color.white, lineWidth: side * 0.03)
+            Text("?").font(.brand(side * 0.5, .black)).foregroundColor(.white)
+        }
+        .frame(width: side, height: side)
+        .shadow(color: Theme.shadow, radius: 6, y: 3)
+    }
+}

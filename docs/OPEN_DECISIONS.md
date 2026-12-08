@@ -397,3 +397,17 @@ Built one step at a time in the order the brief gives. Decisions made on Calvin'
 - **Voice:** 9 new bird lines to record (how to play, the two "First, then" lines, "Is it a / an / some / the", "You guessed it!", "Surprise!"). "It's a …" uses the existing recorded "It's a" plus the word: the voice now joins a recorded word even when it is followed by "!" or "?".
 - **Pictures:** game_box (a present with a question mark) drawn by tools/game_art.py; a slot a designer can replace.
 - **Data and packages:** no database change, no packages, no new content file.
+
+### Step 17c: talking games, Describe and find
+
+- **Where:** "Describe and Find" is a new game on the map (after What's in the Box?, before the garden), in the game picker, the session planner, the "First, then" board and the progress filters. Not offered in Listening mode. A full-version game.
+- **Two players:** it always has at least two. When a child starts it on their own, a grown-up joins in automatically (shown as "Grown-up" on the turn banner), exactly as if "a grown-up" had been picked on the "Who's playing?" row. With other children or a grown-up already picked, nothing is added.
+- **A go:** the describer's name shows and the other player is asked to close their eyes. The describer taps Peek, the card turns over to show their secret picture with three helper questions (What colour is it? Where do you find it? What does it do?; tapping one makes the bird ask it), and they tell the other player about it without saying its name. They tap Ready, the card turns face down and the finder sees 4 pictures (the secret one and 3 more of the describer's words) and taps the one they think it is. If the describer forgets, tapping the face-down card goes back to "close your eyes" for another peek.
+- **No fail:** a different picture just fades and the bird says "Not that one. Tell them a bit more!" until it is found. Then confetti and "You found it!", and the describer says the word as "It's a cat!" (single words; at the phrase and sentence levels they say their phrase as usual). The trial is the secret word.
+- **Scoring is for the target child's turns:** a go belongs to the describer, so the 4 pictures come from the describer's own words and the scored word is said by the describer. A child's goes are scored and logged as usual (the scoring buttons only show on their turn); a grown-up's goes use the child's words but are not logged, as in every game, so the child still hears and finds their own target words. With several children each describes their own words.
+- **Swapping:** the next player along finds, so two players swap every go, and with three or four everyone both describes and finds.
+- **End:** "Together you found 6 pictures!", with how many each player found.
+- **Calm mode:** quicker, gentler card turns, the quieter effects of Calm mode and no confetti.
+- **Voice:** 11 new bird lines to record (how to play, the two "First, then" lines, "Close your eyes, no peeking!", "Tell them about it, but don't say its name!", the three helper questions, "Which one is it?", "Not that one. Tell them a bit more!", "You found it!") plus "It's the" for a grown-up's own words. "It's a / an / some" are already recorded.
+- **Pictures:** game_describe (a speech bubble with a secret card and four pictures) drawn by tools/game_art.py; a slot a designer can replace.
+- **Data and packages:** no database change, no packages, no new content file.

@@ -13,8 +13,15 @@ object TalkingGames {
     /** What's in the box?: a box shakes, the child guesses what is inside from 2 or 3 pictures by saying the word, then it opens. */
     const val BOX = "box"
 
+    /**
+     * Describe and find (2 players): one player looks at a secret picture and describes it without saying its name, the
+     * next player finds it among 4 pictures, then they swap. Each go belongs to the describer, so only a child's own goes
+     * are scored; a grown-up's goes are not logged, as in every game.
+     */
+    const val DESCRIBE = "describe"
+
     /** All talking games, in the order they join the map. */
-    val ids = listOf(BUSY, BOX)
+    val ids = listOf(BUSY, BOX, DESCRIBE)
 
     private val ARTICLES = setOf("a", "an", "some", "the")
 
@@ -61,6 +68,21 @@ object TalkingGames {
         article in ARTICLES -> "It's $article ${item.word}!"
         else -> "It's ${item.word}!"
     }
+
+    /** Pictures to find the secret one among in Describe and find. */
+    const val DESCRIBE_CHOICES = 4
+
+    /** Describe and find needs two players: a child who starts it alone gets a grown-up joining in. */
+    fun needsPartner(gameId: String, seats: Int): Boolean = gameId == DESCRIBE && seats < 2
+
+    /** Who finds the describer's picture: the next player along, so everyone describes and everyone finds. */
+    fun finder(describer: Int, players: Int): Int = if (players < 2) describer else Math.floorMod(describer + 1, players)
+
+    /** Questions that help a describer get going. The bird asks one when it is tapped. */
+    val clues = listOf("What colour is it?", "Where do you find it?", "What does it do?")
+
+    /** What the describer says once their picture is found: "It's a cat!". Single words only, like [foundSentence]. */
+    fun describeSentence(item: PracticeItem, article: String?): String? = withArticle(item, article)?.let { "It's $it!" }
 
     /** "#RRGGBB" or "#RRGGBBAA" as 0xAARRGGBB. Anything unreadable is see-through. */
     fun argb(hex: String): Long {

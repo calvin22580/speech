@@ -9,8 +9,13 @@ public enum TalkingGames {
     /// What's in the box?: a box shakes, the child guesses what is inside from 2 or 3 pictures by saying the word, then it opens.
     public static let box = "box"
 
+    /// Describe and find (2 players): one player looks at a secret picture and describes it without saying its name, the
+    /// next player finds it among 4 pictures, then they swap. Each go belongs to the describer, so only a child's own goes
+    /// are scored; a grown-up's goes are not logged, as in every game.
+    public static let describe = "describe"
+
     /// All talking games, in the order they join the map.
-    public static let ids = [busy, box]
+    public static let ids = [busy, box, describe]
 
     private static let articles: Set<String> = ["a", "an", "some", "the"]
 
@@ -65,6 +70,21 @@ public enum TalkingGames {
         if let a = article, articles.contains(a) { return "It's \(a) \(item.word)!" }
         return "It's \(item.word)!"
     }
+
+    /// Pictures to find the secret one among in Describe and find.
+    public static let describeChoices = 4
+
+    /// Describe and find needs two players: a child who starts it alone gets a grown-up joining in.
+    public static func needsPartner(_ gameId: String, seats: Int) -> Bool { gameId == describe && seats < 2 }
+
+    /// Who finds the describer's picture: the next player along, so everyone describes and everyone finds.
+    public static func finder(_ describer: Int, players: Int) -> Int { players < 2 ? describer : ((describer + 1) % players + players) % players }
+
+    /// Questions that help a describer get going. The bird asks one when it is tapped.
+    public static let clues = ["What colour is it?", "Where do you find it?", "What does it do?"]
+
+    /// What the describer says once their picture is found: "It's a cat!". Single words only, like `foundSentence`.
+    public static func describeSentence(_ item: PracticeItem, article: String?) -> String? { withArticle(item, article).map { "It's \($0)!" } }
 
     /// "#RRGGBB" or "#RRGGBBAA" as 0xAARRGGBB. Anything unreadable is see-through.
     public static func argb(_ hex: String) -> UInt32 {

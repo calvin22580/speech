@@ -106,6 +106,8 @@ class GameController(
     val profile: Profile get() = host.profile
     /** Everyone taking turns, in seat order. */
     val players: List<Player> get() = host.players
+    /** Whose turn it is now (an index into [players]). */
+    val turn: Int get() = host.turn
     /** Who took the step that has just finished (the turn may already have moved on to the next player). */
     val stepPlayer: Int get() = host.stepPlayer
     fun name(i: Int): String = host.players[i.coerceIn(0, host.players.lastIndex)].name
@@ -286,6 +288,11 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
                     seats.add(Seat(p, s))
                     players.add(Player(p.nickname, app.avatar(p.avatarId), guest = false, item = app.repo.rewards(p.id).equippedItem))
                 }
+            }
+            // Describe and find takes two: a child on their own gets a grown-up joining in (Update Brief 4, 2.7).
+            if (TalkingGames.needsPartner(gameId, seats.size)) {
+                seats.add(Seat(profile, seq, guest = true))
+                players.add(Player("Grown-up", null, guest = true))
             }
             val session = Session(
                 id = app.repo.newId(), gameId = gameId, themeId = "$gameId-${reward.currentWorld % 3}", startedAt = System.currentTimeMillis(),

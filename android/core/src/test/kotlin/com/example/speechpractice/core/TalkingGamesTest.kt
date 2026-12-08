@@ -23,6 +23,7 @@ class TalkingGamesTest {
         }
         assertEquals("Busy Picture", Games.name(TalkingGames.BUSY))
         assertEquals("What's in the Box?", Games.name(TalkingGames.BOX))
+        assertEquals("Describe and Find", Games.name(TalkingGames.DESCRIBE))
         // The "First, then" board doesn't put a full stop after a question mark.
         assertEquals("First, What's in the Box? Then, stars.", FirstThen.spoken(Games.name(TalkingGames.BOX), FirstThen.Prize.STARS))
     }
@@ -43,6 +44,24 @@ class TalkingGamesTest {
         val cat = item("cat", itemId = "w1")
         val choices = TalkingGames.distinctChoices(listOf(cat, cat.copy(display = "cat"), item("kite", itemId = "w2")))
         assertEquals(listOf("w1", "w2"), choices.map { it.itemId })
+    }
+
+    @Test fun describeAndFindTakesTwoAndSwaps() {
+        assertEquals(4, TalkingGames.DESCRIBE_CHOICES)
+        // Two players: a child on their own gets a grown-up joining in; other games are unchanged.
+        assertTrue(TalkingGames.needsPartner(TalkingGames.DESCRIBE, 1))
+        assertFalse(TalkingGames.needsPartner(TalkingGames.DESCRIBE, 2))
+        assertFalse(TalkingGames.needsPartner(TalkingGames.BOX, 1))
+        // The next player finds the picture, so with two they swap, and with more everyone has a go at both.
+        assertEquals(1, TalkingGames.finder(0, 2))
+        assertEquals(0, TalkingGames.finder(1, 2))
+        assertEquals(listOf(1, 2, 0), (0..2).map { TalkingGames.finder(it, 3) })
+        assertEquals(0, TalkingGames.finder(0, 1))
+        assertEquals(3, TalkingGames.clues.size)
+        assertEquals("It's a cat!", TalkingGames.describeSentence(item("cat"), "a"))
+        assertNull(TalkingGames.describeSentence(item("tennis"), "none"))
+        assertNull(TalkingGames.describeSentence(item("red cat", Level.TWO_WORD), "a"))
+        assertNull(TalkingGames.describeSentence(item("k", Level.ISOLATION, itemId = null, card = true), null))
     }
 
     @Test fun theChildSaysASentenceAboutWhatTheyFound() {

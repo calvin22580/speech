@@ -17,6 +17,7 @@ final class TalkingGamesTests: XCTestCase {
         }
         XCTAssertEqual("Busy Picture", Games.name(TalkingGames.busy))
         XCTAssertEqual("What's in the Box?", Games.name(TalkingGames.box))
+        XCTAssertEqual("Describe and Find", Games.name(TalkingGames.describe))
         // The "First, then" board doesn't put a full stop after a question mark.
         XCTAssertEqual("First, What's in the Box? Then, stars.", FirstThen.spoken(Games.name(TalkingGames.box), .stars))
     }
@@ -37,6 +38,24 @@ final class TalkingGamesTests: XCTestCase {
         let cat = item("cat", itemId: "w1")
         let choices = TalkingGames.distinctChoices([cat, cat, item("kite", itemId: "w2")])
         XCTAssertEqual(["w1", "w2"], choices.map(\.itemId))
+    }
+
+    func testDescribeAndFindTakesTwoAndSwaps() {
+        XCTAssertEqual(4, TalkingGames.describeChoices)
+        // Two players: a child on their own gets a grown-up joining in; other games are unchanged.
+        XCTAssertTrue(TalkingGames.needsPartner(TalkingGames.describe, seats: 1))
+        XCTAssertFalse(TalkingGames.needsPartner(TalkingGames.describe, seats: 2))
+        XCTAssertFalse(TalkingGames.needsPartner(TalkingGames.box, seats: 1))
+        // The next player finds the picture, so with two they swap, and with more everyone has a go at both.
+        XCTAssertEqual(1, TalkingGames.finder(0, players: 2))
+        XCTAssertEqual(0, TalkingGames.finder(1, players: 2))
+        XCTAssertEqual([1, 2, 0], (0...2).map { TalkingGames.finder($0, players: 3) })
+        XCTAssertEqual(0, TalkingGames.finder(0, players: 1))
+        XCTAssertEqual(3, TalkingGames.clues.count)
+        XCTAssertEqual("It's a cat!", TalkingGames.describeSentence(item("cat"), article: "a"))
+        XCTAssertNil(TalkingGames.describeSentence(item("tennis"), article: "none"))
+        XCTAssertNil(TalkingGames.describeSentence(item("red cat", level: .twoWord), article: "a"))
+        XCTAssertNil(TalkingGames.describeSentence(item("k", level: .isolation, itemId: nil, card: true), article: nil))
     }
 
     func testTheChildSaysASentenceAboutWhatTheyFound() {
