@@ -3,7 +3,7 @@
  "id": "core-en-GB",
  "locale": "en-GB",
  "version": "0.1.0-draft",
- "checksum": "8b2347999adda089e9d871d1fe488de50999ed85afd62e017d73d40616374e87",
+ "checksum": "0e0ab8a997047002e424610685a7471d2ef8113072b737ae7444ee86d0668f8a",
  "release": false,
  "sounds": [
   {
@@ -14608,6 +14608,5500 @@
    "category": "animals",
    "image": "🦌",
    "sentence": "The reindeer pulls the sleigh.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0508",
+   "text": "spray",
+   "article": "a",
+   "ipa": "spreɪ",
+   "targets": [
+    "s3clusters:initial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ay",
+    "p",
+    "r",
+    "s",
+    "s3clusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "🧴",
+   "sentence": "The spray makes the plants wet.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0509",
+   "text": "street",
+   "article": "a",
+   "ipa": "striːt",
+   "targets": [
+    "t:final",
+    "s3clusters:initial",
+    "ee:medial"
+   ],
+   "sounds": [
+    "ee",
+    "r",
+    "s",
+    "s3clusters",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "places",
+   "image": "🏘️",
+   "sentence": "We live on a busy street.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0510",
+   "text": "squash",
+   "article": "some",
+   "ipa": "skwɒʃ",
+   "targets": [
+    "sh:final",
+    "s3clusters:initial",
+    "o:medial"
+   ],
+   "sounds": [
+    "k",
+    "o",
+    "s",
+    "s3clusters",
+    "sh",
+    "w"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🧃",
+   "sentence": "Can I have some orange squash?",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0511",
+   "text": "stream",
+   "article": "a",
+   "ipa": "striːm",
+   "targets": [
+    "m:final",
+    "s3clusters:initial",
+    "ee:medial"
+   ],
+   "sounds": [
+    "ee",
+    "m",
+    "r",
+    "s",
+    "s3clusters",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🏞️",
+   "sentence": "The fish swim in the stream.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0512",
+   "text": "sprout",
+   "article": "a",
+   "ipa": "spraʊt",
+   "targets": [
+    "t:final",
+    "s3clusters:initial",
+    "ow:medial"
+   ],
+   "sounds": [
+    "ow",
+    "p",
+    "r",
+    "s",
+    "s3clusters",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🥬",
+   "sentence": "Grandma puts a sprout on my plate.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0513",
+   "text": "scroll",
+   "article": "a",
+   "ipa": "skrəʊl",
+   "targets": [
+    "l:final",
+    "s3clusters:initial",
+    "oa:medial"
+   ],
+   "sounds": [
+    "k",
+    "l",
+    "oa",
+    "r",
+    "s",
+    "s3clusters"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "📜",
+   "sentence": "The king reads a long scroll.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0514",
+   "text": "sprinkles",
+   "article": "some",
+   "ipa": "sprɪŋkəlz",
+   "targets": [
+    "ng:medial",
+    "k:medial",
+    "s3clusters:initial",
+    "finalclusters:final",
+    "i:medial"
+   ],
+   "sounds": [
+    "finalclusters",
+    "i",
+    "k",
+    "l",
+    "ng",
+    "p",
+    "r",
+    "s",
+    "s3clusters",
+    "z"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🧁",
+   "sentence": "I put sprinkles on my cake.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0515",
+   "text": "scrambled egg",
+   "article": "some",
+   "ipa": "skræmbəld eɡ",
+   "targets": [
+    "g:final",
+    "m:medial",
+    "b:medial",
+    "l:medial",
+    "d:medial",
+    "s3clusters:initial",
+    "a:medial"
+   ],
+   "sounds": [
+    "a",
+    "b",
+    "d",
+    "e",
+    "g",
+    "k",
+    "l",
+    "m",
+    "r",
+    "s",
+    "s3clusters"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🍳",
+   "sentence": "I like scrambled egg on toast.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0516",
+   "text": "screwdriver",
+   "article": "a",
+   "ipa": "skruːdraɪvə",
+   "targets": [
+    "d:medial",
+    "r:medial",
+    "v:medial",
+    "s3clusters:initial",
+    "oo:medial"
+   ],
+   "sounds": [
+    "d",
+    "igh",
+    "k",
+    "oo",
+    "r",
+    "s",
+    "s3clusters",
+    "v"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🪛",
+   "sentence": "Dad turns the screw with a screwdriver.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0517",
+   "text": "streamer",
+   "article": "a",
+   "ipa": "striːmə",
+   "targets": [
+    "m:medial",
+    "s3clusters:initial",
+    "ee:medial"
+   ],
+   "sounds": [
+    "ee",
+    "m",
+    "r",
+    "s",
+    "s3clusters",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🎉",
+   "sentence": "We hung a streamer at the party.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0518",
+   "text": "iguana",
+   "article": "an",
+   "ipa": "ɪɡwɑːnə",
+   "targets": [
+    "g:medial",
+    "w:medial",
+    "n:medial",
+    "i:initial"
+   ],
+   "sounds": [
+    "ar",
+    "g",
+    "i",
+    "n",
+    "w"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🦎",
+   "sentence": "The iguana sits on a warm rock.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0519",
+   "text": "inflatable",
+   "article": "an",
+   "ipa": "ɪnfleɪtəbəl",
+   "targets": [
+    "l:final",
+    "n:medial",
+    "f:medial",
+    "l:medial",
+    "t:medial",
+    "b:medial",
+    "i:initial"
+   ],
+   "sounds": [
+    "ay",
+    "b",
+    "f",
+    "i",
+    "l",
+    "n",
+    "t"
+   ],
+   "syllables": 4,
+   "ageBand": "6-8",
+   "category": "toys",
+   "image": "🛟",
+   "sentence": "The inflatable crocodile floats in the pool.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0520",
+   "text": "invitation",
+   "article": "an",
+   "ipa": "ɪnvɪteɪʃən",
+   "targets": [
+    "n:final",
+    "n:medial",
+    "v:medial",
+    "t:medial",
+    "sh:medial",
+    "i:initial"
+   ],
+   "sounds": [
+    "ay",
+    "i",
+    "n",
+    "sh",
+    "t",
+    "v"
+   ],
+   "syllables": 4,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "💌",
+   "sentence": "I got an invitation to a party.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0521",
+   "text": "inchworm",
+   "article": "an",
+   "ipa": "ɪntʃwɜːm",
+   "targets": [
+    "m:final",
+    "n:medial",
+    "ch:medial",
+    "w:medial",
+    "i:initial"
+   ],
+   "sounds": [
+    "ch",
+    "er",
+    "i",
+    "m",
+    "n",
+    "w"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐛",
+   "sentence": "The inchworm crawls up the leaf.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0522",
+   "text": "inventor",
+   "article": "an",
+   "ipa": "ɪnventə",
+   "targets": [
+    "n:medial",
+    "v:medial",
+    "t:medial",
+    "i:initial"
+   ],
+   "sounds": [
+    "e",
+    "i",
+    "n",
+    "t",
+    "v"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "🧑‍🔬",
+   "sentence": "The inventor built a robot.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0523",
+   "text": "eleven",
+   "article": "none",
+   "ipa": "ɪlevən",
+   "targets": [
+    "n:final",
+    "l:medial",
+    "v:medial",
+    "i:initial"
+   ],
+   "sounds": [
+    "e",
+    "i",
+    "l",
+    "n",
+    "v"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "school",
+   "image": "🔢",
+   "sentence": "My brother is eleven.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0524",
+   "text": "elastic band",
+   "article": "an",
+   "ipa": "ɪlæstɪk bænd",
+   "targets": [
+    "l:medial",
+    "s:medial",
+    "t:medial",
+    "k:medial",
+    "b:medial",
+    "finalclusters:final",
+    "i:initial"
+   ],
+   "sounds": [
+    "a",
+    "b",
+    "d",
+    "finalclusters",
+    "i",
+    "k",
+    "l",
+    "n",
+    "s",
+    "t"
+   ],
+   "syllables": 4,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🪢",
+   "sentence": "Put an elastic band round the cards.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0525",
+   "text": "electric guitar",
+   "article": "an",
+   "ipa": "ɪlektrɪk ɡɪtɑː",
+   "targets": [
+    "l:medial",
+    "k:medial",
+    "t:medial",
+    "r:medial",
+    "g:medial",
+    "i:initial",
+    "ar:final"
+   ],
+   "sounds": [
+    "ar",
+    "e",
+    "g",
+    "i",
+    "k",
+    "l",
+    "r",
+    "t"
+   ],
+   "syllables": 5,
+   "ageBand": "6-8",
+   "category": "music",
+   "image": "🎸",
+   "sentence": "My uncle plays the electric guitar.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0526",
+   "text": "eclipse",
+   "article": "an",
+   "ipa": "ɪklɪps",
+   "targets": [
+    "k:medial",
+    "l:medial",
+    "finalclusters:final",
+    "i:initial"
+   ],
+   "sounds": [
+    "finalclusters",
+    "i",
+    "k",
+    "l",
+    "p",
+    "s"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🌒",
+   "sentence": "We saw an eclipse of the sun.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0527",
+   "text": "indigo",
+   "article": "none",
+   "ipa": "ɪndɪɡəʊ",
+   "targets": [
+    "n:medial",
+    "d:medial",
+    "g:medial",
+    "i:initial",
+    "oa:final"
+   ],
+   "sounds": [
+    "d",
+    "g",
+    "i",
+    "n",
+    "oa"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🟣",
+   "sentence": "Indigo is a deep blue colour.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0528",
+   "text": "imp",
+   "article": "an",
+   "ipa": "ɪmp",
+   "targets": [
+    "finalclusters:final",
+    "i:initial"
+   ],
+   "sounds": [
+    "finalclusters",
+    "i",
+    "m",
+    "p"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "fantasy",
+   "image": "😈",
+   "sentence": "The imp played a trick on the king.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0529",
+   "text": "inhaler",
+   "article": "an",
+   "ipa": "ɪnheɪlə",
+   "targets": [
+    "n:medial",
+    "h:medial",
+    "l:medial",
+    "i:initial"
+   ],
+   "sounds": [
+    "ay",
+    "h",
+    "i",
+    "l",
+    "n"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "💨",
+   "sentence": "I use my inhaler when I cough.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0530",
+   "text": "elbow",
+   "article": "an",
+   "ipa": "elbəʊ",
+   "targets": [
+    "l:medial",
+    "b:medial",
+    "e:initial",
+    "oa:final"
+   ],
+   "sounds": [
+    "b",
+    "e",
+    "l",
+    "oa"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "body",
+   "image": "💪",
+   "sentence": "I bumped my elbow on the door.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0531",
+   "text": "elf",
+   "article": "an",
+   "ipa": "elf",
+   "targets": [
+    "finalclusters:final",
+    "e:initial"
+   ],
+   "sounds": [
+    "e",
+    "f",
+    "finalclusters",
+    "l"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "fantasy",
+   "image": "🧝",
+   "sentence": "The elf has pointy ears.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0532",
+   "text": "envelope",
+   "article": "an",
+   "ipa": "envələʊp",
+   "targets": [
+    "p:final",
+    "n:medial",
+    "v:medial",
+    "l:medial",
+    "e:initial"
+   ],
+   "sounds": [
+    "e",
+    "l",
+    "n",
+    "oa",
+    "p",
+    "v"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "✉️",
+   "sentence": "Put the letter in the envelope.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0533",
+   "text": "exit",
+   "article": "an",
+   "ipa": "eksɪt",
+   "targets": [
+    "t:final",
+    "k:medial",
+    "s:medial",
+    "e:initial"
+   ],
+   "sounds": [
+    "e",
+    "i",
+    "k",
+    "s",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🚪",
+   "sentence": "Follow the signs to the exit.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0534",
+   "text": "egg cup",
+   "article": "an",
+   "ipa": "eɡkʌp",
+   "targets": [
+    "p:final",
+    "g:medial",
+    "k:medial",
+    "e:initial"
+   ],
+   "sounds": [
+    "e",
+    "g",
+    "k",
+    "p",
+    "u"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🥚",
+   "sentence": "My egg sits in an egg cup.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0535",
+   "text": "elk",
+   "article": "an",
+   "ipa": "elk",
+   "targets": [
+    "finalclusters:final",
+    "e:initial"
+   ],
+   "sounds": [
+    "e",
+    "finalclusters",
+    "k",
+    "l"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🫎",
+   "sentence": "The elk has big antlers.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0536",
+   "text": "emerald",
+   "article": "an",
+   "ipa": "emərəld",
+   "targets": [
+    "m:medial",
+    "r:medial",
+    "finalclusters:final",
+    "e:initial"
+   ],
+   "sounds": [
+    "d",
+    "e",
+    "finalclusters",
+    "l",
+    "m",
+    "r"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "💚",
+   "sentence": "The crown has a green emerald.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0537",
+   "text": "escalator",
+   "article": "an",
+   "ipa": "eskəleɪtə",
+   "targets": [
+    "s:medial",
+    "k:medial",
+    "l:medial",
+    "t:medial",
+    "e:initial"
+   ],
+   "sounds": [
+    "ay",
+    "e",
+    "k",
+    "l",
+    "s",
+    "t"
+   ],
+   "syllables": 4,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🛗",
+   "sentence": "We rode the escalator in the shop.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0538",
+   "text": "X-ray",
+   "article": "an",
+   "ipa": "eksreɪ",
+   "targets": [
+    "k:medial",
+    "s:medial",
+    "r:medial",
+    "e:initial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ay",
+    "e",
+    "k",
+    "r",
+    "s"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "body",
+   "image": "🩻",
+   "sentence": "The X-ray shows my bones.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0539",
+   "text": "exercise",
+   "article": "some",
+   "ipa": "eksəsaɪz",
+   "targets": [
+    "z:final",
+    "k:medial",
+    "s:medial",
+    "e:initial"
+   ],
+   "sounds": [
+    "e",
+    "igh",
+    "k",
+    "s",
+    "z"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "sport",
+   "image": "🏋️",
+   "sentence": "We do exercise every morning.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0540",
+   "text": "egg timer",
+   "article": "an",
+   "ipa": "eɡ taɪmə",
+   "targets": [
+    "g:medial",
+    "t:medial",
+    "m:medial",
+    "e:initial"
+   ],
+   "sounds": [
+    "e",
+    "g",
+    "igh",
+    "m",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "⏳",
+   "sentence": "Turn over the egg timer.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0541",
+   "text": "excavator",
+   "article": "an",
+   "ipa": "ekskəveɪtə",
+   "targets": [
+    "k:medial",
+    "s:medial",
+    "v:medial",
+    "t:medial",
+    "e:initial"
+   ],
+   "sounds": [
+    "ay",
+    "e",
+    "k",
+    "s",
+    "t",
+    "v"
+   ],
+   "syllables": 4,
+   "ageBand": "6-8",
+   "category": "vehicles",
+   "image": "🚜",
+   "sentence": "The excavator digs a big hole.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0542",
+   "text": "ambulance",
+   "article": "an",
+   "ipa": "æmbjələns",
+   "targets": [
+    "m:medial",
+    "b:medial",
+    "y:medial",
+    "l:medial",
+    "finalclusters:final",
+    "a:initial"
+   ],
+   "sounds": [
+    "a",
+    "b",
+    "finalclusters",
+    "l",
+    "m",
+    "n",
+    "s",
+    "y"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "vehicles",
+   "image": "🚑",
+   "sentence": "The ambulance has flashing lights.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0543",
+   "text": "animal",
+   "article": "an",
+   "ipa": "ænɪməl",
+   "targets": [
+    "l:final",
+    "n:medial",
+    "m:medial",
+    "a:initial"
+   ],
+   "sounds": [
+    "a",
+    "i",
+    "l",
+    "m",
+    "n"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐾",
+   "sentence": "What is your favourite animal?",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0544",
+   "text": "actor",
+   "article": "an",
+   "ipa": "æktə",
+   "targets": [
+    "k:medial",
+    "t:medial",
+    "a:initial"
+   ],
+   "sounds": [
+    "a",
+    "k",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "🎭",
+   "sentence": "The actor is on the stage.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0545",
+   "text": "axe",
+   "article": "an",
+   "ipa": "æks",
+   "targets": [
+    "finalclusters:final",
+    "a:initial"
+   ],
+   "sounds": [
+    "a",
+    "finalclusters",
+    "k",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🪓",
+   "sentence": "The woodcutter chops logs with an axe.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0546",
+   "text": "acrobat",
+   "article": "an",
+   "ipa": "ækrəbæt",
+   "targets": [
+    "t:final",
+    "k:medial",
+    "r:medial",
+    "b:medial",
+    "a:initial"
+   ],
+   "sounds": [
+    "a",
+    "b",
+    "k",
+    "r",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "🤸",
+   "sentence": "The acrobat does a flip in the air.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0547",
+   "text": "anchor",
+   "article": "an",
+   "ipa": "æŋkə",
+   "targets": [
+    "ng:medial",
+    "k:medial",
+    "a:initial"
+   ],
+   "sounds": [
+    "a",
+    "k",
+    "ng"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "⚓",
+   "sentence": "The ship drops its anchor.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0548",
+   "text": "alphabet",
+   "article": "none",
+   "ipa": "ælfəbet",
+   "targets": [
+    "t:final",
+    "l:medial",
+    "f:medial",
+    "b:medial",
+    "a:initial"
+   ],
+   "sounds": [
+    "a",
+    "b",
+    "e",
+    "f",
+    "l",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "🔤",
+   "sentence": "Can you sing the alphabet?",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0549",
+   "text": "ankle",
+   "article": "an",
+   "ipa": "æŋkəl",
+   "targets": [
+    "l:final",
+    "ng:medial",
+    "k:medial",
+    "a:initial"
+   ],
+   "sounds": [
+    "a",
+    "k",
+    "l",
+    "ng"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "body",
+   "image": "🦶",
+   "sentence": "I hurt my ankle when I fell.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0550",
+   "text": "apple pie",
+   "article": "some",
+   "ipa": "æpəl paɪ",
+   "targets": [
+    "p:medial",
+    "l:medial",
+    "a:initial",
+    "igh:final"
+   ],
+   "sounds": [
+    "a",
+    "igh",
+    "l",
+    "p"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🥧",
+   "sentence": "We had apple pie for pudding.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0551",
+   "text": "oven",
+   "article": "an",
+   "ipa": "ʌvən",
+   "targets": [
+    "n:final",
+    "v:medial",
+    "u:initial"
+   ],
+   "sounds": [
+    "n",
+    "u",
+    "v"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "♨️",
+   "sentence": "The cake is in the oven.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0552",
+   "text": "upstairs",
+   "article": "none",
+   "ipa": "ʌpsteəz",
+   "targets": [
+    "z:final",
+    "p:medial",
+    "s:medial",
+    "t:medial",
+    "u:initial"
+   ],
+   "sounds": [
+    "air",
+    "p",
+    "s",
+    "t",
+    "u",
+    "z"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🪜",
+   "sentence": "My bedroom is upstairs.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0553",
+   "text": "underwear",
+   "article": "some",
+   "ipa": "ʌndəweə",
+   "targets": [
+    "n:medial",
+    "d:medial",
+    "w:medial",
+    "u:initial",
+    "air:final"
+   ],
+   "sounds": [
+    "air",
+    "d",
+    "n",
+    "u",
+    "w"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "clothes",
+   "image": "🩲",
+   "sentence": "Put on clean underwear.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0554",
+   "text": "umpire",
+   "article": "an",
+   "ipa": "ʌmpaɪə",
+   "targets": [
+    "m:medial",
+    "p:medial",
+    "u:initial",
+    "igh:final"
+   ],
+   "sounds": [
+    "igh",
+    "m",
+    "p",
+    "u"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "sport",
+   "image": "🎾",
+   "sentence": "The umpire says the ball was out.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0555",
+   "text": "underground",
+   "article": "none",
+   "ipa": "ʌndəɡraʊnd",
+   "targets": [
+    "n:medial",
+    "d:medial",
+    "g:medial",
+    "r:medial",
+    "finalclusters:final",
+    "u:initial"
+   ],
+   "sounds": [
+    "d",
+    "finalclusters",
+    "g",
+    "n",
+    "ow",
+    "r",
+    "u"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "vehicles",
+   "image": "🚇",
+   "sentence": "We took the underground into town.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0556",
+   "text": "oven glove",
+   "article": "an",
+   "ipa": "ʌvən ɡlʌv",
+   "targets": [
+    "v:final",
+    "v:medial",
+    "n:medial",
+    "g:medial",
+    "l:medial",
+    "u:initial"
+   ],
+   "sounds": [
+    "g",
+    "l",
+    "n",
+    "u",
+    "v"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🧤",
+   "sentence": "Use an oven glove for hot trays.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0557",
+   "text": "onion rings",
+   "article": "some",
+   "ipa": "ʌnjən rɪŋz",
+   "targets": [
+    "n:medial",
+    "y:medial",
+    "r:medial",
+    "finalclusters:final",
+    "u:initial"
+   ],
+   "sounds": [
+    "finalclusters",
+    "i",
+    "n",
+    "ng",
+    "r",
+    "u",
+    "y",
+    "z"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🧅",
+   "sentence": "I had onion rings with my tea.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0558",
+   "text": "ugly duckling",
+   "article": "none",
+   "ipa": "ʌɡli dʌklɪŋ",
+   "targets": [
+    "ng:final",
+    "g:medial",
+    "l:medial",
+    "d:medial",
+    "k:medial",
+    "u:initial"
+   ],
+   "sounds": [
+    "d",
+    "ee",
+    "g",
+    "i",
+    "k",
+    "l",
+    "ng",
+    "u"
+   ],
+   "syllables": 4,
+   "ageBand": "6-8",
+   "category": "fantasy",
+   "image": "🦆",
+   "sentence": "The ugly duckling grew into a swan.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0559",
+   "text": "art",
+   "article": "none",
+   "ipa": "ɑːt",
+   "targets": [
+    "t:final",
+    "ar:initial"
+   ],
+   "sounds": [
+    "ar",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "🎨",
+   "sentence": "We paint pictures in art.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0560",
+   "text": "arch",
+   "article": "an",
+   "ipa": "ɑːtʃ",
+   "targets": [
+    "ch:final",
+    "ar:initial"
+   ],
+   "sounds": [
+    "ar",
+    "ch"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🌉",
+   "sentence": "We walked under a stone arch.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0561",
+   "text": "archery",
+   "article": "none",
+   "ipa": "ɑːtʃəri",
+   "targets": [
+    "ch:medial",
+    "r:medial",
+    "ar:initial",
+    "ee:final"
+   ],
+   "sounds": [
+    "ar",
+    "ch",
+    "ee",
+    "r"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "sport",
+   "image": "🏹",
+   "sentence": "I hit the target in archery.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0562",
+   "text": "ark",
+   "article": "an",
+   "ipa": "ɑːk",
+   "targets": [
+    "k:final",
+    "ar:initial"
+   ],
+   "sounds": [
+    "ar",
+    "k"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🚢",
+   "sentence": "The animals went into the ark two by two.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0563",
+   "text": "Arctic",
+   "article": "none",
+   "ipa": "ɑːktɪk",
+   "targets": [
+    "k:final",
+    "k:medial",
+    "t:medial",
+    "ar:initial"
+   ],
+   "sounds": [
+    "ar",
+    "i",
+    "k",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🧊",
+   "sentence": "Polar bears live in the Arctic.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0564",
+   "text": "armadillo",
+   "article": "an",
+   "ipa": "ɑːmədɪləʊ",
+   "targets": [
+    "m:medial",
+    "d:medial",
+    "l:medial",
+    "ar:initial",
+    "oa:final"
+   ],
+   "sounds": [
+    "ar",
+    "d",
+    "i",
+    "l",
+    "m",
+    "oa"
+   ],
+   "syllables": 4,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🦔",
+   "sentence": "The armadillo rolls into a ball.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0565",
+   "text": "artichoke",
+   "article": "an",
+   "ipa": "ɑːtɪtʃəʊk",
+   "targets": [
+    "k:final",
+    "t:medial",
+    "ch:medial",
+    "ar:initial"
+   ],
+   "sounds": [
+    "ar",
+    "ch",
+    "i",
+    "k",
+    "oa",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🥬",
+   "sentence": "An artichoke looks like a green flower.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0566",
+   "text": "aunt",
+   "article": "an",
+   "ipa": "ɑːnt",
+   "targets": [
+    "finalclusters:final",
+    "ar:initial"
+   ],
+   "sounds": [
+    "ar",
+    "finalclusters",
+    "n",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "👩",
+   "sentence": "My aunt reads me a story.",
+   "accentFlag": "some accents say aunt like ant",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0567",
+   "text": "armband",
+   "article": "an",
+   "ipa": "ɑːmbænd",
+   "targets": [
+    "m:medial",
+    "b:medial",
+    "finalclusters:final",
+    "ar:initial"
+   ],
+   "sounds": [
+    "a",
+    "ar",
+    "b",
+    "d",
+    "finalclusters",
+    "m",
+    "n"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "sport",
+   "image": "🏊",
+   "sentence": "I wear an armband in the pool.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0568",
+   "text": "almond",
+   "article": "an",
+   "ipa": "ɑːmənd",
+   "targets": [
+    "m:medial",
+    "finalclusters:final",
+    "ar:initial"
+   ],
+   "sounds": [
+    "ar",
+    "d",
+    "finalclusters",
+    "m",
+    "n"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🌰",
+   "sentence": "An almond is a kind of nut.",
+   "accentFlag": "some accents say al-mond",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0569",
+   "text": "arcade",
+   "article": "an",
+   "ipa": "ɑːkeɪd",
+   "targets": [
+    "d:final",
+    "k:medial",
+    "ar:initial"
+   ],
+   "sounds": [
+    "ar",
+    "ay",
+    "d",
+    "k"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🕹️",
+   "sentence": "We played games at the arcade.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0570",
+   "text": "archway",
+   "article": "an",
+   "ipa": "ɑːtʃweɪ",
+   "targets": [
+    "ch:medial",
+    "w:medial",
+    "ar:initial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ar",
+    "ay",
+    "ch",
+    "w"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🏛️",
+   "sentence": "The cat sat in the archway.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0571",
+   "text": "spa",
+   "article": "a",
+   "ipa": "spɑː",
+   "targets": [
+    "sclusters:initial",
+    "ar:final"
+   ],
+   "sounds": [
+    "ar",
+    "p",
+    "s",
+    "sclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🧖",
+   "sentence": "Mum relaxed at the spa.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0572",
+   "text": "scar",
+   "article": "a",
+   "ipa": "skɑː",
+   "targets": [
+    "sclusters:initial",
+    "ar:final"
+   ],
+   "sounds": [
+    "ar",
+    "k",
+    "s",
+    "sclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "body",
+   "image": "🩹",
+   "sentence": "I have a scar on my knee.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0573",
+   "text": "chocolate bar",
+   "article": "a",
+   "ipa": "tʃɒklət bɑː",
+   "targets": [
+    "ch:initial",
+    "k:medial",
+    "l:medial",
+    "t:medial",
+    "b:medial",
+    "o:medial",
+    "ar:final"
+   ],
+   "sounds": [
+    "ar",
+    "b",
+    "ch",
+    "k",
+    "l",
+    "o",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍫",
+   "sentence": "I shared my chocolate bar.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0574",
+   "text": "grandpa",
+   "article": "none",
+   "ipa": "ɡrænpɑː",
+   "targets": [
+    "n:medial",
+    "p:medial",
+    "rclusters:initial",
+    "a:medial",
+    "ar:final"
+   ],
+   "sounds": [
+    "a",
+    "ar",
+    "g",
+    "n",
+    "p",
+    "r",
+    "rclusters"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "👴",
+   "sentence": "Grandpa has a white beard.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0575",
+   "text": "police car",
+   "article": "a",
+   "ipa": "pəliːs kɑː",
+   "targets": [
+    "p:initial",
+    "l:medial",
+    "s:medial",
+    "k:medial",
+    "ee:medial",
+    "ar:final"
+   ],
+   "sounds": [
+    "ar",
+    "ee",
+    "k",
+    "l",
+    "p",
+    "s"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "vehicles",
+   "image": "🚓",
+   "sentence": "The police car has a loud siren.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0576",
+   "text": "jam jar",
+   "article": "a",
+   "ipa": "dʒæm dʒɑː",
+   "targets": [
+    "j:initial",
+    "m:medial",
+    "j:medial",
+    "a:medial",
+    "ar:final"
+   ],
+   "sounds": [
+    "a",
+    "ar",
+    "j",
+    "m"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🫙",
+   "sentence": "We keep buttons in a jam jar.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0577",
+   "text": "pop star",
+   "article": "a",
+   "ipa": "pɒp stɑː",
+   "targets": [
+    "p:initial",
+    "p:medial",
+    "s:medial",
+    "t:medial",
+    "o:medial",
+    "ar:final"
+   ],
+   "sounds": [
+    "ar",
+    "o",
+    "p",
+    "s",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "🎤",
+   "sentence": "The pop star sings on stage.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0578",
+   "text": "cable car",
+   "article": "a",
+   "ipa": "keɪbəl kɑː",
+   "targets": [
+    "k:initial",
+    "b:medial",
+    "l:medial",
+    "k:medial",
+    "ay:medial",
+    "ar:final"
+   ],
+   "sounds": [
+    "ar",
+    "ay",
+    "b",
+    "k",
+    "l"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "vehicles",
+   "image": "🚡",
+   "sentence": "The cable car goes up the mountain.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0579",
+   "text": "ox",
+   "article": "an",
+   "ipa": "ɒks",
+   "targets": [
+    "finalclusters:final",
+    "o:initial"
+   ],
+   "sounds": [
+    "finalclusters",
+    "k",
+    "o",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐂",
+   "sentence": "The ox pulls the cart.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0580",
+   "text": "optician",
+   "article": "an",
+   "ipa": "ɒptɪʃən",
+   "targets": [
+    "n:final",
+    "p:medial",
+    "t:medial",
+    "sh:medial",
+    "o:initial"
+   ],
+   "sounds": [
+    "i",
+    "n",
+    "o",
+    "p",
+    "sh",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "👓",
+   "sentence": "The optician checks my eyes.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0581",
+   "text": "octagon",
+   "article": "an",
+   "ipa": "ɒktəɡən",
+   "targets": [
+    "n:final",
+    "k:medial",
+    "t:medial",
+    "g:medial",
+    "o:initial"
+   ],
+   "sounds": [
+    "g",
+    "k",
+    "n",
+    "o",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "shapes",
+   "image": "🛑",
+   "sentence": "An octagon has eight sides.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0582",
+   "text": "obstacle course",
+   "article": "an",
+   "ipa": "ɒbstəkəl kɔːs",
+   "targets": [
+    "s:final",
+    "b:medial",
+    "s:medial",
+    "t:medial",
+    "k:medial",
+    "l:medial",
+    "o:initial"
+   ],
+   "sounds": [
+    "b",
+    "k",
+    "l",
+    "o",
+    "or",
+    "s",
+    "t"
+   ],
+   "syllables": 4,
+   "ageBand": "6-8",
+   "category": "sport",
+   "image": "🏃",
+   "sentence": "We ran round the obstacle course.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0583",
+   "text": "osprey",
+   "article": "an",
+   "ipa": "ɒspri",
+   "targets": [
+    "s:medial",
+    "p:medial",
+    "r:medial",
+    "o:initial",
+    "ee:final"
+   ],
+   "sounds": [
+    "ee",
+    "o",
+    "p",
+    "r",
+    "s"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🦅",
+   "sentence": "The osprey catches a fish.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0584",
+   "text": "opera",
+   "article": "an",
+   "ipa": "ɒpərə",
+   "targets": [
+    "p:medial",
+    "r:medial",
+    "o:initial"
+   ],
+   "sounds": [
+    "o",
+    "p",
+    "r"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "music",
+   "image": "🎭",
+   "sentence": "The lady sings at the opera.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0585",
+   "text": "orca",
+   "article": "an",
+   "ipa": "ɔːkə",
+   "targets": [
+    "k:medial",
+    "or:initial"
+   ],
+   "sounds": [
+    "k",
+    "or"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐋",
+   "sentence": "The orca leaps out of the sea.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0586",
+   "text": "oar",
+   "article": "an",
+   "ipa": "ɔː",
+   "targets": [
+    "or:initial"
+   ],
+   "sounds": [
+    "or"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "🚣",
+   "sentence": "Row the boat with an oar.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0587",
+   "text": "orbit",
+   "article": "an",
+   "ipa": "ɔːbɪt",
+   "targets": [
+    "t:final",
+    "b:medial",
+    "or:initial"
+   ],
+   "sounds": [
+    "b",
+    "i",
+    "or",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🛰️",
+   "sentence": "The moon is in orbit round the earth.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0588",
+   "text": "orchestra",
+   "article": "an",
+   "ipa": "ɔːkɪstrə",
+   "targets": [
+    "k:medial",
+    "s:medial",
+    "t:medial",
+    "r:medial",
+    "or:initial"
+   ],
+   "sounds": [
+    "i",
+    "k",
+    "or",
+    "r",
+    "s",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "music",
+   "image": "🎻",
+   "sentence": "The orchestra plays on the stage.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0589",
+   "text": "audience",
+   "article": "an",
+   "ipa": "ɔːdiəns",
+   "targets": [
+    "d:medial",
+    "finalclusters:final",
+    "or:initial"
+   ],
+   "sounds": [
+    "d",
+    "ee",
+    "finalclusters",
+    "n",
+    "or",
+    "s"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "👏",
+   "sentence": "The audience claps at the end.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0590",
+   "text": "autograph",
+   "article": "an",
+   "ipa": "ɔːtəɡrɑːf",
+   "targets": [
+    "f:final",
+    "t:medial",
+    "g:medial",
+    "r:medial",
+    "or:initial"
+   ],
+   "sounds": [
+    "ar",
+    "f",
+    "g",
+    "or",
+    "r",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "✍️",
+   "sentence": "The footballer wrote his autograph for me.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0591",
+   "text": "organ",
+   "article": "an",
+   "ipa": "ɔːɡən",
+   "targets": [
+    "n:final",
+    "g:medial",
+    "or:initial"
+   ],
+   "sounds": [
+    "g",
+    "n",
+    "or"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "music",
+   "image": "🎹",
+   "sentence": "Grandpa plays the organ at church.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0592",
+   "text": "ornament",
+   "article": "an",
+   "ipa": "ɔːnəmənt",
+   "targets": [
+    "n:medial",
+    "m:medial",
+    "finalclusters:final",
+    "or:initial"
+   ],
+   "sounds": [
+    "finalclusters",
+    "m",
+    "n",
+    "or",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "🎄",
+   "sentence": "Hang an ornament on the tree.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0593",
+   "text": "orchid",
+   "article": "an",
+   "ipa": "ɔːkɪd",
+   "targets": [
+    "d:final",
+    "k:medial",
+    "or:initial"
+   ],
+   "sounds": [
+    "d",
+    "i",
+    "k",
+    "or"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🌸",
+   "sentence": "The orchid has purple petals.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0594",
+   "text": "orang-utan",
+   "article": "an",
+   "ipa": "ɔːræŋuːtæn",
+   "targets": [
+    "n:final",
+    "r:medial",
+    "ng:medial",
+    "t:medial",
+    "or:initial"
+   ],
+   "sounds": [
+    "a",
+    "n",
+    "ng",
+    "oo",
+    "or",
+    "r",
+    "t"
+   ],
+   "syllables": 4,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🦧",
+   "sentence": "The orang-utan swings through the trees.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0595",
+   "text": "storm",
+   "article": "a",
+   "ipa": "stɔːm",
+   "targets": [
+    "sclusters:initial",
+    "m:final",
+    "or:medial"
+   ],
+   "sounds": [
+    "m",
+    "or",
+    "s",
+    "sclusters",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "⛈️",
+   "sentence": "The storm made the lights go out.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0596",
+   "text": "sword",
+   "article": "a",
+   "ipa": "sɔːd",
+   "targets": [
+    "s:initial",
+    "d:final",
+    "or:medial"
+   ],
+   "sounds": [
+    "d",
+    "or",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "fantasy",
+   "image": "🗡️",
+   "sentence": "The knight has a shiny sword.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0597",
+   "text": "sauce",
+   "article": "some",
+   "ipa": "sɔːs",
+   "targets": [
+    "s:initial",
+    "s:final",
+    "or:medial"
+   ],
+   "sounds": [
+    "or",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🥫",
+   "sentence": "I like tomato sauce on chips.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0598",
+   "text": "fort",
+   "article": "a",
+   "ipa": "fɔːt",
+   "targets": [
+    "f:initial",
+    "t:final",
+    "or:medial"
+   ],
+   "sounds": [
+    "f",
+    "or",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "toys",
+   "image": "🏰",
+   "sentence": "We built a fort out of cushions.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0599",
+   "text": "four",
+   "article": "none",
+   "ipa": "fɔː",
+   "targets": [
+    "f:initial",
+    "or:final"
+   ],
+   "sounds": [
+    "f",
+    "or"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "🔢",
+   "sentence": "I am four years old.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0600",
+   "text": "paw",
+   "article": "a",
+   "ipa": "pɔː",
+   "targets": [
+    "p:initial",
+    "or:final"
+   ],
+   "sounds": [
+    "or",
+    "p"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐾",
+   "sentence": "The puppy hurt its paw.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0601",
+   "text": "claw",
+   "article": "a",
+   "ipa": "klɔː",
+   "targets": [
+    "lclusters:initial",
+    "or:final"
+   ],
+   "sounds": [
+    "k",
+    "l",
+    "lclusters",
+    "or"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🦀",
+   "sentence": "The crab pinches with its claw.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0602",
+   "text": "shore",
+   "article": "none",
+   "ipa": "ʃɔː",
+   "targets": [
+    "sh:initial",
+    "or:final"
+   ],
+   "sounds": [
+    "or",
+    "sh"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🏖️",
+   "sentence": "Shells wash up on the shore.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0603",
+   "text": "jaw",
+   "article": "a",
+   "ipa": "dʒɔː",
+   "targets": [
+    "j:initial",
+    "or:final"
+   ],
+   "sounds": [
+    "j",
+    "or"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "body",
+   "image": "🦷",
+   "sentence": "The shark has a big jaw.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0604",
+   "text": "seesaw",
+   "article": "a",
+   "ipa": "siːsɔː",
+   "targets": [
+    "s:initial",
+    "s:medial",
+    "ee:medial",
+    "or:final"
+   ],
+   "sounds": [
+    "ee",
+    "or",
+    "s"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "toys",
+   "image": "🛝",
+   "sentence": "We go up and down on the seesaw.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0605",
+   "text": "drawer",
+   "article": "a",
+   "ipa": "drɔː",
+   "targets": [
+    "rclusters:initial",
+    "or:final"
+   ],
+   "sounds": [
+    "d",
+    "or",
+    "r",
+    "rclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🗄️",
+   "sentence": "My socks are in the drawer.",
+   "accentFlag": "some accents say draw-er with two beats",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0606",
+   "text": "apple core",
+   "article": "an",
+   "ipa": "æpəl kɔː",
+   "targets": [
+    "p:medial",
+    "l:medial",
+    "k:medial",
+    "a:initial",
+    "or:final"
+   ],
+   "sounds": [
+    "a",
+    "k",
+    "l",
+    "or",
+    "p"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍎",
+   "sentence": "Put the apple core in the bin.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0607",
+   "text": "macaw",
+   "article": "a",
+   "ipa": "məkɔː",
+   "targets": [
+    "m:initial",
+    "k:medial",
+    "or:final"
+   ],
+   "sounds": [
+    "k",
+    "m",
+    "or"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🦜",
+   "sentence": "The macaw has red and blue feathers.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0608",
+   "text": "boar",
+   "article": "a",
+   "ipa": "bɔː",
+   "targets": [
+    "b:initial",
+    "or:final"
+   ],
+   "sounds": [
+    "b",
+    "or"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐗",
+   "sentence": "The wild boar digs in the mud.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0609",
+   "text": "Labrador",
+   "article": "a",
+   "ipa": "læbrədɔː",
+   "targets": [
+    "l:initial",
+    "b:medial",
+    "r:medial",
+    "d:medial",
+    "a:medial",
+    "or:final"
+   ],
+   "sounds": [
+    "a",
+    "b",
+    "d",
+    "l",
+    "or",
+    "r"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐕",
+   "sentence": "Our Labrador loves to fetch sticks.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0610",
+   "text": "zoo",
+   "article": "a",
+   "ipa": "zuː",
+   "targets": [
+    "z:initial",
+    "oo:final"
+   ],
+   "sounds": [
+    "oo",
+    "z"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "places",
+   "image": "🦁",
+   "sentence": "We saw lions at the zoo.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0611",
+   "text": "glue",
+   "article": "some",
+   "ipa": "ɡluː",
+   "targets": [
+    "lclusters:initial",
+    "oo:final"
+   ],
+   "sounds": [
+    "g",
+    "l",
+    "lclusters",
+    "oo"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "🧴",
+   "sentence": "Stick the paper down with glue.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0612",
+   "text": "two",
+   "article": "none",
+   "ipa": "tuː",
+   "targets": [
+    "t:initial",
+    "oo:final"
+   ],
+   "sounds": [
+    "oo",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "🔢",
+   "sentence": "I have two hands.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0613",
+   "text": "bamboo",
+   "article": "some",
+   "ipa": "bæmbuː",
+   "targets": [
+    "b:initial",
+    "m:medial",
+    "b:medial",
+    "a:medial",
+    "oo:final"
+   ],
+   "sounds": [
+    "a",
+    "b",
+    "m",
+    "oo"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🎋",
+   "sentence": "The panda eats bamboo.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0614",
+   "text": "cockatoo",
+   "article": "a",
+   "ipa": "kɒkətuː",
+   "targets": [
+    "k:initial",
+    "k:medial",
+    "t:medial",
+    "o:medial",
+    "oo:final"
+   ],
+   "sounds": [
+    "k",
+    "o",
+    "oo",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🦜",
+   "sentence": "The cockatoo has a yellow crest.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0615",
+   "text": "emu",
+   "article": "an",
+   "ipa": "iːmjuː",
+   "targets": [
+    "m:medial",
+    "y:medial",
+    "ee:initial",
+    "oo:final"
+   ],
+   "sounds": [
+    "ee",
+    "m",
+    "oo",
+    "y"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐦",
+   "sentence": "The emu is a bird that cannot fly.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0616",
+   "text": "tutu",
+   "article": "a",
+   "ipa": "tuːtuː",
+   "targets": [
+    "t:initial",
+    "t:medial",
+    "oo:medial",
+    "oo:final"
+   ],
+   "sounds": [
+    "oo",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "clothes",
+   "image": "🩰",
+   "sentence": "She wears a pink tutu to dance.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0617",
+   "text": "cuckoo",
+   "article": "a",
+   "ipa": "kʊkuː",
+   "targets": [
+    "k:initial",
+    "k:medial",
+    "oo_short:medial",
+    "oo:final"
+   ],
+   "sounds": [
+    "k",
+    "oo",
+    "oo_short"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐦",
+   "sentence": "We heard a cuckoo in the wood.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0618",
+   "text": "cook",
+   "article": "a",
+   "ipa": "kʊk",
+   "targets": [
+    "k:initial",
+    "k:final",
+    "oo_short:medial"
+   ],
+   "sounds": [
+    "k",
+    "oo_short"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "🧑‍🍳",
+   "sentence": "The cook makes soup.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0619",
+   "text": "wool",
+   "article": "some",
+   "ipa": "wʊl",
+   "targets": [
+    "w:initial",
+    "l:final",
+    "oo_short:medial"
+   ],
+   "sounds": [
+    "l",
+    "oo_short",
+    "w"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "🧶",
+   "sentence": "Grandma knits with wool.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0620",
+   "text": "hood",
+   "article": "a",
+   "ipa": "hʊd",
+   "targets": [
+    "h:initial",
+    "d:final",
+    "oo_short:medial"
+   ],
+   "sounds": [
+    "d",
+    "h",
+    "oo_short"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "clothes",
+   "image": "🧥",
+   "sentence": "Put your hood up in the rain.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0621",
+   "text": "wolf",
+   "article": "a",
+   "ipa": "wʊlf",
+   "targets": [
+    "w:initial",
+    "finalclusters:final",
+    "oo_short:medial"
+   ],
+   "sounds": [
+    "f",
+    "finalclusters",
+    "l",
+    "oo_short",
+    "w"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐺",
+   "sentence": "The wolf howls at the moon.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0622",
+   "text": "woman",
+   "article": "a",
+   "ipa": "wʊmən",
+   "targets": [
+    "w:initial",
+    "n:final",
+    "m:medial",
+    "oo_short:medial"
+   ],
+   "sounds": [
+    "m",
+    "n",
+    "oo_short",
+    "w"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "👩",
+   "sentence": "The woman walks her dog.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0623",
+   "text": "bull",
+   "article": "a",
+   "ipa": "bʊl",
+   "targets": [
+    "b:initial",
+    "l:final",
+    "oo_short:medial"
+   ],
+   "sounds": [
+    "b",
+    "l",
+    "oo_short"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐂",
+   "sentence": "The bull lives on the farm.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0624",
+   "text": "woodpecker",
+   "article": "a",
+   "ipa": "wʊdpekə",
+   "targets": [
+    "w:initial",
+    "d:medial",
+    "p:medial",
+    "k:medial",
+    "oo_short:medial"
+   ],
+   "sounds": [
+    "d",
+    "e",
+    "k",
+    "oo_short",
+    "p",
+    "w"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐦",
+   "sentence": "The woodpecker taps on the tree.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0625",
+   "text": "skirt",
+   "article": "a",
+   "ipa": "skɜːt",
+   "targets": [
+    "sclusters:initial",
+    "t:final",
+    "er:medial"
+   ],
+   "sounds": [
+    "er",
+    "k",
+    "s",
+    "sclusters",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "clothes",
+   "image": "👗",
+   "sentence": "She wears a red skirt.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0626",
+   "text": "worm",
+   "article": "a",
+   "ipa": "wɜːm",
+   "targets": [
+    "w:initial",
+    "m:final",
+    "er:medial"
+   ],
+   "sounds": [
+    "er",
+    "m",
+    "w"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🪱",
+   "sentence": "The worm wriggles in the soil.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0627",
+   "text": "eight",
+   "article": "none",
+   "ipa": "eɪt",
+   "targets": [
+    "t:final",
+    "ay:initial"
+   ],
+   "sounds": [
+    "ay",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "🔢",
+   "sentence": "A spider has eight legs.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0628",
+   "text": "eighteen",
+   "article": "none",
+   "ipa": "eɪtiːn",
+   "targets": [
+    "n:final",
+    "t:medial",
+    "ay:initial"
+   ],
+   "sounds": [
+    "ay",
+    "ee",
+    "n",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "school",
+   "image": "🔢",
+   "sentence": "My cousin is eighteen.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0629",
+   "text": "eighty",
+   "article": "none",
+   "ipa": "eɪti",
+   "targets": [
+    "t:medial",
+    "ay:initial",
+    "ee:final"
+   ],
+   "sounds": [
+    "ay",
+    "ee",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "school",
+   "image": "🔢",
+   "sentence": "Great-grandma is eighty.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0630",
+   "text": "apricot",
+   "article": "an",
+   "ipa": "eɪprɪkɒt",
+   "targets": [
+    "t:final",
+    "p:medial",
+    "r:medial",
+    "k:medial",
+    "ay:initial"
+   ],
+   "sounds": [
+    "ay",
+    "i",
+    "k",
+    "o",
+    "p",
+    "r",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🍑",
+   "sentence": "An apricot is small and orange.",
+   "accentFlag": "some accents say ap-ricot",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0631",
+   "text": "apron",
+   "article": "an",
+   "ipa": "eɪprən",
+   "targets": [
+    "n:final",
+    "p:medial",
+    "r:medial",
+    "ay:initial"
+   ],
+   "sounds": [
+    "ay",
+    "n",
+    "p",
+    "r"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "clothes",
+   "image": "🥼",
+   "sentence": "Put on an apron to bake.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0632",
+   "text": "angelfish",
+   "article": "an",
+   "ipa": "eɪndʒəlfɪʃ",
+   "targets": [
+    "sh:final",
+    "n:medial",
+    "j:medial",
+    "l:medial",
+    "f:medial",
+    "ay:initial"
+   ],
+   "sounds": [
+    "ay",
+    "f",
+    "i",
+    "j",
+    "l",
+    "n",
+    "sh"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐠",
+   "sentence": "The angelfish swims in the tank.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0633",
+   "text": "aviary",
+   "article": "an",
+   "ipa": "eɪviəri",
+   "targets": [
+    "v:medial",
+    "r:medial",
+    "ay:initial",
+    "ee:final"
+   ],
+   "sounds": [
+    "ay",
+    "ee",
+    "r",
+    "v"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🐦",
+   "sentence": "The birds fly in the aviary.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0634",
+   "text": "tray",
+   "article": "a",
+   "ipa": "treɪ",
+   "targets": [
+    "rclusters:initial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ay",
+    "r",
+    "rclusters",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🍽️",
+   "sentence": "Carry the cups on a tray.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0635",
+   "text": "hay",
+   "article": "some",
+   "ipa": "heɪ",
+   "targets": [
+    "h:initial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ay",
+    "h"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🌾",
+   "sentence": "The horse eats hay.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0636",
+   "text": "clay",
+   "article": "some",
+   "ipa": "kleɪ",
+   "targets": [
+    "lclusters:initial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ay",
+    "k",
+    "l",
+    "lclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "🏺",
+   "sentence": "I made a pot out of clay.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0637",
+   "text": "sleigh",
+   "article": "a",
+   "ipa": "sleɪ",
+   "targets": [
+    "sclusters:initial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ay",
+    "l",
+    "s",
+    "sclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "vehicles",
+   "image": "🛷",
+   "sentence": "We ride in a sleigh in the snow.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0638",
+   "text": "café",
+   "article": "a",
+   "ipa": "kæfeɪ",
+   "targets": [
+    "k:initial",
+    "f:medial",
+    "a:medial",
+    "ay:final"
+   ],
+   "sounds": [
+    "a",
+    "ay",
+    "f",
+    "k"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "☕",
+   "sentence": "We had lunch at the café.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0639",
+   "text": "holiday",
+   "article": "a",
+   "ipa": "hɒlədeɪ",
+   "targets": [
+    "h:initial",
+    "l:medial",
+    "d:medial",
+    "o:medial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ay",
+    "d",
+    "h",
+    "l",
+    "o"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🏖️",
+   "sentence": "We go on holiday to the beach.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0640",
+   "text": "Monday",
+   "article": "none",
+   "ipa": "mʌndeɪ",
+   "targets": [
+    "m:initial",
+    "n:medial",
+    "d:medial",
+    "u:medial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ay",
+    "d",
+    "m",
+    "n",
+    "u"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "school",
+   "image": "📅",
+   "sentence": "We go swimming on Monday.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0641",
+   "text": "railway",
+   "article": "a",
+   "ipa": "reɪlweɪ",
+   "targets": [
+    "r:initial",
+    "l:medial",
+    "w:medial",
+    "ay:medial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ay",
+    "l",
+    "r",
+    "w"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🚂",
+   "sentence": "The train runs on the railway.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0642",
+   "text": "duvet",
+   "article": "a",
+   "ipa": "duːveɪ",
+   "targets": [
+    "d:initial",
+    "v:medial",
+    "oo:medial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ay",
+    "d",
+    "oo",
+    "v"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🛏️",
+   "sentence": "Snuggle under the duvet.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0643",
+   "text": "runway",
+   "article": "a",
+   "ipa": "rʌnweɪ",
+   "targets": [
+    "r:initial",
+    "n:medial",
+    "w:medial",
+    "u:medial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ay",
+    "n",
+    "r",
+    "u",
+    "w"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "✈️",
+   "sentence": "The plane lands on the runway.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0644",
+   "text": "stingray",
+   "article": "a",
+   "ipa": "stɪŋreɪ",
+   "targets": [
+    "sclusters:initial",
+    "ng:medial",
+    "r:medial",
+    "i:medial",
+    "ay:final"
+   ],
+   "sounds": [
+    "ay",
+    "i",
+    "ng",
+    "r",
+    "s",
+    "sclusters",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐟",
+   "sentence": "The stingray glides along the sand.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0645",
+   "text": "island",
+   "article": "an",
+   "ipa": "aɪlənd",
+   "targets": [
+    "l:medial",
+    "finalclusters:final",
+    "igh:initial"
+   ],
+   "sounds": [
+    "d",
+    "finalclusters",
+    "igh",
+    "l",
+    "n"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "places",
+   "image": "🏝️",
+   "sentence": "The pirates sail to an island.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0646",
+   "text": "iron",
+   "article": "an",
+   "ipa": "aɪən",
+   "targets": [
+    "n:final",
+    "igh:initial"
+   ],
+   "sounds": [
+    "igh",
+    "n"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "🧺",
+   "sentence": "Mum uses an iron on my shirt.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0647",
+   "text": "ivy",
+   "article": "some",
+   "ipa": "aɪvi",
+   "targets": [
+    "v:medial",
+    "igh:initial",
+    "ee:final"
+   ],
+   "sounds": [
+    "ee",
+    "igh",
+    "v"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🌿",
+   "sentence": "Ivy grows up the wall.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0648",
+   "text": "icicle",
+   "article": "an",
+   "ipa": "aɪsɪkəl",
+   "targets": [
+    "l:final",
+    "s:medial",
+    "k:medial",
+    "igh:initial"
+   ],
+   "sounds": [
+    "i",
+    "igh",
+    "k",
+    "l",
+    "s"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🧊",
+   "sentence": "An icicle hangs from the roof.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0649",
+   "text": "eyebrow",
+   "article": "an",
+   "ipa": "aɪbraʊ",
+   "targets": [
+    "b:medial",
+    "r:medial",
+    "igh:initial",
+    "ow:final"
+   ],
+   "sounds": [
+    "b",
+    "igh",
+    "ow",
+    "r"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "body",
+   "image": "🤨",
+   "sentence": "Can you lift one eyebrow?",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0650",
+   "text": "iceberg",
+   "article": "an",
+   "ipa": "aɪsbɜːɡ",
+   "targets": [
+    "g:final",
+    "s:medial",
+    "b:medial",
+    "igh:initial"
+   ],
+   "sounds": [
+    "b",
+    "er",
+    "g",
+    "igh",
+    "s"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🧊",
+   "sentence": "The ship sailed past an iceberg.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0651",
+   "text": "ice skates",
+   "article": "some",
+   "ipa": "aɪs skeɪts",
+   "targets": [
+    "s:medial",
+    "k:medial",
+    "finalclusters:final",
+    "igh:initial"
+   ],
+   "sounds": [
+    "ay",
+    "finalclusters",
+    "igh",
+    "k",
+    "s",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "sport",
+   "image": "⛸️",
+   "sentence": "I wear ice skates on the rink.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0652",
+   "text": "icing",
+   "article": "some",
+   "ipa": "aɪsɪŋ",
+   "targets": [
+    "ng:final",
+    "s:medial",
+    "igh:initial"
+   ],
+   "sounds": [
+    "i",
+    "igh",
+    "ng",
+    "s"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🧁",
+   "sentence": "The cake has pink icing.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0653",
+   "text": "eyelash",
+   "article": "an",
+   "ipa": "aɪlæʃ",
+   "targets": [
+    "sh:final",
+    "l:medial",
+    "igh:initial"
+   ],
+   "sounds": [
+    "a",
+    "igh",
+    "l",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "body",
+   "image": "👁️",
+   "sentence": "An eyelash fell on my cheek.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0654",
+   "text": "eyepatch",
+   "article": "an",
+   "ipa": "aɪpætʃ",
+   "targets": [
+    "ch:final",
+    "p:medial",
+    "igh:initial"
+   ],
+   "sounds": [
+    "a",
+    "ch",
+    "igh",
+    "p"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "clothes",
+   "image": "🏴‍☠️",
+   "sentence": "The pirate wears an eyepatch.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0655",
+   "text": "pie",
+   "article": "a",
+   "ipa": "paɪ",
+   "targets": [
+    "p:initial",
+    "igh:final"
+   ],
+   "sounds": [
+    "igh",
+    "p"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🥧",
+   "sentence": "We had pie for tea.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0656",
+   "text": "tie",
+   "article": "a",
+   "ipa": "taɪ",
+   "targets": [
+    "t:initial",
+    "igh:final"
+   ],
+   "sounds": [
+    "igh",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "clothes",
+   "image": "👔",
+   "sentence": "Dad wears a tie to work.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0657",
+   "text": "sky",
+   "article": "none",
+   "ipa": "skaɪ",
+   "targets": [
+    "sclusters:initial",
+    "igh:final"
+   ],
+   "sounds": [
+    "igh",
+    "k",
+    "s",
+    "sclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🌤️",
+   "sentence": "The sky is blue today.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0658",
+   "text": "dragonfly",
+   "article": "a",
+   "ipa": "dræɡənflaɪ",
+   "targets": [
+    "g:medial",
+    "n:medial",
+    "f:medial",
+    "l:medial",
+    "rclusters:initial",
+    "a:medial",
+    "igh:final"
+   ],
+   "sounds": [
+    "a",
+    "d",
+    "f",
+    "g",
+    "igh",
+    "l",
+    "n",
+    "r",
+    "rclusters"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🪰",
+   "sentence": "A dragonfly zips over the pond.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0659",
+   "text": "tyre",
+   "article": "a",
+   "ipa": "taɪə",
+   "targets": [
+    "t:initial",
+    "igh:final"
+   ],
+   "sounds": [
+    "igh",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "vehicles",
+   "image": "🛞",
+   "sentence": "The bike has a flat tyre.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0660",
+   "text": "magpie",
+   "article": "a",
+   "ipa": "mæɡpaɪ",
+   "targets": [
+    "m:initial",
+    "g:medial",
+    "p:medial",
+    "a:medial",
+    "igh:final"
+   ],
+   "sounds": [
+    "a",
+    "g",
+    "igh",
+    "m",
+    "p"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐦",
+   "sentence": "The magpie likes shiny things.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0661",
+   "text": "bonfire",
+   "article": "a",
+   "ipa": "bɒnfaɪə",
+   "targets": [
+    "b:initial",
+    "n:medial",
+    "f:medial",
+    "o:medial",
+    "igh:final"
+   ],
+   "sounds": [
+    "b",
+    "f",
+    "igh",
+    "n",
+    "o"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🔥",
+   "sentence": "We watched the bonfire on bonfire night.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0662",
+   "text": "campfire",
+   "article": "a",
+   "ipa": "kæmpfaɪə",
+   "targets": [
+    "k:initial",
+    "m:medial",
+    "p:medial",
+    "f:medial",
+    "a:medial",
+    "igh:final"
+   ],
+   "sounds": [
+    "a",
+    "f",
+    "igh",
+    "k",
+    "m",
+    "p"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🔥",
+   "sentence": "We toast marshmallows on the campfire.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0663",
+   "text": "hairdryer",
+   "article": "a",
+   "ipa": "heədraɪə",
+   "targets": [
+    "h:initial",
+    "d:medial",
+    "r:medial",
+    "air:medial",
+    "igh:final"
+   ],
+   "sounds": [
+    "air",
+    "d",
+    "h",
+    "igh",
+    "r"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "💇",
+   "sentence": "The hairdryer is very noisy.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0664",
+   "text": "soil",
+   "article": "some",
+   "ipa": "sɔɪl",
+   "targets": [
+    "s:initial",
+    "l:final",
+    "oy:medial"
+   ],
+   "sounds": [
+    "l",
+    "oy",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🪴",
+   "sentence": "Plant the seed in the soil.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0665",
+   "text": "boiled egg",
+   "article": "a",
+   "ipa": "bɔɪld eɡ",
+   "targets": [
+    "b:initial",
+    "g:final",
+    "l:medial",
+    "d:medial",
+    "oy:medial"
+   ],
+   "sounds": [
+    "b",
+    "d",
+    "e",
+    "g",
+    "l",
+    "oy"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🥚",
+   "sentence": "I dip my toast in my boiled egg.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0666",
+   "text": "toys",
+   "article": "some",
+   "ipa": "tɔɪz",
+   "targets": [
+    "t:initial",
+    "z:final",
+    "oy:medial"
+   ],
+   "sounds": [
+    "oy",
+    "t",
+    "z"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "toys",
+   "image": "🧸",
+   "sentence": "Tidy up your toys.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0667",
+   "text": "foil",
+   "article": "some",
+   "ipa": "fɔɪl",
+   "targets": [
+    "f:initial",
+    "l:final",
+    "oy:medial"
+   ],
+   "sounds": [
+    "f",
+    "l",
+    "oy"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "🥡",
+   "sentence": "Wrap the sandwich in foil.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0668",
+   "text": "boys",
+   "article": "none",
+   "ipa": "bɔɪz",
+   "targets": [
+    "b:initial",
+    "z:final",
+    "oy:medial"
+   ],
+   "sounds": [
+    "b",
+    "oy",
+    "z"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "👦",
+   "sentence": "The boys play football.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0669",
+   "text": "boiler",
+   "article": "a",
+   "ipa": "bɔɪlə",
+   "targets": [
+    "b:initial",
+    "l:medial",
+    "oy:medial"
+   ],
+   "sounds": [
+    "b",
+    "l",
+    "oy"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "🔥",
+   "sentence": "The boiler makes hot water.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0670",
+   "text": "toy box",
+   "article": "a",
+   "ipa": "tɔɪ bɒks",
+   "targets": [
+    "t:initial",
+    "b:medial",
+    "finalclusters:final",
+    "oy:medial"
+   ],
+   "sounds": [
+    "b",
+    "finalclusters",
+    "k",
+    "o",
+    "oy",
+    "s",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "toys",
+   "image": "🧸",
+   "sentence": "Put the bricks in the toy box.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0671",
+   "text": "toyshop",
+   "article": "a",
+   "ipa": "tɔɪʃɒp",
+   "targets": [
+    "t:initial",
+    "p:final",
+    "sh:medial",
+    "oy:medial"
+   ],
+   "sounds": [
+    "o",
+    "oy",
+    "p",
+    "sh",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "places",
+   "image": "🏪",
+   "sentence": "We bought a kite at the toyshop.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0672",
+   "text": "soya milk",
+   "article": "some",
+   "ipa": "sɔɪə mɪlk",
+   "targets": [
+    "s:initial",
+    "m:medial",
+    "finalclusters:final",
+    "oy:medial"
+   ],
+   "sounds": [
+    "finalclusters",
+    "i",
+    "k",
+    "l",
+    "m",
+    "oy",
+    "s"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🥛",
+   "sentence": "Some people drink soya milk.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0673",
+   "text": "buoy",
+   "article": "a",
+   "ipa": "bɔɪ",
+   "targets": [
+    "b:initial",
+    "oy:final"
+   ],
+   "sounds": [
+    "b",
+    "oy"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🛟",
+   "sentence": "The boat ties up to a buoy.",
+   "accentFlag": "some accents say boo-ee",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0674",
+   "text": "corduroy",
+   "article": "some",
+   "ipa": "kɔːdərɔɪ",
+   "targets": [
+    "k:initial",
+    "d:medial",
+    "r:medial",
+    "or:medial",
+    "oy:final"
+   ],
+   "sounds": [
+    "d",
+    "k",
+    "or",
+    "oy",
+    "r"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "clothes",
+   "image": "👖",
+   "sentence": "My trousers are made of corduroy.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0675",
+   "text": "convoy",
+   "article": "a",
+   "ipa": "kɒnvɔɪ",
+   "targets": [
+    "k:initial",
+    "n:medial",
+    "v:medial",
+    "o:medial",
+    "oy:final"
+   ],
+   "sounds": [
+    "k",
+    "n",
+    "o",
+    "oy",
+    "v"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "vehicles",
+   "image": "🚚",
+   "sentence": "A convoy of lorries drove past.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0676",
+   "text": "schoolboy",
+   "article": "a",
+   "ipa": "skuːlbɔɪ",
+   "targets": [
+    "sclusters:initial",
+    "l:medial",
+    "b:medial",
+    "oo:medial",
+    "oy:final"
+   ],
+   "sounds": [
+    "b",
+    "k",
+    "l",
+    "oo",
+    "oy",
+    "s",
+    "sclusters"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "🧒",
+   "sentence": "The schoolboy carries his bag.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0677",
+   "text": "baby boy",
+   "article": "a",
+   "ipa": "beɪbi bɔɪ",
+   "targets": [
+    "b:initial",
+    "b:medial",
+    "ay:medial",
+    "oy:final"
+   ],
+   "sounds": [
+    "ay",
+    "b",
+    "ee",
+    "oy"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "👶",
+   "sentence": "My aunt has a baby boy.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0678",
+   "text": "pageboy",
+   "article": "a",
+   "ipa": "peɪdʒbɔɪ",
+   "targets": [
+    "p:initial",
+    "j:medial",
+    "b:medial",
+    "ay:medial",
+    "oy:final"
+   ],
+   "sounds": [
+    "ay",
+    "b",
+    "j",
+    "oy",
+    "p"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "🤵",
+   "sentence": "The pageboy carries the rings.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0679",
+   "text": "bath toy",
+   "article": "a",
+   "ipa": "bɑːθ tɔɪ",
+   "targets": [
+    "b:initial",
+    "th:medial",
+    "t:medial",
+    "ar:medial",
+    "oy:final"
+   ],
+   "sounds": [
+    "ar",
+    "b",
+    "oy",
+    "t",
+    "th"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "toys",
+   "image": "🦆",
+   "sentence": "My duck is a bath toy.",
+   "accentFlag": "some accents say bath with a short a",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0680",
+   "text": "soft toy",
+   "article": "a",
+   "ipa": "sɒft tɔɪ",
+   "targets": [
+    "s:initial",
+    "f:medial",
+    "t:medial",
+    "o:medial",
+    "oy:final"
+   ],
+   "sounds": [
+    "f",
+    "o",
+    "oy",
+    "s",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "toys",
+   "image": "🧸",
+   "sentence": "I cuddle my soft toy at night.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0681",
+   "text": "mountain",
+   "article": "a",
+   "ipa": "maʊntɪn",
+   "targets": [
+    "m:initial",
+    "n:final",
+    "n:medial",
+    "t:medial",
+    "ow:medial"
+   ],
+   "sounds": [
+    "i",
+    "m",
+    "n",
+    "ow",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "places",
+   "image": "⛰️",
+   "sentence": "We climbed up the mountain.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0682",
+   "text": "trousers",
+   "article": "some",
+   "ipa": "traʊzəz",
+   "targets": [
+    "z:final",
+    "z:medial",
+    "rclusters:initial",
+    "ow:medial"
+   ],
+   "sounds": [
+    "ow",
+    "r",
+    "rclusters",
+    "t",
+    "z"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "clothes",
+   "image": "👖",
+   "sentence": "I put on my trousers.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0683",
+   "text": "town",
+   "article": "a",
+   "ipa": "taʊn",
+   "targets": [
+    "t:initial",
+    "n:final",
+    "ow:medial"
+   ],
+   "sounds": [
+    "n",
+    "ow",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "places",
+   "image": "🏘️",
+   "sentence": "We went shopping in town.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0684",
+   "text": "towel",
+   "article": "a",
+   "ipa": "taʊəl",
+   "targets": [
+    "t:initial",
+    "l:final",
+    "ow:medial"
+   ],
+   "sounds": [
+    "l",
+    "ow",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🛁",
+   "sentence": "Dry yourself with a towel.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0685",
+   "text": "plough",
+   "article": "a",
+   "ipa": "plaʊ",
+   "targets": [
+    "lclusters:initial",
+    "ow:final"
+   ],
+   "sounds": [
+    "l",
+    "lclusters",
+    "ow",
+    "p"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🚜",
+   "sentence": "A tractor pulls the plough.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0686",
+   "text": "cauliflower",
+   "article": "some",
+   "ipa": "kɒliflaʊə",
+   "targets": [
+    "k:initial",
+    "l:medial",
+    "f:medial",
+    "o:medial",
+    "ow:final"
+   ],
+   "sounds": [
+    "ee",
+    "f",
+    "k",
+    "l",
+    "o",
+    "ow"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🥦",
+   "sentence": "We had cauliflower cheese.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0687",
+   "text": "flour",
+   "article": "some",
+   "ipa": "flaʊə",
+   "targets": [
+    "lclusters:initial",
+    "ow:final"
+   ],
+   "sounds": [
+    "f",
+    "l",
+    "lclusters",
+    "ow"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🌾",
+   "sentence": "We need flour to make bread.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0688",
+   "text": "wildflower",
+   "article": "a",
+   "ipa": "waɪldflaʊə",
+   "targets": [
+    "w:initial",
+    "l:medial",
+    "d:medial",
+    "f:medial",
+    "igh:medial",
+    "ow:final"
+   ],
+   "sounds": [
+    "d",
+    "f",
+    "igh",
+    "l",
+    "ow",
+    "w"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "🌼",
+   "sentence": "A wildflower grows by the path.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0689",
+   "text": "snowplough",
+   "article": "a",
+   "ipa": "snəʊplaʊ",
+   "targets": [
+    "sclusters:initial",
+    "p:medial",
+    "l:medial",
+    "oa:medial",
+    "ow:final"
+   ],
+   "sounds": [
+    "l",
+    "n",
+    "oa",
+    "ow",
+    "p",
+    "s",
+    "sclusters"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "vehicles",
+   "image": "🚜",
+   "sentence": "The snowplough clears the road.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0690",
+   "text": "snow",
+   "article": "some",
+   "ipa": "snəʊ",
+   "targets": [
+    "sclusters:initial",
+    "oa:final"
+   ],
+   "sounds": [
+    "n",
+    "oa",
+    "s",
+    "sclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "❄️",
+   "sentence": "We built a snowman in the snow.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0691",
+   "text": "toe",
+   "article": "a",
+   "ipa": "təʊ",
+   "targets": [
+    "t:initial",
+    "oa:final"
+   ],
+   "sounds": [
+    "oa",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "body",
+   "image": "🦶",
+   "sentence": "I stubbed my toe.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0692",
+   "text": "piano",
+   "article": "a",
+   "ipa": "piænəʊ",
+   "targets": [
+    "p:initial",
+    "n:medial",
+    "ee:medial",
+    "oa:final"
+   ],
+   "sounds": [
+    "a",
+    "ee",
+    "n",
+    "oa",
+    "p"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "music",
+   "image": "🎹",
+   "sentence": "My sister plays the piano.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0693",
+   "text": "pillow",
+   "article": "a",
+   "ipa": "pɪləʊ",
+   "targets": [
+    "p:initial",
+    "l:medial",
+    "i:medial",
+    "oa:final"
+   ],
+   "sounds": [
+    "i",
+    "l",
+    "oa",
+    "p"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🛏️",
+   "sentence": "I rest my head on my pillow.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0694",
+   "text": "hare",
+   "article": "a",
+   "ipa": "heə",
+   "targets": [
+    "h:initial",
+    "air:final"
+   ],
+   "sounds": [
+    "air",
+    "h"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐇",
+   "sentence": "The hare runs very fast.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0695",
+   "text": "teddy bear",
+   "article": "a",
+   "ipa": "tedi beə",
+   "targets": [
+    "t:initial",
+    "d:medial",
+    "b:medial",
+    "e:medial",
+    "air:final"
+   ],
+   "sounds": [
+    "air",
+    "b",
+    "d",
+    "e",
+    "ee",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "toys",
+   "image": "🧸",
+   "sentence": "I sleep with my teddy bear.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0696",
+   "text": "highchair",
+   "article": "a",
+   "ipa": "haɪtʃeə",
+   "targets": [
+    "h:initial",
+    "ch:medial",
+    "igh:medial",
+    "air:final"
+   ],
+   "sounds": [
+    "air",
+    "ch",
+    "h",
+    "igh"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🪑",
+   "sentence": "The baby sits in a highchair.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0697",
+   "text": "grizzly bear",
+   "article": "a",
+   "ipa": "ɡrɪzli beə",
+   "targets": [
+    "z:medial",
+    "l:medial",
+    "b:medial",
+    "rclusters:initial",
+    "i:medial",
+    "air:final"
+   ],
+   "sounds": [
+    "air",
+    "b",
+    "ee",
+    "g",
+    "i",
+    "l",
+    "r",
+    "rclusters",
+    "z"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐻",
+   "sentence": "A grizzly bear catches a fish.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0698",
+   "text": "spear",
+   "article": "a",
+   "ipa": "spɪə",
+   "targets": [
+    "sclusters:initial",
+    "ear:final"
+   ],
+   "sounds": [
+    "ear",
+    "p",
+    "s",
+    "sclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🔱",
+   "sentence": "The fisherman throws a spear.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0699",
+   "text": "pier",
+   "article": "a",
+   "ipa": "pɪə",
+   "targets": [
+    "p:initial",
+    "ear:final"
+   ],
+   "sounds": [
+    "ear",
+    "p"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "places",
+   "image": "🎡",
+   "sentence": "We walked along the pier.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0700",
+   "text": "gear",
+   "article": "a",
+   "ipa": "ɡɪə",
+   "targets": [
+    "g:initial",
+    "ear:final"
+   ],
+   "sounds": [
+    "ear",
+    "g"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "⚙️",
+   "sentence": "Turn the gear to make it go.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0701",
+   "text": "mountaineer",
+   "article": "a",
+   "ipa": "maʊntɪnɪə",
+   "targets": [
+    "m:initial",
+    "n:medial",
+    "t:medial",
+    "ow:medial",
+    "ear:final"
+   ],
+   "sounds": [
+    "ear",
+    "i",
+    "m",
+    "n",
+    "ow",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "🧗",
+   "sentence": "The mountaineer climbs the cliff.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0702",
+   "text": "souvenir",
+   "article": "a",
+   "ipa": "suːvənɪə",
+   "targets": [
+    "s:initial",
+    "v:medial",
+    "n:medial",
+    "oo:medial",
+    "ear:final"
+   ],
+   "sounds": [
+    "ear",
+    "n",
+    "oo",
+    "s",
+    "v"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "🎁",
+   "sentence": "I bought a souvenir on holiday.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0703",
+   "text": "cashier",
+   "article": "a",
+   "ipa": "kæʃɪə",
+   "targets": [
+    "k:initial",
+    "sh:medial",
+    "a:medial",
+    "ear:final"
+   ],
+   "sounds": [
+    "a",
+    "ear",
+    "k",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "🧑‍💼",
+   "sentence": "The cashier gives me my change.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0704",
+   "text": "chandelier",
+   "article": "a",
+   "ipa": "ʃændəlɪə",
+   "targets": [
+    "sh:initial",
+    "n:medial",
+    "d:medial",
+    "l:medial",
+    "a:medial",
+    "ear:final"
+   ],
+   "sounds": [
+    "a",
+    "d",
+    "ear",
+    "l",
+    "n",
+    "sh"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "💡",
+   "sentence": "A sparkly chandelier hangs in the hall.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0705",
+   "text": "sphere",
+   "article": "a",
+   "ipa": "sfɪə",
+   "targets": [
+    "ear:final"
+   ],
+   "sounds": [
+    "ear",
+    "f",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "6-8",
+   "category": "shapes",
+   "image": "⚪",
+   "sentence": "A ball is a sphere.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0706",
+   "text": "puppeteer",
+   "article": "a",
+   "ipa": "pʌpɪtɪə",
+   "targets": [
+    "p:initial",
+    "p:medial",
+    "t:medial",
+    "u:medial",
+    "ear:final"
+   ],
+   "sounds": [
+    "ear",
+    "i",
+    "p",
+    "t",
+    "u"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "people",
+   "image": "🎎",
+   "sentence": "The puppeteer makes the puppet dance.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0707",
+   "text": "attic",
+   "article": "an",
+   "ipa": "ætɪk",
+   "targets": [
+    "k:final",
+    "t:medial",
+    "a:initial"
+   ],
+   "sounds": [
+    "a",
+    "i",
+    "k",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "home",
+   "image": "🏠",
+   "sentence": "We keep old toys in the attic.",
+   "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0708",
+   "text": "action figure",
+   "article": "an",
+   "ipa": "ækʃən fɪɡə",
+   "targets": [
+    "k:medial",
+    "sh:medial",
+    "n:medial",
+    "f:medial",
+    "g:medial",
+    "a:initial"
+   ],
+   "sounds": [
+    "a",
+    "f",
+    "g",
+    "i",
+    "k",
+    "n",
+    "sh"
+   ],
+   "syllables": 4,
+   "ageBand": "4-5",
+   "category": "toys",
+   "image": "🦸",
+   "sentence": "My action figure can fly.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0709",
+   "text": "October",
+   "article": "none",
+   "ipa": "ɒktəʊbə",
+   "targets": [
+    "k:medial",
+    "t:medial",
+    "b:medial",
+    "o:initial"
+   ],
+   "sounds": [
+    "b",
+    "k",
+    "o",
+    "oa",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "school",
+   "image": "📅",
+   "sentence": "My birthday is in October.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0710",
+   "text": "cornflower",
+   "article": "a",
+   "ipa": "kɔːnflaʊə",
+   "targets": [
+    "k:initial",
+    "n:medial",
+    "f:medial",
+    "l:medial",
+    "or:medial",
+    "ow:final"
+   ],
+   "sounds": [
+    "f",
+    "k",
+    "l",
+    "n",
+    "or",
+    "ow"
+   ],
+   "syllables": 2,
+   "ageBand": "6-8",
+   "category": "nature",
+   "image": "💠",
+   "sentence": "A cornflower is a little blue flower.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0711",
+   "text": "pushchair",
+   "article": "a",
+   "ipa": "pʊʃtʃeə",
+   "targets": [
+    "p:initial",
+    "sh:medial",
+    "ch:medial",
+    "oo_short:medial",
+    "air:final"
+   ],
+   "sounds": [
+    "air",
+    "ch",
+    "oo_short",
+    "p",
+    "sh"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "👶",
+   "sentence": "The baby sleeps in the pushchair.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0712",
+   "text": "rocking chair",
+   "article": "a",
+   "ipa": "rɒkɪŋ tʃeə",
+   "targets": [
+    "r:initial",
+    "k:medial",
+    "ng:medial",
+    "ch:medial",
+    "o:medial",
+    "air:final"
+   ],
+   "sounds": [
+    "air",
+    "ch",
+    "i",
+    "k",
+    "ng",
+    "o",
+    "r"
+   ],
+   "syllables": 3,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🪑",
+   "sentence": "Grandma sits in her rocking chair.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0713",
+   "text": "sports car",
+   "article": "a",
+   "ipa": "spɔːts kɑː",
+   "targets": [
+    "sclusters:initial",
+    "t:medial",
+    "s:medial",
+    "k:medial",
+    "or:medial",
+    "ar:final"
+   ],
+   "sounds": [
+    "ar",
+    "k",
+    "or",
+    "p",
+    "s",
+    "sclusters",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "vehicles",
+   "image": "🏎️",
+   "sentence": "The sports car is very fast.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0714",
+   "text": "ice cube",
+   "article": "an",
+   "ipa": "aɪs kjuːb",
+   "targets": [
+    "b:final",
+    "s:medial",
+    "k:medial",
+    "y:medial",
+    "igh:initial"
+   ],
+   "sounds": [
+    "b",
+    "igh",
+    "k",
+    "oo",
+    "s",
+    "y"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🧊",
+   "sentence": "I put an ice cube in my drink.",
    "accentFlag": null,
    "status": "draft",
    "plural": false
