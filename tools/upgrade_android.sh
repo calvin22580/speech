@@ -16,8 +16,6 @@ dump() { timeout 15 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 &
 put_db() {
   local size; size=$(wc -c < "$1" | tr -d ' ')
   arrived() { [ "$(adb shell run-as "$PKG" stat -c %s "databases/$DB" 2>/dev/null | tr -d '\r')" = "$size" ]; }
-  adb exec-in run-as "$PKG" sh -c "'mkdir -p databases && cat > databases/$DB'" < "$1" 2>/dev/null
-  arrived && return 0
   adb push "$1" /data/local/tmp/upgrade.db > /dev/null && adb shell chmod 644 /data/local/tmp/upgrade.db
   adb shell run-as "$PKG" sh -c "'mkdir -p databases && cp /data/local/tmp/upgrade.db databases/$DB'"
   arrived
@@ -53,9 +51,15 @@ for db in "$OUT"/upgrade-dbs/upgrade-v*.db; do
   # Copy the database back out (with its write-ahead log) and check what the app made of it.
   adb shell am force-stop "$PKG"
   mkdir -p "$OUT/upgrade-dbs/after-$v"
+  # "adb shell" (not exec-out, which mixes any warning into the file) keeps the copy byte for byte.
+  files=$(adb shell run-as "$PKG" ls databases 2> /dev/null | tr -d '\r')
+  echo "the app's databases folder: $(echo $files)"
   for f in $DB $DB-wal $DB-shm; do
-    adb exec-out run-as "$PKG" sh -c "'[ -f databases/$f ] && cat databases/$f'" > "$OUT/upgrade-dbs/after-$v/$f"
-    [ -s "$OUT/upgrade-dbs/after-$v/$f" ] || rm -f "$OUT/upgrade-dbs/after-$v/$f"
+    echo "$files" | grep -qx "$f" || continue
+    adb shell run-as "$PKG" cat "databases/$f" > "$OUT/upgrade-dbs/after-$v/$f"
+    want=$(adb shell run-as "$PKG" stat -c %s "databases/$f" 2> /dev/null | tr -d '\r')
+    got=$(wc -c < "$OUT/upgrade-dbs/after-$v/$f" | tr -d ' ')
+    [ "$want" = "$got" ] || echo "::warning::Upgrade from $v: copied $got of $want bytes of $f"
   done
   python3 tools/make_upgrade_db.py --verify "$OUT/upgrade-dbs/after-$v/$DB" "$v (Android)" || fail=1
 done

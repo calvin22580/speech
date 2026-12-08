@@ -35,6 +35,15 @@ def build(path, version, migrations):
 
 def verify(path, label):
     latest = len(cm.kotlin_migrations())
+    if not os.path.exists(path):
+        print(f"::error::Upgrade from {label}: the app's database could not be copied back out")
+        return 1
+    with open(path, "rb") as f:
+        head = f.read(100)
+    if not head.startswith(b"SQLite format 3\0"):
+        print(f"::error::Upgrade from {label}: the copied file ({os.path.getsize(path)} bytes) is not a database. "
+              f"It starts {head[:80]!r}")
+        return 1
     db = sqlite3.connect(path)
     q = lambda sql: db.execute(sql).fetchall()
     problems = []
