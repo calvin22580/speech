@@ -38,6 +38,7 @@ object S {
         "hide" to "Your friend is hiding behind a picture. Tap one, say the word, and look!",
         "caterpillar" to "Say the word, then choose the next part of your caterpillar. How long can it grow?",
         "sentences" to "Pick a word from each box to make a silly sentence. Say your words as you go!",
+        "busy" to "Pictures are hiding all around. Find one, tap it and say what you found!",
     )
 
     // Adult area

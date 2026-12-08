@@ -31,6 +31,7 @@ import next_step
 import themes
 import world
 import listen_first
+import busy_scenes
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(ROOT, 'content', 'wordbank.csv')
@@ -258,6 +259,8 @@ def main(argv):
     world_entry, world_lines = world.check(ROOT, errors, warnings)
     # Listen first word lists (content/listen_first.csv).
     listen_entries, listen_lines = listen_first.check(ROOT, config, rows, derive_targets, release, errors, warnings)
+    # Busy picture scenes (content/busy_scenes.json, drawn by tools/busy_scenes.py).
+    busy_entries, busy_lines = busy_scenes.check(ROOT, errors, warnings)
 
     status = Counter(r['status'] for r in rows)
     os.makedirs(BUILD_DIR, exist_ok=True)
@@ -276,6 +279,7 @@ def main(argv):
         *themes_lines,
         *world_lines,
         *listen_lines,
+        *busy_lines,
     ]
     with open(os.path.join(BUILD_DIR, 'validation-report.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(report))
@@ -344,6 +348,7 @@ def main(argv):
         'themes': themes_entry,
         'world': world_entry,
         'listenFirst': listen_entries,
+        'busyScenes': busy_entries or [],
     }
     name = f'content-pack.{config["locale"]}.json'
     out = os.path.join(BUILD_DIR, name)

@@ -111,6 +111,19 @@ data class VisitorDef(val id: String, val home: String, val says: String) {
 /** Seasonal pictures (winter, spring, summer, autumn, christmas) and visitors, from content/world.json. */
 data class WorldContent(val seasons: Map<String, SeasonPictures>, val visitors: List<VisitorDef>)
 
+/**
+ * One shape of a busy picture (Update Brief 4, 2.7), in scene units: a scene is 100 units tall. [kind] is rect, oval,
+ * poly, line or grad, and [p] holds its numbers (see tools/busy_scenes.py). Colours are 0xAARRGGBB; [colour2] is the
+ * bottom colour of a grad, and [width] the thickness of a line.
+ */
+data class SceneShape(val kind: String, val p: List<Float>, val colour: Long, val colour2: Long = 0, val width: Float = 0f)
+
+/** A hiding place in a busy picture: a picture [size] units across centred on ([x], [y]), turned [turn] degrees, under [cover]. */
+data class SceneSpot(val x: Float, val y: Float, val size: Float, val turn: Float, val cover: List<SceneShape>)
+
+/** A busy picture scene (the park, the kitchen, the beach), 100 units tall and [width] units wide, from content/busy_scenes.json. */
+data class BusyScene(val id: String, val name: String, val width: Float, val back: List<SceneShape>, val spots: List<SceneSpot>)
+
 /** A room for word hunts ("Find 5 things in the kitchen…"). */
 data class AwayRoom(val id: String, val name: String, val emoji: String, val match: WordMatch)
 
@@ -168,6 +181,8 @@ data class ContentPack(
     val world: WorldContent? = null,
     /** Listen first word lists. Packs made before this field have none, and each target's practice words are used. */
     val listenFirst: List<ListenFirstList> = emptyList(),
+    /** Busy picture scenes. Packs made before this field have none, and Busy picture is not offered. */
+    val busyScenes: List<BusyScene> = emptyList(),
 ) {
     val soundById by lazy { sounds.associateBy { it.id } }
     private val checkTexts by lazy { checkWords.map { it.text.trim().lowercase() }.toSet() }
@@ -258,6 +273,16 @@ data class ContentPack(
                 )
             },
             listenFirst = j.objsOrEmpty("listenFirst").map { ListenFirstList(it.str("sound"), it.str("position"), it.strs("items"), it.str("status")) },
+            busyScenes = j.objsOrEmpty("busyScenes").map { sc ->
+                BusyScene(
+                    sc.str("id"), sc.str("name"), sc.num("width"), sc.objs("back").map(::shape),
+                    sc.objs("spots").map { SceneSpot(it.num("x"), it.num("y"), it.num("s"), it.num("r", 0f), it.objs("cover").map(::shape)) },
+                )
+            },
+        )
+
+        private fun shape(j: J) = SceneShape(
+            j.str("k"), j.nums("p"), TalkingGames.argb(j.str("c")), j.strOrNull("c2")?.let(TalkingGames::argb) ?: 0L, j.num("w", 0f),
         )
     }
 
@@ -313,6 +338,7 @@ data class ContentPack(
         world?.let { w -> if (w.visitors.map { it.id }.toSet().size != w.visitors.size) fail("Two visitors with the same id") }
         // Placeholder lists are refused for release by tools/listen_first.py when the pack is built.
         for (l in listenFirst) for (id in l.items) if (itemById[id] == null) fail("Listen first list ${l.sound} ${l.position} uses unknown item $id")
+        if (busyScenes.map { it.id }.toSet().size != busyScenes.size) fail("Two busy pictures with the same id")
         for (i in avatarItems) if (i.theme != null && themes.isNotEmpty() && themes.none { it.id == i.theme }) fail("Dress-up item ${i.id} has unknown theme ${i.theme}")
         if (checksum.length != 64) fail("Bad checksum")
     }

@@ -191,6 +191,57 @@ public struct WorldContent: Decodable, Equatable, Sendable {
     public let visitors: [VisitorDef]
 }
 
+/// One shape of a busy picture (Update Brief 4, 2.7), in scene units: a scene is 100 units tall. `kind` is rect, oval,
+/// poly, line or grad, and `p` holds its numbers (see tools/busy_scenes.py). Colours are 0xAARRGGBB; `colour2` is the
+/// bottom colour of a grad, and `width` the thickness of a line.
+public struct SceneShape: Decodable, Equatable, Sendable {
+    public let kind: String
+    public let p: [Double]
+    public let colour: UInt32
+    public let colour2: UInt32
+    public let width: Double
+
+    enum CodingKeys: String, CodingKey { case k, p, c, c2, w }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(String.self, forKey: .k)
+        p = try c.decode([Double].self, forKey: .p)
+        colour = TalkingGames.argb(try c.decode(String.self, forKey: .c))
+        colour2 = try c.decodeIfPresent(String.self, forKey: .c2).map(TalkingGames.argb) ?? 0
+        width = try c.decodeIfPresent(Double.self, forKey: .w) ?? 0
+    }
+}
+
+/// A hiding place in a busy picture: a picture `size` units across centred on (`x`, `y`), turned `turn` degrees, under `cover`.
+public struct SceneSpot: Decodable, Equatable, Sendable {
+    public let x: Double
+    public let y: Double
+    public let size: Double
+    public let turn: Double
+    public let cover: [SceneShape]
+
+    enum CodingKeys: String, CodingKey { case x, y, s, r, cover }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        x = try c.decode(Double.self, forKey: .x)
+        y = try c.decode(Double.self, forKey: .y)
+        size = try c.decode(Double.self, forKey: .s)
+        turn = try c.decodeIfPresent(Double.self, forKey: .r) ?? 0
+        cover = try c.decode([SceneShape].self, forKey: .cover)
+    }
+}
+
+/// A busy picture scene (the park, the kitchen, the beach), 100 units tall and `width` units wide, from content/busy_scenes.json.
+public struct BusyScene: Decodable, Equatable, Sendable {
+    public let id: String
+    public let name: String
+    public let width: Double
+    public let back: [SceneShape]
+    public let spots: [SceneSpot]
+}
+
 /// A room for word hunts ("Find 5 things in the kitchen…").
 public struct AwayRoom: Decodable, Equatable, Sendable {
     public let id: String
@@ -316,6 +367,9 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     /// Listen first word lists. Packs made before this field have none, and each target's practice words are used.
     private let listenFirstLists: [ListenFirstList]?
     public var listenFirst: [ListenFirstList] { listenFirstLists ?? [] }
+    /// Busy picture scenes. Packs made before this field have none, and Busy picture is not offered.
+    private let busySceneList: [BusyScene]?
+    public var busyScenes: [BusyScene] { busySceneList ?? [] }
 
     private lazy var checkTexts: Set<String> = Set(checkWords.map { $0.text.trimmingCharacters(in: .whitespaces).lowercased() })
 
@@ -339,6 +393,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
         case away, nextStep, world
         case themeContent = "themes"
         case listenFirstLists = "listenFirst"
+        case busySceneList = "busyScenes"
     }
 
     /// Parses and validates a pack. Throws InvalidContentPack when it should be refused.
@@ -417,6 +472,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
         for l in listenFirst {
             for id in l.items where itemById[id] == nil { throw fail("Listen first list \(l.sound) \(l.position) uses unknown item \(id)") }
         }
+        if Set(busyScenes.map(\.id)).count != busyScenes.count { throw fail("Two busy pictures with the same id") }
         for i in avatarItems {
             if let t = i.theme, !themes.isEmpty, !themes.contains(where: { $0.id == t }) { throw fail("Dress-up item \(i.id) has unknown theme \(t)") }
         }

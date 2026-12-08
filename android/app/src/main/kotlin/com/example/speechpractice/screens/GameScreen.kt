@@ -86,10 +86,12 @@ class GameController(
 
     /**
      * Shows the shared practice prompt. [item] is optional: when null the engine picks the next one.
-     * [onStep] runs once the step's trial(s) are complete; the game then plays its reaction.
+     * [onStep] runs once the step's trial(s) are complete; the game then plays its reaction. [frame] is a sentence to say
+     * with the word ("I found a cat.", talking games): it is shown and modelled instead of the word, and the trial still
+     * records the word.
      */
-    fun prompt(item: PracticeItem? = null, actionLabel: String = "I said it!", actionEmoji: String = "ic:check", onStep: (PracticeItem) -> Unit) =
-        host.showPrompt(item, actionLabel, actionEmoji, onStep)
+    fun prompt(item: PracticeItem? = null, actionLabel: String = "I said it!", actionEmoji: String = "ic:check", frame: String? = null, onStep: (PracticeItem) -> Unit) =
+        host.showPrompt(item, actionLabel, actionEmoji, onStep, frame)
 
     fun drawBoard(n: Int): List<PracticeItem> = host.runner.drawBoard(n)
     /** Words for the player whose turn it is to choose between. */
@@ -130,6 +132,8 @@ data class PromptRequest(
     val item: PracticeItem, val actionLabel: String, val actionEmoji: String, val onStep: (PracticeItem) -> Unit, val shownAt: Long, val key: Int,
     /** A new word zooms in first; repeats and retries stay docked at the side. */
     val intro: Boolean = true,
+    /** A sentence said with the word in a talking game ("I found a cat."), shown and modelled instead of the word. */
+    val frame: String? = null,
 )
 
 class GameHostState(val app: AppState, val runner: SessionRunner, val profile: Profile, val players: List<Player>, private val onEnd: (Boolean) -> Unit) {
@@ -158,13 +162,13 @@ class GameHostState(val app: AppState, val runner: SessionRunner, val profile: P
     private var keys = 0
     private var ending = false
 
-    fun showPrompt(item: PracticeItem?, label: String, emoji: String, onStep: (PracticeItem) -> Unit) {
+    fun showPrompt(item: PracticeItem?, label: String, emoji: String, onStep: (PracticeItem) -> Unit, frame: String? = null) {
         if (runner.isFinished || ending) return
         val it2 = if (item != null) { runner.present(item); item } else runner.currentOrNext()
         turn = runner.seatIndex
         modelPlayed = false
         selfCheck = SelfCheck.NONE
-        prompt = PromptRequest(it2, label, emoji, onStep, System.currentTimeMillis(), ++keys)
+        prompt = PromptRequest(it2, label, emoji, onStep, System.currentTimeMillis(), ++keys, frame = frame)
     }
 
     /** Listening games: the player picked the right sound. [firstTry] is false if they needed another listen first. */
@@ -740,7 +744,10 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
     var speaking by remember { mutableStateOf(false) }
     val item = p.item
     val listen = item.promptMode == PromptMode.LISTEN_AND_COPY
-    val showText = profile.settings.writtenWord || item.level == Level.SENTENCE
+    // What the child says: the word, or the sentence a talking game asks for ("I found a cat.").
+    val line = p.frame ?: item.display
+    val sentence = item.level == Level.SENTENCE || p.frame != null
+    val showText = profile.settings.writtenWord || sentence
     val context = LocalContext.current
     val mic = remember { Mic(context) }
     DisposableEffect(Unit) { onDispose { mic.cancel() } }
@@ -767,7 +774,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
         speaking = true
         val after = { speaking = false; then?.invoke(); if (wasListening) listenForVoice() }
         // A sound on its own is the pure sound, said once.
-        if (item.isSoundCard) app.voice.speakSound(item.soundId, item.display, after) else app.voice.speak(item.display, after)
+        if (item.isSoundCard) app.voice.speakSound(item.soundId, item.display, after) else app.voice.speak(line, after)
     }
     /** Pip asks "Did that sound right?" once the child has heard their recording. The voice trigger waits for the answer. */
     fun askSelfCheck() {
@@ -832,7 +839,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
                 contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box { WordPicture(item, bigSide, calm); talker(minOf(bigSide * 0.3f, 84.dp)) }
-                    if (showText) Text(item.display, fontSize = if (item.level == Level.SENTENCE) 22.sp else 32.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold,
+                    if (showText) Text(line, fontSize = if (sentence) 22.sp else 32.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center, color = Theme.ink, maxLines = 2,
                         modifier = Modifier.widthIn(max = gameW * 0.8f).background(Color.White.copy(alpha = 0.92f), CircleShape).padding(horizontal = 14.dp, vertical = 2.dp))
                 }
@@ -845,7 +852,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
                     WordPicture(item, small, calm, Modifier.squish { big = true; playModel { big = false } }.semantics { contentDescription = item.word })
                     talker((small * 0.42f).coerceIn(34.dp, 56.dp))
                 }
-                if (showText) Text(item.display, fontSize = if (item.level == Level.SENTENCE) 14.sp else 20.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold,
+                if (showText) Text(line, fontSize = if (sentence) 14.sp else 20.sp, fontFamily = Theme.wordFont, fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center, color = Theme.ink, maxLines = 2)
             } else {
                 Pip("listen", minOf(small, 120.dp), calm)

@@ -13,6 +13,8 @@ object Games {
         "hide" to "Hide and Seek",
         "caterpillar" to "Caterpillar",
         "sentences" to "Silly Sentences",
+        // Talking games (Update Brief 4, 2.7)
+        "busy" to "Busy Picture",
     )
 
     fun name(id: String) = names[id] ?: if (id == AwayFromScreen.GAME_ID) AwayFromScreen.NAME else id

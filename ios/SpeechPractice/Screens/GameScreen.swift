@@ -10,6 +10,8 @@ struct PromptRequest {
     var key: Int
     /// A new word zooms in first; repeats and retries stay docked at the side.
     var intro = true
+    /// A sentence said with the word in a talking game ("I found a cat"), shown and modelled instead of the word.
+    var frame: String? = nil
 }
 
 /// Someone taking turns in a game: a child with their own sounds, or a grown-up joining in.
@@ -83,8 +85,9 @@ final class GameHost: ObservableObject {
     var freeTurn: Bool { !runner.turnIsLogged }
 
     /// Shows the shared practice prompt. With no item the engine picks the next one. `onStep` runs once the step's
-    /// trial(s) are complete; the game then plays its reaction.
-    func showPrompt(_ item: PracticeItem? = nil, label: String = "I said it!", emoji: String = "sf:checkmark", onStep: @escaping (PracticeItem) -> Void) {
+    /// trial(s) are complete; the game then plays its reaction. `frame` is a sentence to say with the word ("I found a cat",
+    /// talking games): it is shown and modelled instead of the word, and the trial still records the word.
+    func showPrompt(_ item: PracticeItem? = nil, label: String = "I said it!", emoji: String = "sf:checkmark", frame: String? = nil, onStep: @escaping (PracticeItem) -> Void) {
         if runner.isFinished || ending || ended { return }
         let it: PracticeItem
         if let item { runner.present(item); it = item } else { it = runner.currentOrNext() }
@@ -92,7 +95,7 @@ final class GameHost: ObservableObject {
         modelPlayed = false
         selfCheck = .none
         keys += 1
-        prompt = PromptRequest(item: it, actionLabel: label, actionEmoji: emoji, onStep: onStep, shownAt: Dates.nowMs(), key: keys)
+        prompt = PromptRequest(item: it, actionLabel: label, actionEmoji: emoji, onStep: onStep, shownAt: Dates.nowMs(), key: keys, frame: frame)
     }
 
     func drawBoard(_ n: Int) -> [PracticeItem] { runner.drawBoard(n) }
@@ -535,6 +538,7 @@ struct GamePlayView: View {
         case "hide": HideAndSeek(c: host)
         case "caterpillar": CaterpillarGame(c: host)
         case "sentences": SillySentences(c: host)
+        case "busy": BusyPicture(c: host)
         default: PairsGame(c: host)
         }
     }
@@ -908,7 +912,10 @@ struct PracticePrompt: View {
     }
 
     private var item: PracticeItem { p.item }
-    private var showText: Bool { host.profile.settings.writtenWord || item.level == .sentence }
+    /// What the child says: the word, or the sentence a talking game asks for ("I found a cat").
+    private var line: String { p.frame ?? item.display }
+    private var sentence: Bool { item.level == .sentence || p.frame != nil }
+    private var showText: Bool { host.profile.settings.writtenWord || sentence }
 
     /// The settings of the child whose turn it is.
     private var turnSettings: ProfileSettings { host.runner.seat.profile.settings }
@@ -945,7 +952,7 @@ struct PracticePrompt: View {
             if wasListening { listenForVoice() }
         }
         // A sound on its own is the pure sound, said once.
-        if item.isSoundCard { app.voice.speakSound(item.soundId, fallback: item.display, onDone: after) } else { app.voice.speak(item.display, onDone: after) }
+        if item.isSoundCard { app.voice.speakSound(item.soundId, fallback: item.display, onDone: after) } else { app.voice.speak(line, onDone: after) }
     }
 
     /// Voice trigger: when the child says something and stops, it counts as pressing their button. Nothing is judged or kept.
@@ -1018,7 +1025,7 @@ struct PracticePrompt: View {
                     VStack(spacing: 8) {
                         WordPicture(item: item, size: bigSide, calm: host.calm)
                             .overlay(alignment: .topLeading) { talker(min(bigSide * 0.3, 84)) }
-                        if showText { wordText(item.level == .sentence ? 24 : 34, width: gameW * 0.8) }
+                        if showText { wordText(sentence ? 24 : 34, width: gameW * 0.8) }
                     }
                     .frame(width: gameW, height: gameH)
                     .allowsHitTesting(false)
@@ -1033,7 +1040,7 @@ struct PracticePrompt: View {
                             .overlay(alignment: .topLeading) { talker(max(min(small * 0.42, 56), 34)) }
                             .accessibilityLabel(item.word).accessibilityHint("Tap to see it bigger and hear it")
                             .transition(.scale(scale: 0.6).combined(with: .opacity))
-                        if showText { wordText(item.level == .sentence ? 15 : 22, width: textW) }
+                        if showText { wordText(sentence ? 15 : 22, width: textW) }
                     } else {
                         Pip(pose: .listen, size: min(small, 120), calm: host.calm)
                     }
@@ -1145,7 +1152,7 @@ struct PracticePrompt: View {
     }
 
     private func wordText(_ size: CGFloat, width: CGFloat) -> some View {
-        Text(item.display).font(.word(size)).multilineTextAlignment(.center).foregroundColor(Theme.ink)
+        Text(line).font(.word(size)).multilineTextAlignment(.center).foregroundColor(Theme.ink)
             .lineLimit(2).minimumScaleFactor(0.5).frame(maxWidth: width)
             .padding(.horizontal, 10).padding(.vertical, 2)
             .background(big ? Capsule().fill(Color.white.opacity(0.92)) : Capsule().fill(Color.clear))
