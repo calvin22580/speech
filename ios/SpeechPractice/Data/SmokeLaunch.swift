@@ -76,6 +76,14 @@ extension AppState {
         case "together": setParty([AppState.grownUp], for: demo.id); stack = [who, hub, .play(demo.id, "monster", false)]
         case let n where n.hasPrefix("game-"): stack = [who, hub, .play(demo.id, String(n.dropFirst(5)), false)]
         case "stickers": stack = [who, hub, .stickers(demo.id)]
+        case "garden":
+            // Every plant already seen, so the screenshot is not caught halfway through a plant growing in.
+            repo.setSetting(Garden.seenKey(demo.id), "999999")
+            stack = [who, hub, .garden(demo.id)]
+        case "welcome":
+            // Last here ten days ago, so the map opens with the "welcome back".
+            if var now = repo.profile(demo.id) { now.lastActiveDay = Dates.addDays(today(), -10); repo.saveProfile(now) }
+            stack = [who, hub]
         case "theme": stack = [who, hub]
         case "themedress": stack = [who, hub, .stickers(demo.id)]
         case "adult": stack = [who, adult]

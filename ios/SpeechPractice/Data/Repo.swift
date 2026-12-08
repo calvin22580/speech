@@ -287,6 +287,13 @@ final class Repo: TrialSink {
 
     /// Trials since a moment (the daily goal), counted in SQL so the hub stays fast with large histories.
     /// The local day of a child's first practice of any kind, or nil if they haven't practised yet.
+    /// The local day of the child's latest practice, or nil if they have none.
+    func lastPracticeDay(_ profileId: String) -> String? {
+        db.query("SELECT completed_at, tz_offset_min FROM trials WHERE profile_id = ? AND deleted = 0 ORDER BY completed_at DESC LIMIT 1", [profileId]) {
+            Dates.localDay($0.long("completed_at"), $0.int("tz_offset_min"))
+        }.first
+    }
+
     func firstPracticeDay(_ profileId: String) -> String? {
         db.query("SELECT completed_at, tz_offset_min FROM trials WHERE profile_id = ? AND deleted = 0 ORDER BY completed_at LIMIT 1", [profileId]) {
             Dates.localDay($0.long("completed_at"), $0.int("tz_offset_min"))

@@ -275,6 +275,12 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
     }
 
     /** The local day of a child's first practice of any kind, or null if they haven't practised yet. */
+    /** The local day of the child's latest practice, or null if they have none. */
+    fun lastPracticeDay(profileId: String): String? =
+        query("SELECT completed_at, tz_offset_min FROM trials WHERE profile_id = ? AND deleted = 0 ORDER BY completed_at DESC LIMIT 1", profileId) {
+            Dates.localDay(long("completed_at"), int("tz_offset_min"))
+        }.firstOrNull()
+
     fun firstPracticeDay(profileId: String): String? =
         query("SELECT completed_at, tz_offset_min FROM trials WHERE profile_id = ? AND deleted = 0 ORDER BY completed_at LIMIT 1", profileId) {
             Dates.localDay(long("completed_at"), int("tz_offset_min"))

@@ -285,13 +285,18 @@ fun HubScreen(app: AppState, profileId: String) {
     // Calm mode has no surprise pop-ups: a new vehicle is shown on the reward screen instead (Update Brief 4, 2.9).
     val fresh = remember(v) { if (profile.settings.calmMode) null else app.newVehicle(profileId) }
     var garage by remember { mutableStateOf(app.showGarageOnOpen.also { app.showGarageOnOpen = false }) }
+    // Back after a week or more away: a warm welcome by name, with no mention of the days missed (Update Brief 4, 2.5).
+    var welcome by remember { mutableStateOf(false) }
+    val gardenLevel = remember(v) { app.gardenLevel(profileId) }
     LaunchedEffect(profileId) {
+        welcome = app.arrive(profileId)
         app.applyVolumes(profile)
         // Every fifty words in a day earns a "well done", said once.
         val fifty = today / 50 * 50
         val mark = "${app.startOfTodayMs()}:$fifty"
         if (fresh != null) app.voice.speak("You got a new vehicle!")
         else if (targets.isEmpty()) app.voice.speak(S.noTargets)
+        else if (welcome) app.voice.speak(Garden.WELCOME_SPOKEN)
         else if (fifty >= 50 && app.repo.setting("fifty_$profileId") != mark) {
             app.repo.setSetting("fifty_$profileId", mark)
             app.voice.speak(S.wordsTodaySpoken(fifty))
@@ -379,6 +384,8 @@ fun HubScreen(app: AppState, profileId: String) {
                     if (!upright) { Pip(if (today >= goal) "cheer" else "wave", 72.dp, calm); Spacer(Modifier.width(8.dp)) }
                     AdultsButton({ gated.run { app.go(Screen.ProfileDetail(profileId)) } })
                 }
+                if (welcome) Text(Garden.welcome(profile.nickname), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Theme.ink,
+                    modifier = Modifier.padding(top = 6.dp).panel(18.dp).padding(horizontal = 14.dp, vertical = 6.dp))
                 if (today >= 50) Text(S.wordsToday(profile.nickname, today / 50 * 50), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Theme.ink,
                     modifier = Modifier.padding(top = 6.dp).panel(18.dp).padding(horizontal = 14.dp, vertical = 6.dp))
                 if (targets.isEmpty()) {
@@ -387,7 +394,8 @@ fun HubScreen(app: AppState, profileId: String) {
                     }
                 } else {
                     GameMap(app, profileId, { ent.canPlay(it) }, app.avatar(profile.avatarId), reward.equippedItem, calm, Modifier.fillMaxSize().padding(top = 8.dp),
-                        vehicle = ride, paint = app.paint(profileId), style = app.mapStyle(profileId), world = reward.currentWorld % 3, theme = profile.theme) { g -> setupGame = g }
+                        vehicle = ride, paint = app.paint(profileId), style = app.mapStyle(profileId), world = reward.currentWorld % 3, theme = profile.theme,
+                        garden = GardenLook(Garden.friend(profile.avatarId), gardenLevel)) { g -> if (g == Garden.PLACE) app.go(Screen.Garden(profileId)) else setupGame = g }
                 }
             }
         }
@@ -414,11 +422,13 @@ fun HubScreen(app: AppState, profileId: String) {
 fun GameMap(
     app: AppState, profileId: String, allowed: (String) -> Boolean, avatar: Avatar, item: String?, calm: Boolean,
     modifier: Modifier = Modifier, vehicle: String? = null, paint: Int = 0, style: Int = 0, world: Int = 0, theme: String? = null,
-    onArrive: (String) -> Unit,
+    garden: GardenLook? = null, onArrive: (String) -> Unit,
 ) {
     // Which world the map is in: 0 garden (hills and a winding path), 1 water (islands and bridges), 2 space (planets).
     val kind = world % 3
-    val games = remember { Games.names.keys.toList() }
+    // The games, then the child's garden as the last stop on the road (Update Brief 4, 2.5).
+    val games = remember(garden != null) { Games.names.keys.toList() + listOfNotNull(Garden.PLACE.takeIf { garden != null }) }
+    fun placeName(g: String) = if (g == Garden.PLACE) Garden.NAME else Games.name(g)
     var at by remember { mutableStateOf(app.mapPlace(profileId)?.takeIf { it in games } ?: games.firstOrNull(allowed) ?: games.first()) }
     var walking by remember { mutableStateOf(false) }
     var left by remember { mutableStateOf(false) }
@@ -574,21 +584,26 @@ fun GameMap(
 
                 for (i in games.indices) {
                     val g = games[i]
-                    val ok = allowed(g)
+                    val ok = g == Garden.PLACE || allowed(g)
                     Column(
                         Modifier.offset(pts[i].first - d * 0.8f, pts[i].second - d * 0.5f).width(d * 1.6f)
                             .squish(enabled = ok && !walking) { walk(g) }
-                            .semantics { contentDescription = if (ok) Games.name(g) else "${Games.name(g)}, locked" },
+                            .semantics { contentDescription = if (ok) placeName(g) else "${placeName(g)}, locked" },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Art("game_$g", Modifier.size(d * 0.78f).shadow(6.dp, CircleShape).clip(CircleShape).background(Color.White)
+                            if (g == Garden.PLACE && garden != null) Box(
+                                Modifier.size(d * 0.78f).shadow(6.dp, CircleShape).clip(CircleShape).background(Color(0xFFDFF3CF))
+                                    .border((d * 0.05f).coerceAtLeast(4.dp), Color.White, CircleShape),
+                                contentAlignment = Alignment.BottomCenter,
+                            ) { GardenFriend(garden.friend, garden.level, d * 0.62f, calm = true) }
+                            else Art("game_$g", Modifier.size(d * 0.78f).shadow(6.dp, CircleShape).clip(CircleShape).background(Color.White)
                                 .border((d * 0.05f).coerceAtLeast(4.dp), Color.White, CircleShape), androidx.compose.ui.layout.ContentScale.Crop)
                             if (!ok) Box(Modifier.size(d * 0.78f).clip(CircleShape).background(Color.White.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
                                 Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(d * 0.24f))
                             }
                         }
-                        Text(Games.name(g), fontSize = if (Games.name(g).length > 12) 12.sp else 14.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1, softWrap = false,
+                        Text(placeName(g), fontSize = if (placeName(g).length > 12) 12.sp else 14.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1, softWrap = false,
                             modifier = Modifier.padding(top = 4.dp).background(Color.White.copy(alpha = 0.92f), CircleShape).padding(horizontal = 10.dp, vertical = 2.dp))
                     }
                 }

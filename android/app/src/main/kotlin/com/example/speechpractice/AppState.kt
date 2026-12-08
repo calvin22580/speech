@@ -26,6 +26,8 @@ sealed interface Screen {
     data class Play(val profileId: String, val gameId: String, val scored: Boolean) : Screen
     data class Reward(val profileId: String, val result: GameFinish) : Screen
     data class Stickers(val profileId: String) : Screen
+    /** The child's garden that grows as they practise (Update Brief 4, 2.5). */
+    data class Garden(val profileId: String) : Screen
     data object AdultHome : Screen { override val child = false }
     data class ProfileDetail(val profileId: String) : Screen { override val child = false }
     data class TargetEditor(val profileId: String, val targetId: String?) : Screen { override val child = false }
@@ -180,11 +182,32 @@ class AppState(context: Context) {
 
     /** Calm mode's softer colours for a child screen: on when that child's Calm mode setting is on. */
     fun softColours(screen: Screen): Boolean {
-        val id = when (screen) { is Screen.Hub -> screen.profileId; is Screen.Play -> screen.profileId; is Screen.Reward -> screen.profileId; is Screen.Stickers -> screen.profileId; else -> null }
+        val id = when (screen) { is Screen.Hub -> screen.profileId; is Screen.Play -> screen.profileId; is Screen.Reward -> screen.profileId; is Screen.Stickers -> screen.profileId; is Screen.Garden -> screen.profileId; else -> null }
         return id != null && repo.profile(id)?.settings?.calmMode == true
     }
 
     fun avatar(id: String) = pack.avatarById[id] ?: pack.avatars.first()
+
+    /**
+     * The garden's level (Update Brief 4, 2.5): one plant per 50 words, never below the highest reached. A higher level
+     * is saved on the profile so the garden can never go backwards.
+     */
+    fun gardenLevel(profileId: String): Int {
+        val p = repo.profile(profileId) ?: return 0
+        val level = com.example.speechpractice.core.Garden.level(totalWords(profileId), p.growthLevel)
+        if (level > p.growthLevel) repo.saveProfile(p.copy(growthLevel = level))
+        return level
+    }
+
+    /** Marks the child as here today (and grows the garden). True when they are back after a week or more away. */
+    fun arrive(profileId: String): Boolean {
+        gardenLevel(profileId)
+        val p = repo.profile(profileId) ?: return false
+        val today = today()
+        val back = com.example.speechpractice.core.Garden.welcomeBack(p.lastActiveDay ?: repo.lastPracticeDay(profileId), today)
+        if (p.lastActiveDay != today) repo.saveProfile(p.copy(lastActiveDay = today))
+        return back
+    }
 
     // ---- setup codes (Update Brief 4, 1.1; they replace the older home programme codes, which are still read)
     fun weeklyAim(profileId: String): Int? = repo.setting("aim_days_$profileId")?.toIntOrNull()

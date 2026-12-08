@@ -180,6 +180,8 @@ struct GameMap: View {
     var world = 0
     /// The child's favourite theme: its pictures are dotted about the land (Update Brief 4, 2.6).
     var theme: String? = nil
+    /// The child's garden (Update Brief 4, 2.5): drawn as its own place, with the garden friend, when `games` includes it.
+    var garden: GardenLook? = nil
     let onArrive: (String) -> Void
     @State private var at: String?
     @State private var walking = false
@@ -193,6 +195,8 @@ struct GameMap: View {
     private func land(_ size: CGSize) -> CGSize {
         CGSize(width: max(size.width * 1.5, CGFloat(games.count + 1) * 132), height: max(size.height * 1.2, 500))
     }
+
+    private func placeName(_ g: String) -> String { g == Garden.place ? Garden.name : Games.name(g) }
 
     private func clamp(_ p: CGPoint, _ land: CGSize, _ view: CGSize) -> CGPoint {
         CGPoint(x: min(max(p.x, 0), max(land.width - view.width, 0)), y: min(max(p.y, 0), max(land.height - view.height, 0)))
@@ -343,7 +347,17 @@ struct GameMap: View {
                             Button { walk(to: g) } label: {
                                 VStack(spacing: 4) {
                                     ZStack(alignment: .topTrailing) {
-                                        Art(name: "game_" + g).frame(width: d * 0.78, height: d * 0.78)
+                                        Group {
+                                            if g == Garden.place, let garden {
+                                                ZStack(alignment: .bottom) {
+                                                    Color(hex: 0xDFF3CF)
+                                                    GardenFriend(friend: garden.friend, level: garden.level, size: d * 0.62, calm: true)
+                                                }
+                                            } else {
+                                                Art(name: "game_" + g)
+                                            }
+                                        }
+                                        .frame(width: d * 0.78, height: d * 0.78)
                                             .background(Color.white).clipShape(Circle())
                                             .overlay(Circle().stroke(Color.white, lineWidth: max(4, d * 0.05)))
                                             .shadow(color: Theme.shadow, radius: 6, y: 4)
@@ -353,7 +367,7 @@ struct GameMap: View {
                                                 .padding(d * 0.06).background(Circle().fill(Theme.inkSoft))
                                         }
                                     }
-                                    Text(Games.name(g)).font(.brand(max(12, min(17, d * 0.13)), .black)).foregroundColor(Theme.ink)
+                                    Text(placeName(g)).font(.brand(max(12, min(17, d * 0.13)), .black)).foregroundColor(Theme.ink)
                                         .lineLimit(1).minimumScaleFactor(0.6)
                                         .padding(.horizontal, 10).padding(.vertical, 3)
                                         .background(Capsule().fill(Color.white.opacity(0.92)))
@@ -363,7 +377,7 @@ struct GameMap: View {
                             }
                             .buttonStyle(SquishStyle())
                             .disabled(!ok || walking)
-                            .accessibilityLabel(ok ? Games.name(g) : "\(Games.name(g)), locked")
+                            .accessibilityLabel(ok ? placeName(g) : "\(placeName(g)), locked")
                             .position(pts[i])
                         }
 
@@ -534,6 +548,8 @@ struct HubScreen: View {
     @StateObject private var gated = Gated()
     @State private var setupGame: String?
     @State private var garage = false
+    /// Back after a week or more away: a warm welcome by name, with no mention of the days missed (Update Brief 4, 2.5).
+    @State private var welcome = false
 
     var body: some View {
         let _ = app.version
@@ -556,6 +572,7 @@ struct HubScreen: View {
         let ride = app.vehicle(profileId)
         // Calm mode has no surprise pop-ups: a new vehicle is shown on the reward screen instead (Update Brief 4, 2.9).
         let fresh = profile.settings.calmMode ? nil : app.newVehicle(profileId)
+        let gardenLevel = app.gardenLevel(profileId)
         GeometryReader { geo in
         // Held upright, the child's panel becomes a strip across the top and the map runs down the screen.
         let upright = geo.size.height > geo.size.width
@@ -632,6 +649,11 @@ struct HubScreen: View {
                         if mapWidth > 620 { Pip(pose: today >= goal ? .cheer : .wave, size: 70, calm: calm) }
                         AdultsButton { gated.run(app) { app.go(.profileDetail(profileId)) } }
                     }
+                    if welcome {
+                        Text(Garden.welcome(profile.nickname)).font(.brand(18, .bold)).foregroundColor(Theme.ink)
+                            .lineLimit(2).minimumScaleFactor(0.7)
+                            .padding(.horizontal, 16).padding(.vertical, 8).panel(radius: 18)
+                    }
                     if today >= 50 {
                         Text(S.wordsToday(profile.nickname, today / 50 * 50)).font(.brand(18, .bold)).foregroundColor(Theme.ink)
                             .lineLimit(2).minimumScaleFactor(0.7)
@@ -642,11 +664,13 @@ struct HubScreen: View {
                         Text("Ask your grown-up to choose your sounds.").font(.brand(24)).foregroundColor(Theme.ink).padding(24).panel().frame(maxWidth: .infinity)
                         Spacer()
                     } else {
-                        GameMap(games: Games.ids, allowed: { ent.canPlay($0) }, avatar: app.avatar(profile.avatarId), item: reward.equippedItem,
+                        // The games, then the child's garden as the last stop on the road (Update Brief 4, 2.5).
+                        GameMap(games: Games.ids + [Garden.place], allowed: { $0 == Garden.place || ent.canPlay($0) }, avatar: app.avatar(profile.avatarId), item: reward.equippedItem,
                                 rockets: app.parkedRockets(profileId), start: app.mapPlace(profileId), calm: calm,
-                                vehicle: ride, paint: app.paint(profileId), style: app.mapStyle(profileId), world: world, theme: profile.theme) { g in
+                                vehicle: ride, paint: app.paint(profileId), style: app.mapStyle(profileId), world: world, theme: profile.theme,
+                                garden: GardenLook(friend: Garden.friend(profile.avatarId), level: gardenLevel)) { g in
                             app.setMapPlace(profileId, g)
-                            setupGame = g
+                            if g == Garden.place { app.go(.garden(profileId)) } else { setupGame = g }
                         }
                         .frame(maxHeight: .infinity)
                     }
@@ -661,12 +685,14 @@ struct HubScreen: View {
         .frame(width: geo.size.width, height: geo.size.height)
         }
         .onAppear {
+            welcome = app.arrive(profileId)
             app.applyVolumes(profile)
             if fresh == nil {
                 // Every fifty words in a day earns a "well done", said once.
                 let fifty = today / 50 * 50
                 let mark = "\(app.startOfTodayMs()):\(fifty)"
                 if targets.isEmpty { app.voice.speak(S.noTargets) }
+                else if welcome { app.voice.speak(Garden.welcomeSpoken) }
                 else if fifty >= 50 && app.repo.setting("fifty_" + profileId) != mark {
                     app.repo.setSetting("fifty_" + profileId, mark)
                     app.voice.speak(S.wordsTodaySpoken(fifty))

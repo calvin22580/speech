@@ -83,6 +83,16 @@ fun AppState.openForSmokeTest(name: String) {
         name == "together" -> { setParty(listOf(com.example.speechpractice.GROWN_UP), demo.id); listOf(who, hub, Screen.Play(demo.id, "monster", scored = false)) }
         name.startsWith("game-") -> listOf(who, hub, Screen.Play(demo.id, name.removePrefix("game-"), scored = false))
         name == "stickers" -> listOf(who, hub, Screen.Stickers(demo.id))
+        name == "garden" -> {
+            // Every plant already seen, so the screenshot is not caught halfway through a plant growing in.
+            repo.setSetting(com.example.speechpractice.core.Garden.seenKey(demo.id), "999999")
+            listOf(who, hub, Screen.Garden(demo.id))
+        }
+        name == "welcome" -> {
+            // Last here ten days ago, so the map opens with the "welcome back".
+            repo.profile(demo.id)?.let { repo.saveProfile(it.copy(lastActiveDay = com.example.speechpractice.core.Dates.addDays(today(), -10))) }
+            listOf(who, hub)
+        }
         name == "theme" -> listOf(who, hub)
         name == "themedress" -> listOf(who, hub, Screen.Stickers(demo.id))
         name == "adult" -> listOf(who, adult)

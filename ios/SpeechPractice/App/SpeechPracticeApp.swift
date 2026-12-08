@@ -69,6 +69,7 @@ struct RootView: View {
         case .play(let p, let g, let scored): GameScreen(profileId: p, gameId: g, scored: scored)
         case .reward(let p, let r): RewardScreen(profileId: p, result: r)
         case .stickers(let p): StickerBookScreen(profileId: p)
+        case .garden(let p): GardenScreen(profileId: p)
         case .adultHome: AdultHomeScreen()
         case .profileDetail(let p): ProfileDetailScreen(profileId: p)
         case .targetEditor(let p, let t): TargetEditorScreen(profileId: p, targetId: t)

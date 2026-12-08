@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Makes the theme pictures (Update Brief 4, 2.6) from pictures the app already has, so they match the rest of the art.
+"""Makes the theme and garden pictures (Update Brief 4, 2.6 and 2.5) from pictures the app already has, so they match
+the rest of the art.
 
 Each theme in content/themes.json names its map decorations (deco_<name>) and each themed dress-up item in
-content/config.json has a picture item_<id>. Both are cut out of an existing word, avatar or sentence picture: the
-white background is made see-through with the same cut_out() that tools/gen_images.py uses. Nothing is drawn by AI
-and no network is needed.
+content/config.json has a picture item_<id>. The garden that grows has plants (plant_<name>) and a garden friend
+(garden_<animal>). All are cut out of an existing word, avatar or sentence picture: the white background is made
+see-through with the same cut_out() that tools/gen_images.py uses. Nothing is drawn by AI and no network is needed.
 
   python3 tools/theme_pictures.py            # makes any that are missing
   python3 tools/theme_pictures.py --force    # makes them all again
@@ -37,7 +38,16 @@ SOURCES = {
     "item_t_goggles": "goggles", "item_t_car": "car",
     "item_t_feather": "feather", "item_t_daisy": "daisy",
     "item_t_star": "star", "item_t_moon": "ss_moon",
+    # The garden that grows: a new plant every 50 words, cycling through these, and a seed before the first one.
+    "plant_daisy": "daisy", "plant_tulip": "tulip", "plant_rose": "rose", "plant_bush": "bush", "plant_thistle": "thistle",
+    "plant_mushroom": "mushroom", "plant_corn": "corn", "plant_cabbage": "cabbage", "plant_lettuce": "lettuce",
+    "plant_tree": "orchard", "plant_seed": "seed",
+    # The garden friend that grows bigger: a hedgehog, or a rabbit for a child whose own friend is the hedgehog.
+    "garden_hedgehog": "av_hedgehog", "garden_rabbit": "av_rabbit",
 }
+
+# Kept on their full square, not trimmed, so the dress-up positions for the animal friends (AvatarFit) still fit.
+UNTRIMMED = {"garden_hedgehog", "garden_rabbit"}
 
 
 def no_shadow(img):
@@ -81,7 +91,9 @@ def main(argv):
         if name.startswith("item_"):
             img = no_shadow(img)  # a worn item has no shadow under it
         # Trim the see-through edges so the picture fills its square, then put it back on a square canvas.
-        box = img.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
+        box = None if name in UNTRIMMED else img.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
+        if name in UNTRIMMED:
+            img = img.resize((384, 384), Image.LANCZOS)
         if box:
             img = img.crop(box)
             side = max(img.size)
@@ -90,7 +102,7 @@ def main(argv):
             img = square.resize((384, 384), Image.LANCZOS)
         img.save(out, "WEBP", quality=86, method=6)
         made += 1
-    print(f"Made {made} theme pictures")
+    print(f"Made {made} pictures")
 
 
 if __name__ == "__main__":

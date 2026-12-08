@@ -70,6 +70,7 @@ fun Route(app: AppState, screen: Screen) {
         is Screen.Play -> GameScreen(app, screen.profileId, screen.gameId, screen.scored)
         is Screen.Reward -> RewardScreen(app, screen.profileId, screen.result)
         is Screen.Stickers -> StickerBookScreen(app, screen.profileId)
+        is Screen.Garden -> GardenScreen(app, screen.profileId)
         Screen.AdultHome -> AdultHomeScreen(app)
         is Screen.ProfileDetail -> ProfileDetailScreen(app, screen.profileId)
         is Screen.TargetEditor -> TargetEditorScreen(app, screen.profileId, screen.targetId)

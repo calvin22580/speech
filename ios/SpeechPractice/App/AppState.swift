@@ -29,6 +29,8 @@ enum Screen: Hashable {
     case play(String, String, Bool) // profile, game, scored
     case reward(String, GameFinish)
     case stickers(String)
+    /// The child's garden that grows as they practise (Update Brief 4, 2.5).
+    case garden(String)
     case adultHome
     case profileDetail(String)
     case targetEditor(String, String?)
@@ -56,7 +58,7 @@ enum Screen: Hashable {
 
     var child: Bool {
         switch self {
-        case .whoIsPlaying, .hub, .play, .reward, .stickers: return true
+        case .whoIsPlaying, .hub, .play, .reward, .stickers, .garden: return true
         default: return false
         }
     }
@@ -196,7 +198,7 @@ final class AppState: ObservableObject {
     func softColours(_ screen: Screen) -> Bool {
         let id: String?
         switch screen {
-        case .hub(let p), .stickers(let p): id = p
+        case .hub(let p), .stickers(let p), .garden(let p): id = p
         case .play(let p, _, _): id = p
         case .reward(let p, _): id = p
         default: id = nil
@@ -205,6 +207,26 @@ final class AppState: ObservableObject {
     }
 
     func avatar(_ id: String) -> Avatar { pack.avatarById[id] ?? pack.avatars[0] }
+
+    /// The garden's level (Update Brief 4, 2.5): one plant per 50 words, never below the highest reached. A higher level
+    /// is saved on the profile so the garden can never go backwards.
+    @discardableResult
+    func gardenLevel(_ profileId: String) -> Int {
+        guard var p = repo.profile(profileId) else { return 0 }
+        let level = Garden.level(totalWords: totalWords(profileId), stored: p.growthLevel)
+        if level > p.growthLevel { p.growthLevel = level; repo.saveProfile(p) }
+        return level
+    }
+
+    /// Marks the child as here today (and grows the garden). True when they are back after a week or more away.
+    func arrive(_ profileId: String) -> Bool {
+        gardenLevel(profileId)
+        guard var p = repo.profile(profileId) else { return false }
+        let day = today()
+        let back = Garden.welcomeBack(lastActiveDay: p.lastActiveDay ?? repo.lastPracticeDay(profileId), today: day)
+        if p.lastActiveDay != day { p.lastActiveDay = day; repo.saveProfile(p) }
+        return back
+    }
 
     // MARK: setup codes (Update Brief 4, 1.1; they replace the older home programme codes, which are still read)
 
