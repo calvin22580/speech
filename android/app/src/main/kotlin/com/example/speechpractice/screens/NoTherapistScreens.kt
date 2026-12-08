@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.sp
 import com.example.speechpractice.AppState
 import com.example.speechpractice.Screen
 import com.example.speechpractice.core.*
+import com.example.speechpractice.core.Target
 import com.example.speechpractice.ui.*
 
 // Update Brief 4, 3.5: the "No therapist yet" path, built switched off (content/no_therapist.json "enabled").
