@@ -411,3 +411,12 @@ Built one step at a time in the order the brief gives. Decisions made on Calvin'
 - **Voice:** 11 new bird lines to record (how to play, the two "First, then" lines, "Close your eyes, no peeking!", "Tell them about it, but don't say its name!", the three helper questions, "Which one is it?", "Not that one. Tell them a bit more!", "You found it!") plus "It's the" for a grown-up's own words. "It's a / an / some" are already recorded.
 - **Pictures:** game_describe (a speech bubble with a secret card and four pictures) drawn by tools/game_art.py; a slot a designer can replace.
 - **Data and packages:** no database change, no packages, no new content file.
+
+### Step 18: handover notes
+
+- **Where:** a "Notes for the next adult" box near the top of each child's profile page (adult area, behind the adult gate), under the Progress and Scored session buttons. The older "Notes for adults" field in Edit profile stays as it was; handover notes are separate.
+- **Writing a note:** up to 300 characters, plus "Who's writing?" (optional, up to 40 characters, with quick picks: Mum, Dad, Teacher, Teaching assistant, Therapist, Grandparent). The name is remembered on this device for the next note. Each note is dated automatically.
+- **The adult icon:** the first letter of the writer's name in a coloured circle (a person symbol when unsigned), so no extra pictures or emoji are needed.
+- **At the start of a session:** in a scored game, after the "First, then" board, listen first and the first-time "how to play" card, a card over the game (beside the scoring buttons) shows each playing child's pinned notes, newest first, with their names when several children play. "Got it" puts it away for that session only; it shows again next session until the note is taken down. The automatic coaching card waits until it is put away. Games played without scoring have no adult scoring screen, so the card doesn't show there; the new words check isn't a practice session, so it doesn't show there either.
+- **Kept in the history:** "Take down" (with a confirmation) stops a note showing but never deletes it. Every note, pinned or taken down, is listed in the History section of the Progress page: "Note for the next adult from Miss Khan: “…”, 7 Dec 2026. Taken down 9 Dec 2026". Notes are not added to the PDF or CSV reports (they stay as they were).
+- **Data and packages:** uses the handover notes table added in step 1; no database change, no packages. Smoke screens "handover" (profile page) and "handovergame" (start of a scored game).

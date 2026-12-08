@@ -85,6 +85,7 @@ struct ProgressScreen: View {
                                     checks: checks, away: away)
         }
         let history = app.repo.history(profileId)
+        let historyLines = lines(history, app.repo.handoverNotes(profileId, includeArchived: true))
 
         AdultScaffold(title: "Progress: \(profile.nickname)", onBack: { app.back() }) {
             filters(targets: targets)
@@ -109,10 +110,10 @@ struct ProgressScreen: View {
             sessionList(sessions, trials: trials)
 
             // Update Brief 4, 1.1: changes to the child's sounds, such as a setup code.
-            if !history.isEmpty {
+            if !historyLines.isEmpty {
                 SectionTitle("History")
-                ForEach(history.sorted { $0.at > $1.at }, id: \.id) { e in
-                    Text("\(e.description), \(SetupText.date(e.localDay))").font(.scaled(15)).padding(.vertical, 3)
+                ForEach(Array(historyLines.enumerated()), id: \.offset) { _, h in
+                    Text(h.line).font(.scaled(15)).padding(.vertical, 3)
                 }
             }
 
@@ -368,6 +369,19 @@ private struct StatBox: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension ProgressScreen {
+    /// The History list: changes to the sounds and, since Update Brief 4 (3.2), handover notes, pinned or taken down. Newest first.
+    func lines(_ history: [TargetHistoryEntry], _ notes: [HandoverNote]) -> [(at: Int64, line: String)] {
+        var out: [(at: Int64, line: String)] = history.map { e in (at: e.at, line: "\(e.description), \(SetupText.date(e.localDay))") }
+        for n in notes {
+            var line = Handover.historyLine(n) + ", " + SetupText.date(Dates.localDay(n.at, n.tzOffsetMin))
+            if let down = Handover.takenDown(n, tzOffsetMin: app.tzOffsetMin(ms: n.archivedAt ?? n.at)) { line += ". " + down }
+            out.append((at: n.at, line: line))
+        }
+        return out.sorted { $0.at > $1.at }
     }
 }
 

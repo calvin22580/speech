@@ -42,6 +42,18 @@ extension AppState {
             repo.saveProfile(now)
         }
         if name != "reminder" { Reminder.save(repo, minutes: nil, days: AdultSettings.allDays) }
+        // "handover" and "handovergame" pin a note for the next adult (profile page, start of a scored game); every other
+        // screen has it taken down, so it doesn't cover the other game screenshots.
+        let pinNote = name == "handover" || name == "handovergame"
+        let smokeNote = repo.handoverNotes(demo.id, includeArchived: true).first { $0.id == "smoke-handover" }
+        if pinNote && (smokeNote == nil || smokeNote?.archivedAt != nil) {
+            let now = Dates.nowMs()
+            repo.saveHandoverNote(HandoverNote(id: "smoke-handover", profileId: demo.id, text: "Use the mirror cue for /f/. A short break after school helps.",
+                                               author: "Miss Khan", at: now, tzOffsetMin: tzOffsetMin(ms: now)))
+        } else if !pinNote, var n = smokeNote, n.archivedAt == nil {
+            n.archivedAt = Dates.nowMs()
+            repo.saveHandoverNote(n)
+        }
         // "listenfirst" switches listen first on for the first sound and opens a game; every other screen has it off.
         for (i, t) in repo.targets(demo.id).enumerated() where t.listenFirst != (name == "listenfirst" && i == 0) {
             var changed = t
@@ -106,6 +118,8 @@ extension AppState {
         case "themedress": stack = [who, hub, .stickers(demo.id)]
         case "adult": stack = [who, adult]
         case "profile": stack = [who, adult, detail]
+        case "handover": stack = [who, adult, detail]
+        case "handovergame": stack = [who, adult, detail, .play(demo.id, "ladder", true)]
         case "target": stack = [who, adult, detail, .targetEditor(demo.id, target?.id)]
         case "progress": stack = [who, adult, detail, .progress(demo.id)]
         case "words": stack = [who, adult, detail, .customWords(demo.id)]

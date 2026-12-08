@@ -48,6 +48,8 @@ fun ProgressScreen(app: AppState, profileId: String) {
     val targets = remember(v) { app.repo.targets(profileId) }
     val allChecks = remember(v) { app.repo.checkResults(profileId) }
     val history = remember(v) { app.repo.history(profileId) }
+    // Handover notes (Update Brief 4, 3.2) stay in the history, pinned or taken down.
+    val handover = remember(v) { app.repo.handoverNotes(profileId, includeArchived = true) }
     val today = app.today()
 
     var range by remember { mutableStateOf(Range.MONTH) }
@@ -222,10 +224,15 @@ fun ProgressScreen(app: AppState, profileId: String) {
             }
 
             // Update Brief 4, 1.1: changes to the child's sounds, such as a setup code.
-            if (history.isNotEmpty()) {
+            if (history.isNotEmpty() || handover.isNotEmpty()) {
                 SectionTitle("History")
-                for (e in history.sortedByDescending { it.at }) {
-                    Text("${e.description}, ${SetupText.date(Dates.localDay(e.at, e.tzOffsetMin))}", fontSize = 15.sp, modifier = Modifier.padding(vertical = 3.dp))
+                val lines = history.map { e -> e.at to "${e.description}, ${SetupText.date(Dates.localDay(e.at, e.tzOffsetMin))}" } +
+                    handover.map { n ->
+                        n.at to "${Handover.historyLine(n)}, ${SetupText.date(Dates.localDay(n.at, n.tzOffsetMin))}" +
+                            (Handover.takenDown(n, app.tzOffsetMin(n.archivedAt ?: n.at))?.let { ". $it" } ?: "")
+                    }
+                for ((_, line) in lines.sortedByDescending { it.first }) {
+                    Text(line, fontSize = 15.sp, modifier = Modifier.padding(vertical = 3.dp))
                 }
             }
 

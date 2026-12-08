@@ -360,6 +360,9 @@ struct GamePlayView: View {
     /// Coaching card for the grown-up (Update Brief 4, 1.3). The game waits underneath while it is open.
     @State private var coaching: CoachingRequest?
     @State private var lastSound: String?
+    /// Handover notes (Update Brief 4, 3.2): each playing child's pinned notes, loaded once; open until "Got it".
+    @State private var handover: [Handover.Group]?
+    @State private var noteOpen = false
 
     var body: some View {
         let barLeft = app.barOnLeft
@@ -415,6 +418,15 @@ struct GamePlayView: View {
                 hearWords = ListenFirst.words(app.pack, engine: app.engine, targets: theirs, ageBand: host.profile.ageBand)
                 hear = !hearWords.isEmpty
             }
+            // Handover notes: on the scoring screen until dismissed for this session, after the "First, then" board,
+            // listen first and the first-time "how to play" card.
+            if handover == nil {
+                let groups = Handover.forSession(scored: scored, children: host.runner.session.players.map { id in
+                    (name: app.repo.profile(id)?.nickname ?? "", notes: app.repo.handoverNotes(id))
+                })
+                handover = groups
+                noteOpen = !groups.isEmpty
+            }
             var firstTime = false
             if app.repo.setting(SettingKey.seenGame(host.profile.id, gameId)) == nil {
                 if board || hear { helpAfterBoard = true } else { help = true }
@@ -461,7 +473,7 @@ struct GamePlayView: View {
     private func coachIfNew() {
         guard let p = host.prompt, host.listening == nil else { return }
         lastSound = p.item.soundId
-        guard scored, !help, !board, !hear, !host.freeTurn, coaching == nil else { return }
+        guard scored, !help, !board, !hear, !noteOpen, !host.freeTurn, coaching == nil else { return }
         let s = p.item.soundId
         if Coaching.showAutomatically(app.pack, soundId: s, automaticOn: app.coachingAutomatic, alreadyShown: app.coachingShown(s)) {
             coaching = CoachingRequest(soundId: s, automatic: true)
@@ -502,7 +514,11 @@ struct GamePlayView: View {
                 }
                 .padding(10)
                 .frame(width: below ? geo.size.width : geo.size.width - dock)
-                if help { HelpOverlay(gameId: gameId, calm: host.calm) { help = false; app.voice.stop() } }
+                if help {
+                    HelpOverlay(gameId: gameId, calm: host.calm) { help = false; app.voice.stop() }
+                } else if noteOpen && !board && !hear, let groups = handover {
+                    HandoverCard(groups: groups) { noteOpen = false; coachIfNew() }
+                }
                 if paused { pauseCard }
             }
         }

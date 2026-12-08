@@ -58,6 +58,14 @@ fun AppState.openForSmokeTest(name: String) {
     val demoTheme = repo.profile(demo.id) ?: demo
     if (demoTheme.theme != themeShot) repo.saveProfile(demoTheme.copy(theme = themeShot))
     if (name != "reminder") Reminder.save(repo, null, com.example.speechpractice.core.AdultSettings.ALL_DAYS)
+    // "handover" and "handovergame" pin a note for the next adult (profile page, start of a scored game); every other
+    // screen has it taken down, so it doesn't cover the other game screenshots.
+    val pinNote = name == "handover" || name == "handovergame"
+    val smokeNote = repo.handoverNotes(demo.id, includeArchived = true).firstOrNull { it.id == "smoke-handover" }
+    if (pinNote && (smokeNote == null || smokeNote.archivedAt != null)) {
+        val now = System.currentTimeMillis()
+        repo.saveHandoverNote(com.example.speechpractice.core.HandoverNote("smoke-handover", demo.id, "Use the mirror cue for /f/. A short break after school helps.", "Miss Khan", now, tzOffsetMin(now)))
+    } else if (!pinNote && smokeNote != null && smokeNote.archivedAt == null) repo.saveHandoverNote(smokeNote.copy(archivedAt = System.currentTimeMillis()))
     val who = Screen.WhoIsPlaying
     val hub = Screen.Hub(demo.id)
     val adult = Screen.AdultHome
@@ -111,6 +119,8 @@ fun AppState.openForSmokeTest(name: String) {
         name == "themedress" -> listOf(who, hub, Screen.Stickers(demo.id))
         name == "adult" -> listOf(who, adult)
         name == "profile" -> listOf(who, adult, detail)
+        name == "handover" -> listOf(who, adult, detail)
+        name == "handovergame" -> listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true))
         name == "target" -> listOf(who, adult, detail, Screen.TargetEditor(demo.id, target?.id))
         name == "progress" -> listOf(who, adult, detail, Screen.Progress(demo.id))
         name == "words" -> listOf(who, adult, detail, Screen.CustomWords(demo.id))

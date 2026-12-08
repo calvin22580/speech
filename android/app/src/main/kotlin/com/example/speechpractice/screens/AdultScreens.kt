@@ -209,6 +209,8 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
             }
             Help("In a scored session you mark each word as Correct, With help or Not yet. Children never see a score.")
 
+            HandoverSection(app, profile)
+
             SectionTitle("Sounds – Production (${active.size} of ${Target.MAX_ACTIVE} active)")
             if (targets.isEmpty()) Help("No sounds yet. Add one so ${profile.nickname} can play.")
             // Sounds marked as achieved are listed in their own section below (Update Brief 4, 2.10).

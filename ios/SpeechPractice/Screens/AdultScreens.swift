@@ -200,6 +200,8 @@ struct ProfileDetailScreen: View {
             .padding(.top, 12)
             HelpText("In a scored session you mark each word as Correct, With help or Not yet. Children never see a score.")
 
+            HandoverSection(profile: profile)
+
             SectionTitle("Sounds – Production (\(active.count) of \(Target.maxActive) active)")
             if targets.isEmpty { HelpText("No sounds yet. Add one so \(profile.nickname) can play.") }
             // Sounds marked as achieved are listed in their own section below (Update Brief 4, 2.10).

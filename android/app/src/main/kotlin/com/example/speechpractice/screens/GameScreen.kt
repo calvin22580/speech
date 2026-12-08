@@ -352,15 +352,21 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
         if (host.runner.isFinished) { delay(45_000); host.endGame(finished = true) }
     }
     val gated = rememberGated(app)
+    // Handover notes (Update Brief 4, 3.2): each playing child's pinned notes, on the scoring screen until dismissed for
+    // this session. After the "First, then" board, listen first and the first-time "how to play" card.
+    val handover = remember {
+        Handover.forSession(scored, host.runner.session.players.map { id -> (app.repo.profile(id)?.nickname ?: "") to app.repo.handoverNotes(id) })
+    }
+    var noteOpen by remember { mutableStateOf(handover.isNotEmpty()) }
     // Coaching card for the grown-up (Update Brief 4, 1.3): the sound, and whether it opened by itself.
     var coaching by remember { mutableStateOf(app.coachOnOpen?.let { it to false }.also { app.coachOnOpen = null }) }
     var lastSound by remember { mutableStateOf(targets.firstOrNull()?.soundId) }
-    LaunchedEffect(host.prompt?.key, help, board, hear) {
+    LaunchedEffect(host.prompt?.key, help, board, hear, noteOpen) {
         val p = host.prompt ?: return@LaunchedEffect
         if (host.listening != null) return@LaunchedEffect
         lastSound = p.item.soundId
         // By itself just before the grown-up scores a sound for the first time (after the first-time "how to play" card).
-        if (!scored || help || board || hear || host.freeTurn || coaching != null) return@LaunchedEffect
+        if (!scored || help || board || hear || noteOpen || host.freeTurn || coaching != null) return@LaunchedEffect
         if (Coaching.showAutomatically(app.pack, p.item.soundId, app.coachingAutomatic(), app.coachingShown(p.item.soundId))) coaching = p.item.soundId to true
     }
     val onHelp: (() -> Unit)? = if (host.listening == null && app.pack.coachingCards.isNotEmpty()) {
@@ -396,6 +402,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { StarProgress(host.shown ?: host.stepsDone, host.goal, star = if (below && gameW < 420.dp) 12.dp else 17.dp) }
             }
             if (help && !board && !hear) HelpOverlay(gameId, calm) { help = false; app.voice.stop() }
+            else if (noteOpen && !board && !hear) HandoverCard(handover) { noteOpen = false }
             if (paused) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { paused = false }, contentAlignment = Alignment.Center) {
                 Column(Modifier.padding(horizontal = 12.dp).widthIn(max = 360.dp).card(32.dp).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Paused", fontSize = 30.sp, fontWeight = FontWeight.Black, color = Theme.ink)
