@@ -3,7 +3,7 @@
 
 The smoke test opens every screen; this one plays every game to the end. For each game (and for listening, scored and
 playing-together modes) it opens the game with the demo child, then plays like a child who taps whatever they can:
-the word card's button ("I said it!", "Pop!", "Dig!"...) when a word is up, otherwise something in the game. It reads
+the word card's button ("I said it!", "Pop!", "Dig!"...) when a word is up, then a guess, then something in the game. It reads
 the screen from the accessibility tree (uiautomator) each time, and taps a random spot inside a big tappable area so
 games drawn on one canvas (balloons, the dig grid) get hit in different places. It never taps Pause, Home or Finish.
 
@@ -30,10 +30,14 @@ GAMES = ["game-ladder", "game-balloon", "game-monster", "game-dig", "game-rocket
          "listen", "listen-pairs", "listen-scored", "scored", "together"]
 MAX_TAPS = 400
 MAX_SECONDS = 600
-NEVER = re.compile(r"^(pause|how to play|home|finish now|grown-?ups?.*|back|settings|play again|again)$", re.I)
+# "The secret picture" in Describe and find only sends the describer back to peek again, which a test can do forever.
+NEVER = re.compile(r"^(pause|how to play|home|finish now|grown-?ups?.*|back|settings|play again|again|the secret picture)$", re.I)
 # Tapped first when on screen: the word card's button, the grown-up's "Correct" in a scored game, and Easy in Pairs.
-WORD_CARD = re.compile(r"(i said it|pop!|feed!|dig!|look!|got it|keep playing|next|ready|let's go|start|done|ok\b|^correct$|^easy\b)", re.I)
-# Then something in the game made for tapping ("Tap to catch it", "Something is hiding here"), before anything else.
+WORD_CARD = re.compile(r"(i said it|pop!|feed!|dig!|look!|got it|keep playing|next|ready|let's go|start|done|ok\b|^correct$|^easy\b|^peek$)", re.I)
+# Then a guess ("Cat. Is it this?" in What's in the box, "Is it this one?" in Describe and find), then something in the
+# game made for tapping ("Tap to catch it", "Something is hiding here"), before anything else. The box can be shaken
+# forever, so guessing comes first.
+GUESS = re.compile(r"is it this", re.I)
 IN_GAME = re.compile(r"(tap to|something is hiding)", re.I)
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 
@@ -93,6 +97,7 @@ def play(game, out, rng, size):
     adb("shell", "am", "start", "-S", "-W", "-n", ACT, "--es", "smoke", game, timeout=60)
     time.sleep(5)
     start, taps, last, result = time.time(), 0, None, "finished"
+    tally, seen = {}, []
     while taps < MAX_TAPS and time.time() - start < MAX_SECONDS:
         if crashed():
             adb("exec-out", "screencap", "-p")
@@ -106,14 +111,17 @@ def play(game, out, rng, size):
                 break
             items = [(l, b) for l, b in tappables(root) if not NEVER.match(l)]
             word = [(l, b) for l, b in items if WORD_CARD.search(l)]
-            game = [(l, b) for l, b in items if IN_GAME.search(l)]
-            pick = rng.choice(word or game or items) if items else None
+            guess = [(l, b) for l, b in items if GUESS.search(l)]
+            ingame = [(l, b) for l, b in items if IN_GAME.search(l)]
+            pick = rng.choice(word or guess or ingame or items) if items else None
+            seen = items
         else:
             pick = None
         if pick:
             x1, y1, x2, y2 = pick[1]
             x, y = rng.randint(x1 + 2, x2 - 2), rng.randint(y1 + 2, y2 - 2)
             last = pick[0] or "(no name)"
+            tally[last] = tally.get(last, 0) + 1
         else:  # nothing readable on screen: tap somewhere in the middle of the game
             w, h = size
             x, y = rng.randint(w // 6, w * 5 // 6), rng.randint(h // 4, h * 3 // 4)
@@ -127,7 +135,12 @@ def play(game, out, rng, size):
     if "FATAL EXCEPTION" in log:  # the app crashed and Android restarted it
         i = log.find("FATAL EXCEPTION")
         return "crashed", taps, log[i:i + 3000]
-    return ("stuck", taps, f"last tapped: {last}") if result == "stuck" else ("finished", taps, "")
+    if result != "stuck":
+        return "finished", taps, ""
+    # What the test tapped most, and what it could tap at the end, so a stuck game can be understood from the log.
+    most = ", ".join(f"{n} x{k}" for n, k in sorted(tally.items(), key=lambda kv: -kv[1])[:8])
+    could = "; ".join(f"{l or '(no name)'} {b}" for l, b in seen) or "nothing"
+    return "stuck", taps, f"last tapped: {last}\n  tapped most: {most}\n  could tap at the end: {could}"
 
 
 def main(argv):
@@ -144,13 +157,16 @@ def main(argv):
         secs = int(time.time() - t0)
         with open(os.path.join(out, f"play-{game}.png"), "wb") as f:
             f.write(adb("exec-out", "screencap", "-p", binary=True))
-        print(f"{result:9} {game} ({taps} taps, {secs} s) {note.splitlines()[0] if note else ''}", flush=True)
+        first = note.splitlines()[0] if note else ""
+        print(f"{result:9} {game} ({taps} taps, {secs} s) {first}", flush=True)
+        if result == "stuck":
+            print("\n".join(note.splitlines()[1:]), flush=True)
         if result == "crashed":
             crashes += 1
             print(f"::error::Play-through: the app crashed in {game}\n{note}")
         elif result == "stuck":
-            print(f"::warning title=Play-through::{game} did not reach the reward screen after {taps} taps ({note})")
-        rows.append(f"| {game} | {result} | {taps} | {secs} s | {note.splitlines()[0] if note else ''} |")
+            print(f"::warning title=Play-through::{game} did not reach the reward screen after {taps} taps ({first})")
+        rows.append(f"| {game} | {result} | {taps} | {secs} s | {first} |")
     done = sum(r.split("|")[2].strip() == "finished" for r in rows)
     report = "\n".join([f"# Play-through ({done} of {len(rows)} reached the reward screen)", "",
                         "| Game | Result | Taps | Time | Note |", "|---|---|---|---|---|", *rows, ""])
