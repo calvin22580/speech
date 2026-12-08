@@ -30,6 +30,7 @@ import coaching_cards
 import next_step
 import themes
 import world
+import listen_first
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(ROOT, 'content', 'wordbank.csv')
@@ -255,6 +256,8 @@ def main(argv):
     themes_entry, themes_lines = themes.check(ROOT, rows, config, release, errors, warnings)
     # A world that changes: seasonal pictures and weekly visitors (content/world.json).
     world_entry, world_lines = world.check(ROOT, errors, warnings)
+    # Listen first word lists (content/listen_first.csv).
+    listen_entries, listen_lines = listen_first.check(ROOT, config, rows, derive_targets, release, errors, warnings)
 
     status = Counter(r['status'] for r in rows)
     os.makedirs(BUILD_DIR, exist_ok=True)
@@ -272,6 +275,7 @@ def main(argv):
         *next_lines,
         *themes_lines,
         *world_lines,
+        *listen_lines,
     ]
     with open(os.path.join(BUILD_DIR, 'validation-report.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(report))
@@ -339,6 +343,7 @@ def main(argv):
         'nextStep': next_entry,
         'themes': themes_entry,
         'world': world_entry,
+        'listenFirst': listen_entries,
     }
     name = f'content-pack.{config["locale"]}.json'
     out = os.path.join(BUILD_DIR, name)

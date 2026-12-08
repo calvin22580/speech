@@ -42,6 +42,13 @@ extension AppState {
             repo.saveProfile(now)
         }
         if name != "reminder" { Reminder.save(repo, minutes: nil, days: AdultSettings.allDays) }
+        // "listenfirst" switches listen first on for the first sound and opens a game; every other screen has it off.
+        for (i, t) in repo.targets(demo.id).enumerated() where t.listenFirst != (name == "listenfirst" && i == 0) {
+            var changed = t
+            changed.listenFirst = name == "listenfirst" && i == 0
+            repo.saveTarget(changed)
+        }
+        repo.setSetting(ListenFirst.heardKey(demo.id), nil)
         // "season-*" show the map in another season ("season-water" and "season-space": winter in those worlds).
         switch name {
         case "season-spring": seasonDay = "2027-04-15"
@@ -94,6 +101,7 @@ extension AppState {
             if var now = repo.profile(demo.id) { now.lastActiveDay = Dates.addDays(today(), -10); repo.saveProfile(now) }
             stack = [who, hub]
         case let n where n.hasPrefix("season-"): stack = [who, hub]
+        case "listenfirst": stack = [who, hub, .play(demo.id, "ladder", false)]
         case "theme": stack = [who, hub]
         case "themedress": stack = [who, hub, .stickers(demo.id)]
         case "adult": stack = [who, adult]

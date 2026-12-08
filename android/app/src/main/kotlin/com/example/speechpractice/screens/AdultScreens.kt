@@ -420,6 +420,7 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
     var stem by remember { mutableStateOf(existing?.carrierStemId) }
     var excluded by remember { mutableStateOf(existing?.excludedSounds ?: emptySet()) }
     var weight by remember { mutableIntStateOf(existing?.weight ?: 1) }
+    var listenFirst by remember { mutableStateOf(existing?.listenFirst ?: false) }
     var hidden by remember { mutableStateOf(existing?.hiddenItemIds ?: emptySet()) }
     // Start from what was saved, or from the ticks for the child's age (4–5: one and two syllables).
     var lengths by remember { mutableStateOf(existing?.syllables?.ifEmpty { null } ?: if (profile.ageBand == AgeBand.YOUNG) setOf(1, 2) else setOf(1, 2, 3, 4)) }
@@ -440,11 +441,11 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
 
     fun save() {
         if (existing == null) {
-            for (t in previews) app.repo.saveTarget(t.copy(id = app.repo.newId(), weight = weight, startedAt = System.currentTimeMillis()))
+            for (t in previews) app.repo.saveTarget(t.copy(id = app.repo.newId(), weight = weight, listenFirst = listenFirst, startedAt = System.currentTimeMillis()))
         } else {
             val p = validPositions.first()
             val base = if (identityChanged) app.repo.replaceTarget(existing, sound!!, p, level) else existing
-            app.repo.saveTarget(base.copy(promptMode = mode, carrierStemId = stem, excludedSounds = excluded, weight = weight, hiddenItemIds = hidden, syllables = lengths))
+            app.repo.saveTarget(base.copy(promptMode = mode, carrierStemId = stem, excludedSounds = excluded, weight = weight, hiddenItemIds = hidden, syllables = lengths, listenFirst = listenFirst))
         }
         app.changed(); app.back()
     }
@@ -511,6 +512,8 @@ fun TargetEditorScreen(app: AppState, profileId: String, targetId: String?) {
                 }
 
                 SwitchRow("Practise this sound more often", weight > 1, { weight = if (it) 2 else 1 }, help = "Comes up about twice as often as the others.")
+                // Update Brief 4, 2.8: off by default.
+                SwitchRow("Listen first", listenFirst, { listenFirst = it }, help = "Before each game, the bird says 10 to 15 words with this sound while their pictures float past. The child just listens: about 30 seconds, with a Skip button for you.")
                 SwitchRow("Leave out words with other sounds", showExcluded, { showExcluded = it; if (!it) excluded = emptySet() },
                     help = "For example, leave out words with \"r\" if the child can't say it yet.")
                 if (showExcluded) SoundGrid(app, excluded, { id -> excluded = if (id in excluded) excluded - id else excluded + id }, targetableOnly = false, disabled = setOfNotNull(sound))

@@ -13452,5 +13452,691 @@
     "says": "A lion has come to visit. Hello, lion!"
    }
   ]
- }
+ },
+ "listenFirst": [
+  {
+   "sound": "k",
+   "position": "initial",
+   "items": [
+    "W0001",
+    "W0003",
+    "W0005",
+    "W0002",
+    "W0004",
+    "W0006",
+    "W0007",
+    "W0008",
+    "W0009",
+    "W0010",
+    "W0011",
+    "W0013"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "k",
+   "position": "medial",
+   "items": [
+    "W0018",
+    "W0021",
+    "W0022",
+    "W0023",
+    "W0024",
+    "W0025",
+    "W0026",
+    "W0028",
+    "W0029",
+    "W0030",
+    "W0032",
+    "W0033"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "k",
+   "position": "final",
+   "items": [
+    "W0037",
+    "W0040",
+    "W0045",
+    "W0002",
+    "W0018",
+    "W0026",
+    "W0034",
+    "W0035",
+    "W0036",
+    "W0038",
+    "W0039",
+    "W0041"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "g",
+   "position": "initial",
+   "items": [
+    "W0050",
+    "W0054",
+    "W0296",
+    "W0047",
+    "W0048",
+    "W0049",
+    "W0051",
+    "W0052",
+    "W0055",
+    "W0297",
+    "W0298",
+    "W0299"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "g",
+   "position": "medial",
+   "items": [
+    "W0056",
+    "W0057",
+    "W0058",
+    "W0059",
+    "W0060",
+    "W0061",
+    "W0063",
+    "W0064",
+    "W0222",
+    "W0225",
+    "W0237",
+    "W0298"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "g",
+   "position": "final",
+   "items": [
+    "W0066",
+    "W0069",
+    "W0072",
+    "W0305",
+    "W0065",
+    "W0067",
+    "W0068",
+    "W0070",
+    "W0071",
+    "W0073",
+    "W0074",
+    "W0232"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "t",
+   "position": "initial",
+   "items": [
+    "W0076",
+    "W0077",
+    "W0028",
+    "W0029",
+    "W0056",
+    "W0075",
+    "W0078",
+    "W0079",
+    "W0081",
+    "W0082",
+    "W0083",
+    "W0084"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "t",
+   "position": "medial",
+   "items": [
+    "W0051",
+    "W0078",
+    "W0086",
+    "W0087",
+    "W0090",
+    "W0091",
+    "W0092",
+    "W0094",
+    "W0095",
+    "W0114",
+    "W0226",
+    "W0286"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "t",
+   "position": "final",
+   "items": [
+    "W0004",
+    "W0006",
+    "W0007",
+    "W0008",
+    "W0021",
+    "W0023",
+    "W0025",
+    "W0028",
+    "W0047",
+    "W0060",
+    "W0084",
+    "W0096"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "d",
+   "position": "initial",
+   "items": [
+    "W0109",
+    "W0112",
+    "W0030",
+    "W0035",
+    "W0068",
+    "W0110",
+    "W0113",
+    "W0114",
+    "W0115",
+    "W0116",
+    "W0117",
+    "W0118"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "d",
+   "position": "medial",
+   "items": [
+    "W0013",
+    "W0085",
+    "W0119",
+    "W0120",
+    "W0121",
+    "W0122",
+    "W0123",
+    "W0124",
+    "W0125",
+    "W0126",
+    "W0127",
+    "W0167"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "d",
+   "position": "final",
+   "items": [
+    "W0130",
+    "W0136",
+    "W0308",
+    "W0128",
+    "W0129",
+    "W0131",
+    "W0132",
+    "W0133",
+    "W0134",
+    "W0135",
+    "W0244",
+    "W0286"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "f",
+   "position": "initial",
+   "items": [
+    "W0138",
+    "W0139",
+    "W0038",
+    "W0064",
+    "W0095",
+    "W0098",
+    "W0137",
+    "W0140",
+    "W0141",
+    "W0142",
+    "W0143",
+    "W0144"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "f",
+   "position": "medial",
+   "items": [
+    "W0152",
+    "W0115",
+    "W0147",
+    "W0148",
+    "W0149",
+    "W0150",
+    "W0294",
+    "W0299",
+    "W0311",
+    "W0312",
+    "W0314",
+    "W0342"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "f",
+   "position": "final",
+   "items": [
+    "W0321",
+    "W0153",
+    "W0154",
+    "W0155",
+    "W0156",
+    "W0157",
+    "W0158",
+    "W0315",
+    "W0316",
+    "W0317",
+    "W0318",
+    "W0319"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "s",
+   "position": "initial",
+   "items": [
+    "W0162",
+    "W0164",
+    "W0169",
+    "W0036",
+    "W0132",
+    "W0133",
+    "W0148",
+    "W0157",
+    "W0159",
+    "W0160",
+    "W0161",
+    "W0163"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "s",
+   "position": "medial",
+   "items": [
+    "W0014",
+    "W0025",
+    "W0079",
+    "W0165",
+    "W0170",
+    "W0171",
+    "W0172",
+    "W0173",
+    "W0174",
+    "W0175",
+    "W0176",
+    "W0177"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "s",
+   "position": "final",
+   "items": [
+    "W0182",
+    "W0052",
+    "W0082",
+    "W0092",
+    "W0113",
+    "W0143",
+    "W0175",
+    "W0178",
+    "W0179",
+    "W0180",
+    "W0181",
+    "W0183"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "sh",
+   "position": "initial",
+   "items": [
+    "W0186",
+    "W0191",
+    "W0192",
+    "W0325",
+    "W0044",
+    "W0156",
+    "W0187",
+    "W0188",
+    "W0189",
+    "W0190",
+    "W0193",
+    "W0323"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "sh",
+   "position": "medial",
+   "items": [
+    "W0194",
+    "W0195",
+    "W0196",
+    "W0197",
+    "W0198",
+    "W0199",
+    "W0328",
+    "W0329",
+    "W0330",
+    "W0331",
+    "W0332",
+    "W0333"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "sh",
+   "position": "final",
+   "items": [
+    "W0200",
+    "W0201",
+    "W0338",
+    "W0339",
+    "W0137",
+    "W0202",
+    "W0203",
+    "W0299",
+    "W0336",
+    "W0337",
+    "W0340",
+    "W0341"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "ch",
+   "position": "initial",
+   "items": [
+    "W0204",
+    "W0206",
+    "W0024",
+    "W0205",
+    "W0207",
+    "W0208",
+    "W0209",
+    "W0210",
+    "W0211",
+    "W0344",
+    "W0345",
+    "W0346"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "ch",
+   "position": "medial",
+   "items": [
+    "W0356",
+    "W0212",
+    "W0213",
+    "W0214",
+    "W0215",
+    "W0216",
+    "W0350",
+    "W0351",
+    "W0352",
+    "W0353",
+    "W0354",
+    "W0355"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "ch",
+   "position": "final",
+   "items": [
+    "W0083",
+    "W0160",
+    "W0209",
+    "W0217",
+    "W0218",
+    "W0219",
+    "W0220",
+    "W0295",
+    "W0360",
+    "W0361",
+    "W0362",
+    "W0363"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "j",
+   "position": "initial",
+   "items": [
+    "W0221",
+    "W0227",
+    "W0154",
+    "W0183",
+    "W0222",
+    "W0223",
+    "W0225",
+    "W0226",
+    "W0303",
+    "W0304",
+    "W0367",
+    "W0368"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "j",
+   "position": "medial",
+   "items": [
+    "W0228",
+    "W0229",
+    "W0230",
+    "W0231",
+    "W0232",
+    "W0233",
+    "W0374",
+    "W0377",
+    "W0380",
+    "W0373",
+    "W0375",
+    "W0376"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "j",
+   "position": "final",
+   "items": [
+    "W0234",
+    "W0383",
+    "W0165",
+    "W0235",
+    "W0236",
+    "W0237",
+    "W0238",
+    "W0288",
+    "W0382",
+    "W0384",
+    "W0385",
+    "W0386"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "l",
+   "position": "initial",
+   "items": [
+    "W0039",
+    "W0073",
+    "W0074",
+    "W0090",
+    "W0092",
+    "W0103",
+    "W0119",
+    "W0150",
+    "W0153",
+    "W0237",
+    "W0240",
+    "W0241"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "l",
+   "position": "medial",
+   "items": [
+    "W0084",
+    "W0115",
+    "W0133",
+    "W0208",
+    "W0225",
+    "W0246",
+    "W0247",
+    "W0248",
+    "W0249",
+    "W0263",
+    "W0276",
+    "W0294"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "l",
+   "position": "final",
+   "items": [
+    "W0254",
+    "W0011",
+    "W0013",
+    "W0014",
+    "W0048",
+    "W0055",
+    "W0058",
+    "W0078",
+    "W0095",
+    "W0110",
+    "W0125",
+    "W0126"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "r",
+   "position": "initial",
+   "items": [
+    "W0023",
+    "W0032",
+    "W0041",
+    "W0100",
+    "W0105",
+    "W0122",
+    "W0135",
+    "W0184",
+    "W0259",
+    "W0260",
+    "W0261",
+    "W0262"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "r",
+   "position": "medial",
+   "items": [
+    "W0239",
+    "W0266",
+    "W0008",
+    "W0020",
+    "W0104",
+    "W0144",
+    "W0154",
+    "W0173",
+    "W0195",
+    "W0202",
+    "W0207",
+    "W0264"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "th",
+   "position": "initial",
+   "items": [
+    "W0272",
+    "W0396",
+    "W0270",
+    "W0273",
+    "W0274",
+    "W0392",
+    "W0393",
+    "W0394",
+    "W0395",
+    "W0397",
+    "W0398",
+    "W0399"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "th",
+   "position": "medial",
+   "items": [
+    "W0409",
+    "W0202",
+    "W0275",
+    "W0276",
+    "W0277",
+    "W0402",
+    "W0403",
+    "W0404",
+    "W0406",
+    "W0407",
+    "W0408",
+    "W0411"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "th",
+   "position": "final",
+   "items": [
+    "W0280",
+    "W0416",
+    "W0418",
+    "W0422",
+    "W0075",
+    "W0278",
+    "W0279",
+    "W0281",
+    "W0413",
+    "W0414",
+    "W0415",
+    "W0417"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "sclusters",
+   "position": "initial",
+   "items": [
+    "W0283",
+    "W0289",
+    "W0290",
+    "W0043",
+    "W0094",
+    "W0120",
+    "W0131",
+    "W0155",
+    "W0196",
+    "W0214",
+    "W0255",
+    "W0281"
+   ],
+   "status": "placeholder"
+  }
+ ]
 }

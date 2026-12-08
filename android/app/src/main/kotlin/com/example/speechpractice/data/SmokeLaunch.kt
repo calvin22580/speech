@@ -35,6 +35,12 @@ fun AppState.openForSmokeTest(name: String) {
         "season-winter", "season-water", "season-space" -> "2027-01-15"; else -> null
     }
     mapWorld = when (name) { "season-water" -> 1; "season-space" -> 2; else -> null }
+    // "listenfirst" switches listen first on for the first sound and opens a game; every other screen has it off.
+    repo.targets(demo.id).forEachIndexed { i, t ->
+        val on = name == "listenfirst" && i == 0
+        if (t.listenFirst != on) repo.saveTarget(t.copy(listenFirst = on))
+    }
+    repo.setSetting(com.example.speechpractice.core.ListenFirst.heardKey(demo.id), null)
     // Screenshots should show the map, not the "new vehicle" card ("newvehicle" shows the card on purpose).
     repo.setSetting("vehseen_${demo.id}", if (name == "newvehicle") "0" else "11")
     // "listen" and "listen-pairs" show the listening games; every other screen shows the talking ones.
@@ -100,6 +106,7 @@ fun AppState.openForSmokeTest(name: String) {
             listOf(who, hub)
         }
         name.startsWith("season-") -> listOf(who, hub)
+        name == "listenfirst" -> listOf(who, hub, Screen.Play(demo.id, "ladder", scored = false))
         name == "theme" -> listOf(who, hub)
         name == "themedress" -> listOf(who, hub, Screen.Stickers(demo.id))
         name == "adult" -> listOf(who, adult)

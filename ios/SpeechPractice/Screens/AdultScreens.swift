@@ -518,6 +518,7 @@ struct TargetEditorForm: View {
     @State private var stem: String?
     @State private var excluded: Set<String>
     @State private var weight: Int
+    @State private var listenFirst: Bool
     @State private var hidden: Set<String>
     @State private var lengths: Set<Int>
     @State private var showExcluded: Bool
@@ -535,6 +536,7 @@ struct TargetEditorForm: View {
         _stem = State(initialValue: existing?.carrierStemId)
         _excluded = State(initialValue: existing?.excludedSounds ?? [])
         _weight = State(initialValue: existing?.weight ?? 1)
+        _listenFirst = State(initialValue: existing?.listenFirst ?? false)
         _hidden = State(initialValue: existing?.hiddenItemIds ?? [])
         // Start from what was saved, or from the ticks for the child's age (4–5: one and two syllables).
         _lengths = State(initialValue: existing.flatMap { $0.syllables.isEmpty ? nil : $0.syllables } ?? (profile.ageBand == .young ? [1, 2] : [1, 2, 3, 4]))
@@ -568,11 +570,12 @@ struct TargetEditorForm: View {
             guard let p = validPositions.first, let s = sound else { return }
             var base = identityChanged ? app.repo.replaceTarget(e, sound: s, position: p, level: level) : e
             base.promptMode = mode; base.carrierStemId = stem; base.excludedSounds = excluded; base.weight = weight; base.hiddenItemIds = hidden; base.syllables = lengths
+            base.listenFirst = listenFirst
             app.repo.saveTarget(base)
         } else {
             for t in previews {
                 var c = t
-                c.id = app.repo.newId(); c.weight = weight; c.startedAt = Dates.nowMs()
+                c.id = app.repo.newId(); c.weight = weight; c.listenFirst = listenFirst; c.startedAt = Dates.nowMs()
                 app.repo.saveTarget(c)
             }
         }
@@ -705,6 +708,9 @@ struct TargetEditorForm: View {
         }
 
         SwitchRow(label: "Practise this sound more often", isOn: weight > 1, help: "Comes up about twice as often as the others.") { weight = $0 ? 2 : 1 }
+        // Update Brief 4, 2.8: off by default.
+        SwitchRow(label: "Listen first", isOn: listenFirst,
+                  help: "Before each game, the bird says 10 to 15 words with this sound while their pictures float past. The child just listens: about 30 seconds, with a Skip button for you.") { listenFirst = $0 }
         SwitchRow(label: "Leave out words with other sounds", isOn: showExcluded,
                   help: "For example, leave out words with \"r\" if the child can't say it yet.") { on in
             showExcluded = on

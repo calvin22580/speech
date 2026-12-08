@@ -91,6 +91,12 @@ data class WordMatch(val categories: List<String>, val include: List<String> = e
  */
 data class ThemeDef(val id: String, val name: String, val match: WordMatch, val decorations: List<String>)
 
+/**
+ * A listen first word list (Update Brief 4, 2.8), from content/listen_first.csv: the word bank items the bird says for
+ * one sound and position before a game. [position] is a Position code.
+ */
+data class ListenFirstList(val sound: String, val position: String, val items: List<String>, val status: String)
+
 /** A season's map pictures (Update Brief 4, 2.4): [land] for the garden and water worlds, [space] for the space world. */
 data class SeasonPictures(val land: List<String>, val space: List<String>)
 
@@ -160,6 +166,8 @@ data class ContentPack(
     val themes: List<ThemeDef> = emptyList(),
     /** Seasonal pictures and visitors. Packs made before this field have none, and the map is drawn as before. */
     val world: WorldContent? = null,
+    /** Listen first word lists. Packs made before this field have none, and each target's practice words are used. */
+    val listenFirst: List<ListenFirstList> = emptyList(),
 ) {
     val soundById by lazy { sounds.associateBy { it.id } }
     private val checkTexts by lazy { checkWords.map { it.text.trim().lowercase() }.toSet() }
@@ -249,6 +257,7 @@ data class ContentPack(
                     visitors = w.objsOrEmpty("visitors").map { VisitorDef(it.str("id"), it.str("home"), it.str("says")) },
                 )
             },
+            listenFirst = j.objsOrEmpty("listenFirst").map { ListenFirstList(it.str("sound"), it.str("position"), it.strs("items"), it.str("status")) },
         )
     }
 
@@ -302,6 +311,8 @@ data class ContentPack(
         }
         if (themes.map { it.id }.toSet().size != themes.size) fail("Two themes with the same id")
         world?.let { w -> if (w.visitors.map { it.id }.toSet().size != w.visitors.size) fail("Two visitors with the same id") }
+        // Placeholder lists are refused for release by tools/listen_first.py when the pack is built.
+        for (l in listenFirst) for (id in l.items) if (itemById[id] == null) fail("Listen first list ${l.sound} ${l.position} uses unknown item $id")
         for (i in avatarItems) if (i.theme != null && themes.isNotEmpty() && themes.none { it.id == i.theme }) fail("Dress-up item ${i.id} has unknown theme ${i.theme}")
         if (checksum.length != 64) fail("Bad checksum")
     }

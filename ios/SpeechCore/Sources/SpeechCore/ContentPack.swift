@@ -157,6 +157,15 @@ struct ThemeContent: Decodable, Equatable, Sendable {
     let themes: [ThemeDef]
 }
 
+/// A listen first word list (Update Brief 4, 2.8), from content/listen_first.csv: the word bank items the bird says for
+/// one sound and position before a game. `position` is a Position raw value.
+public struct ListenFirstList: Decodable, Equatable, Sendable {
+    public let sound: String
+    public let position: String
+    public let items: [String]
+    public let status: String
+}
+
 /// A season's map pictures (Update Brief 4, 2.4): `land` for the garden and water worlds, `space` for the space world.
 public struct SeasonPictures: Decodable, Equatable, Sendable {
     public let land: [String]
@@ -304,6 +313,9 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     public var themes: [ThemeDef] { themeContent?.themes ?? [] }
     /// Seasonal pictures and visitors. Packs made before this field have none, and the map is drawn as before.
     public let world: WorldContent?
+    /// Listen first word lists. Packs made before this field have none, and each target's practice words are used.
+    private let listenFirstLists: [ListenFirstList]?
+    public var listenFirst: [ListenFirstList] { listenFirstLists ?? [] }
 
     private lazy var checkTexts: Set<String> = Set(checkWords.map { $0.text.trimmingCharacters(in: .whitespaces).lowercased() })
 
@@ -326,6 +338,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
         case coachingCardList = "coachingCards"
         case away, nextStep, world
         case themeContent = "themes"
+        case listenFirstLists = "listenFirst"
     }
 
     /// Parses and validates a pack. Throws InvalidContentPack when it should be refused.
@@ -400,6 +413,10 @@ public final class ContentPack: Decodable, @unchecked Sendable {
         }
         if Set(themes.map(\.id)).count != themes.count { throw fail("Two themes with the same id") }
         if let w = world, Set(w.visitors.map(\.id)).count != w.visitors.count { throw fail("Two visitors with the same id") }
+        // Placeholder lists are refused for release by tools/listen_first.py when the pack is built.
+        for l in listenFirst {
+            for id in l.items where itemById[id] == nil { throw fail("Listen first list \(l.sound) \(l.position) uses unknown item \(id)") }
+        }
         for i in avatarItems {
             if let t = i.theme, !themes.isEmpty, !themes.contains(where: { $0.id == t }) { throw fail("Dress-up item \(i.id) has unknown theme \(t)") }
         }

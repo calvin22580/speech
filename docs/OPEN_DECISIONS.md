@@ -359,3 +359,16 @@ Built one step at a time in the order the brief gives. Decisions made on Calvin'
 - **Pictures:** 14 season pictures and 14 visitor pictures cut out of pictures the app already has (word pictures and animal friends) by tools/theme_pictures.py; a few season pictures reuse theme and garden pictures. About 28 files.
 - **Data and packages:** the step 1 grown-up setting for seasonal decorations is used (adult_seasonal). No database change. No packages added.
 - **Also fixed:** step 14's smoke screen "welcome" is renamed "welcomeback", so it no longer replaces the first-run "welcome" screenshot.
+
+### Step 16: listen first
+
+- **The switch:** "Listen first" on each sound's settings (Add a sound / Edit sound), off by default, under "Practise this sound more often". It also appears when a therapist builds a setup code, which already carried it.
+- **What happens:** before a talking game, after the "First, then" board (if on) and before the first-time "how to play" card, a full screen titled "Listen first" shows the bird listening. It says "Let's listen first.", then says each word while its picture and written word float slowly across the screen from right to left (one word every 2.5 seconds, each reaching the middle as it is said), then "Now it's your turn!" and the game starts. 12 words take about 30 seconds. Nothing is scored, recorded or rewarded, and there is nothing for the child to tap.
+- **Skip:** a "Skip (grown-ups)" button in the top corner goes straight to the game. It is not behind the grown-up gate, so a grown-up can skip quickly mid-session.
+- **Calm mode:** the pictures do not move; each word's picture simply appears in the middle while it is said.
+- **Which words:** each sound and position has a list of 12 words in content/listen_first.csv (placeholder lists drawn from the word bank, so every word has a picture and a recording, until the SLT lead supplies the real ones; checked by tools/listen_first.py; a list must have 10 to 15 words). Lists are said in the order written. A sound with no list uses 12 of its own practice words, shuffled. With more than one sound switched on, their words take turns, up to 15 in all.
+- **How often:** once a sitting, not before every "Again": after a child has heard it (or a grown-up skipped it), it does not come again for that child for 20 minutes.
+- **Playing together:** it covers every child in the game whose sounds have it on, and is skipped for children who heard it in the last 20 minutes.
+- **Listening games:** not shown before a listening-mode game, which is already all listening.
+- **Voice:** 2 new bird lines added to the list to record; the words use their existing recordings.
+- **Data and packages:** the step 1 listen-first flag on each target is used, plus one setting per child for when it was last heard. No database change. No packages added.

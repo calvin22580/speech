@@ -343,6 +343,11 @@ struct GamePlayView: View {
     @State private var help = false
     /// The "First, then" board (Update Brief 4, 2.9) comes before everything else, the first-time "how to play" card included.
     @State private var board = false
+    /// Listen first (Update Brief 4, 2.8), after the board: the words, and the children who hear them.
+    @State private var hear = false
+    @State private var hearWords: [PackItem] = []
+    @State private var hearIds: [String] = []
+    /// The first-time "how to play" card waits until the board and listen first are done.
     @State private var helpAfterBoard = false
     /// Coaching card for the grown-up (Update Brief 4, 1.3). The game waits underneath while it is open.
     @State private var coaching: CoachingRequest?
@@ -374,7 +379,15 @@ struct GamePlayView: View {
                 FirstThenBoard(gameId: gameId, profile: host.profile) {
                     board = false
                     app.voice.stop()
-                    if helpAfterBoard { helpAfterBoard = false; help = true } else { coachIfNew() }
+                    if !hear { afterOpening() }
+                }
+            } else if hear {
+                ListenFirstOverlay(words: hearWords, calm: app.calm(host.profile)) {
+                    hear = false
+                    // Heard (or skipped by a grown-up): not again for these children for a while, so "Again" goes straight in.
+                    let now = String(Dates.nowMs())
+                    for id in hearIds { app.repo.setSetting(ListenFirst.heardKey(id), now) }
+                    afterOpening()
                 }
             }
         }
@@ -384,9 +397,19 @@ struct GamePlayView: View {
         .onAppear {
             app.applyVolumes(host.profile)
             board = host.profile.settings.firstThen
+            // Listen first: for each child here whose targets have it on, unless they heard it in the last 20 minutes.
+            // Talking games only.
+            if host.listening == nil && hearWords.isEmpty {
+                let now = Dates.nowMs()
+                let due = host.runner.session.players.filter { ListenFirst.due(heardAt: app.repo.setting(ListenFirst.heardKey($0)).flatMap { Int64($0) }, now: now) }
+                let theirs = due.flatMap { id in app.repo.targets(id).filter(\.active) }
+                hearIds = due.filter { id in theirs.contains { $0.profileId == id && $0.listenFirst } }
+                hearWords = ListenFirst.words(app.pack, engine: app.engine, targets: theirs, ageBand: host.profile.ageBand)
+                hear = !hearWords.isEmpty
+            }
             var firstTime = false
             if app.repo.setting(SettingKey.seenGame(host.profile.id, gameId)) == nil {
-                if board { helpAfterBoard = true } else { help = true }
+                if board || hear { helpAfterBoard = true } else { help = true }
                 firstTime = true
                 app.repo.setSetting(SettingKey.seenGame(host.profile.id, gameId), "1")
             }
@@ -421,11 +444,16 @@ struct GamePlayView: View {
         }
     }
 
+    /// After the "First, then" board and listen first: the first-time "how to play" card, or a coaching card.
+    private func afterOpening() {
+        if helpAfterBoard { helpAfterBoard = false; help = true } else { coachIfNew() }
+    }
+
     /// By itself just before the grown-up scores a sound for the first time (after the first-time "how to play" card).
     private func coachIfNew() {
         guard let p = host.prompt, host.listening == nil else { return }
         lastSound = p.item.soundId
-        guard scored, !help, !board, !host.freeTurn, coaching == nil else { return }
+        guard scored, !help, !board, !hear, !host.freeTurn, coaching == nil else { return }
         let s = p.item.soundId
         if Coaching.showAutomatically(app.pack, soundId: s, automaticOn: app.coachingAutomatic, alreadyShown: app.coachingShown(s)) {
             coaching = CoachingRequest(soundId: s, automatic: true)
