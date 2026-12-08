@@ -93,8 +93,9 @@ jobs:
 
   # Apple's accessibility audit on every iPhone screen. It builds the app again with its UI test, side by side with
   # the smoke tests. The report goes into the build summary; issues don't fail the build.
+  # Then the upgrade test: databases from earlier versions must open with everything kept (this one does fail the build).
   a11y:
-    name: Accessibility audit on iPhone simulator
+    name: Accessibility audit and upgrade test on iPhone simulator
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -103,6 +104,12 @@ jobs:
         run: python3 tools/validate_content.py
       - name: Accessibility audit
         run: bash tools/a11y_ios.sh a11y-ios
+      - name: Upgrade test
+        if: always()
+        run: bash tools/upgrade_ios.sh build/dd/Build/Products/Debug-iphonesimulator/SpeechPractice.app a11y-ios
+      - name: Print the upgrade screenshots into the log
+        if: always()
+        run: bash tools/print_shots.sh a11y-ios
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@v4
@@ -111,4 +118,5 @@ jobs:
           path: |
             a11y-ios/a11y-report.md
             a11y-ios/xcodebuild.log
+            a11y-ios/*.png
           retention-days: 14
