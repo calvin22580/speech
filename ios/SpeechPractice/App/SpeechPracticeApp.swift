@@ -27,7 +27,10 @@ struct SpeechPracticeApp: App {
             RootView()
                 .environmentObject(app)
                 .environmentObject(store)
-                .onAppear { store.start(app) }
+                .onAppear {
+                    store.start(app)
+                    Reminder.reschedule(app)
+                }
                 .preferredColorScheme(.light)
                 .tint(Theme.brand)
         }
@@ -35,6 +38,8 @@ struct SpeechPracticeApp: App {
             if phase == .background {
                 app.checkAdultLock(background: true)
                 app.voice.stop()
+                // Today's practice reminder is left out once the practice has happened (Update Brief 4, 2.11).
+                Reminder.reschedule(app)
             }
         }
     }

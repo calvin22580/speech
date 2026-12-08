@@ -103,7 +103,7 @@ The person the app is for tried the first build and sent a list of changes. What
 ## Guided first session and home practice (decided on Calvin's behalf, 30 November 2026)
 
 - **Guided first session:** setup now ends with four short tips for the grown-up and a "Start the first game" button that goes straight into Ladder Climb with the new child. "Not now" goes to the usual first screen.
-- **Daily reminder:** off by default. A grown-up can choose morning, after school or evening in Settings. It is a local notification, never names a child, and on Android is skipped on days when someone has already practised (iOS cannot check at that moment, so it always shows).
+- **Daily reminder:** off by default. A grown-up can choose morning, after school or evening in Settings. It is a local notification, never names a child, and on Android is skipped on days when someone has already practised (iOS cannot check at that moment, so it always shows). (Changed in Update Brief 4, step 11: any time and days, with the child's first name, skipped on both platforms once practice is done.)
 - **Practice days:** each child's page in the grown-ups' area shows "Practised on N of the last 7 days" and the run of days in a row. This is deliberately not shown to the child: streaks that a child can "lose" are the kind of nudge the UK children's code advises against, and the child already has the daily rainbow and stickers.
 - **Weekly targets set by the therapist** arrive with the therapist package (build 6), where a home programme can be sent to the parent's device.
 
@@ -303,3 +303,12 @@ Built one step at a time in the order the brief gives. Decisions made on Calvin'
 - **Practise again:** each achieved sound has "Practise again", which puts it back into games and notes it in the history. It is refused, with a message, if the child already has 6 active sounds or the same sound in the same position. Its certificate then leaves the list until it is marked as achieved again.
 - **Where to find them:** "Certificates" under the Achieved list on the child's page, listing every certificate newest first. Progress marks achieved sounds "achieved" instead of "ended". The PDF and CSV reports are unchanged.
 - **Packages:** none added. Printing and PDFs use the same system printing as the reports, turned sideways for certificates.
+
+### Step 11: reminders for the grown-up
+
+- **Replaces the earlier reminder:** the old Morning / After school / Evening choice is replaced by a switch, "Remind me to practise", with a time picker and day buttons (Mon to Sun, plus Every day and Weekdays). Off by default; notification permission is asked for only when the switch is turned on. Anyone who had the old reminder keeps it at the same hour, every day, until they change it.
+- **Wording:** "Time for a quick 3-minute practice with Alfie?" (title "Speech practice"). It names the child the device is kept for, or the children when there are one or two ("with Alfie and Mia?"). With three or more children, as in a school, it names nobody: "Time for a quick 3-minute practice?". First names only. On Android's locked screen the name is hidden; iPhones hide notification text on a locked screen by default.
+- **This replaces "never names a child":** the earlier reminder never named a child; the brief's example wording does, so the name is now included as above.
+- **Skipped when done:** on a reminder day, it does not show if every child it names has already practised that day (any child, when it names nobody). Practice logged away from the screen counts. This now works on iPhone too: the next four weeks of reminders are lined up and lined up again whenever the app opens or goes to the background, leaving today out once the practice is done. If the app is not opened for four weeks, the reminders stop until it is opened again, which avoids nagging.
+- **Timing:** Android may show it up to 10 minutes after the chosen time so the phone can save battery (no "exact alarm" permission is needed). iPhone shows it at the chosen time.
+- **Packages:** none added. Data: the step 1 reminder time and days settings are used; the old hour-only setting is removed once a new time is saved.

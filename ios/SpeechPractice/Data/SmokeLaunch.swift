@@ -47,6 +47,10 @@ extension AppState {
         case "away": stack = [who, adult, .away(demo.id)]
         case "summary": stack = [who, adult, detail, .progress(demo.id), .weeklySummary(demo.id, nil)]
         case "nextstep": addReadySessions(demo, target); stack = [who, adult]
+        case "reminder":
+            // Reminder switched on (weekdays, 4:30 pm) so the screenshot shows the time and day choices.
+            Reminder.save(repo, minutes: Reminders.defaultMinutes, days: Reminders.weekdays)
+            stack = [who, adult, .deviceSettings]
         case "certificates": addAchievedSound(demo); stack = [who, adult, detail, .certificates(demo.id)]
         case "certificate": stack = [who, adult, detail, .certificates(demo.id), .certificate(demo.id, "ach:" + addAchievedSound(demo))]
         case "session":

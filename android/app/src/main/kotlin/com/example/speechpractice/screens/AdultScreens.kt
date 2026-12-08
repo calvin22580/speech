@@ -18,6 +18,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import android.app.Activity
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
 import com.example.speechpractice.audio.Mic
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
@@ -668,25 +670,45 @@ fun DeviceSettingsScreen(app: AppState) {
                 Chip("Right or bottom", !app.barOnLeft) { app.barOnLeft = false }
             }
 
+            // Update Brief 4, 2.11: off by default; notification permission is asked for only when it is switched on.
             SectionTitle("Daily practice reminder")
-            Help("One quiet reminder a day for the grown-up. It never names a child and is skipped on days when someone has already practised.")
             val context = LocalContext.current
-            val reminderHour = remember(v) { Reminder.hour(app.repo) }
+            val rs = remember(v) { app.repo.adultSettings() }
             var reminderRefused by remember { mutableStateOf(false) }
-            var wantedHour by remember { mutableStateOf<Int?>(null) }
-            fun setReminder(hour: Int?) {
-                app.repo.setSetting(Settings.REMINDER_HOUR, hour?.toString()); Reminder.schedule(context, hour); app.changed()
-            }
+            fun saveReminder(minutes: Int?, days: Set<Int>) { Reminder.save(app.repo, minutes, days); Reminder.schedule(context, app.repo); app.changed() }
             val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-                if (ok) setReminder(wantedHour) else reminderRefused = true
+                reminderRefused = !ok
+                if (ok) saveReminder(Reminders.DEFAULT_MINUTES, rs.reminderDays)
             }
-            Row(Modifier.horizontalScroll(rememberScrollState())) {
-                Chip("Off", reminderHour == null) { reminderRefused = false; setReminder(null) }
-                for ((hour, label) in Reminder.hours) Chip(label, reminderHour == hour) {
-                    if (Reminder.allowed(context)) setReminder(hour) else { wantedHour = hour; askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            SwitchRow("Remind me to practise", rs.reminderMinutes != null, { on ->
+                reminderRefused = false
+                if (!on) saveReminder(null, rs.reminderDays)
+                else if (Reminder.allowed(context)) saveReminder(rs.reminderMinutes ?: Reminders.DEFAULT_MINUTES, rs.reminderDays)
+                else askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }, help = "A friendly reminder for you, never for the child, at the time and on the days you choose. It is made on this device and is skipped on days when the practice has already happened.")
+            rs.reminderMinutes?.let { minutes ->
+                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Time", fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    OutlinedButton(onClick = {
+                        TimePickerDialog(context, { _, h, m -> saveReminder(h * 60 + m, rs.reminderDays) }, minutes / 60, minutes % 60, DateFormat.is24HourFormat(context)).show()
+                    }, modifier = Modifier.heightIn(min = 48.dp)) { Text(Reminders.timeLabel(minutes)) }
                 }
+                Text("Days", fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    for (d in 0..6) Chip(Reminders.DAY_SHORT[d], d in rs.reminderDays) {
+                        val next = if (d in rs.reminderDays) rs.reminderDays - d else rs.reminderDays + d
+                        if (next.isNotEmpty()) saveReminder(minutes, next)
+                    }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    Chip("Every day", rs.reminderDays == AdultSettings.ALL_DAYS) { saveReminder(minutes, AdultSettings.ALL_DAYS) }
+                    Chip("Weekdays", rs.reminderDays == Reminders.WEEKDAYS) { saveReminder(minutes, Reminders.WEEKDAYS) }
+                }
+                val named = remember(v) { Reminders.named(app.repo.profiles(), app.lockedProfileId) }
+                MetaText("${Reminders.summary(rs)}: \"${Reminders.message(named.map { it.nickname })}\"")
             }
-            if (reminderRefused) Help("Notifications are switched off for this app. Allow them in the device's Settings, then choose a time again.")
+            // Also shown when notifications were later switched off in the device's settings.
+            if (reminderRefused || (rs.reminderMinutes != null && !Reminder.allowed(context))) Help("Notifications are switched off for this app. Allow them in the device's Settings, then switch the reminder on again.")
 
             SectionTitle("Weekly summary")
             Help("A short, friendly summary of each child's week appears on the grown-ups' home screen on this day. It is also on each child's Progress page at any time.")

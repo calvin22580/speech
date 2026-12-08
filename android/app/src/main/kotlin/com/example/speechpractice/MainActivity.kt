@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) intent?.getStringExtra("smoke")?.let { app.openForSmokeTest(it) } // debug builds only
         val store = com.example.speechpractice.data.Store(applicationContext, app)
         store.refresh()
-        com.example.speechpractice.data.Reminder.schedule(applicationContext, com.example.speechpractice.data.Reminder.hour(app.repo))
+        com.example.speechpractice.data.Reminder.schedule(applicationContext, app.repo)
         setContent {
             AppTheme {
               CompositionLocalProvider(LocalAppState provides app, com.example.speechpractice.ui.LocalStore provides store) {

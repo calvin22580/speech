@@ -55,6 +55,11 @@ fun AppState.openForSmokeTest(name: String) {
         name == "away" -> listOf(who, adult, Screen.Away(demo.id))
         name == "summary" -> listOf(who, adult, detail, Screen.Progress(demo.id), Screen.WeeklySummary(demo.id, null))
         name == "nextstep" -> { addReadySessions(demo, target); listOf(who, adult) }
+        name == "reminder" -> {
+            // Reminder switched on (weekdays, 4:30 pm) so the screenshot shows the time and day choices.
+            Reminder.save(repo, com.example.speechpractice.core.Reminders.DEFAULT_MINUTES, com.example.speechpractice.core.Reminders.WEEKDAYS)
+            listOf(who, adult, Screen.DeviceSettings)
+        }
         name == "certificates" -> { addAchievedSound(demo); listOf(who, adult, detail, Screen.Certificates(demo.id)) }
         name == "certificate" -> listOf(who, adult, detail, Screen.Certificates(demo.id), Screen.Certificate(demo.id, "ach:" + addAchievedSound(demo)))
         name == "session" -> {

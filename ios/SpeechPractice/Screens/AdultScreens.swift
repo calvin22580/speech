@@ -855,12 +855,14 @@ struct DeviceSettingsScreen: View {
     @State private var recovery: String?
     @State private var reminderRefused = false
 
-    private func setReminder(_ hour: Int?) {
-        Reminder.set(hour: hour) { ok in
-            reminderRefused = !ok
-            app.repo.setSetting(SettingKey.reminderHour, ok ? hour.map(String.init) : nil)
-            app.changed()
-        }
+    private func saveReminder(_ minutes: Int?, _ days: Set<Int>) {
+        Reminder.save(app.repo, minutes: minutes, days: days)
+        app.changed()
+        Reminder.reschedule(app)
+    }
+
+    private func reminderDate(_ minutes: Int) -> Date {
+        Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date()) ?? Date()
     }
 
     var body: some View {
@@ -877,17 +879,46 @@ struct DeviceSettingsScreen: View {
             }
 
             SectionTitle("Daily practice reminder")
-            HelpText("One quiet reminder a day for the grown-up. It never names a child.")
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
-                    let reminderHour = Reminder.hour(app.repo)
-                    Chip("Off", reminderHour == nil) { setReminder(nil) }
-                    ForEach(Reminder.hours, id: \.0) { item in
-                        Chip(item.1, reminderHour == item.0) { setReminder(item.0) }
+            let rs = app.repo.adultSettings()
+            SwitchRow(label: "Remind me to practise", isOn: rs.reminderMinutes != nil,
+                      help: "A friendly reminder for you, never for the child, at the time and on the days you choose. It is made on this device and is skipped on days when the practice has already happened.") { on in
+                if on {
+                    // Permission is asked for only now, when the reminder is switched on.
+                    Reminder.ask { ok in
+                        reminderRefused = !ok
+                        if ok { saveReminder(rs.reminderMinutes ?? Reminders.defaultMinutes, rs.reminderDays) }
                     }
+                } else {
+                    reminderRefused = false
+                    saveReminder(nil, rs.reminderDays)
                 }
             }
-            if reminderRefused { HelpText("Notifications are switched off for this app. Allow them in the device's Settings, then choose a time again.") }
+            if let minutes = rs.reminderMinutes {
+                DatePicker("Time", selection: Binding(get: { reminderDate(minutes) }, set: { d in
+                    let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+                    saveReminder((c.hour ?? 0) * 60 + (c.minute ?? 0), rs.reminderDays)
+                }), displayedComponents: .hourAndMinute)
+                .font(.scaled(16)).frame(minHeight: 44)
+                Text("Days").font(.scaled(16)).padding(.top, 4)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        ForEach(0..<7, id: \.self) { d in
+                            Chip(Reminders.dayShort[d], rs.reminderDays.contains(d)) {
+                                var next = rs.reminderDays
+                                if next.contains(d) { next.remove(d) } else { next.insert(d) }
+                                if !next.isEmpty { saveReminder(minutes, next) }
+                            }
+                        }
+                    }
+                }
+                HStack {
+                    Chip("Every day", rs.reminderDays == AdultSettings.allDays) { saveReminder(minutes, AdultSettings.allDays) }
+                    Chip("Weekdays", rs.reminderDays == Reminders.weekdays) { saveReminder(minutes, Reminders.weekdays) }
+                }
+                let named = Reminders.named(app.repo.profiles(), lockedProfileId: app.lockedProfileId)
+                MetaText("\(Reminders.summary(rs)): \"\(Reminders.message(named.map(\.nickname)))\"")
+            }
+            if reminderRefused { HelpText("Notifications are switched off for this app. Allow them in the device's Settings, then switch the reminder on again.") }
 
             SectionTitle("Weekly summary")
             HelpText("A short, friendly summary of each child's week appears on the grown-ups' home screen on this day. It is also on each child's Progress page at any time.")
