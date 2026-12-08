@@ -93,6 +93,12 @@ public final class SessionRunner {
     /// as a scored trial only when `save` is on and the go is the child's own; a grown-up's go is never saved.
     @discardableResult
     public func completeListening(correct: Bool, save: Bool, presentedAt: Int64) -> Bool {
+        completeListening(result: correct ? .correct : .notYet, by: .listening, save: save, presentedAt: presentedAt)
+    }
+
+    /// A listening answer. Without scoring the app marks it (`.listening`: right first time or not). With scoring on, the
+    /// grown-up's button gives the result, the same three as in talking games, and it is always saved.
+    public func completeListening(result: TrialResult, by: CompletedBy, save: Bool, presentedAt: Int64) -> Bool {
         guard !isFinished, let item = currentItem else { return false }
         if seat.guest {
             guestTrials += 1
@@ -103,7 +109,7 @@ public final class SessionRunner {
                     id: newId(), sessionId: session.id, profileId: seat.profile.id, targetId: item.targetId,
                     itemId: item.itemId, customItemId: item.customItemId, itemText: item.display,
                     soundId: item.soundId, position: item.position, level: item.level, promptMode: item.promptMode,
-                    modelPlayed: true, repetitionIndex: 1, isRetry: false, result: correct ? .correct : .notYet, completedBy: .listening,
+                    modelPlayed: true, repetitionIndex: 1, isRetry: false, result: result, completedBy: by,
                     presentedAt: presentedAt, completedAt: now, scoredAt: now,
                     tzOffsetMin: tzOffsetMin(), gameId: session.gameId, seat: currentSeat
                 )

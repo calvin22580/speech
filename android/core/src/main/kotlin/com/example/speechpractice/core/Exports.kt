@@ -17,6 +17,7 @@ object Games {
         "busy" to "Busy Picture",
         "box" to "What's in the Box?",
         "describe" to "Describe and Find",
+        "tower" to "Sound Tower",
     )
 
     fun name(id: String) = names[id] ?: if (id == AwayFromScreen.GAME_ID) AwayFromScreen.NAME else id
@@ -133,6 +134,13 @@ object ReportHtml {
         return "${s?.label ?: t.soundId} /${s?.ipa ?: t.soundId}/$pos, ${levelName(t.level)}"
     }
 
+    /** A sound and where it is, without the level ("“k” as in car /k/, initial"). */
+    fun soundPlace(pack: ContentPack, soundId: String, position: Position): String {
+        val s = pack.soundById[soundId]
+        val pos = if (s?.cluster == true) "" else ", ${position.code}"
+        return "${s?.label ?: soundId} /${s?.ipa ?: soundId}/$pos"
+    }
+
     fun levelName(l: Level) = when (l) {
         Level.ISOLATION -> "sound on its own"
         Level.WORDS -> "single words"
@@ -226,9 +234,18 @@ object ReportHtml {
 
         val heard = Stats.listening(trials)
         if (heard.isNotEmpty()) {
-            sb.append("<h2>Listening games</h2><table><tr><th>Sound</th><th>Where</th><th>Heard</th><th>% Right first time</th><th>% Needed another listen</th></tr>")
-            for (r in heard) sb.append("<tr><td>${h(pack.soundById[r.soundId]?.label ?: r.soundId)}</td><td>${ListeningRules.placeName(r.place)}</td><td>${r.counts.scored}</td><td>${Stats.whole(r.counts.pctCorrect())}</td><td>${Stats.whole(r.counts.pctNotYet())}</td></tr>")
+            // "With help" only appears when a grown-up scored listening games.
+            val helped = heard.any { it.counts.withHelp > 0 }
+            sb.append("<h2>Listening games</h2><table><tr><th>Sound</th><th>Where</th><th>Heard</th><th>% Right first time</th>${if (helped) "<th>% With help</th>" else ""}<th>% Needed another listen</th></tr>")
+            for (r in heard) sb.append("<tr><td>${h(pack.soundById[r.soundId]?.label ?: r.soundId)}</td><td>${ListeningRules.placeName(r.place)}</td><td>${r.counts.scored}</td><td>${Stats.whole(r.counts.pctCorrect())}</td>${if (helped) "<td>${Stats.whole(r.counts.pctWithHelp())}</td>" else ""}<td>${Stats.whole(r.counts.pctNotYet())}</td></tr>")
             sb.append("</table><p style='font-size:10pt'>In a listening game the app says a word or a sound and the child taps the sound they heard. These results are separate from the talking targets above.</p>")
+        }
+
+        val climbed = Stats.otherLevels(trials)
+        if (climbed.isNotEmpty()) {
+            sb.append("<h2>Sound Tower: other levels</h2><table><tr><th>Sound</th><th>Level</th><th>Scored</th><th>% Correct</th><th>% With help</th><th>% Not yet</th></tr>")
+            for (r in climbed) sb.append("<tr><td>${h(soundPlace(pack, r.soundId, r.position))}</td><td>${levelName(r.level)}</td><td>${r.counts.scored}</td><td>${Stats.whole(r.counts.pctCorrect())}</td><td>${Stats.whole(r.counts.pctWithHelp())}</td><td>${Stats.whole(r.counts.pctNotYet())}</td></tr>")
+            sb.append("</table><p style='font-size:10pt'>Sound Tower climbs each word from the sound on its own up to a sentence. Practice at the target's own level is in the table above; the other levels are shown here and never change the target's own scores.</p>")
         }
 
         if (options.wordHighlights) {

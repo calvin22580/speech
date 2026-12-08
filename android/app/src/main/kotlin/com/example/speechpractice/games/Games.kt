@@ -67,6 +67,7 @@ val GAMES: Map<String, @Composable (GameController) -> Unit> = mapOf(
     "busy" to { c -> BusyPicture(c) },
     "box" to { c -> WhatsInTheBox(c) },
     "describe" to { c -> DescribeAndFind(c) },
+    "tower" to { c -> SoundTower(c) },
 )
 
 /** Space under the pause button and star row. */

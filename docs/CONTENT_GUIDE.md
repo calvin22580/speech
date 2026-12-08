@@ -38,6 +38,12 @@ When you save the spreadsheet, keep it as **CSV, UTF-8** (in Excel: *File → Sa
 
 Sound ids: `k`, `g`, `t`, `d`, `f`, `s`, `sh`, `ch`, `j`, `l`, `r`, `th`, `sclusters` (sp, st, sn, …) for launch, and `p`, `b`, `m`, `n`, `ng`, `h`, `w`, `y`, `v`, `z`, `dh` (as in "feather") for later.
 
+The other clusters and the vowels are found automatically. The checker reads each word's IPA and adds the cluster
+families `lclusters`, `rclusters`, `s3clusters` and `finalclusters`, and the word's first full vowel (plus its last sound
+when the word ends in a vowel): `ee`, `i`, `e`, `a`, `u`, `ar`, `o`, `or`, `oo`, `oo_short`, `er`, `ay`, `igh`, `oy`,
+`ow`, `oa`, `air`, `ear`. So `targets` lists consonant sounds and `sclusters` as before, and nothing else. Each cluster
+family and vowel, with its label and the places in a word it can take, is set in `content/config.json`.
+
 ## Rules the checker enforces
 
 The checker (`tools/validate_content.py`) refuses the file if:

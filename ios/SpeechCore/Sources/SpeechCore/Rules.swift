@@ -362,6 +362,9 @@ public enum VehicleRules {
     public static let names = ["Roller skates", "Skateboard", "Scooter", "Bicycle", "Little car", "Big car", "Jeep", "Racing car", "Helicopter", "Plane", "Rocket"]
     public static let paints = 6
     public static let backgrounds = 4
+    /// Extra map looks earned along the way, at these word counts: looks 5, 6 and 7 (Autumn, Candy, Lavender).
+    public static let lookWords = [500, 900, 1300]
+    public static let firstEarlyLook = 5
     /// How many vehicles a child with this many words has.
     public static func unlocked(_ words: Int) -> Int { min(max(words, 0) / wordsEach, ids.count) }
     private static func extras(_ words: Int) -> Int { max(0, (words - ids.count * wordsEach) / wordsEach) }
@@ -369,19 +372,117 @@ public enum VehicleRules {
     public static func paintsUnlocked(_ words: Int) -> Int { min((extras(words) + 1) / 2, paints) }
     /// Map backgrounds unlocked (the 2nd, 4th, 6th... reward after the last vehicle).
     public static func backgroundsUnlocked(_ words: Int) -> Int { min(extras(words) / 2, backgrounds) }
+    /// Every map look the child has, in the order they were earned. 0 is the everyday look.
+    public static func mapLooks(_ words: Int) -> [Int] {
+        let b = backgroundsUnlocked(words)
+        return [0] + lookWords.indices.filter { words >= lookWords[$0] }.map { firstEarlyLook + $0 } + (b > 0 ? Array(1...b) : [])
+    }
+    /// Words needed for a map look (0 for the everyday one).
+    public static func wordsForLook(_ look: Int) -> Int {
+        if look <= 0 { return 0 }
+        if look >= firstEarlyLook { let i = look - firstEarlyLook; return i < lookWords.count ? lookWords[i] : Int.max }
+        return (ids.count + look * 2) * wordsEach
+    }
     /// Words still to go until the next reward, or nil when everything is unlocked.
     public static func wordsToNext(_ words: Int) -> Int? {
-        if paintsUnlocked(words) >= paints && backgroundsUnlocked(words) >= backgrounds { return nil }
-        return wordsEach - max(words, 0) % wordsEach
+        let w = max(words, 0)
+        var next: [Int] = []
+        if !(paintsUnlocked(w) >= paints && backgroundsUnlocked(w) >= backgrounds) { next.append(w + wordsEach - w % wordsEach) }
+        if let look = lookWords.first(where: { $0 > w }) { next.append(look) }
+        guard let soonest = next.min() else { return nil }
+        return soonest - w
     }
 }
 
-/// The caterpillar grows one part for every word. At these lengths the child is asked whether to add the tail or keep
-/// going; at the last one the tail goes on by itself.
+/// The caterpillar grows one part for every word. Every twenty parts the child is asked whether to add the tail or keep
+/// going; at 150 the tail goes on by itself.
 public enum CaterpillarRules {
-    public static let askAt = [50, 70, 100]
+    public static let askEvery = 20
     public static let tailAt = 150
     public static let styles = 6
+    /// True when the caterpillar has just reached a length where the child chooses: tail, or keep going.
+    public static func asksAt(_ parts: Int) -> Bool { parts > 0 && parts % askEvery == 0 && parts < tailAt }
+}
+
+/// Sound Tower, a game that opens at 500 words. Each tower is one word climbed through the levels: a listening floor
+/// first (which sound is in the word?), then the sound on its own, the word, two words, a phrase and a sentence, as far
+/// as the word allows. Talking at the child's own level is saved under their target as usual; the other levels are saved
+/// apart ("<target>@<level>") so they never change the target's own scores.
+public enum TowerRules {
+    public static let unlockWords = 500
+    static let at = "@"
+
+    public static func levelTargetId(_ target: Target, _ level: Level) -> String { level == target.level ? target.id : target.id + at + level.rawValue }
+    public static func baseTargetId(_ targetId: String) -> String {
+        guard let r = targetId.range(of: at) else { return targetId }
+        return String(targetId[..<r.lowerBound])
+    }
+    /// The level a Sound Tower trial was saved at, or nil for an ordinary trial.
+    public static func levelOf(_ targetId: String) -> Level? {
+        guard !ListeningRules.isListening(targetId), let r = targetId.range(of: at) else { return nil }
+        return Level(rawValue: String(targetId[r.upperBound...]))
+    }
+    /// True when the game is open for a child with this many words.
+    public static func unlocked(_ words: Int) -> Bool { words >= unlockWords }
+
+    /// The word a tower is built on. A target practised as a sound on its own gives a sound card, so a word with the sound
+    /// is found for it instead, and the tower climbs from the sound card through that word.
+    public static func baseWord<G: RandomNumberGenerator>(_ engine: PracticeEngine, _ target: Target, _ drawn: PracticeItem, ageBand: AgeBand?, using rng: inout G) -> PracticeItem {
+        if !drawn.isSoundCard { return drawn }
+        var words = target; words.level = .words
+        guard let w = engine.itemsFor(words, ageBand: ageBand).randomElement(using: &rng) else { return drawn }
+        return PracticeItem(itemId: w.id, customItemId: nil, targetId: target.id, soundId: target.soundId, position: target.position, level: .words,
+                            promptMode: target.promptMode, word: w.text, display: w.text, image: w.image)
+    }
+
+    /// The talking floors for one word, lowest first. `base` is a word from the child's list for `target`.
+    public static func floors<G: RandomNumberGenerator>(_ engine: PracticeEngine, _ pack: ContentPack, _ target: Target, _ base: PracticeItem, using rng: inout G) -> [PracticeItem] {
+        var out: [PracticeItem] = []
+        func floor(_ level: Level, _ display: String, effect: String? = nil, stemIcon: String? = nil) {
+            var f = base
+            f.targetId = levelTargetId(target, level); f.level = level; f.display = display; f.effect = effect; f.stemIcon = stemIcon; f.isSoundCard = false
+            out.append(f)
+        }
+        if let card = pack.soundById[target.soundId]?.card {
+            var f = base
+            f.itemId = nil; f.customItemId = nil; f.targetId = levelTargetId(target, .isolation); f.level = .isolation
+            f.word = card.name; f.display = card.say; f.image = card.emoji; f.isSoundCard = true; f.effect = nil; f.stemIcon = nil
+            out.append(f)
+        }
+        if base.isSoundCard { return out }
+        floor(.words, base.word)
+        guard let id = base.itemId, let item = pack.itemById[id] else { return out }
+        var two = target; two.level = .twoWord
+        if engine.phraseable(item, .twoWord), let m = engine.modifiers(two).randomElement(using: &rng) {
+            floor(.twoWord, m.join(item.text), effect: m.effect)
+        }
+        var phrase = target; phrase.level = .carrier
+        if engine.phraseable(item, .carrier), let stem = engine.carrierStems(phrase, category: item.category).randomElement(using: &rng) {
+            floor(.carrier, engine.carrierText(stem, word: item.text, article: item.article), stemIcon: stem.icon)
+        }
+        if let sentence = item.sentence { floor(.sentence, sentence) }
+        return out
+    }
+
+    /// The listening floor: the app says the word and the child picks the sound from the choices. The other choice is a
+    /// sound of the same kind (a vowel for a vowel, a cluster for a cluster) that is not in the word, so there is one right answer.
+    public static func listenStep<G: RandomNumberGenerator>(_ pack: ContentPack, _ target: Target, _ base: PracticeItem, using rng: inout G) -> (item: PracticeItem, choices: [String])? {
+        if base.isSoundCard { return nil }
+        guard let own = pack.soundById[target.soundId] else { return nil }
+        let inWord = Set(base.itemId.flatMap { pack.itemById[$0] }?.sounds ?? [])
+        let partner = (pack.soundPairs ?? []).first { $0.contains(target.soundId) }?.first { $0 != target.soundId }
+        func fits(_ s: SoundDef) -> Bool {
+            s.id != target.soundId && s.targetable && !inWord.contains(s.id) && s.positionList.contains(target.position) && !own.partSounds.contains(s.id)
+        }
+        let same = pack.sounds.filter { fits($0) && $0.group == own.group }
+        guard let other = partner.flatMap({ pack.soundById[$0] }).flatMap({ fits($0) ? $0 : nil })
+            ?? same.randomElement(using: &rng)
+            ?? pack.sounds.filter({ fits($0) && $0.group == "consonant" }).randomElement(using: &rng) else { return nil }
+        var heard = base
+        heard.targetId = "listen:\(target.soundId):\(target.position.rawValue)"; heard.level = .words; heard.display = base.word
+        heard.isSoundCard = false; heard.effect = nil; heard.stemIcon = nil
+        return (heard, [target.soundId, other.id].shuffled(using: &rng))
+    }
 }
 
 /// Silly sentences: which box a practice word can go in, so the sentence always reads as real English.
@@ -586,7 +687,7 @@ public enum ListeningRules {
         default: return "Start of words"
         }
     }
-    /// How a sound is written on the buttons the child chooses between.
+    /// How a sound is written on the buttons the child chooses between, when there is no content pack to ask (see ContentPack.symbol).
     public static func symbol(_ soundId: String) -> String { soundId == "dh" ? "th" : soundId }
 
     /// One word list for each sound and place. Words never contain another of the chosen sounds, so there is one right answer.
@@ -603,10 +704,9 @@ public enum ListeningRules {
         return out
     }
 
-    /// The sounds to show for one word: always the right one, with others from the plan, kept in the plan's order.
+    /// The sounds to show for one word: always the right one, with others from the plan, in a new random order each time.
     public static func options<G: RandomNumberGenerator>(_ plan: ListeningPlan, correct: String, using rng: inout G) -> [String] {
-        let others = Set(plan.sounds.filter { $0 != correct }.shuffled(using: &rng).prefix(min(max(plan.choices, 2), 5) - 1))
-        let shown = plan.sounds.filter { $0 == correct || others.contains($0) }
-        return shown.contains(correct) ? shown : shown + [correct]
+        let others = Array(plan.sounds.filter { $0 != correct }.shuffled(using: &rng).prefix(min(max(plan.choices, 2), 5) - 1))
+        return (others + [correct]).shuffled(using: &rng)
     }
 }

@@ -3,7 +3,7 @@
  "id": "core-en-GB",
  "locale": "en-GB",
  "version": "0.1.0-draft",
- "checksum": "5fc042421254f2580b3e926d334de4ee4b4d483eb5d693b6e8ef486efbc6f948",
+ "checksum": "8b2347999adda089e9d871d1fe488de50999ed85afd62e017d73d40616374e87",
  "release": false,
  "sounds": [
   {
@@ -218,7 +218,108 @@
     "initial"
    ],
    "phase": "P1",
-   "cluster": true
+   "cluster": true,
+   "symbol": "sp st",
+   "avoid": [
+    "s"
+   ],
+   "parts": [
+    "s",
+    "p",
+    "t",
+    "k",
+    "m",
+    "n",
+    "l",
+    "w"
+   ]
+  },
+  {
+   "id": "lclusters",
+   "ipa": "bl kl fl ɡl pl",
+   "label": "l-clusters (bl, cl, fl…)",
+   "emoji": "🧤",
+   "positions": [
+    "initial"
+   ],
+   "phase": "P1",
+   "cluster": true,
+   "symbol": "bl fl",
+   "avoid": [
+    "l"
+   ],
+   "parts": [
+    "l",
+    "b",
+    "k",
+    "g",
+    "f",
+    "p"
+   ]
+  },
+  {
+   "id": "rclusters",
+   "ipa": "br kr dr fr ɡr pr tr θr",
+   "label": "r-clusters (br, tr, fr…)",
+   "emoji": "🚂",
+   "positions": [
+    "initial"
+   ],
+   "phase": "P1",
+   "cluster": true,
+   "symbol": "br tr",
+   "avoid": [
+    "r"
+   ],
+   "parts": [
+    "r",
+    "b",
+    "k",
+    "d",
+    "f",
+    "g",
+    "p",
+    "t",
+    "th",
+    "sh"
+   ]
+  },
+  {
+   "id": "s3clusters",
+   "ipa": "str spl spr skr skw",
+   "label": "three-sound clusters (str, spl, squ…)",
+   "emoji": "🍓",
+   "positions": [
+    "initial"
+   ],
+   "phase": "P1",
+   "cluster": true,
+   "symbol": "str",
+   "avoid": [
+    "s"
+   ],
+   "parts": [
+    "s",
+    "p",
+    "t",
+    "k",
+    "l",
+    "r",
+    "w",
+    "y"
+   ]
+  },
+  {
+   "id": "finalclusters",
+   "ipa": "st nd nt mp ŋk ks",
+   "label": "clusters at the end (-st, -nd, -nk…)",
+   "emoji": "✋",
+   "positions": [
+    "final"
+   ],
+   "phase": "P1",
+   "cluster": true,
+   "symbol": "st nd"
   },
   {
    "id": "p",
@@ -345,6 +446,290 @@
     "medial"
    ],
    "phase": "P2"
+  },
+  {
+   "id": "ee",
+   "ipa": "iː",
+   "label": "vowel “ee” as in key",
+   "emoji": "img:W0003",
+   "positions": [
+    "medial",
+    "final"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "ee",
+   "card": {
+    "emoji": "🐭",
+    "name": "Squeaky mouse",
+    "say": "ee"
+   }
+  },
+  {
+   "id": "i",
+   "ipa": "ɪ",
+   "label": "vowel “i” as in fish",
+   "emoji": "img:W0137",
+   "positions": [
+    "initial",
+    "medial"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "i"
+  },
+  {
+   "id": "e",
+   "ipa": "e",
+   "label": "vowel “e” as in egg",
+   "emoji": "img:W0066",
+   "positions": [
+    "initial",
+    "medial"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "e"
+  },
+  {
+   "id": "a",
+   "ipa": "æ",
+   "label": "vowel “a” as in cat",
+   "emoji": "img:W0004",
+   "positions": [
+    "initial",
+    "medial"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "a"
+  },
+  {
+   "id": "u",
+   "ipa": "ʌ",
+   "label": "vowel “u” as in duck",
+   "emoji": "img:W0035",
+   "positions": [
+    "initial",
+    "medial"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "u"
+  },
+  {
+   "id": "ar",
+   "ipa": "ɑː",
+   "label": "vowel “ar” as in car",
+   "emoji": "img:W0001",
+   "positions": [
+    "initial",
+    "medial",
+    "final"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "ar",
+   "card": {
+    "emoji": "🩺",
+    "name": "Say aah",
+    "say": "ah"
+   }
+  },
+  {
+   "id": "o",
+   "ipa": "ɒ",
+   "label": "vowel “o” as in sock",
+   "emoji": "img:W0036",
+   "positions": [
+    "initial",
+    "medial"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "o"
+  },
+  {
+   "id": "or",
+   "ipa": "ɔː",
+   "label": "vowel “or” as in fork",
+   "emoji": "img:W0038",
+   "positions": [
+    "initial",
+    "medial",
+    "final"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "or",
+   "card": {
+    "emoji": "🦁",
+    "name": "Roaring lion",
+    "say": "or"
+   }
+  },
+  {
+   "id": "oo",
+   "ipa": "uː",
+   "label": "vowel “oo” as in moon",
+   "emoji": "img:ex_moon",
+   "positions": [
+    "medial",
+    "final"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "oo",
+   "card": {
+    "emoji": "🦉",
+    "name": "Hooting owl",
+    "say": "oo"
+   }
+  },
+  {
+   "id": "oo_short",
+   "ipa": "ʊ",
+   "label": "vowel “oo” as in book",
+   "emoji": "img:W0034",
+   "positions": [
+    "medial"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "ŏŏ"
+  },
+  {
+   "id": "er",
+   "ipa": "ɜː",
+   "label": "vowel “er” as in bird",
+   "emoji": "img:W0129",
+   "positions": [
+    "medial"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "er",
+   "card": {
+    "emoji": "🤔",
+    "name": "Thinking",
+    "say": "er"
+   }
+  },
+  {
+   "id": "ay",
+   "ipa": "eɪ",
+   "label": "vowel “ay” as in cake",
+   "emoji": "img:W0002",
+   "positions": [
+    "initial",
+    "medial",
+    "final"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "ay",
+   "card": {
+    "emoji": "🐴",
+    "name": "Neighing horse",
+    "say": "ay"
+   }
+  },
+  {
+   "id": "igh",
+   "ipa": "aɪ",
+   "label": "vowel “igh” as in kite",
+   "emoji": "img:W0007",
+   "positions": [
+    "initial",
+    "medial",
+    "final"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "igh",
+   "card": {
+    "emoji": "👁️",
+    "name": "Point to your eye",
+    "say": "eye"
+   }
+  },
+  {
+   "id": "oy",
+   "ipa": "ɔɪ",
+   "label": "vowel “oy” as in boy",
+   "emoji": "👦",
+   "positions": [
+    "medial",
+    "final"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "oy",
+   "card": {
+    "emoji": "🙋",
+    "name": "Ahoy!",
+    "say": "oy"
+   }
+  },
+  {
+   "id": "ow",
+   "ipa": "aʊ",
+   "label": "vowel “ow” as in cow",
+   "emoji": "img:W0005",
+   "positions": [
+    "medial",
+    "final"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "ow",
+   "card": {
+    "emoji": "🤕",
+    "name": "Ouch!",
+    "say": "ow"
+   }
+  },
+  {
+   "id": "oa",
+   "ipa": "əʊ",
+   "label": "vowel “oa” as in goat",
+   "emoji": "img:W0047",
+   "positions": [
+    "medial",
+    "final"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "oa",
+   "card": {
+    "emoji": "😮",
+    "name": "Oh!",
+    "say": "oh"
+   }
+  },
+  {
+   "id": "air",
+   "ipa": "eə",
+   "label": "vowel “air” as in chair",
+   "emoji": "img:W0204",
+   "positions": [
+    "final"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "air"
+  },
+  {
+   "id": "ear",
+   "ipa": "ɪə",
+   "label": "vowel “ear” as in deer",
+   "emoji": "img:W0112",
+   "positions": [
+    "final"
+   ],
+   "phase": "P1",
+   "vowel": true,
+   "symbol": "ear"
   }
  ],
  "carrierStems": [
@@ -1123,9 +1508,11 @@
    "article": "a",
    "ipa": "kɑː",
    "targets": [
-    "k:initial"
+    "k:initial",
+    "ar:final"
    ],
    "sounds": [
+    "ar",
     "k"
    ],
    "syllables": 1,
@@ -1144,9 +1531,11 @@
    "ipa": "keɪk",
    "targets": [
     "k:initial",
-    "k:final"
+    "k:final",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "k"
    ],
    "syllables": 1,
@@ -1164,9 +1553,11 @@
    "article": "a",
    "ipa": "kiː",
    "targets": [
-    "k:initial"
+    "k:initial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
     "k"
    ],
    "syllables": 1,
@@ -1185,9 +1576,11 @@
    "ipa": "kæt",
    "targets": [
     "k:initial",
-    "t:final"
+    "t:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "k",
     "t"
    ],
@@ -1206,10 +1599,12 @@
    "article": "a",
    "ipa": "kaʊ",
    "targets": [
-    "k:initial"
+    "k:initial",
+    "ow:final"
    ],
    "sounds": [
-    "k"
+    "k",
+    "ow"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -1227,10 +1622,12 @@
    "ipa": "kəʊt",
    "targets": [
     "k:initial",
-    "t:final"
+    "t:final",
+    "oa:medial"
    ],
    "sounds": [
     "k",
+    "oa",
     "t"
    ],
    "syllables": 1,
@@ -1249,9 +1646,11 @@
    "ipa": "kaɪt",
    "targets": [
     "k:initial",
-    "t:final"
+    "t:final",
+    "igh:medial"
    ],
    "sounds": [
+    "igh",
     "k",
     "t"
    ],
@@ -1272,9 +1671,11 @@
    "targets": [
     "k:initial",
     "t:final",
-    "r:medial"
+    "r:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "k",
     "r",
     "t"
@@ -1295,11 +1696,13 @@
    "ipa": "kəʊm",
    "targets": [
     "k:initial",
-    "m:final"
+    "m:final",
+    "oa:medial"
    ],
    "sounds": [
     "k",
-    "m"
+    "m",
+    "oa"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -1317,11 +1720,13 @@
    "ipa": "kɔːn",
    "targets": [
     "k:initial",
-    "n:final"
+    "n:final",
+    "or:medial"
    ],
    "sounds": [
     "k",
-    "n"
+    "n",
+    "or"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -1340,9 +1745,11 @@
    "targets": [
     "k:initial",
     "l:final",
-    "m:medial"
+    "m:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "k",
     "l",
     "m"
@@ -1363,11 +1770,14 @@
    "ipa": "kəʊˈɑːlə",
    "targets": [
     "k:initial",
-    "l:medial"
+    "l:medial",
+    "oa:medial"
    ],
    "sounds": [
+    "ar",
     "k",
-    "l"
+    "l",
+    "oa"
    ],
    "syllables": 3,
    "ageBand": "6-8",
@@ -1387,9 +1797,11 @@
     "k:initial",
     "l:final",
     "n:medial",
-    "d:medial"
+    "d:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "d",
     "k",
     "l",
@@ -1412,9 +1824,11 @@
    "targets": [
     "k:initial",
     "l:final",
-    "s:medial"
+    "s:medial",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "k",
     "l",
     "s"
@@ -1435,9 +1849,11 @@
    "ipa": "kæp",
    "targets": [
     "k:initial",
-    "p:final"
+    "p:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "k",
     "p"
    ],
@@ -1459,12 +1875,16 @@
     "k:initial",
     "ng:medial",
     "g:medial",
-    "r:medial"
+    "r:medial",
+    "a:medial",
+    "oo:final"
    ],
    "sounds": [
+    "a",
     "g",
     "k",
     "ng",
+    "oo",
     "r"
    ],
    "syllables": 3,
@@ -1485,12 +1905,15 @@
     "k:initial",
     "t:final",
     "k:medial",
-    "n:medial"
+    "n:medial",
+    "oa:medial"
    ],
    "sounds": [
     "k",
     "n",
-    "t"
+    "oa",
+    "t",
+    "u"
    ],
    "syllables": 3,
    "ageBand": "6-8",
@@ -1510,11 +1933,14 @@
     "k:initial",
     "k:final",
     "p:medial",
-    "k:medial"
+    "k:medial",
+    "u:medial"
    ],
    "sounds": [
+    "ay",
     "k",
-    "p"
+    "p",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -1532,11 +1958,13 @@
    "ipa": "kʌp",
    "targets": [
     "k:initial",
-    "p:final"
+    "p:final",
+    "u:medial"
    ],
    "sounds": [
     "k",
-    "p"
+    "p",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -1555,9 +1983,11 @@
    "targets": [
     "k:initial",
     "m:medial",
-    "r:medial"
+    "r:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "k",
     "m",
     "r"
@@ -1579,12 +2009,15 @@
    "targets": [
     "b:initial",
     "t:final",
-    "k:medial"
+    "k:medial",
+    "u:medial"
    ],
    "sounds": [
     "b",
+    "i",
     "k",
-    "t"
+    "t",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -1603,12 +2036,16 @@
    "targets": [
     "m:initial",
     "ng:medial",
-    "k:medial"
+    "k:medial",
+    "u:medial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
     "k",
     "m",
-    "ng"
+    "ng",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -1627,10 +2064,13 @@
    "targets": [
     "r:initial",
     "t:final",
-    "k:medial"
+    "k:medial",
+    "o:medial"
    ],
    "sounds": [
+    "i",
     "k",
+    "o",
     "r",
     "t"
    ],
@@ -1651,10 +2091,12 @@
    "targets": [
     "ch:initial",
     "n:final",
-    "k:medial"
+    "k:medial",
+    "i:medial"
    ],
    "sounds": [
     "ch",
+    "i",
     "k",
     "n"
    ],
@@ -1676,10 +2118,12 @@
     "b:initial",
     "t:final",
     "s:medial",
-    "k:medial"
+    "k:medial",
+    "i:medial"
    ],
    "sounds": [
     "b",
+    "i",
     "k",
     "s",
     "t"
@@ -1702,9 +2146,12 @@
     "p:initial",
     "k:final",
     "n:medial",
-    "k:medial"
+    "k:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
+    "ay",
     "k",
     "n",
     "p"
@@ -1727,10 +2174,13 @@
     "s:final",
     "k:medial",
     "t:medial",
-    "p:medial"
+    "p:medial",
+    "o:initial"
    ],
    "sounds": [
     "k",
+    "o",
+    "oo_short",
     "p",
     "s",
     "t"
@@ -1752,9 +2202,11 @@
    "targets": [
     "t:initial",
     "t:final",
-    "k:medial"
+    "k:medial",
+    "i:medial"
    ],
    "sounds": [
+    "i",
     "k",
     "t"
    ],
@@ -1774,9 +2226,13 @@
    "ipa": "ˈtɜːki",
    "targets": [
     "t:initial",
-    "k:medial"
+    "k:medial",
+    "er:medial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
+    "er",
     "k",
     "t"
    ],
@@ -1797,12 +2253,16 @@
    "targets": [
     "d:initial",
     "ng:medial",
-    "k:medial"
+    "k:medial",
+    "o:medial",
+    "ee:final"
    ],
    "sounds": [
     "d",
+    "ee",
     "k",
-    "ng"
+    "ng",
+    "o"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -1820,13 +2280,19 @@
    "ipa": "ˈbrɒkəli",
    "targets": [
     "k:medial",
-    "l:medial"
+    "l:medial",
+    "rclusters:initial",
+    "o:medial",
+    "ee:final"
    ],
    "sounds": [
     "b",
+    "ee",
     "k",
     "l",
-    "r"
+    "o",
+    "r",
+    "rclusters"
    ],
    "syllables": 3,
    "ageBand": "6-8",
@@ -1845,11 +2311,13 @@
    "targets": [
     "r:initial",
     "n:final",
-    "k:medial"
+    "k:medial",
+    "oo:medial"
    ],
    "sounds": [
     "k",
     "n",
+    "oo",
     "r"
    ],
    "syllables": 2,
@@ -1868,11 +2336,15 @@
    "ipa": "ˈhɒki",
    "targets": [
     "h:initial",
-    "k:medial"
+    "k:medial",
+    "o:medial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
     "h",
-    "k"
+    "k",
+    "o"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -1890,11 +2362,13 @@
    "ipa": "bʊk",
    "targets": [
     "b:initial",
-    "k:final"
+    "k:final",
+    "oo_short:medial"
    ],
    "sounds": [
     "b",
-    "k"
+    "k",
+    "oo_short"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -1912,11 +2386,13 @@
    "ipa": "dʌk",
    "targets": [
     "d:initial",
-    "k:final"
+    "k:final",
+    "u:medial"
    ],
    "sounds": [
     "d",
-    "k"
+    "k",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -1934,10 +2410,12 @@
    "ipa": "sɒk",
    "targets": [
     "s:initial",
-    "k:final"
+    "k:final",
+    "o:medial"
    ],
    "sounds": [
     "k",
+    "o",
     "s"
    ],
    "syllables": 1,
@@ -1955,11 +2433,15 @@
    "article": "a",
    "ipa": "klɒk",
    "targets": [
-    "k:final"
+    "k:final",
+    "lclusters:initial",
+    "o:medial"
    ],
    "sounds": [
     "k",
-    "l"
+    "l",
+    "lclusters",
+    "o"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -1977,11 +2459,13 @@
    "ipa": "fɔːk",
    "targets": [
     "f:initial",
-    "k:final"
+    "k:final",
+    "or:medial"
    ],
    "sounds": [
     "f",
-    "k"
+    "k",
+    "or"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -1999,11 +2483,13 @@
    "ipa": "lɒk",
    "targets": [
     "l:initial",
-    "k:final"
+    "k:final",
+    "o:medial"
    ],
    "sounds": [
     "k",
-    "l"
+    "l",
+    "o"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -2020,12 +2506,16 @@
    "article": "a",
    "ipa": "trʌk",
    "targets": [
-    "k:final"
+    "k:final",
+    "rclusters:initial",
+    "u:medial"
    ],
    "sounds": [
     "k",
     "r",
-    "t"
+    "rclusters",
+    "t",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -2043,10 +2533,12 @@
    "ipa": "rɒk",
    "targets": [
     "r:initial",
-    "k:final"
+    "k:final",
+    "o:medial"
    ],
    "sounds": [
     "k",
+    "o",
     "r"
    ],
    "syllables": 1,
@@ -2065,10 +2557,12 @@
    "ipa": "baɪk",
    "targets": [
     "b:initial",
-    "k:final"
+    "k:final",
+    "igh:medial"
    ],
    "sounds": [
     "b",
+    "igh",
     "k"
    ],
    "syllables": 1,
@@ -2087,9 +2581,11 @@
    "ipa": "sneɪk",
    "targets": [
     "sclusters:initial",
-    "k:final"
+    "k:final",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "k",
     "n",
     "s",
@@ -2111,9 +2607,11 @@
    "ipa": "ʃɑːk",
    "targets": [
     "sh:initial",
-    "k:final"
+    "k:final",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "k",
     "sh"
    ],
@@ -2132,12 +2630,16 @@
    "article": "a",
    "ipa": "brɪk",
    "targets": [
-    "k:final"
+    "k:final",
+    "rclusters:initial",
+    "i:medial"
    ],
    "sounds": [
     "b",
+    "i",
     "k",
-    "r"
+    "r",
+    "rclusters"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -2154,9 +2656,13 @@
    "article": "some",
    "ipa": "mɪlk",
    "targets": [
-    "m:initial"
+    "m:initial",
+    "finalclusters:final",
+    "i:medial"
    ],
    "sounds": [
+    "finalclusters",
+    "i",
     "k",
     "l",
     "m"
@@ -2177,10 +2683,12 @@
    "ipa": "ɡəʊt",
    "targets": [
     "g:initial",
-    "t:final"
+    "t:final",
+    "oa:medial"
    ],
    "sounds": [
     "g",
+    "oa",
     "t"
    ],
    "syllables": 1,
@@ -2199,9 +2707,11 @@
    "ipa": "ɡɜːl",
    "targets": [
     "g:initial",
-    "l:final"
+    "l:final",
+    "er:medial"
    ],
    "sounds": [
+    "er",
     "g",
     "l"
    ],
@@ -2221,9 +2731,11 @@
    "ipa": "ɡeɪm",
    "targets": [
     "g:initial",
-    "m:final"
+    "m:final",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "g",
     "m"
    ],
@@ -2242,11 +2754,15 @@
    "article": "a",
    "ipa": "ɡɪft",
    "targets": [
-    "g:initial"
+    "g:initial",
+    "finalclusters:final",
+    "i:medial"
    ],
    "sounds": [
     "f",
+    "finalclusters",
     "g",
+    "i",
     "t"
    ],
    "syllables": 1,
@@ -2265,10 +2781,14 @@
    "ipa": "ɡɪˈtɑː",
    "targets": [
     "g:initial",
-    "t:medial"
+    "t:medial",
+    "i:medial",
+    "ar:final"
    ],
    "sounds": [
+    "ar",
     "g",
+    "i",
     "t"
    ],
    "syllables": 2,
@@ -2287,10 +2807,12 @@
    "ipa": "ɡuːs",
    "targets": [
     "g:initial",
-    "s:final"
+    "s:final",
+    "oo:medial"
    ],
    "sounds": [
     "g",
+    "oo",
     "s"
    ],
    "syllables": 1,
@@ -2310,10 +2832,12 @@
    "targets": [
     "g:initial",
     "r:medial",
-    "l:medial"
+    "l:medial",
+    "i:medial"
    ],
    "sounds": [
     "g",
+    "i",
     "l",
     "r"
    ],
@@ -2332,12 +2856,16 @@
    "article": "none",
    "ipa": "ɡɒlf",
    "targets": [
-    "g:initial"
+    "g:initial",
+    "finalclusters:final",
+    "o:medial"
    ],
    "sounds": [
     "f",
+    "finalclusters",
     "g",
-    "l"
+    "l",
+    "o"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -2355,11 +2883,13 @@
    "ipa": "ɡəʊl",
    "targets": [
     "g:initial",
-    "l:final"
+    "l:final",
+    "oa:medial"
    ],
    "sounds": [
     "g",
-    "l"
+    "l",
+    "oa"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -2377,10 +2907,12 @@
    "ipa": "ˈtaɪɡə",
    "targets": [
     "t:initial",
-    "g:medial"
+    "g:medial",
+    "igh:medial"
    ],
    "sounds": [
     "g",
+    "igh",
     "t"
    ],
    "syllables": 2,
@@ -2399,10 +2931,12 @@
    "ipa": "ˈbɜːɡə",
    "targets": [
     "b:initial",
-    "g:medial"
+    "g:medial",
+    "er:medial"
    ],
    "sounds": [
     "b",
+    "er",
     "g"
    ],
    "syllables": 2,
@@ -2422,9 +2956,11 @@
    "targets": [
     "b:initial",
     "l:final",
-    "g:medial"
+    "g:medial",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "b",
     "g",
     "l"
@@ -2448,10 +2984,13 @@
     "n:final",
     "ng:medial",
     "g:medial",
-    "w:medial"
+    "w:medial",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "g",
+    "i",
     "n",
     "ng",
     "p",
@@ -2475,9 +3014,11 @@
     "m:initial",
     "t:final",
     "g:medial",
-    "n:medial"
+    "n:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "g",
     "m",
     "n",
@@ -2499,10 +3040,12 @@
    "ipa": "ˈjəʊɡə",
    "targets": [
     "y:initial",
-    "g:medial"
+    "g:medial",
+    "oa:medial"
    ],
    "sounds": [
     "g",
+    "oa",
     "y"
    ],
    "syllables": 2,
@@ -2522,9 +3065,13 @@
    "targets": [
     "sclusters:initial",
     "g:medial",
-    "t:medial"
+    "t:medial",
+    "e:medial",
+    "ee:final"
    ],
    "sounds": [
+    "e",
+    "ee",
     "g",
     "p",
     "s",
@@ -2547,13 +3094,17 @@
    "ipa": "ˈdræɡən",
    "targets": [
     "n:final",
-    "g:medial"
+    "g:medial",
+    "rclusters:initial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "d",
     "g",
     "n",
-    "r"
+    "r",
+    "rclusters"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -2572,11 +3123,13 @@
    "targets": [
     "f:initial",
     "ng:medial",
-    "g:medial"
+    "g:medial",
+    "i:medial"
    ],
    "sounds": [
     "f",
     "g",
+    "i",
     "ng"
    ],
    "syllables": 2,
@@ -2595,9 +3148,11 @@
    "ipa": "bæɡ",
    "targets": [
     "b:initial",
-    "g:final"
+    "g:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "b",
     "g"
    ],
@@ -2616,9 +3171,11 @@
    "article": "an",
    "ipa": "eɡ",
    "targets": [
-    "g:final"
+    "g:final",
+    "e:initial"
    ],
    "sounds": [
+    "e",
     "g"
    ],
    "syllables": 1,
@@ -2637,10 +3194,12 @@
    "ipa": "pɪɡ",
    "targets": [
     "p:initial",
-    "g:final"
+    "g:final",
+    "i:medial"
    ],
    "sounds": [
     "g",
+    "i",
     "p"
    ],
    "syllables": 1,
@@ -2659,11 +3218,13 @@
    "ipa": "dɒɡ",
    "targets": [
     "d:initial",
-    "g:final"
+    "g:final",
+    "o:medial"
    ],
    "sounds": [
     "d",
-    "g"
+    "g",
+    "o"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -2680,12 +3241,16 @@
    "article": "a",
    "ipa": "frɒɡ",
    "targets": [
-    "g:final"
+    "g:final",
+    "rclusters:initial",
+    "o:medial"
    ],
    "sounds": [
     "f",
     "g",
-    "r"
+    "o",
+    "r",
+    "rclusters"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -2703,11 +3268,13 @@
    "ipa": "bʌɡ",
    "targets": [
     "b:initial",
-    "g:final"
+    "g:final",
+    "u:medial"
    ],
    "sounds": [
     "b",
-    "g"
+    "g",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -2725,11 +3292,13 @@
    "ipa": "hʌɡ",
    "targets": [
     "h:initial",
-    "g:final"
+    "g:final",
+    "u:medial"
    ],
    "sounds": [
     "g",
-    "h"
+    "h",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -2746,12 +3315,16 @@
    "article": "a",
    "ipa": "flæɡ",
    "targets": [
-    "g:final"
+    "g:final",
+    "lclusters:initial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "f",
     "g",
-    "l"
+    "l",
+    "lclusters"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -2769,11 +3342,13 @@
    "ipa": "lɒɡ",
    "targets": [
     "l:initial",
-    "g:final"
+    "g:final",
+    "o:medial"
    ],
    "sounds": [
     "g",
-    "l"
+    "l",
+    "o"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -2791,9 +3366,11 @@
    "ipa": "leɡ",
    "targets": [
     "l:initial",
-    "g:final"
+    "g:final",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "g",
     "l"
    ],
@@ -2813,9 +3390,11 @@
    "ipa": "tiːθ",
    "targets": [
     "t:initial",
-    "th:final"
+    "th:final",
+    "ee:medial"
    ],
    "sounds": [
+    "ee",
     "t",
     "th"
    ],
@@ -2834,9 +3413,11 @@
    "article": "some",
    "ipa": "tiː",
    "targets": [
-    "t:initial"
+    "t:initial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
     "t"
    ],
    "syllables": 1,
@@ -2854,9 +3435,13 @@
    "article": "a",
    "ipa": "tent",
    "targets": [
-    "t:initial"
+    "t:initial",
+    "finalclusters:final",
+    "e:medial"
    ],
    "sounds": [
+    "e",
+    "finalclusters",
     "n",
     "t"
    ],
@@ -2877,9 +3462,11 @@
    "targets": [
     "t:initial",
     "l:final",
-    "t:medial"
+    "t:medial",
+    "er:medial"
    ],
    "sounds": [
+    "er",
     "l",
     "t"
    ],
@@ -2900,9 +3487,13 @@
    "targets": [
     "t:initial",
     "k:medial",
-    "s:medial"
+    "s:medial",
+    "a:medial",
+    "ee:final"
    ],
    "sounds": [
+    "a",
+    "ee",
     "k",
     "s",
     "t"
@@ -2924,10 +3515,14 @@
    "targets": [
     "t:initial",
     "m:medial",
-    "t:medial"
+    "t:medial",
+    "ar:medial",
+    "oa:final"
    ],
    "sounds": [
+    "ar",
     "m",
+    "oa",
     "t"
    ],
    "syllables": 3,
@@ -2946,9 +3541,11 @@
    "ipa": "tæp",
    "targets": [
     "t:initial",
-    "p:final"
+    "p:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "p",
     "t"
    ],
@@ -2969,9 +3566,12 @@
    "targets": [
     "t:initial",
     "s:final",
-    "n:medial"
+    "n:medial",
+    "e:medial"
    ],
    "sounds": [
+    "e",
+    "i",
     "n",
     "s",
     "t"
@@ -2992,10 +3592,12 @@
    "ipa": "tɔːtʃ",
    "targets": [
     "t:initial",
-    "ch:final"
+    "ch:final",
+    "or:medial"
    ],
    "sounds": [
     "ch",
+    "or",
     "t"
    ],
    "syllables": 1,
@@ -3015,10 +3617,12 @@
    "targets": [
     "t:initial",
     "t:final",
-    "l:medial"
+    "l:medial",
+    "oy:medial"
    ],
    "sounds": [
     "l",
+    "oy",
     "t"
    ],
    "syllables": 2,
@@ -3037,10 +3641,14 @@
    "ipa": "ˈtedi",
    "targets": [
     "t:initial",
-    "d:medial"
+    "d:medial",
+    "e:medial",
+    "ee:final"
    ],
    "sounds": [
     "d",
+    "e",
+    "ee",
     "t"
    ],
    "syllables": 2,
@@ -3059,11 +3667,13 @@
    "ipa": "ˈbʌtə",
    "targets": [
     "b:initial",
-    "t:medial"
+    "t:medial",
+    "u:medial"
    ],
    "sounds": [
     "b",
-    "t"
+    "t",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -3081,9 +3691,11 @@
    "ipa": "ˈwɔːtə",
    "targets": [
     "w:initial",
-    "t:medial"
+    "t:medial",
+    "or:medial"
    ],
    "sounds": [
+    "or",
     "t",
     "w"
    ],
@@ -3103,9 +3715,13 @@
    "ipa": "pəˈteɪtəʊ",
    "targets": [
     "p:initial",
-    "t:medial"
+    "t:medial",
+    "ay:medial",
+    "oa:final"
    ],
    "sounds": [
+    "ay",
+    "oa",
     "p",
     "t"
    ],
@@ -3128,11 +3744,13 @@
     "m:medial",
     "p:medial",
     "y:medial",
-    "t:medial"
+    "t:medial",
+    "oo:medial"
    ],
    "sounds": [
     "k",
     "m",
+    "oo",
     "p",
     "t",
     "y"
@@ -3153,9 +3771,11 @@
    "ipa": "ˈletə",
    "targets": [
     "l:initial",
-    "t:medial"
+    "t:medial",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "l",
     "t"
    ],
@@ -3176,9 +3796,11 @@
    "targets": [
     "k:initial",
     "n:final",
-    "t:medial"
+    "t:medial",
+    "i:medial"
    ],
    "sounds": [
+    "i",
     "k",
     "n",
     "t"
@@ -3200,9 +3822,12 @@
    "targets": [
     "l:initial",
     "s:final",
-    "t:medial"
+    "t:medial",
+    "e:medial"
    ],
    "sounds": [
+    "e",
+    "i",
     "l",
     "s",
     "t"
@@ -3225,12 +3850,15 @@
     "m:initial",
     "k:final",
     "t:medial",
-    "b:medial"
+    "b:medial",
+    "oa:medial"
    ],
    "sounds": [
     "b",
+    "igh",
     "k",
     "m",
+    "oa",
     "t"
    ],
    "syllables": 3,
@@ -3250,9 +3878,12 @@
    "targets": [
     "sclusters:initial",
     "ng:final",
-    "t:medial"
+    "t:medial",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
+    "i",
     "k",
     "ng",
     "s",
@@ -3277,12 +3908,15 @@
     "f:initial",
     "l:final",
     "t:medial",
-    "b:medial"
+    "b:medial",
+    "oo_short:medial"
    ],
    "sounds": [
     "b",
     "f",
     "l",
+    "oo_short",
+    "or",
     "t"
    ],
    "syllables": 2,
@@ -3301,9 +3935,11 @@
    "ipa": "hæt",
    "targets": [
     "h:initial",
-    "t:final"
+    "t:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "h",
     "t"
    ],
@@ -3323,10 +3959,12 @@
    "ipa": "bəʊt",
    "targets": [
     "b:initial",
-    "t:final"
+    "t:final",
+    "oa:medial"
    ],
    "sounds": [
     "b",
+    "oa",
     "t"
    ],
    "syllables": 1,
@@ -3345,10 +3983,12 @@
    "ipa": "fʊt",
    "targets": [
     "f:initial",
-    "t:final"
+    "t:final",
+    "oo_short:medial"
    ],
    "sounds": [
     "f",
+    "oo_short",
     "t"
    ],
    "syllables": 1,
@@ -3367,9 +4007,11 @@
    "ipa": "bæt",
    "targets": [
     "b:initial",
-    "t:final"
+    "t:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "b",
     "t"
    ],
@@ -3390,10 +4032,13 @@
    "targets": [
     "r:initial",
     "t:final",
-    "b:medial"
+    "b:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "b",
+    "i",
     "r",
     "t"
    ],
@@ -3413,11 +4058,13 @@
    "ipa": "nʌt",
    "targets": [
     "n:initial",
-    "t:final"
+    "t:final",
+    "u:medial"
    ],
    "sounds": [
     "n",
-    "t"
+    "t",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -3435,10 +4082,12 @@
    "ipa": "buːt",
    "targets": [
     "b:initial",
-    "t:final"
+    "t:final",
+    "oo:medial"
    ],
    "sounds": [
     "b",
+    "oo",
     "t"
    ],
    "syllables": 1,
@@ -3457,9 +4106,11 @@
    "ipa": "laɪt",
    "targets": [
     "l:initial",
-    "t:final"
+    "t:final",
+    "igh:medial"
    ],
    "sounds": [
+    "igh",
     "l",
     "t"
    ],
@@ -3480,9 +4131,11 @@
    "targets": [
     "p:initial",
     "t:final",
-    "r:medial"
+    "r:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "p",
     "r",
     "t"
@@ -3504,10 +4157,13 @@
    "targets": [
     "r:initial",
     "t:final",
-    "b:medial"
+    "b:medial",
+    "oa:medial"
    ],
    "sounds": [
     "b",
+    "o",
+    "oa",
     "r",
     "t"
    ],
@@ -3527,9 +4183,11 @@
    "ipa": "hɑːt",
    "targets": [
     "h:initial",
-    "t:final"
+    "t:final",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "h",
     "t"
    ],
@@ -3549,9 +4207,11 @@
    "ipa": "naɪt",
    "targets": [
     "n:initial",
-    "t:final"
+    "t:final",
+    "igh:medial"
    ],
    "sounds": [
+    "igh",
     "n",
     "t"
    ],
@@ -3571,9 +4231,11 @@
    "ipa": "miːt",
    "targets": [
     "m:initial",
-    "t:final"
+    "t:final",
+    "ee:medial"
    ],
    "sounds": [
+    "ee",
     "m",
     "t"
    ],
@@ -3592,10 +4254,12 @@
    "article": "a",
    "ipa": "dɔː",
    "targets": [
-    "d:initial"
+    "d:initial",
+    "or:final"
    ],
    "sounds": [
-    "d"
+    "d",
+    "or"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -3613,11 +4277,13 @@
    "ipa": "dɒl",
    "targets": [
     "d:initial",
-    "l:final"
+    "l:final",
+    "o:medial"
    ],
    "sounds": [
     "d",
-    "l"
+    "l",
+    "o"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -3636,11 +4302,15 @@
    "targets": [
     "d:initial",
     "n:medial",
-    "s:medial"
+    "s:medial",
+    "igh:medial",
+    "or:final"
    ],
    "sounds": [
     "d",
+    "igh",
     "n",
+    "or",
     "s"
    ],
    "syllables": 3,
@@ -3658,10 +4328,12 @@
    "article": "a",
    "ipa": "dɪə",
    "targets": [
-    "d:initial"
+    "d:initial",
+    "ear:final"
    ],
    "sounds": [
-    "d"
+    "d",
+    "ear"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -3679,10 +4351,12 @@
    "ipa": "daɪs",
    "targets": [
     "d:initial",
-    "s:final"
+    "s:final",
+    "igh:medial"
    ],
    "sounds": [
     "d",
+    "igh",
     "s"
    ],
    "syllables": 1,
@@ -3702,11 +4376,13 @@
    "targets": [
     "d:initial",
     "k:medial",
-    "t:medial"
+    "t:medial",
+    "o:medial"
    ],
    "sounds": [
     "d",
     "k",
+    "o",
     "t"
    ],
    "syllables": 2,
@@ -3727,13 +4403,16 @@
     "d:initial",
     "n:final",
     "l:medial",
-    "f:medial"
+    "f:medial",
+    "o:medial"
    ],
    "sounds": [
     "d",
     "f",
+    "i",
     "l",
-    "n"
+    "n",
+    "o"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -3752,12 +4431,15 @@
    "targets": [
     "d:initial",
     "t:final",
-    "n:medial"
+    "n:medial",
+    "oa:medial"
    ],
    "sounds": [
     "d",
     "n",
-    "t"
+    "oa",
+    "t",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -3775,10 +4457,14 @@
    "ipa": "ˈdeɪzi",
    "targets": [
     "d:initial",
-    "z:medial"
+    "z:medial",
+    "ay:medial",
+    "ee:final"
    ],
    "sounds": [
+    "ay",
     "d",
+    "ee",
     "z"
    ],
    "syllables": 2,
@@ -3797,9 +4483,11 @@
    "ipa": "dɑːt",
    "targets": [
     "d:initial",
-    "t:final"
+    "t:final",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "d",
     "t"
    ],
@@ -3819,9 +4507,11 @@
    "ipa": "ˈlædə",
    "targets": [
     "l:initial",
-    "d:medial"
+    "d:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "d",
     "l"
    ],
@@ -3841,10 +4531,12 @@
    "ipa": "ˈspaɪdə",
    "targets": [
     "sclusters:initial",
-    "d:medial"
+    "d:medial",
+    "igh:medial"
    ],
    "sounds": [
     "d",
+    "igh",
     "p",
     "s",
     "sclusters"
@@ -3866,9 +4558,11 @@
    "targets": [
     "p:initial",
     "n:medial",
-    "d:medial"
+    "d:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "d",
     "n",
     "p"
@@ -3889,10 +4583,15 @@
    "ipa": "ˈreɪdiəʊ",
    "targets": [
     "r:initial",
-    "d:medial"
+    "d:medial",
+    "ay:medial",
+    "oa:final"
    ],
    "sounds": [
+    "ay",
     "d",
+    "ee",
+    "oa",
     "r"
    ],
    "syllables": 2,
@@ -3911,12 +4610,16 @@
    "ipa": "ˈnuːdəlz",
    "targets": [
     "n:initial",
-    "d:medial"
+    "d:medial",
+    "finalclusters:final",
+    "oo:medial"
    ],
    "sounds": [
     "d",
+    "finalclusters",
     "l",
     "n",
+    "oo",
     "z"
    ],
    "syllables": 2,
@@ -3936,11 +4639,14 @@
    "targets": [
     "p:initial",
     "ng:final",
-    "d:medial"
+    "d:medial",
+    "oo_short:medial"
    ],
    "sounds": [
     "d",
+    "i",
     "ng",
+    "oo_short",
     "p"
    ],
    "syllables": 2,
@@ -3960,10 +4666,12 @@
    "targets": [
     "m:initial",
     "l:final",
-    "d:medial"
+    "d:medial",
+    "e:medial"
    ],
    "sounds": [
     "d",
+    "e",
     "l",
     "m"
    ],
@@ -3984,11 +4692,13 @@
    "targets": [
     "p:initial",
     "l:final",
-    "d:medial"
+    "d:medial",
+    "oo:medial"
    ],
    "sounds": [
     "d",
     "l",
+    "oo",
     "p"
    ],
    "syllables": 2,
@@ -4008,11 +4718,15 @@
    "targets": [
     "w:initial",
     "n:medial",
-    "d:medial"
+    "d:medial",
+    "i:medial",
+    "oa:final"
    ],
    "sounds": [
     "d",
+    "i",
     "n",
+    "oa",
     "w"
    ],
    "syllables": 2,
@@ -4031,11 +4745,13 @@
    "ipa": "bed",
    "targets": [
     "b:initial",
-    "d:final"
+    "d:final",
+    "e:medial"
    ],
    "sounds": [
     "b",
-    "d"
+    "d",
+    "e"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -4053,11 +4769,13 @@
    "ipa": "bɜːd",
    "targets": [
     "b:initial",
-    "d:final"
+    "d:final",
+    "er:medial"
    ],
    "sounds": [
     "b",
-    "d"
+    "d",
+    "er"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -4074,12 +4792,16 @@
    "article": "some",
    "ipa": "bred",
    "targets": [
-    "d:final"
+    "d:final",
+    "rclusters:initial",
+    "e:medial"
    ],
    "sounds": [
     "b",
     "d",
-    "r"
+    "e",
+    "r",
+    "rclusters"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -4097,10 +4819,12 @@
    "ipa": "slaɪd",
    "targets": [
     "sclusters:initial",
-    "d:final"
+    "d:final",
+    "igh:medial"
    ],
    "sounds": [
     "d",
+    "igh",
     "l",
     "s",
     "sclusters"
@@ -4121,10 +4845,12 @@
    "ipa": "siːd",
    "targets": [
     "s:initial",
-    "d:final"
+    "d:final",
+    "ee:medial"
    ],
    "sounds": [
     "d",
+    "ee",
     "s"
    ],
    "syllables": 1,
@@ -4144,9 +4870,11 @@
    "targets": [
     "s:initial",
     "d:final",
-    "l:medial"
+    "l:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "d",
     "l",
     "s"
@@ -4167,9 +4895,11 @@
    "ipa": "kɑːd",
    "targets": [
     "k:initial",
-    "d:final"
+    "d:final",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "d",
     "k"
    ],
@@ -4189,10 +4919,12 @@
    "ipa": "rəʊd",
    "targets": [
     "r:initial",
-    "d:final"
+    "d:final",
+    "oa:medial"
    ],
    "sounds": [
     "d",
+    "oa",
     "r"
    ],
    "syllables": 1,
@@ -4210,12 +4942,16 @@
    "article": "a",
    "ipa": "klaʊd",
    "targets": [
-    "d:final"
+    "d:final",
+    "lclusters:initial",
+    "ow:medial"
    ],
    "sounds": [
     "d",
     "k",
-    "l"
+    "l",
+    "lclusters",
+    "ow"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -4233,10 +4969,12 @@
    "ipa": "fɪʃ",
    "targets": [
     "f:initial",
-    "sh:final"
+    "sh:final",
+    "i:medial"
    ],
    "sounds": [
     "f",
+    "i",
     "sh"
    ],
    "syllables": 1,
@@ -4254,11 +4992,15 @@
    "article": "a",
    "ipa": "fɒks",
    "targets": [
-    "f:initial"
+    "f:initial",
+    "finalclusters:final",
+    "o:medial"
    ],
    "sounds": [
     "f",
+    "finalclusters",
     "k",
+    "o",
     "s"
    ],
    "syllables": 1,
@@ -4276,10 +5018,12 @@
    "article": "a",
    "ipa": "faɪə",
    "targets": [
-    "f:initial"
+    "f:initial",
+    "igh:final"
    ],
    "sounds": [
-    "f"
+    "f",
+    "igh"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -4297,10 +5041,12 @@
    "ipa": "ˈfeðə",
    "targets": [
     "f:initial",
-    "dh:medial"
+    "dh:medial",
+    "e:medial"
    ],
    "sounds": [
     "dh",
+    "e",
     "f"
    ],
    "syllables": 2,
@@ -4319,9 +5065,11 @@
    "ipa": "fæn",
    "targets": [
     "f:initial",
-    "n:final"
+    "n:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "f",
     "n"
    ],
@@ -4341,11 +5089,13 @@
    "ipa": "fəʊn",
    "targets": [
     "f:initial",
-    "n:final"
+    "n:final",
+    "oa:medial"
    ],
    "sounds": [
     "f",
-    "n"
+    "n",
+    "oa"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -4363,9 +5113,11 @@
    "ipa": "feɪs",
    "targets": [
     "f:initial",
-    "s:final"
+    "s:final",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "f",
     "s"
    ],
@@ -4385,9 +5137,13 @@
    "ipa": "ˈfeəri",
    "targets": [
     "f:initial",
-    "r:medial"
+    "r:medial",
+    "air:medial",
+    "ee:final"
    ],
    "sounds": [
+    "air",
+    "ee",
     "f",
     "r"
    ],
@@ -4408,10 +5164,13 @@
    "targets": [
     "f:initial",
     "k:final",
-    "w:medial"
+    "w:medial",
+    "igh:medial"
    ],
    "sounds": [
+    "er",
     "f",
+    "igh",
     "k",
     "w"
    ],
@@ -4431,10 +5190,15 @@
    "ipa": "ˈelɪfənt",
    "targets": [
     "l:medial",
-    "f:medial"
+    "f:medial",
+    "finalclusters:final",
+    "e:initial"
    ],
    "sounds": [
+    "e",
     "f",
+    "finalclusters",
+    "i",
     "l",
     "n",
     "t"
@@ -4455,11 +5219,15 @@
    "ipa": "ˈkɒfi",
    "targets": [
     "k:initial",
-    "f:medial"
+    "f:medial",
+    "o:medial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
     "f",
-    "k"
+    "k",
+    "o"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -4477,10 +5245,12 @@
    "ipa": "ˈsəʊfə",
    "targets": [
     "s:initial",
-    "f:medial"
+    "f:medial",
+    "oa:medial"
    ],
    "sounds": [
     "f",
+    "oa",
     "s"
    ],
    "syllables": 2,
@@ -4500,11 +5270,13 @@
    "targets": [
     "w:initial",
     "l:final",
-    "f:medial"
+    "f:medial",
+    "o:medial"
    ],
    "sounds": [
     "f",
     "l",
+    "o",
     "w"
    ],
    "syllables": 2,
@@ -4524,10 +5296,13 @@
    "targets": [
     "l:initial",
     "ng:final",
-    "f:medial"
+    "f:medial",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "f",
+    "i",
     "l",
     "ng"
    ],
@@ -4549,12 +5324,16 @@
     "t:initial",
     "n:final",
     "l:medial",
-    "f:medial"
+    "f:medial",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "f",
+    "i",
     "l",
     "n",
+    "oa",
     "t"
    ],
    "syllables": 3,
@@ -4572,11 +5351,17 @@
    "article": "a",
    "ipa": "ˈtrəʊfi",
    "targets": [
-    "f:medial"
+    "f:medial",
+    "rclusters:initial",
+    "oa:medial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
     "f",
+    "oa",
     "r",
+    "rclusters",
     "t"
    ],
    "syllables": 2,
@@ -4595,9 +5380,11 @@
    "ipa": "liːf",
    "targets": [
     "l:initial",
-    "f:final"
+    "f:final",
+    "ee:medial"
    ],
    "sounds": [
+    "ee",
     "f",
     "l"
    ],
@@ -4618,9 +5405,11 @@
    "targets": [
     "j:initial",
     "f:final",
-    "r:medial"
+    "r:medial",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "f",
     "j",
     "r"
@@ -4641,9 +5430,11 @@
    "ipa": "skɑːf",
    "targets": [
     "sclusters:initial",
-    "f:final"
+    "f:final",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "f",
     "k",
     "s",
@@ -4665,9 +5456,11 @@
    "ipa": "ʃef",
    "targets": [
     "sh:initial",
-    "f:final"
+    "f:final",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "f",
     "sh"
    ],
@@ -4687,9 +5480,11 @@
    "ipa": "sɜːf",
    "targets": [
     "s:initial",
-    "f:final"
+    "f:final",
+    "er:medial"
    ],
    "sounds": [
+    "er",
     "f",
     "s"
    ],
@@ -4709,9 +5504,11 @@
    "ipa": "kɑːf",
    "targets": [
     "k:initial",
-    "f:final"
+    "f:final",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "f",
     "k"
    ],
@@ -4731,11 +5528,13 @@
    "ipa": "sʌn",
    "targets": [
     "s:initial",
-    "n:final"
+    "n:final",
+    "u:medial"
    ],
    "sounds": [
     "n",
-    "s"
+    "s",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -4755,10 +5554,13 @@
     "s:initial",
     "ch:final",
     "n:medial",
-    "w:medial"
+    "w:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "ch",
+    "i",
     "n",
     "s",
     "w"
@@ -4779,9 +5581,11 @@
    "ipa": "siːl",
    "targets": [
     "s:initial",
-    "l:final"
+    "l:final",
+    "ee:medial"
    ],
    "sounds": [
+    "ee",
     "l",
     "s"
    ],
@@ -4800,9 +5604,11 @@
    "article": "a",
    "ipa": "sɔː",
    "targets": [
-    "s:initial"
+    "s:initial",
+    "or:final"
    ],
    "sounds": [
+    "or",
     "s"
    ],
    "syllables": 1,
@@ -4821,9 +5627,11 @@
    "ipa": "səʊp",
    "targets": [
     "s:initial",
-    "p:final"
+    "p:final",
+    "oa:medial"
    ],
    "sounds": [
+    "oa",
     "p",
     "s"
    ],
@@ -4842,9 +5650,11 @@
    "article": "none",
    "ipa": "siː",
    "targets": [
-    "s:initial"
+    "s:initial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
     "s"
    ],
    "syllables": 1,
@@ -4864,10 +5674,13 @@
    "targets": [
     "s:initial",
     "j:final",
-    "s:medial"
+    "s:medial",
+    "o:medial"
    ],
    "sounds": [
+    "i",
     "j",
+    "o",
     "s"
    ],
    "syllables": 2,
@@ -4887,9 +5700,11 @@
    "targets": [
     "s:initial",
     "l:final",
-    "k:medial"
+    "k:medial",
+    "er:medial"
    ],
    "sounds": [
+    "er",
     "k",
     "l",
     "s"
@@ -4912,9 +5727,11 @@
     "s:initial",
     "l:final",
     "n:medial",
-    "d:medial"
+    "d:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "d",
     "l",
     "n",
@@ -4936,9 +5753,11 @@
    "ipa": "suːp",
    "targets": [
     "s:initial",
-    "p:final"
+    "p:final",
+    "oo:medial"
    ],
    "sounds": [
+    "oo",
     "p",
     "s"
    ],
@@ -4957,10 +5776,14 @@
    "article": "some",
    "ipa": "sɔːlt",
    "targets": [
-    "s:initial"
+    "s:initial",
+    "finalclusters:final",
+    "or:medial"
    ],
    "sounds": [
+    "finalclusters",
     "l",
+    "or",
     "s",
     "t"
    ],
@@ -4982,9 +5805,11 @@
     "p:initial",
     "l:final",
     "n:medial",
-    "s:medial"
+    "s:medial",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "l",
     "n",
     "p",
@@ -5006,11 +5831,16 @@
    "ipa": "ˈɡlɑːsɪz",
    "targets": [
     "z:final",
-    "s:medial"
+    "s:medial",
+    "lclusters:initial",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "g",
+    "i",
     "l",
+    "lclusters",
     "s",
     "z"
    ],
@@ -5032,11 +5862,14 @@
     "b:initial",
     "l:final",
     "s:medial",
-    "b:medial"
+    "b:medial",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "b",
     "l",
+    "or",
     "s"
    ],
    "syllables": 2,
@@ -5057,9 +5890,12 @@
     "m:final",
     "s:medial",
     "k:medial",
-    "r:medial"
+    "r:medial",
+    "igh:initial"
    ],
    "sounds": [
+    "ee",
+    "igh",
     "k",
     "m",
     "r",
@@ -5083,10 +5919,13 @@
     "d:initial",
     "ng:final",
     "n:medial",
-    "s:medial"
+    "s:medial",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "d",
+    "i",
     "n",
     "ng",
     "s"
@@ -5108,12 +5947,17 @@
    "targets": [
     "s:final",
     "n:medial",
-    "s:medial"
+    "s:medial",
+    "rclusters:initial",
+    "i:medial"
    ],
    "sounds": [
+    "e",
+    "i",
     "n",
     "p",
     "r",
+    "rclusters",
     "s"
    ],
    "syllables": 2,
@@ -5133,12 +5977,14 @@
    "targets": [
     "m:initial",
     "l:final",
-    "s:medial"
+    "s:medial",
+    "u:medial"
    ],
    "sounds": [
     "l",
     "m",
-    "s"
+    "s",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -5157,9 +6003,11 @@
    "targets": [
     "p:initial",
     "l:final",
-    "s:medial"
+    "s:medial",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "l",
     "p",
     "s"
@@ -5180,11 +6028,13 @@
    "ipa": "bʌs",
    "targets": [
     "b:initial",
-    "s:final"
+    "s:final",
+    "u:medial"
    ],
    "sounds": [
     "b",
-    "s"
+    "s",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -5202,10 +6052,12 @@
    "ipa": "haʊs",
    "targets": [
     "h:initial",
-    "s:final"
+    "s:final",
+    "ow:medial"
    ],
    "sounds": [
     "h",
+    "ow",
     "s"
    ],
    "syllables": 1,
@@ -5224,10 +6076,12 @@
    "ipa": "hɔːs",
    "targets": [
     "h:initial",
-    "s:final"
+    "s:final",
+    "or:medial"
    ],
    "sounds": [
     "h",
+    "or",
     "s"
    ],
    "syllables": 1,
@@ -5246,10 +6100,12 @@
    "ipa": "maʊs",
    "targets": [
     "m:initial",
-    "s:final"
+    "s:final",
+    "ow:medial"
    ],
    "sounds": [
     "m",
+    "ow",
     "s"
    ],
    "syllables": 1,
@@ -5267,9 +6123,11 @@
    "article": "some",
    "ipa": "aɪs",
    "targets": [
-    "s:final"
+    "s:final",
+    "igh:initial"
    ],
    "sounds": [
+    "igh",
     "s"
    ],
    "syllables": 1,
@@ -5288,10 +6146,12 @@
    "ipa": "dʒuːs",
    "targets": [
     "j:initial",
-    "s:final"
+    "s:final",
+    "oo:medial"
    ],
    "sounds": [
     "j",
+    "oo",
     "s"
    ],
    "syllables": 1,
@@ -5310,9 +6170,11 @@
    "ipa": "raɪs",
    "targets": [
     "r:initial",
-    "s:final"
+    "s:final",
+    "igh:medial"
    ],
    "sounds": [
+    "igh",
     "r",
     "s"
    ],
@@ -5332,9 +6194,11 @@
    "ipa": "kɪs",
    "targets": [
     "k:initial",
-    "s:final"
+    "s:final",
+    "i:medial"
    ],
    "sounds": [
+    "i",
     "k",
     "s"
    ],
@@ -5353,9 +6217,11 @@
    "article": "a",
    "ipa": "ʃuː",
    "targets": [
-    "sh:initial"
+    "sh:initial",
+    "oo:final"
    ],
    "sounds": [
+    "oo",
     "sh"
    ],
    "syllables": 1,
@@ -5374,9 +6240,11 @@
    "ipa": "ʃiːp",
    "targets": [
     "sh:initial",
-    "p:final"
+    "p:final",
+    "ee:medial"
    ],
    "sounds": [
+    "ee",
     "p",
     "sh"
    ],
@@ -5396,9 +6264,11 @@
    "ipa": "ʃel",
    "targets": [
     "sh:initial",
-    "l:final"
+    "l:final",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "l",
     "sh"
    ],
@@ -5418,9 +6288,11 @@
    "ipa": "ʃɪp",
    "targets": [
     "sh:initial",
-    "p:final"
+    "p:final",
+    "i:medial"
    ],
    "sounds": [
+    "i",
     "p",
     "sh"
    ],
@@ -5440,9 +6312,11 @@
    "ipa": "ʃɜːt",
    "targets": [
     "sh:initial",
-    "t:final"
+    "t:final",
+    "er:medial"
    ],
    "sounds": [
+    "er",
     "sh",
     "t"
    ],
@@ -5461,9 +6335,11 @@
    "article": "a",
    "ipa": "ˈʃaʊə",
    "targets": [
-    "sh:initial"
+    "sh:initial",
+    "ow:final"
    ],
    "sounds": [
+    "ow",
     "sh"
    ],
    "syllables": 1,
@@ -5481,9 +6357,13 @@
    "article": "some",
    "ipa": "ʃɔːts",
    "targets": [
-    "sh:initial"
+    "sh:initial",
+    "finalclusters:final",
+    "or:medial"
    ],
    "sounds": [
+    "finalclusters",
+    "or",
     "s",
     "sh",
     "t"
@@ -5505,10 +6385,14 @@
    "targets": [
     "sh:initial",
     "m:medial",
-    "p:medial"
+    "p:medial",
+    "a:medial",
+    "oo:final"
    ],
    "sounds": [
+    "a",
     "m",
+    "oo",
     "p",
     "sh"
    ],
@@ -5529,10 +6413,12 @@
    "targets": [
     "f:initial",
     "ng:final",
-    "sh:medial"
+    "sh:medial",
+    "i:medial"
    ],
    "sounds": [
     "f",
+    "i",
     "ng",
     "sh"
    ],
@@ -5554,12 +6440,15 @@
     "m:initial",
     "m:final",
     "sh:medial",
-    "r:medial"
+    "r:medial",
+    "u:medial"
    ],
    "sounds": [
     "m",
+    "oo",
     "r",
-    "sh"
+    "sh",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -5578,9 +6467,11 @@
    "targets": [
     "sclusters:initial",
     "n:final",
-    "sh:medial"
+    "sh:medial",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "n",
     "s",
     "sclusters",
@@ -5605,12 +6496,15 @@
     "s:initial",
     "n:final",
     "n:medial",
-    "sh:medial"
+    "sh:medial",
+    "u:medial"
    ],
    "sounds": [
+    "igh",
     "n",
     "s",
-    "sh"
+    "sh",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -5629,10 +6523,13 @@
    "targets": [
     "w:initial",
     "ng:final",
-    "sh:medial"
+    "sh:medial",
+    "o:medial"
    ],
    "sounds": [
+    "i",
     "ng",
+    "o",
     "sh",
     "w"
    ],
@@ -5653,10 +6550,12 @@
    "targets": [
     "p:initial",
     "n:final",
-    "sh:medial"
+    "sh:medial",
+    "oa:medial"
    ],
    "sounds": [
     "n",
+    "oa",
     "p",
     "sh"
    ],
@@ -5675,12 +6574,16 @@
    "article": "a",
    "ipa": "brʌʃ",
    "targets": [
-    "sh:final"
+    "sh:final",
+    "rclusters:initial",
+    "u:medial"
    ],
    "sounds": [
     "b",
     "r",
-    "sh"
+    "rclusters",
+    "sh",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -5697,12 +6600,16 @@
    "article": "a",
    "ipa": "splæʃ",
    "targets": [
-    "sh:final"
+    "sh:final",
+    "s3clusters:initial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "l",
     "p",
     "s",
+    "s3clusters",
     "sh"
    ],
    "syllables": 1,
@@ -5724,14 +6631,17 @@
     "sh:final",
     "th:medial",
     "b:medial",
-    "r:medial"
+    "r:medial",
+    "oo:medial"
    ],
    "sounds": [
     "b",
+    "oo",
     "r",
     "sh",
     "t",
-    "th"
+    "th",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -5749,10 +6659,12 @@
    "ipa": "dɪʃ",
    "targets": [
     "d:initial",
-    "sh:final"
+    "sh:final",
+    "i:medial"
    ],
    "sounds": [
     "d",
+    "i",
     "sh"
    ],
    "syllables": 1,
@@ -5770,9 +6682,11 @@
    "article": "a",
    "ipa": "tʃeə",
    "targets": [
-    "ch:initial"
+    "ch:initial",
+    "air:final"
    ],
    "sounds": [
+    "air",
     "ch"
    ],
    "syllables": 1,
@@ -5791,10 +6705,12 @@
    "ipa": "tʃiːz",
    "targets": [
     "ch:initial",
-    "z:final"
+    "z:final",
+    "ee:medial"
    ],
    "sounds": [
     "ch",
+    "ee",
     "z"
    ],
    "syllables": 1,
@@ -5812,10 +6728,14 @@
    "article": "some",
    "ipa": "tʃɪps",
    "targets": [
-    "ch:initial"
+    "ch:initial",
+    "finalclusters:final",
+    "i:medial"
    ],
    "sounds": [
     "ch",
+    "finalclusters",
+    "i",
     "p",
     "s"
    ],
@@ -5835,10 +6755,14 @@
    "ipa": "ˈtʃeri",
    "targets": [
     "ch:initial",
-    "r:medial"
+    "r:medial",
+    "e:medial",
+    "ee:final"
    ],
    "sounds": [
     "ch",
+    "e",
+    "ee",
     "r"
    ],
    "syllables": 2,
@@ -5859,12 +6783,14 @@
     "ch:initial",
     "t:final",
     "k:medial",
-    "l:medial"
+    "l:medial",
+    "o:medial"
    ],
    "sounds": [
     "ch",
     "k",
     "l",
+    "o",
     "t"
    ],
    "syllables": 2,
@@ -5883,10 +6809,12 @@
    "ipa": "tʃɜːtʃ",
    "targets": [
     "ch:initial",
-    "ch:final"
+    "ch:final",
+    "er:medial"
    ],
    "sounds": [
-    "ch"
+    "ch",
+    "er"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -5904,10 +6832,12 @@
    "ipa": "tʃɪk",
    "targets": [
     "ch:initial",
-    "k:final"
+    "k:final",
+    "i:medial"
    ],
    "sounds": [
     "ch",
+    "i",
     "k"
    ],
    "syllables": 1,
@@ -5928,13 +6858,16 @@
     "ch:initial",
     "t:final",
     "s:medial",
-    "n:medial"
+    "n:medial",
+    "e:medial"
    ],
    "sounds": [
     "ch",
+    "e",
     "n",
     "s",
-    "t"
+    "t",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -5952,10 +6885,12 @@
    "ipa": "ˈtiːtʃə",
    "targets": [
     "t:initial",
-    "ch:medial"
+    "ch:medial",
+    "ee:medial"
    ],
    "sounds": [
     "ch",
+    "ee",
     "t"
    ],
    "syllables": 2,
@@ -5975,10 +6910,12 @@
    "targets": [
     "p:initial",
     "k:medial",
-    "ch:medial"
+    "ch:medial",
+    "i:medial"
    ],
    "sounds": [
     "ch",
+    "i",
     "k",
     "p"
    ],
@@ -5998,10 +6935,14 @@
    "ipa": "ˈstætʃuː",
    "targets": [
     "sclusters:initial",
-    "ch:medial"
+    "ch:medial",
+    "a:medial",
+    "oo:final"
    ],
    "sounds": [
+    "a",
     "ch",
+    "oo",
     "s",
     "sclusters",
     "t"
@@ -6023,12 +6964,15 @@
    "targets": [
     "k:initial",
     "p:final",
-    "ch:medial"
+    "ch:medial",
+    "e:medial"
    ],
    "sounds": [
     "ch",
+    "e",
     "k",
-    "p"
+    "p",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -6047,10 +6991,12 @@
    "targets": [
     "k:initial",
     "n:final",
-    "ch:medial"
+    "ch:medial",
+    "i:medial"
    ],
    "sounds": [
     "ch",
+    "i",
     "k",
     "n"
    ],
@@ -6070,10 +7016,12 @@
    "ipa": "wɒtʃ",
    "targets": [
     "w:initial",
-    "ch:final"
+    "ch:final",
+    "o:medial"
    ],
    "sounds": [
     "ch",
+    "o",
     "w"
    ],
    "syllables": 1,
@@ -6092,10 +7040,12 @@
    "ipa": "piːtʃ",
    "targets": [
     "p:initial",
-    "ch:final"
+    "ch:final",
+    "ee:medial"
    ],
    "sounds": [
     "ch",
+    "ee",
     "p"
    ],
    "syllables": 1,
@@ -6114,11 +7064,13 @@
    "ipa": "biːtʃ",
    "targets": [
     "b:initial",
-    "ch:final"
+    "ch:final",
+    "ee:medial"
    ],
    "sounds": [
     "b",
-    "ch"
+    "ch",
+    "ee"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -6136,10 +7088,12 @@
    "ipa": "wɪtʃ",
    "targets": [
     "w:initial",
-    "ch:final"
+    "ch:final",
+    "i:medial"
    ],
    "sounds": [
     "ch",
+    "i",
     "w"
    ],
    "syllables": 1,
@@ -6157,9 +7111,13 @@
    "article": "some",
    "ipa": "dʒiːnz",
    "targets": [
-    "j:initial"
+    "j:initial",
+    "finalclusters:final",
+    "ee:medial"
    ],
    "sounds": [
+    "ee",
+    "finalclusters",
     "j",
     "n",
     "z"
@@ -6181,11 +7139,15 @@
    "targets": [
     "j:initial",
     "g:medial",
-    "s:medial"
+    "s:medial",
+    "i:medial",
+    "or:final"
    ],
    "sounds": [
     "g",
+    "i",
     "j",
+    "or",
     "s"
    ],
    "syllables": 2,
@@ -6204,9 +7166,11 @@
    "ipa": "dʒem",
    "targets": [
     "j:initial",
-    "m:final"
+    "m:final",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "j",
     "m"
    ],
@@ -6228,10 +7192,14 @@
     "j:initial",
     "sh:final",
     "l:medial",
-    "f:medial"
+    "f:medial",
+    "e:medial"
    ],
    "sounds": [
+    "e",
+    "ee",
     "f",
+    "i",
     "j",
     "l",
     "sh"
@@ -6254,13 +7222,16 @@
     "j:initial",
     "ng:final",
     "g:medial",
-    "l:medial"
+    "l:medial",
+    "u:medial"
    ],
    "sounds": [
     "g",
+    "i",
     "j",
     "l",
-    "ng"
+    "ng",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -6280,11 +7251,14 @@
     "j:initial",
     "k:final",
     "s:medial",
-    "t:medial"
+    "t:medial",
+    "oy:medial"
    ],
    "sounds": [
+    "i",
     "j",
     "k",
+    "oy",
     "s",
     "t"
    ],
@@ -6303,9 +7277,11 @@
    "article": "a",
    "ipa": "dʒɑː",
    "targets": [
-    "j:initial"
+    "j:initial",
+    "ar:final"
    ],
    "sounds": [
+    "ar",
     "j"
    ],
    "syllables": 1,
@@ -6325,9 +7301,12 @@
    "targets": [
     "m:initial",
     "k:final",
-    "j:medial"
+    "j:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
+    "i",
     "j",
     "k",
     "m"
@@ -6349,9 +7328,11 @@
    "targets": [
     "l:final",
     "n:medial",
-    "j:medial"
+    "j:medial",
+    "ay:initial"
    ],
    "sounds": [
+    "ay",
     "j",
     "l",
     "n"
@@ -6373,9 +7354,12 @@
    "targets": [
     "n:final",
     "n:medial",
-    "j:medial"
+    "j:medial",
+    "e:initial"
    ],
    "sounds": [
+    "e",
+    "i",
     "j",
     "n"
    ],
@@ -6395,9 +7379,11 @@
    "ipa": "ˈbædʒə",
    "targets": [
     "b:initial",
-    "j:medial"
+    "j:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "b",
     "j"
    ],
@@ -6419,12 +7405,15 @@
     "h:initial",
     "g:final",
     "j:medial",
-    "h:medial"
+    "h:medial",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "g",
     "h",
-    "j"
+    "j",
+    "o"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -6443,9 +7432,11 @@
    "targets": [
     "p:initial",
     "n:final",
-    "j:medial"
+    "j:medial",
+    "i:medial"
    ],
    "sounds": [
+    "i",
     "j",
     "n",
     "p"
@@ -6465,12 +7456,16 @@
    "article": "a",
    "ipa": "brɪdʒ",
    "targets": [
-    "j:final"
+    "j:final",
+    "rclusters:initial",
+    "i:medial"
    ],
    "sounds": [
     "b",
+    "i",
     "j",
-    "r"
+    "r",
+    "rclusters"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -6488,9 +7483,11 @@
    "ipa": "bædʒ",
    "targets": [
     "b:initial",
-    "j:final"
+    "j:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "b",
     "j"
    ],
@@ -6510,9 +7507,11 @@
    "ipa": "peɪdʒ",
    "targets": [
     "p:initial",
-    "j:final"
+    "j:final",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "j",
     "p"
    ],
@@ -6533,12 +7532,15 @@
    "targets": [
     "l:initial",
     "j:final",
-    "g:medial"
+    "g:medial",
+    "u:medial"
    ],
    "sounds": [
     "g",
+    "i",
     "j",
-    "l"
+    "l",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -6557,9 +7559,12 @@
    "targets": [
     "m:initial",
     "j:final",
-    "s:medial"
+    "s:medial",
+    "e:medial"
    ],
    "sounds": [
+    "e",
+    "i",
     "j",
     "m",
     "s"
@@ -6579,11 +7584,16 @@
    "article": "an",
    "ipa": "ˈɒrɪndʒ",
    "targets": [
-    "r:medial"
+    "r:medial",
+    "finalclusters:final",
+    "o:initial"
    ],
    "sounds": [
+    "finalclusters",
+    "i",
     "j",
     "n",
+    "o",
     "r"
    ],
    "syllables": 2,
@@ -6602,9 +7612,11 @@
    "ipa": "ˈlaɪən",
    "targets": [
     "l:initial",
-    "n:final"
+    "n:final",
+    "igh:medial"
    ],
    "sounds": [
+    "igh",
     "l",
     "n"
    ],
@@ -6625,9 +7637,11 @@
    "targets": [
     "l:initial",
     "n:final",
-    "m:medial"
+    "m:medial",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "l",
     "m",
     "n"
@@ -6650,10 +7664,13 @@
     "l:initial",
     "p:final",
     "l:medial",
-    "p:medial"
+    "p:medial",
+    "o:medial"
    ],
    "sounds": [
+    "ee",
     "l",
+    "o",
     "p"
    ],
    "syllables": 3,
@@ -6674,11 +7691,15 @@
     "l:initial",
     "d:final",
     "d:medial",
-    "b:medial"
+    "b:medial",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "b",
     "d",
+    "ee",
+    "er",
     "l"
    ],
    "syllables": 3,
@@ -6698,10 +7719,12 @@
    "targets": [
     "l:initial",
     "d:final",
-    "z:medial"
+    "z:medial",
+    "i:medial"
    ],
    "sounds": [
     "d",
+    "i",
     "l",
     "z"
    ],
@@ -6721,9 +7744,11 @@
    "ipa": "ˈlɑːmə",
    "targets": [
     "l:initial",
-    "m:medial"
+    "m:medial",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "l",
     "m"
    ],
@@ -6744,12 +7769,14 @@
    "targets": [
     "b:initial",
     "n:final",
-    "l:medial"
+    "l:medial",
+    "oo:medial"
    ],
    "sounds": [
     "b",
     "l",
-    "n"
+    "n",
+    "oo"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -6768,9 +7795,11 @@
    "targets": [
     "m:initial",
     "n:final",
-    "l:medial"
+    "l:medial",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "l",
     "m",
     "n"
@@ -6791,10 +7820,13 @@
    "ipa": "ˈtjuːlɪp",
    "targets": [
     "p:final",
-    "l:medial"
+    "l:medial",
+    "oo:medial"
    ],
    "sounds": [
+    "i",
     "l",
+    "oo",
     "p",
     "t",
     "y"
@@ -6815,10 +7847,13 @@
    "ipa": "ˈɒlɪv",
    "targets": [
     "v:final",
-    "l:medial"
+    "l:medial",
+    "o:initial"
    ],
    "sounds": [
+    "i",
     "l",
+    "o",
     "v"
    ],
    "syllables": 2,
@@ -6839,12 +7874,17 @@
     "v:initial",
     "l:medial",
     "k:medial",
-    "n:medial"
+    "n:medial",
+    "o:medial",
+    "oa:final"
    ],
    "sounds": [
+    "ay",
     "k",
     "l",
     "n",
+    "o",
+    "oa",
     "v"
    ],
    "syllables": 3,
@@ -6864,11 +7904,15 @@
    "targets": [
     "p:initial",
     "l:medial",
-    "b:medial"
+    "b:medial",
+    "oa:medial",
+    "air:final"
    ],
    "sounds": [
+    "air",
     "b",
     "l",
+    "oa",
     "p"
    ],
    "syllables": 3,
@@ -6887,11 +7931,13 @@
    "ipa": "bɔːl",
    "targets": [
     "b:initial",
-    "l:final"
+    "l:final",
+    "or:medial"
    ],
    "sounds": [
     "b",
-    "l"
+    "l",
+    "or"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -6909,10 +7955,12 @@
    "ipa": "bel",
    "targets": [
     "b:initial",
-    "l:final"
+    "l:final",
+    "e:medial"
    ],
    "sounds": [
     "b",
+    "e",
     "l"
    ],
    "syllables": 1,
@@ -6930,10 +7978,12 @@
    "article": "an",
    "ipa": "aʊl",
    "targets": [
-    "l:final"
+    "l:final",
+    "ow:initial"
    ],
    "sounds": [
-    "l"
+    "l",
+    "ow"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -6951,9 +8001,11 @@
    "ipa": "sneɪl",
    "targets": [
     "sclusters:initial",
-    "l:final"
+    "l:final",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "l",
     "n",
     "s",
@@ -6975,9 +8027,11 @@
    "ipa": "weɪl",
    "targets": [
     "w:initial",
-    "l:final"
+    "l:final",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "l",
     "w"
    ],
@@ -6997,9 +8051,11 @@
    "ipa": "ˈæpəl",
    "targets": [
     "l:final",
-    "p:medial"
+    "p:medial",
+    "a:initial"
    ],
    "sounds": [
+    "a",
     "l",
     "p"
    ],
@@ -7019,9 +8075,11 @@
    "ipa": "wiːl",
    "targets": [
     "w:initial",
-    "l:final"
+    "l:final",
+    "ee:medial"
    ],
    "sounds": [
+    "ee",
     "l",
     "w"
    ],
@@ -7041,9 +8099,11 @@
    "ipa": "reɪn",
    "targets": [
     "r:initial",
-    "n:final"
+    "n:final",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "n",
     "r"
    ],
@@ -7064,11 +8124,15 @@
    "targets": [
     "r:initial",
     "n:medial",
-    "b:medial"
+    "b:medial",
+    "ay:medial",
+    "oa:final"
    ],
    "sounds": [
+    "ay",
     "b",
     "n",
+    "oa",
     "r"
    ],
    "syllables": 2,
@@ -7087,9 +8151,11 @@
    "ipa": "rɪŋ",
    "targets": [
     "r:initial",
-    "ng:final"
+    "ng:final",
+    "i:medial"
    ],
    "sounds": [
+    "i",
     "ng",
     "r"
    ],
@@ -7109,9 +8175,11 @@
    "ipa": "rəʊz",
    "targets": [
     "r:initial",
-    "z:final"
+    "z:final",
+    "oa:medial"
    ],
    "sounds": [
+    "oa",
     "r",
     "z"
    ],
@@ -7131,10 +8199,12 @@
    "ipa": "ˈruːlə",
    "targets": [
     "r:initial",
-    "l:medial"
+    "l:medial",
+    "oo:medial"
    ],
    "sounds": [
     "l",
+    "oo",
     "r"
    ],
    "syllables": 2,
@@ -7154,10 +8224,12 @@
    "targets": [
     "z:initial",
     "b:medial",
-    "r:medial"
+    "r:medial",
+    "e:medial"
    ],
    "sounds": [
     "b",
+    "e",
     "r",
     "z"
    ],
@@ -7178,9 +8250,11 @@
    "targets": [
     "p:initial",
     "t:final",
-    "r:medial"
+    "r:medial",
+    "igh:medial"
    ],
    "sounds": [
+    "igh",
     "p",
     "r",
     "t"
@@ -7200,9 +8274,13 @@
    "article": "an",
    "ipa": "ˈærəʊ",
    "targets": [
-    "r:medial"
+    "r:medial",
+    "a:initial",
+    "oa:final"
    ],
    "sounds": [
+    "a",
+    "oa",
     "r"
    ],
    "syllables": 2,
@@ -7223,9 +8301,12 @@
     "p:initial",
     "t:final",
     "r:medial",
-    "sh:medial"
+    "sh:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
+    "oo",
     "p",
     "r",
     "sh",
@@ -7247,11 +8328,15 @@
    "ipa": "ˈkʌri",
    "targets": [
     "k:initial",
-    "r:medial"
+    "r:medial",
+    "u:medial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
     "k",
-    "r"
+    "r",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -7269,12 +8354,18 @@
    "ipa": "ˈstrɔːbəri",
    "targets": [
     "b:medial",
-    "r:medial"
+    "r:medial",
+    "s3clusters:initial",
+    "or:medial",
+    "ee:final"
    ],
    "sounds": [
     "b",
+    "ee",
+    "or",
     "r",
     "s",
+    "s3clusters",
     "t"
    ],
    "syllables": 3,
@@ -7293,11 +8384,13 @@
    "ipa": "θʌm",
    "targets": [
     "th:initial",
-    "m:final"
+    "m:final",
+    "u:medial"
    ],
    "sounds": [
     "m",
-    "th"
+    "th",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -7316,10 +8409,13 @@
    "targets": [
     "th:initial",
     "m:medial",
-    "t:medial"
+    "t:medial",
+    "o:medial"
    ],
    "sounds": [
+    "i",
     "m",
+    "o",
     "t",
     "th"
    ],
@@ -7338,9 +8434,13 @@
    "article": "none",
    "ipa": "θɪŋk",
    "targets": [
-    "th:initial"
+    "th:initial",
+    "finalclusters:final",
+    "i:medial"
    ],
    "sounds": [
+    "finalclusters",
+    "i",
     "k",
     "ng",
     "th"
@@ -7362,12 +8462,14 @@
    "targets": [
     "th:initial",
     "n:medial",
-    "d:medial"
+    "d:medial",
+    "u:medial"
    ],
    "sounds": [
     "d",
     "n",
-    "th"
+    "th",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -7387,11 +8489,15 @@
     "th:initial",
     "ng:medial",
     "k:medial",
-    "y:medial"
+    "y:medial",
+    "a:medial",
+    "oo:final"
    ],
    "sounds": [
+    "a",
     "k",
     "ng",
+    "oo",
     "th",
     "y"
    ],
@@ -7412,9 +8518,11 @@
    "targets": [
     "p:initial",
     "n:medial",
-    "th:medial"
+    "th:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "n",
     "p",
     "th"
@@ -7436,9 +8544,12 @@
    "targets": [
     "t:final",
     "th:medial",
-    "l:medial"
+    "l:medial",
+    "a:initial"
    ],
    "sounds": [
+    "a",
+    "ee",
     "l",
     "t",
     "th"
@@ -7460,11 +8571,15 @@
    "targets": [
     "b:initial",
     "th:medial",
-    "d:medial"
+    "d:medial",
+    "er:medial",
+    "ay:final"
    ],
    "sounds": [
+    "ay",
     "b",
     "d",
+    "er",
     "th"
    ],
    "syllables": 2,
@@ -7483,9 +8598,11 @@
    "ipa": "bɑːθ",
    "targets": [
     "b:initial",
-    "th:final"
+    "th:final",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "b",
     "th"
    ],
@@ -7505,10 +8622,12 @@
    "ipa": "maʊθ",
    "targets": [
     "m:initial",
-    "th:final"
+    "th:final",
+    "ow:medial"
    ],
    "sounds": [
     "m",
+    "ow",
     "th"
    ],
    "syllables": 1,
@@ -7526,9 +8645,11 @@
    "article": "none",
    "ipa": "ɜːθ",
    "targets": [
-    "th:final"
+    "th:final",
+    "er:initial"
    ],
    "sounds": [
+    "er",
     "th"
    ],
    "syllables": 1,
@@ -7547,10 +8668,12 @@
    "ipa": "sləʊθ",
    "targets": [
     "sclusters:initial",
-    "th:final"
+    "th:final",
+    "oa:medial"
    ],
    "sounds": [
     "l",
+    "oa",
     "s",
     "sclusters",
     "th"
@@ -7571,10 +8694,12 @@
    "ipa": "spuːn",
    "targets": [
     "sclusters:initial",
-    "n:final"
+    "n:final",
+    "oo:medial"
    ],
    "sounds": [
     "n",
+    "oo",
     "p",
     "s",
     "sclusters"
@@ -7594,9 +8719,11 @@
    "article": "a",
    "ipa": "stɑː",
    "targets": [
-    "sclusters:initial"
+    "sclusters:initial",
+    "ar:final"
    ],
    "sounds": [
+    "ar",
     "s",
     "sclusters",
     "t"
@@ -7617,9 +8744,11 @@
    "ipa": "smaɪl",
    "targets": [
     "sclusters:initial",
-    "l:final"
+    "l:final",
+    "igh:medial"
    ],
    "sounds": [
+    "igh",
     "l",
     "m",
     "s",
@@ -7641,10 +8770,12 @@
    "ipa": "swɒn",
    "targets": [
     "sclusters:initial",
-    "n:final"
+    "n:final",
+    "o:medial"
    ],
    "sounds": [
     "n",
+    "o",
     "s",
     "sclusters",
     "w"
@@ -7667,12 +8798,15 @@
     "sclusters:initial",
     "d:final",
     "t:medial",
-    "b:medial"
+    "b:medial",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "b",
     "d",
     "k",
+    "or",
     "s",
     "sclusters",
     "t"
@@ -7694,11 +8828,14 @@
    "targets": [
     "sclusters:initial",
     "n:final",
-    "m:medial"
+    "m:medial",
+    "oa:medial"
    ],
    "sounds": [
+    "a",
     "m",
     "n",
+    "oa",
     "s",
     "sclusters"
    ],
@@ -7718,9 +8855,11 @@
    "ipa": "sledʒ",
    "targets": [
     "sclusters:initial",
-    "j:final"
+    "j:final",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "j",
     "l",
     "s",
@@ -7741,13 +8880,17 @@
    "article": "a",
    "ipa": "skʌŋk",
    "targets": [
-    "sclusters:initial"
+    "sclusters:initial",
+    "finalclusters:final",
+    "u:medial"
    ],
    "sounds": [
+    "finalclusters",
     "k",
     "ng",
     "s",
-    "sclusters"
+    "sclusters",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -7764,14 +8907,18 @@
    "article": "a",
    "ipa": "spʌndʒ",
    "targets": [
-    "sclusters:initial"
+    "sclusters:initial",
+    "finalclusters:final",
+    "u:medial"
    ],
    "sounds": [
+    "finalclusters",
     "j",
     "n",
     "p",
     "s",
-    "sclusters"
+    "sclusters",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -7789,9 +8936,11 @@
    "ipa": "swiːt",
    "targets": [
     "sclusters:initial",
-    "t:final"
+    "t:final",
+    "ee:medial"
    ],
    "sounds": [
+    "ee",
     "s",
     "sclusters",
     "t",
@@ -7813,11 +8962,13 @@
    "ipa": "skuːl",
    "targets": [
     "sclusters:initial",
-    "l:final"
+    "l:final",
+    "oo:medial"
    ],
    "sounds": [
     "k",
     "l",
+    "oo",
     "s",
     "sclusters"
    ],
@@ -7837,9 +8988,11 @@
    "ipa": "skiːz",
    "targets": [
     "sclusters:initial",
-    "z:final"
+    "z:final",
+    "ee:medial"
    ],
    "sounds": [
+    "ee",
     "k",
     "s",
     "sclusters",
@@ -7863,13 +9016,16 @@
     "sclusters:initial",
     "k:final",
     "f:medial",
-    "l:medial"
+    "l:medial",
+    "oa:medial"
    ],
    "sounds": [
+    "ay",
     "f",
     "k",
     "l",
     "n",
+    "oa",
     "s",
     "sclusters"
    ],
@@ -7891,10 +9047,12 @@
     "sclusters:initial",
     "ch:final",
     "p:medial",
-    "w:medial"
+    "w:medial",
+    "o:medial"
    ],
    "sounds": [
     "ch",
+    "o",
     "p",
     "s",
     "sclusters",
@@ -7916,10 +9074,14 @@
    "article": "a",
    "ipa": "ɡəʊst",
    "targets": [
-    "g:initial"
+    "g:initial",
+    "finalclusters:final",
+    "oa:medial"
    ],
    "sounds": [
+    "finalclusters",
     "g",
+    "oa",
     "s",
     "t"
    ],
@@ -7940,10 +9102,13 @@
    "targets": [
     "g:initial",
     "k:final",
-    "l:medial"
+    "l:medial",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "g",
+    "i",
     "k",
     "l"
    ],
@@ -7963,11 +9128,15 @@
    "ipa": "ˈɡɒɡəlz",
    "targets": [
     "g:initial",
-    "g:medial"
+    "g:medial",
+    "finalclusters:final",
+    "o:medial"
    ],
    "sounds": [
+    "finalclusters",
     "g",
     "l",
+    "o",
     "z"
    ],
    "syllables": 2,
@@ -7989,13 +9158,16 @@
     "sh:final",
     "l:medial",
     "d:medial",
-    "f:medial"
+    "f:medial",
+    "oa:medial"
    ],
    "sounds": [
     "d",
     "f",
     "g",
+    "i",
     "l",
+    "oa",
     "sh"
    ],
    "syllables": 2,
@@ -8015,11 +9187,14 @@
    "targets": [
     "g:initial",
     "t:final",
-    "k:medial"
+    "k:medial",
+    "oa:medial"
    ],
    "sounds": [
+    "ar",
     "g",
     "k",
+    "oa",
     "t"
    ],
    "syllables": 2,
@@ -8040,9 +9215,13 @@
     "g:initial",
     "l:medial",
     "k:medial",
-    "s:medial"
+    "s:medial",
+    "a:medial",
+    "ee:final"
    ],
    "sounds": [
+    "a",
+    "ee",
     "g",
     "k",
     "l",
@@ -8064,9 +9243,11 @@
    "ipa": "ˈiːɡəl",
    "targets": [
     "l:final",
-    "g:medial"
+    "g:medial",
+    "ee:initial"
    ],
    "sounds": [
+    "ee",
     "g",
     "l"
    ],
@@ -8087,9 +9268,11 @@
    "targets": [
     "j:initial",
     "g:medial",
-    "y:medial"
+    "y:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "g",
     "j",
     "y"
@@ -8110,11 +9293,13 @@
    "ipa": "dʒʌɡ",
    "targets": [
     "j:initial",
-    "g:final"
+    "g:final",
+    "u:medial"
    ],
    "sounds": [
     "g",
-    "j"
+    "j",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -8131,12 +9316,16 @@
    "article": "a",
    "ipa": "plʌɡ",
    "targets": [
-    "g:final"
+    "g:final",
+    "lclusters:initial",
+    "u:medial"
    ],
    "sounds": [
     "g",
     "l",
-    "p"
+    "lclusters",
+    "p",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -8156,12 +9345,14 @@
     "h:initial",
     "g:final",
     "t:medial",
-    "d:medial"
+    "d:medial",
+    "o:medial"
    ],
    "sounds": [
     "d",
     "g",
     "h",
+    "o",
     "t"
    ],
    "syllables": 2,
@@ -8180,11 +9371,13 @@
    "ipa": "mʌɡ",
    "targets": [
     "m:initial",
-    "g:final"
+    "g:final",
+    "u:medial"
    ],
    "sounds": [
     "g",
-    "m"
+    "m",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -8201,12 +9394,16 @@
    "article": "a",
    "ipa": "skwɪd",
    "targets": [
-    "d:final"
+    "d:final",
+    "s3clusters:initial",
+    "i:medial"
    ],
    "sounds": [
     "d",
+    "i",
     "k",
     "s",
+    "s3clusters",
     "w"
    ],
    "syllables": 1,
@@ -8225,10 +9422,12 @@
    "ipa": "wʊd",
    "targets": [
     "w:initial",
-    "d:final"
+    "d:final",
+    "oo_short:medial"
    ],
    "sounds": [
     "d",
+    "oo_short",
     "w"
    ],
    "syllables": 1,
@@ -8247,11 +9446,13 @@
    "ipa": "fuːd",
    "targets": [
     "f:initial",
-    "d:final"
+    "d:final",
+    "oo:medial"
    ],
    "sounds": [
     "d",
-    "f"
+    "f",
+    "oo"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -8270,12 +9471,15 @@
    "targets": [
     "m:initial",
     "n:final",
-    "f:medial"
+    "f:medial",
+    "u:medial"
    ],
    "sounds": [
     "f",
+    "i",
     "m",
-    "n"
+    "n",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -8293,10 +9497,14 @@
    "ipa": "ˈtɒfi",
    "targets": [
     "t:initial",
-    "f:medial"
+    "f:medial",
+    "o:medial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
     "f",
+    "o",
     "t"
    ],
    "syllables": 2,
@@ -8316,12 +9524,16 @@
    "targets": [
     "b:initial",
     "f:medial",
-    "l:medial"
+    "l:medial",
+    "u:medial",
+    "oa:final"
    ],
    "sounds": [
     "b",
     "f",
-    "l"
+    "l",
+    "oa",
+    "u"
    ],
    "syllables": 3,
    "ageBand": "6-8",
@@ -8340,13 +9552,18 @@
    "targets": [
     "h:initial",
     "d:medial",
-    "f:medial"
+    "f:medial",
+    "finalclusters:final",
+    "e:medial"
    ],
    "sounds": [
     "d",
+    "e",
     "f",
+    "finalclusters",
     "h",
     "n",
+    "oa",
     "z"
    ],
    "syllables": 2,
@@ -8365,10 +9582,12 @@
    "ipa": "ruːf",
    "targets": [
     "r:initial",
-    "f:final"
+    "f:final",
+    "oo:medial"
    ],
    "sounds": [
     "f",
+    "oo",
     "r"
    ],
    "syllables": 1,
@@ -8387,10 +9606,12 @@
    "ipa": "biːf",
    "targets": [
     "b:initial",
-    "f:final"
+    "f:final",
+    "ee:medial"
    ],
    "sounds": [
     "b",
+    "ee",
     "f"
    ],
    "syllables": 1,
@@ -8409,11 +9630,13 @@
    "ipa": "ləʊf",
    "targets": [
     "l:initial",
-    "f:final"
+    "f:final",
+    "oa:medial"
    ],
    "sounds": [
     "f",
-    "l"
+    "l",
+    "oa"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -8431,11 +9654,13 @@
    "ipa": "kɒf",
    "targets": [
     "k:initial",
-    "f:final"
+    "f:final",
+    "o:medial"
    ],
    "sounds": [
     "f",
-    "k"
+    "k",
+    "o"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -8453,9 +9678,11 @@
    "ipa": "lɑːf",
    "targets": [
     "l:initial",
-    "f:final"
+    "f:final",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "f",
     "l"
    ],
@@ -8475,9 +9702,11 @@
    "ipa": "riːf",
    "targets": [
     "r:initial",
-    "f:final"
+    "f:final",
+    "ee:medial"
    ],
    "sounds": [
+    "ee",
     "f",
     "r"
    ],
@@ -8496,12 +9725,16 @@
    "article": "a",
    "ipa": "klɪf",
    "targets": [
-    "f:final"
+    "f:final",
+    "lclusters:initial",
+    "i:medial"
    ],
    "sounds": [
     "f",
+    "i",
     "k",
-    "l"
+    "l",
+    "lclusters"
    ],
    "syllables": 1,
    "ageBand": "6-8",
@@ -8519,9 +9752,11 @@
    "ipa": "hɑːf",
    "targets": [
     "h:initial",
-    "f:final"
+    "f:final",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "f",
     "h"
    ],
@@ -8541,10 +9776,12 @@
    "ipa": "ʃed",
    "targets": [
     "sh:initial",
-    "d:final"
+    "d:final",
+    "e:medial"
    ],
    "sounds": [
     "d",
+    "e",
     "sh"
    ],
    "syllables": 1,
@@ -8564,10 +9801,13 @@
    "targets": [
     "sh:initial",
     "ng:final",
-    "p:medial"
+    "p:medial",
+    "o:medial"
    ],
    "sounds": [
+    "i",
     "ng",
+    "o",
     "p",
     "sh"
    ],
@@ -8586,10 +9826,14 @@
    "article": "a",
    "ipa": "ʃiːld",
    "targets": [
-    "sh:initial"
+    "sh:initial",
+    "finalclusters:final",
+    "ee:medial"
    ],
    "sounds": [
     "d",
+    "ee",
+    "finalclusters",
     "l",
     "sh"
    ],
@@ -8609,10 +9853,14 @@
    "ipa": "ˈʃædəʊ",
    "targets": [
     "sh:initial",
-    "d:medial"
+    "d:medial",
+    "a:medial",
+    "oa:final"
    ],
    "sounds": [
+    "a",
     "d",
+    "oa",
     "sh"
    ],
    "syllables": 2,
@@ -8631,10 +9879,12 @@
    "ipa": "ˈʃʊɡə",
    "targets": [
     "sh:initial",
-    "g:medial"
+    "g:medial",
+    "oo_short:medial"
    ],
    "sounds": [
     "g",
+    "oo_short",
     "sh"
    ],
    "syllables": 2,
@@ -8653,10 +9903,12 @@
    "ipa": "ˈəʊʃən",
    "targets": [
     "n:final",
-    "sh:medial"
+    "sh:medial",
+    "oa:initial"
    ],
    "sounds": [
     "n",
+    "oa",
     "sh"
    ],
    "syllables": 2,
@@ -8676,11 +9928,13 @@
    "targets": [
     "k:initial",
     "n:final",
-    "sh:medial"
+    "sh:medial",
+    "oo_short:medial"
    ],
    "sounds": [
     "k",
     "n",
+    "oo_short",
     "sh"
    ],
    "syllables": 2,
@@ -8700,9 +9954,12 @@
    "targets": [
     "s:initial",
     "l:final",
-    "sh:medial"
+    "sh:medial",
+    "ee:medial"
    ],
    "sounds": [
+    "e",
+    "ee",
     "l",
     "s",
     "sh"
@@ -8726,9 +9983,12 @@
     "k:final",
     "l:medial",
     "k:medial",
-    "sh:medial"
+    "sh:medial",
+    "i:medial"
    ],
    "sounds": [
+    "ay",
+    "i",
     "k",
     "l",
     "m",
@@ -8751,11 +10011,13 @@
    "targets": [
     "l:initial",
     "n:final",
-    "sh:medial"
+    "sh:medial",
+    "oa:medial"
    ],
    "sounds": [
     "l",
     "n",
+    "oa",
     "sh"
    ],
    "syllables": 2,
@@ -8774,9 +10036,13 @@
    "ipa": "ˈtɪʃuː",
    "targets": [
     "t:initial",
-    "sh:medial"
+    "sh:medial",
+    "i:medial",
+    "oo:final"
    ],
    "sounds": [
+    "i",
+    "oo",
     "sh",
     "t"
    ],
@@ -8797,10 +10063,13 @@
    "targets": [
     "d:initial",
     "sh:medial",
-    "w:medial"
+    "w:medial",
+    "i:medial"
    ],
    "sounds": [
     "d",
+    "i",
+    "o",
     "sh",
     "w"
    ],
@@ -8820,9 +10089,13 @@
    "ipa": "ˈsuːʃi",
    "targets": [
     "s:initial",
-    "sh:medial"
+    "sh:medial",
+    "oo:medial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
+    "oo",
     "s",
     "sh"
    ],
@@ -8842,10 +10115,12 @@
    "ipa": "bʊʃ",
    "targets": [
     "b:initial",
-    "sh:final"
+    "sh:final",
+    "oo_short:medial"
    ],
    "sounds": [
     "b",
+    "oo_short",
     "sh"
    ],
    "syllables": 1,
@@ -8864,9 +10139,11 @@
    "ipa": "kæʃ",
    "targets": [
     "k:initial",
-    "sh:final"
+    "sh:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "k",
     "sh"
    ],
@@ -8885,11 +10162,15 @@
    "article": "a",
    "ipa": "flæʃ",
    "targets": [
-    "sh:final"
+    "sh:final",
+    "lclusters:initial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "f",
     "l",
+    "lclusters",
     "sh"
    ],
    "syllables": 1,
@@ -8907,11 +10188,15 @@
    "article": "a",
    "ipa": "kræʃ",
    "targets": [
-    "sh:final"
+    "sh:final",
+    "rclusters:initial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "k",
     "r",
+    "rclusters",
     "sh"
    ],
    "syllables": 1,
@@ -8930,9 +10215,11 @@
    "ipa": "wɪʃ",
    "targets": [
     "w:initial",
-    "sh:final"
+    "sh:final",
+    "i:medial"
    ],
    "sounds": [
+    "i",
     "sh",
     "w"
    ],
@@ -8954,13 +10241,16 @@
     "h:initial",
     "sh:final",
     "b:medial",
-    "r:medial"
+    "r:medial",
+    "air:medial"
    ],
    "sounds": [
+    "air",
     "b",
     "h",
     "r",
-    "sh"
+    "sh",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -8979,10 +10269,13 @@
    "targets": [
     "sclusters:initial",
     "sh:final",
-    "f:medial"
+    "f:medial",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "f",
+    "i",
     "s",
     "sclusters",
     "sh",
@@ -9005,12 +10298,15 @@
    "targets": [
     "r:initial",
     "sh:final",
-    "b:medial"
+    "b:medial",
+    "u:medial"
    ],
    "sounds": [
     "b",
+    "i",
     "r",
-    "sh"
+    "sh",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -9028,10 +10324,12 @@
    "ipa": "ˈtʃiːtə",
    "targets": [
     "ch:initial",
-    "t:medial"
+    "t:medial",
+    "ee:medial"
    ],
    "sounds": [
     "ch",
+    "ee",
     "t"
    ],
    "syllables": 2,
@@ -9050,9 +10348,11 @@
    "ipa": "tʃeɪn",
    "targets": [
     "ch:initial",
-    "n:final"
+    "n:final",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "ch",
     "n"
    ],
@@ -9074,11 +10374,16 @@
     "ch:initial",
     "p:medial",
     "s:medial",
-    "t:medial"
+    "t:medial",
+    "finalclusters:final",
+    "o:medial"
    ],
    "sounds": [
     "ch",
+    "finalclusters",
+    "i",
     "k",
+    "o",
     "p",
     "s",
     "t"
@@ -9099,10 +10404,12 @@
    "ipa": "tʃes",
    "targets": [
     "ch:initial",
-    "s:final"
+    "s:final",
+    "e:medial"
    ],
    "sounds": [
     "ch",
+    "e",
     "s"
    ],
    "syllables": 1,
@@ -9122,14 +10429,19 @@
    "targets": [
     "ch:initial",
     "p:medial",
-    "m:medial"
+    "m:medial",
+    "finalclusters:final",
+    "i:medial"
    ],
    "sounds": [
     "ch",
+    "finalclusters",
+    "i",
     "k",
     "m",
     "ng",
-    "p"
+    "p",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "6-8",
@@ -9147,11 +10459,13 @@
    "ipa": "tʃɔːk",
    "targets": [
     "ch:initial",
-    "k:final"
+    "k:final",
+    "or:medial"
    ],
    "sounds": [
     "ch",
-    "k"
+    "k",
+    "or"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -9170,10 +10484,13 @@
    "targets": [
     "p:initial",
     "z:final",
-    "ch:medial"
+    "ch:medial",
+    "ee:medial"
    ],
    "sounds": [
     "ch",
+    "ee",
+    "i",
     "p",
     "z"
    ],
@@ -9195,15 +10512,20 @@
     "l:initial",
     "n:medial",
     "ch:medial",
-    "b:medial"
+    "b:medial",
+    "finalclusters:final",
+    "u:medial"
    ],
    "sounds": [
     "b",
     "ch",
+    "finalclusters",
     "k",
     "l",
     "n",
-    "s"
+    "o",
+    "s",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -9221,9 +10543,13 @@
    "ipa": "ˈɑːmtʃeə",
    "targets": [
     "m:medial",
-    "ch:medial"
+    "ch:medial",
+    "ar:initial",
+    "air:final"
    ],
    "sounds": [
+    "air",
+    "ar",
     "ch",
     "m"
    ],
@@ -9244,11 +10570,15 @@
    "targets": [
     "d:initial",
     "k:medial",
-    "ch:medial"
+    "ch:medial",
+    "e:medial",
+    "air:final"
    ],
    "sounds": [
+    "air",
     "ch",
     "d",
+    "e",
     "k"
    ],
    "syllables": 2,
@@ -9268,11 +10598,14 @@
    "targets": [
     "h:initial",
     "ng:final",
-    "ch:medial"
+    "ch:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "ch",
     "h",
+    "i",
     "ng"
    ],
    "syllables": 2,
@@ -9292,10 +10625,12 @@
    "targets": [
     "w:initial",
     "z:final",
-    "ch:medial"
+    "ch:medial",
+    "i:medial"
    ],
    "sounds": [
     "ch",
+    "i",
     "w",
     "z"
    ],
@@ -9314,12 +10649,16 @@
    "article": "a",
    "ipa": "ˈkriːtʃə",
    "targets": [
-    "ch:medial"
+    "ch:medial",
+    "rclusters:initial",
+    "ee:medial"
    ],
    "sounds": [
     "ch",
+    "ee",
     "k",
-    "r"
+    "r",
+    "rclusters"
    ],
    "syllables": 2,
    "ageBand": "6-8",
@@ -9337,11 +10676,13 @@
    "ipa": "ˈɔːtʃəd",
    "targets": [
     "d:final",
-    "ch:medial"
+    "ch:medial",
+    "or:initial"
    ],
    "sounds": [
     "ch",
-    "d"
+    "d",
+    "or"
    ],
    "syllables": 2,
    "ageBand": "6-8",
@@ -9360,11 +10701,14 @@
    "targets": [
     "b:initial",
     "z:final",
-    "ch:medial"
+    "ch:medial",
+    "ee:medial"
    ],
    "sounds": [
     "b",
     "ch",
+    "ee",
+    "i",
     "z"
    ],
    "syllables": 2,
@@ -9384,11 +10728,14 @@
    "targets": [
     "w:initial",
     "ng:final",
-    "ch:medial"
+    "ch:medial",
+    "o:medial"
    ],
    "sounds": [
     "ch",
+    "i",
     "ng",
+    "o",
     "w"
    ],
    "syllables": 2,
@@ -9407,11 +10754,13 @@
    "ipa": "kaʊtʃ",
    "targets": [
     "k:initial",
-    "ch:final"
+    "ch:final",
+    "ow:medial"
    ],
    "sounds": [
     "ch",
-    "k"
+    "k",
+    "ow"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -9429,11 +10778,13 @@
    "ipa": "kəʊtʃ",
    "targets": [
     "k:initial",
-    "ch:final"
+    "ch:final",
+    "oa:medial"
    ],
    "sounds": [
     "ch",
-    "k"
+    "k",
+    "oa"
    ],
    "syllables": 1,
    "ageBand": "6-8",
@@ -9451,9 +10802,11 @@
    "ipa": "mætʃ",
    "targets": [
     "m:initial",
-    "ch:final"
+    "ch:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "ch",
     "m"
    ],
@@ -9473,9 +10826,11 @@
    "ipa": "kætʃ",
    "targets": [
     "k:initial",
-    "ch:final"
+    "ch:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "ch",
     "k"
    ],
@@ -9495,9 +10850,11 @@
    "ipa": "pætʃ",
    "targets": [
     "p:initial",
-    "ch:final"
+    "ch:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "ch",
     "p"
    ],
@@ -9517,10 +10874,12 @@
    "ipa": "spiːtʃ",
    "targets": [
     "sclusters:initial",
-    "ch:final"
+    "ch:final",
+    "ee:medial"
    ],
    "sounds": [
     "ch",
+    "ee",
     "p",
     "s",
     "sclusters"
@@ -9543,10 +10902,13 @@
     "ch:final",
     "s:medial",
     "t:medial",
-    "r:medial"
+    "r:medial",
+    "o:initial"
    ],
    "sounds": [
     "ch",
+    "i",
+    "o",
     "r",
     "s",
     "t"
@@ -9567,9 +10929,11 @@
    "ipa": "dʒæm",
    "targets": [
     "j:initial",
-    "m:final"
+    "m:final",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "j",
     "m"
    ],
@@ -9589,9 +10953,13 @@
    "ipa": "ˈdʒeli",
    "targets": [
     "j:initial",
-    "l:medial"
+    "l:medial",
+    "e:medial",
+    "ee:final"
    ],
    "sounds": [
+    "e",
+    "ee",
     "j",
     "l"
    ],
@@ -9611,9 +10979,11 @@
    "ipa": "dʒet",
    "targets": [
     "j:initial",
-    "t:final"
+    "t:final",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "j",
     "t"
    ],
@@ -9634,9 +11004,12 @@
    "targets": [
     "j:initial",
     "t:final",
-    "k:medial"
+    "k:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
+    "i",
     "j",
     "k",
     "t"
@@ -9659,13 +11032,15 @@
     "j:initial",
     "l:final",
     "ng:medial",
-    "g:medial"
+    "g:medial",
+    "u:medial"
    ],
    "sounds": [
     "g",
     "j",
     "l",
-    "ng"
+    "ng",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "6-8",
@@ -9684,12 +11059,14 @@
    "targets": [
     "j:initial",
     "m:medial",
-    "p:medial"
+    "p:medial",
+    "u:medial"
    ],
    "sounds": [
     "j",
     "m",
-    "p"
+    "p",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -9709,9 +11086,11 @@
     "p:initial",
     "z:final",
     "j:medial",
-    "m:medial"
+    "m:medial",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "j",
     "m",
     "p",
@@ -9734,11 +11113,13 @@
    "targets": [
     "s:initial",
     "l:medial",
-    "j:medial"
+    "j:medial",
+    "oa:medial"
    ],
    "sounds": [
     "j",
     "l",
+    "oa",
     "s"
    ],
    "syllables": 2,
@@ -9759,9 +11140,11 @@
     "m:initial",
     "n:final",
     "j:medial",
-    "sh:medial"
+    "sh:medial",
+    "i:medial"
    ],
    "sounds": [
+    "i",
     "j",
     "m",
     "n",
@@ -9787,11 +11170,14 @@
     "n:medial",
     "j:medial",
     "b:medial",
-    "r:medial"
+    "r:medial",
+    "i:medial"
    ],
    "sounds": [
     "b",
     "d",
+    "e",
+    "i",
     "j",
     "n",
     "r"
@@ -9812,11 +11198,15 @@
    "ipa": "ˈbʌdʒi",
    "targets": [
     "b:initial",
-    "j:medial"
+    "j:medial",
+    "u:medial",
+    "ee:final"
    ],
    "sounds": [
     "b",
-    "j"
+    "ee",
+    "j",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -9836,10 +11226,14 @@
     "v:initial",
     "j:medial",
     "t:medial",
-    "b:medial"
+    "b:medial",
+    "finalclusters:final",
+    "e:medial"
    ],
    "sounds": [
     "b",
+    "e",
+    "finalclusters",
     "j",
     "l",
     "t",
@@ -9864,11 +11258,14 @@
     "z:final",
     "r:medial",
     "n:medial",
-    "j:medial"
+    "j:medial",
+    "o:initial"
    ],
    "sounds": [
+    "i",
     "j",
     "n",
+    "o",
     "r",
     "z"
    ],
@@ -9889,10 +11286,13 @@
    "targets": [
     "g:initial",
     "t:final",
-    "j:medial"
+    "j:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "g",
+    "i",
     "j",
     "t"
    ],
@@ -9912,9 +11312,14 @@
    "ipa": "ˌendʒɪˈnɪə",
    "targets": [
     "n:medial",
-    "j:medial"
+    "j:medial",
+    "e:initial",
+    "ear:final"
    ],
    "sounds": [
+    "e",
+    "ear",
+    "i",
     "j",
     "n"
    ],
@@ -9934,9 +11339,11 @@
    "ipa": "keɪdʒ",
    "targets": [
     "k:initial",
-    "j:final"
+    "j:final",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "j",
     "k"
    ],
@@ -9955,12 +11362,16 @@
    "article": "a",
    "ipa": "frɪdʒ",
    "targets": [
-    "j:final"
+    "j:final",
+    "rclusters:initial",
+    "i:medial"
    ],
    "sounds": [
     "f",
+    "i",
     "j",
-    "r"
+    "r",
+    "rclusters"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -9978,9 +11389,11 @@
    "ipa": "hedʒ",
    "targets": [
     "h:initial",
-    "j:final"
+    "j:final",
+    "e:medial"
    ],
    "sounds": [
+    "e",
     "h",
     "j"
    ],
@@ -10000,9 +11413,11 @@
    "ipa": "steɪdʒ",
    "targets": [
     "sclusters:initial",
-    "j:final"
+    "j:final",
+    "ay:medial"
    ],
    "sounds": [
+    "ay",
     "j",
     "s",
     "sclusters",
@@ -10025,9 +11440,11 @@
    "targets": [
     "v:initial",
     "j:final",
-    "l:medial"
+    "l:medial",
+    "i:medial"
    ],
    "sounds": [
+    "i",
     "j",
     "l",
     "v"
@@ -10049,10 +11466,13 @@
    "targets": [
     "k:initial",
     "j:final",
-    "b:medial"
+    "b:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "b",
+    "i",
     "j",
     "k"
    ],
@@ -10073,10 +11493,13 @@
    "targets": [
     "p:initial",
     "j:final",
-    "r:medial"
+    "r:medial",
+    "o:medial"
    ],
    "sounds": [
+    "i",
     "j",
+    "o",
     "p",
     "r"
    ],
@@ -10096,11 +11519,13 @@
    "ipa": "fʌdʒ",
    "targets": [
     "f:initial",
-    "j:final"
+    "j:final",
+    "u:medial"
    ],
    "sounds": [
     "f",
-    "j"
+    "j",
+    "u"
    ],
    "syllables": 1,
    "ageBand": "4-5",
@@ -10118,10 +11543,14 @@
    "ipa": "ˈraɪnəʊ",
    "targets": [
     "r:initial",
-    "n:medial"
+    "n:medial",
+    "igh:medial",
+    "oa:final"
    ],
    "sounds": [
+    "igh",
     "n",
+    "oa",
     "r"
    ],
    "syllables": 2,
@@ -10140,9 +11569,11 @@
    "ipa": "rəʊp",
    "targets": [
     "r:initial",
-    "p:final"
+    "p:final",
+    "oa:medial"
    ],
    "sounds": [
+    "oa",
     "p",
     "r"
    ],
@@ -10163,9 +11594,13 @@
    "targets": [
     "th:initial",
     "s:medial",
-    "t:medial"
+    "t:medial",
+    "er:medial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
+    "er",
     "s",
     "t",
     "th"
@@ -10187,9 +11622,12 @@
    "targets": [
     "th:initial",
     "n:final",
-    "t:medial"
+    "t:medial",
+    "er:medial"
    ],
    "sounds": [
+    "ee",
+    "er",
     "n",
     "t",
     "th"
@@ -10210,10 +11648,12 @@
    "ipa": "θɔːn",
    "targets": [
     "th:initial",
-    "n:final"
+    "n:final",
+    "or:medial"
    ],
    "sounds": [
     "n",
+    "or",
     "th"
    ],
    "syllables": 1,
@@ -10233,9 +11673,11 @@
    "targets": [
     "th:initial",
     "l:final",
-    "s:medial"
+    "s:medial",
+    "i:medial"
    ],
    "sounds": [
+    "i",
     "l",
     "s",
     "th"
@@ -10255,9 +11697,11 @@
    "article": "none",
    "ipa": "θaɪ",
    "targets": [
-    "th:initial"
+    "th:initial",
+    "igh:final"
    ],
    "sounds": [
+    "igh",
     "th"
    ],
    "syllables": 1,
@@ -10276,11 +11720,15 @@
    "ipa": "ˈθaʊzənd",
    "targets": [
     "th:initial",
-    "z:medial"
+    "z:medial",
+    "finalclusters:final",
+    "ow:medial"
    ],
    "sounds": [
     "d",
+    "finalclusters",
     "n",
+    "ow",
     "th",
     "z"
    ],
@@ -10300,9 +11748,11 @@
    "ipa": "ˈθɪətə",
    "targets": [
     "th:initial",
-    "t:medial"
+    "t:medial",
+    "ear:medial"
    ],
    "sounds": [
+    "ear",
     "t",
     "th"
    ],
@@ -10324,10 +11774,12 @@
     "th:initial",
     "l:final",
     "m:medial",
-    "b:medial"
+    "b:medial",
+    "i:medial"
    ],
    "sounds": [
     "b",
+    "i",
     "l",
     "m",
     "th"
@@ -10349,10 +11801,14 @@
    "targets": [
     "th:initial",
     "z:medial",
-    "d:medial"
+    "d:medial",
+    "er:medial",
+    "ay:final"
    ],
    "sounds": [
+    "ay",
     "d",
+    "er",
     "th",
     "z"
    ],
@@ -10372,9 +11828,13 @@
    "ipa": "ˈθɜːti",
    "targets": [
     "th:initial",
-    "t:medial"
+    "t:medial",
+    "er:medial",
+    "ee:final"
    ],
    "sounds": [
+    "ee",
+    "er",
     "t",
     "th"
    ],
@@ -10396,12 +11856,15 @@
     "b:initial",
     "b:final",
     "th:medial",
-    "t:medial"
+    "t:medial",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "b",
     "t",
-    "th"
+    "th",
+    "u"
    ],
    "syllables": 2,
    "ageBand": "4-5",
@@ -10420,9 +11883,14 @@
    "targets": [
     "t:initial",
     "th:medial",
-    "p:medial"
+    "p:medial",
+    "finalclusters:final",
+    "oo:medial"
    ],
    "sounds": [
+    "ay",
+    "finalclusters",
+    "oo",
     "p",
     "s",
     "t",
@@ -10445,9 +11913,11 @@
    "targets": [
     "p:initial",
     "n:final",
-    "th:medial"
+    "th:medial",
+    "igh:medial"
    ],
    "sounds": [
+    "igh",
     "n",
     "p",
     "th"
@@ -10471,10 +11941,12 @@
     "l:final",
     "th:medial",
     "d:medial",
-    "r:medial"
+    "r:medial",
+    "ee:medial"
    ],
    "sounds": [
     "d",
+    "ee",
     "k",
     "l",
     "r",
@@ -10498,11 +11970,14 @@
     "b:initial",
     "m:final",
     "th:medial",
-    "r:medial"
+    "r:medial",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "b",
     "m",
+    "oo",
     "r",
     "th"
    ],
@@ -10523,9 +11998,13 @@
    "targets": [
     "h:initial",
     "l:medial",
-    "th:medial"
+    "th:medial",
+    "e:medial",
+    "ee:final"
    ],
    "sounds": [
+    "e",
+    "ee",
     "h",
     "l",
     "th"
@@ -10547,10 +12026,13 @@
    "targets": [
     "t:initial",
     "k:final",
-    "th:medial"
+    "th:medial",
+    "oo:medial"
    ],
    "sounds": [
+    "ay",
     "k",
+    "oo",
     "t",
     "th"
    ],
@@ -10569,9 +12051,11 @@
    "article": "an",
    "ipa": "ˈɔːθə",
    "targets": [
-    "th:medial"
+    "th:medial",
+    "or:initial"
    ],
    "sounds": [
+    "or",
     "th"
    ],
    "syllables": 2,
@@ -10592,9 +12076,11 @@
     "m:initial",
     "n:final",
     "r:medial",
-    "th:medial"
+    "th:medial",
+    "a:medial"
    ],
    "sounds": [
+    "a",
     "m",
     "n",
     "r",
@@ -10618,10 +12104,13 @@
     "m:initial",
     "sh:final",
     "th:medial",
-    "w:medial"
+    "w:medial",
+    "ow:medial"
    ],
    "sounds": [
     "m",
+    "o",
+    "ow",
     "sh",
     "th",
     "w"
@@ -10643,9 +12132,13 @@
    "targets": [
     "p:initial",
     "th:medial",
-    "w:medial"
+    "w:medial",
+    "ar:medial",
+    "ay:final"
    ],
    "sounds": [
+    "ar",
+    "ay",
     "p",
     "th",
     "w"
@@ -10666,9 +12159,11 @@
    "ipa": "tuːθ",
    "targets": [
     "t:initial",
-    "th:final"
+    "th:final",
+    "oo:medial"
    ],
    "sounds": [
+    "oo",
     "t",
     "th"
    ],
@@ -10688,10 +12183,12 @@
    "ipa": "mɒθ",
    "targets": [
     "m:initial",
-    "th:final"
+    "th:final",
+    "o:medial"
    ],
    "sounds": [
     "m",
+    "o",
     "th"
    ],
    "syllables": 1,
@@ -10710,9 +12207,11 @@
    "ipa": "pɑːθ",
    "targets": [
     "p:initial",
-    "th:final"
+    "th:final",
+    "ar:medial"
    ],
    "sounds": [
+    "ar",
     "p",
     "th"
    ],
@@ -10731,11 +12230,15 @@
    "article": "a",
    "ipa": "klɒθ",
    "targets": [
-    "th:final"
+    "th:final",
+    "lclusters:initial",
+    "o:medial"
    ],
    "sounds": [
     "k",
     "l",
+    "lclusters",
+    "o",
     "th"
    ],
    "syllables": 1,
@@ -10754,9 +12257,11 @@
    "ipa": "riːθ",
    "targets": [
     "r:initial",
-    "th:final"
+    "th:final",
+    "ee:medial"
    ],
    "sounds": [
+    "ee",
     "r",
     "th"
    ],
@@ -10775,11 +12280,15 @@
    "article": "none",
    "ipa": "breθ",
    "targets": [
-    "th:final"
+    "th:final",
+    "rclusters:initial",
+    "e:medial"
    ],
    "sounds": [
     "b",
+    "e",
     "r",
+    "rclusters",
     "th"
    ],
    "syllables": 1,
@@ -10798,10 +12307,12 @@
    "ipa": "nɔːθ",
    "targets": [
     "n:initial",
-    "th:final"
+    "th:final",
+    "or:medial"
    ],
    "sounds": [
     "n",
+    "or",
     "th"
    ],
    "syllables": 1,
@@ -10820,9 +12331,11 @@
    "ipa": "saʊθ",
    "targets": [
     "s:initial",
-    "th:final"
+    "th:final",
+    "ow:medial"
    ],
    "sounds": [
+    "ow",
     "s",
     "th"
    ],
@@ -10842,10 +12355,12 @@
    "ipa": "buːθ",
    "targets": [
     "b:initial",
-    "th:final"
+    "th:final",
+    "oo:medial"
    ],
    "sounds": [
     "b",
+    "oo",
     "th"
    ],
    "syllables": 1,
@@ -10863,11 +12378,15 @@
    "article": "some",
    "ipa": "frɒθ",
    "targets": [
-    "th:final"
+    "th:final",
+    "rclusters:initial",
+    "o:medial"
    ],
    "sounds": [
     "f",
+    "o",
     "r",
+    "rclusters",
     "th"
    ],
    "syllables": 1,
@@ -10889,11 +12408,14 @@
     "f:final",
     "t:medial",
     "g:medial",
-    "r:medial"
+    "r:medial",
+    "oa:medial"
    ],
    "sounds": [
+    "ar",
     "f",
     "g",
+    "oa",
     "r",
     "t"
    ],
@@ -10903,6 +12425,2190 @@
    "image": "img:W0423",
    "sentence": "Can you find the photograph?",
    "accentFlag": "medial t may be a glottal stop",
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0424",
+   "text": "blueberry",
+   "article": "a",
+   "ipa": "bluːbəri",
+   "targets": [
+    "b:medial",
+    "r:medial",
+    "lclusters:initial",
+    "oo:medial",
+    "ee:final"
+   ],
+   "sounds": [
+    "b",
+    "ee",
+    "l",
+    "lclusters",
+    "oo",
+    "r"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "food",
+   "image": "🫐",
+   "sentence": "I ate a blueberry.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0425",
+   "text": "blossom",
+   "article": "some",
+   "ipa": "blɒsəm",
+   "targets": [
+    "m:final",
+    "s:medial",
+    "lclusters:initial",
+    "o:medial"
+   ],
+   "sounds": [
+    "b",
+    "l",
+    "lclusters",
+    "m",
+    "o",
+    "s"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🌸",
+   "sentence": "The pink blossom is on the tree.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0426",
+   "text": "blackbird",
+   "article": "a",
+   "ipa": "blækbɜːd",
+   "targets": [
+    "d:final",
+    "k:medial",
+    "b:medial",
+    "lclusters:initial",
+    "a:medial"
+   ],
+   "sounds": [
+    "a",
+    "b",
+    "d",
+    "er",
+    "k",
+    "l",
+    "lclusters"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐦‍⬛",
+   "sentence": "A blackbird is singing.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0427",
+   "text": "clown",
+   "article": "a",
+   "ipa": "klaʊn",
+   "targets": [
+    "n:final",
+    "lclusters:initial",
+    "ow:medial"
+   ],
+   "sounds": [
+    "k",
+    "l",
+    "lclusters",
+    "n",
+    "ow"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "🤡",
+   "sentence": "The clown has a red nose.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0428",
+   "text": "clover",
+   "article": "some",
+   "ipa": "kləʊvə",
+   "targets": [
+    "v:medial",
+    "lclusters:initial",
+    "oa:medial"
+   ],
+   "sounds": [
+    "k",
+    "l",
+    "lclusters",
+    "oa",
+    "v"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🍀",
+   "sentence": "I found a clover leaf.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0429",
+   "text": "flower",
+   "article": "a",
+   "ipa": "flaʊə",
+   "targets": [
+    "lclusters:initial",
+    "ow:final"
+   ],
+   "sounds": [
+    "f",
+    "l",
+    "lclusters",
+    "ow"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🌼",
+   "sentence": "I can smell the flower.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0430",
+   "text": "fly",
+   "article": "a",
+   "ipa": "flaɪ",
+   "targets": [
+    "lclusters:initial",
+    "igh:final"
+   ],
+   "sounds": [
+    "f",
+    "igh",
+    "l",
+    "lclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🪰",
+   "sentence": "A fly is buzzing.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0431",
+   "text": "flamingo",
+   "article": "a",
+   "ipa": "fləmɪŋɡəʊ",
+   "targets": [
+    "m:medial",
+    "ng:medial",
+    "g:medial",
+    "lclusters:initial",
+    "i:medial",
+    "oa:final"
+   ],
+   "sounds": [
+    "f",
+    "g",
+    "i",
+    "l",
+    "lclusters",
+    "m",
+    "ng",
+    "oa"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🦩",
+   "sentence": "The flamingo stands on one leg.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0432",
+   "text": "flute",
+   "article": "a",
+   "ipa": "fluːt",
+   "targets": [
+    "t:final",
+    "lclusters:initial",
+    "oo:medial"
+   ],
+   "sounds": [
+    "f",
+    "l",
+    "lclusters",
+    "oo",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "music",
+   "image": "🪈",
+   "sentence": "She plays the flute.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0433",
+   "text": "glove",
+   "article": "a",
+   "ipa": "ɡlʌv",
+   "targets": [
+    "v:final",
+    "lclusters:initial",
+    "u:medial"
+   ],
+   "sounds": [
+    "g",
+    "l",
+    "lclusters",
+    "u",
+    "v"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "clothes",
+   "image": "🧤",
+   "sentence": "Put on your glove.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0434",
+   "text": "globe",
+   "article": "a",
+   "ipa": "ɡləʊb",
+   "targets": [
+    "b:final",
+    "lclusters:initial",
+    "oa:medial"
+   ],
+   "sounds": [
+    "b",
+    "g",
+    "l",
+    "lclusters",
+    "oa"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "🌍",
+   "sentence": "Spin the globe.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0435",
+   "text": "glass",
+   "article": "a",
+   "ipa": "ɡlɑːs",
+   "targets": [
+    "s:final",
+    "lclusters:initial",
+    "ar:medial"
+   ],
+   "sounds": [
+    "ar",
+    "g",
+    "l",
+    "lclusters",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🥛",
+   "sentence": "I have a glass of milk.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0436",
+   "text": "glitter",
+   "article": "some",
+   "ipa": "ɡlɪtə",
+   "targets": [
+    "t:medial",
+    "lclusters:initial",
+    "i:medial"
+   ],
+   "sounds": [
+    "g",
+    "i",
+    "l",
+    "lclusters",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "✨",
+   "sentence": "The card has glitter on it.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0437",
+   "text": "plane",
+   "article": "a",
+   "ipa": "pleɪn",
+   "targets": [
+    "n:final",
+    "lclusters:initial",
+    "ay:medial"
+   ],
+   "sounds": [
+    "ay",
+    "l",
+    "lclusters",
+    "n",
+    "p"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "vehicles",
+   "image": "✈️",
+   "sentence": "The plane flies high.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0438",
+   "text": "plate",
+   "article": "a",
+   "ipa": "pleɪt",
+   "targets": [
+    "t:final",
+    "lclusters:initial",
+    "ay:medial"
+   ],
+   "sounds": [
+    "ay",
+    "l",
+    "lclusters",
+    "p",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🍽️",
+   "sentence": "Put the cake on the plate.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0439",
+   "text": "plant",
+   "article": "a",
+   "ipa": "plɑːnt",
+   "targets": [
+    "lclusters:initial",
+    "finalclusters:final",
+    "ar:medial"
+   ],
+   "sounds": [
+    "ar",
+    "finalclusters",
+    "l",
+    "lclusters",
+    "n",
+    "p",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🪴",
+   "sentence": "Water the plant.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0440",
+   "text": "planet",
+   "article": "a",
+   "ipa": "plænɪt",
+   "targets": [
+    "t:final",
+    "n:medial",
+    "lclusters:initial",
+    "a:medial"
+   ],
+   "sounds": [
+    "a",
+    "i",
+    "l",
+    "lclusters",
+    "n",
+    "p",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "places",
+   "image": "🪐",
+   "sentence": "The planet has rings.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0441",
+   "text": "plaster",
+   "article": "a",
+   "ipa": "plɑːstə",
+   "targets": [
+    "s:medial",
+    "t:medial",
+    "lclusters:initial",
+    "ar:medial"
+   ],
+   "sounds": [
+    "ar",
+    "l",
+    "lclusters",
+    "p",
+    "s",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "body",
+   "image": "🩹",
+   "sentence": "I put a plaster on my knee.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0442",
+   "text": "broom",
+   "article": "a",
+   "ipa": "bruːm",
+   "targets": [
+    "m:final",
+    "rclusters:initial",
+    "oo:medial"
+   ],
+   "sounds": [
+    "b",
+    "m",
+    "oo",
+    "r",
+    "rclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "home",
+   "image": "🧹",
+   "sentence": "Sweep with the broom.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0443",
+   "text": "crab",
+   "article": "a",
+   "ipa": "kræb",
+   "targets": [
+    "b:final",
+    "rclusters:initial",
+    "a:medial"
+   ],
+   "sounds": [
+    "a",
+    "b",
+    "k",
+    "r",
+    "rclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🦀",
+   "sentence": "The crab walks sideways.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0444",
+   "text": "crown",
+   "article": "a",
+   "ipa": "kraʊn",
+   "targets": [
+    "n:final",
+    "rclusters:initial",
+    "ow:medial"
+   ],
+   "sounds": [
+    "k",
+    "n",
+    "ow",
+    "r",
+    "rclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "fantasy",
+   "image": "👑",
+   "sentence": "The king has a crown.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0445",
+   "text": "crayon",
+   "article": "a",
+   "ipa": "kreɪɒn",
+   "targets": [
+    "n:final",
+    "rclusters:initial",
+    "ay:medial"
+   ],
+   "sounds": [
+    "ay",
+    "k",
+    "n",
+    "o",
+    "r",
+    "rclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "🖍️",
+   "sentence": "I draw with a crayon.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0446",
+   "text": "crocodile",
+   "article": "a",
+   "ipa": "krɒkədaɪl",
+   "targets": [
+    "l:final",
+    "k:medial",
+    "d:medial",
+    "rclusters:initial",
+    "o:medial"
+   ],
+   "sounds": [
+    "d",
+    "igh",
+    "k",
+    "l",
+    "o",
+    "r",
+    "rclusters"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🐊",
+   "sentence": "The crocodile is in the river.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0447",
+   "text": "cricket",
+   "article": "a",
+   "ipa": "krɪkɪt",
+   "targets": [
+    "t:final",
+    "k:medial",
+    "rclusters:initial",
+    "i:medial"
+   ],
+   "sounds": [
+    "i",
+    "k",
+    "r",
+    "rclusters",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🦗",
+   "sentence": "A cricket can jump.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0448",
+   "text": "drum",
+   "article": "a",
+   "ipa": "drʌm",
+   "targets": [
+    "m:final",
+    "rclusters:initial",
+    "u:medial"
+   ],
+   "sounds": [
+    "d",
+    "m",
+    "r",
+    "rclusters",
+    "u"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "music",
+   "image": "🥁",
+   "sentence": "Bang the drum.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0449",
+   "text": "dress",
+   "article": "a",
+   "ipa": "dres",
+   "targets": [
+    "s:final",
+    "rclusters:initial",
+    "e:medial"
+   ],
+   "sounds": [
+    "d",
+    "e",
+    "r",
+    "rclusters",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "clothes",
+   "image": "👗",
+   "sentence": "She has a new dress.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0450",
+   "text": "drink",
+   "article": "a",
+   "ipa": "drɪŋk",
+   "targets": [
+    "rclusters:initial",
+    "finalclusters:final",
+    "i:medial"
+   ],
+   "sounds": [
+    "d",
+    "finalclusters",
+    "i",
+    "k",
+    "ng",
+    "r",
+    "rclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🧃",
+   "sentence": "I want a drink.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0451",
+   "text": "drill",
+   "article": "a",
+   "ipa": "drɪl",
+   "targets": [
+    "l:final",
+    "rclusters:initial",
+    "i:medial"
+   ],
+   "sounds": [
+    "d",
+    "i",
+    "l",
+    "r",
+    "rclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "🔩",
+   "sentence": "Dad has a drill.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0452",
+   "text": "fruit",
+   "article": "some",
+   "ipa": "fruːt",
+   "targets": [
+    "t:final",
+    "rclusters:initial",
+    "oo:medial"
+   ],
+   "sounds": [
+    "f",
+    "oo",
+    "r",
+    "rclusters",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍉",
+   "sentence": "I like fruit.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0453",
+   "text": "fries",
+   "article": "some",
+   "ipa": "fraɪz",
+   "targets": [
+    "z:final",
+    "rclusters:initial",
+    "igh:medial"
+   ],
+   "sounds": [
+    "f",
+    "igh",
+    "r",
+    "rclusters",
+    "z"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍟",
+   "sentence": "The fries are hot.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0454",
+   "text": "grapes",
+   "article": "some",
+   "ipa": "ɡreɪps",
+   "targets": [
+    "rclusters:initial",
+    "finalclusters:final",
+    "ay:medial"
+   ],
+   "sounds": [
+    "ay",
+    "finalclusters",
+    "g",
+    "p",
+    "r",
+    "rclusters",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍇",
+   "sentence": "I like green grapes.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0455",
+   "text": "grass",
+   "article": "some",
+   "ipa": "ɡrɑːs",
+   "targets": [
+    "s:final",
+    "rclusters:initial",
+    "ar:medial"
+   ],
+   "sounds": [
+    "ar",
+    "g",
+    "r",
+    "rclusters",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🌱",
+   "sentence": "The grass is green.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0456",
+   "text": "grasshopper",
+   "article": "a",
+   "ipa": "ɡrɑːshɒpə",
+   "targets": [
+    "s:medial",
+    "h:medial",
+    "p:medial",
+    "rclusters:initial",
+    "ar:medial"
+   ],
+   "sounds": [
+    "ar",
+    "g",
+    "h",
+    "o",
+    "p",
+    "r",
+    "rclusters",
+    "s"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "animals",
+   "image": "🦗",
+   "sentence": "The grasshopper hops away.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0457",
+   "text": "grandma",
+   "article": "none",
+   "ipa": "ɡrænmɑː",
+   "targets": [
+    "n:medial",
+    "m:medial",
+    "rclusters:initial",
+    "a:medial",
+    "ar:final"
+   ],
+   "sounds": [
+    "a",
+    "ar",
+    "g",
+    "m",
+    "n",
+    "r",
+    "rclusters"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "👵",
+   "sentence": "My grandma gives big hugs.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0458",
+   "text": "present",
+   "article": "a",
+   "ipa": "prezənt",
+   "targets": [
+    "z:medial",
+    "rclusters:initial",
+    "finalclusters:final",
+    "e:medial"
+   ],
+   "sounds": [
+    "e",
+    "finalclusters",
+    "n",
+    "p",
+    "r",
+    "rclusters",
+    "t",
+    "z"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "🎁",
+   "sentence": "I got a present.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0459",
+   "text": "prince",
+   "article": "a",
+   "ipa": "prɪns",
+   "targets": [
+    "rclusters:initial",
+    "finalclusters:final",
+    "i:medial"
+   ],
+   "sounds": [
+    "finalclusters",
+    "i",
+    "n",
+    "p",
+    "r",
+    "rclusters",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "fantasy",
+   "image": "🤴",
+   "sentence": "The prince has a horse.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0460",
+   "text": "pretzel",
+   "article": "a",
+   "ipa": "pretsəl",
+   "targets": [
+    "l:final",
+    "t:medial",
+    "s:medial",
+    "rclusters:initial",
+    "e:medial"
+   ],
+   "sounds": [
+    "e",
+    "l",
+    "p",
+    "r",
+    "rclusters",
+    "s",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🥨",
+   "sentence": "I ate a pretzel.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0461",
+   "text": "prawn",
+   "article": "a",
+   "ipa": "prɔːn",
+   "targets": [
+    "n:final",
+    "rclusters:initial",
+    "or:medial"
+   ],
+   "sounds": [
+    "n",
+    "or",
+    "p",
+    "r",
+    "rclusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🦐",
+   "sentence": "A prawn swims in the sea.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0462",
+   "text": "train",
+   "article": "a",
+   "ipa": "treɪn",
+   "targets": [
+    "n:final",
+    "rclusters:initial",
+    "ay:medial"
+   ],
+   "sounds": [
+    "ay",
+    "n",
+    "r",
+    "rclusters",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "vehicles",
+   "image": "🚂",
+   "sentence": "The train goes choo choo.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0463",
+   "text": "tree",
+   "article": "a",
+   "ipa": "triː",
+   "targets": [
+    "rclusters:initial",
+    "ee:final"
+   ],
+   "sounds": [
+    "ee",
+    "r",
+    "rclusters",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🌳",
+   "sentence": "The bird is in the tree.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0464",
+   "text": "tractor",
+   "article": "a",
+   "ipa": "træktə",
+   "targets": [
+    "k:medial",
+    "t:medial",
+    "rclusters:initial",
+    "a:medial"
+   ],
+   "sounds": [
+    "a",
+    "k",
+    "r",
+    "rclusters",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "vehicles",
+   "image": "🚜",
+   "sentence": "The tractor is on the farm.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0465",
+   "text": "trumpet",
+   "article": "a",
+   "ipa": "trʌmpɪt",
+   "targets": [
+    "t:final",
+    "m:medial",
+    "p:medial",
+    "rclusters:initial",
+    "u:medial"
+   ],
+   "sounds": [
+    "i",
+    "m",
+    "p",
+    "r",
+    "rclusters",
+    "t",
+    "u"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "music",
+   "image": "🎺",
+   "sentence": "He plays the trumpet.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0466",
+   "text": "trolley",
+   "article": "a",
+   "ipa": "trɒli",
+   "targets": [
+    "l:medial",
+    "rclusters:initial",
+    "o:medial",
+    "ee:final"
+   ],
+   "sounds": [
+    "ee",
+    "l",
+    "o",
+    "r",
+    "rclusters",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "🛒",
+   "sentence": "Push the trolley.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0467",
+   "text": "three",
+   "article": "none",
+   "ipa": "θriː",
+   "targets": [
+    "rclusters:initial",
+    "ee:final"
+   ],
+   "sounds": [
+    "ee",
+    "r",
+    "rclusters",
+    "th"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "3️⃣",
+   "sentence": "I am three.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0468",
+   "text": "string",
+   "article": "some",
+   "ipa": "strɪŋ",
+   "targets": [
+    "ng:final",
+    "s3clusters:initial",
+    "i:medial"
+   ],
+   "sounds": [
+    "i",
+    "ng",
+    "r",
+    "s",
+    "s3clusters",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "🧵",
+   "sentence": "Tie it with string.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0469",
+   "text": "straw",
+   "article": "a",
+   "ipa": "strɔː",
+   "targets": [
+    "s3clusters:initial",
+    "or:final"
+   ],
+   "sounds": [
+    "or",
+    "r",
+    "s",
+    "s3clusters",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🥤",
+   "sentence": "I drink with a straw.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0470",
+   "text": "screw",
+   "article": "a",
+   "ipa": "skruː",
+   "targets": [
+    "s3clusters:initial",
+    "oo:final"
+   ],
+   "sounds": [
+    "k",
+    "oo",
+    "r",
+    "s",
+    "s3clusters"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "🪛",
+   "sentence": "Turn the screw.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0471",
+   "text": "square",
+   "article": "a",
+   "ipa": "skweə",
+   "targets": [
+    "s3clusters:initial",
+    "air:final"
+   ],
+   "sounds": [
+    "air",
+    "k",
+    "s",
+    "s3clusters",
+    "w"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "shapes",
+   "image": "🟥",
+   "sentence": "Draw a square.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0472",
+   "text": "squirrel",
+   "article": "a",
+   "ipa": "skwɪrəl",
+   "targets": [
+    "l:final",
+    "r:medial",
+    "s3clusters:initial",
+    "i:medial"
+   ],
+   "sounds": [
+    "i",
+    "k",
+    "l",
+    "r",
+    "s",
+    "s3clusters",
+    "w"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐿️",
+   "sentence": "The squirrel has a nut.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0473",
+   "text": "hand",
+   "article": "a",
+   "ipa": "hænd",
+   "targets": [
+    "h:initial",
+    "finalclusters:final",
+    "a:medial"
+   ],
+   "sounds": [
+    "a",
+    "d",
+    "finalclusters",
+    "h",
+    "n"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "body",
+   "image": "✋",
+   "sentence": "Wave your hand.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0474",
+   "text": "nest",
+   "article": "a",
+   "ipa": "nest",
+   "targets": [
+    "n:initial",
+    "finalclusters:final",
+    "e:medial"
+   ],
+   "sounds": [
+    "e",
+    "finalclusters",
+    "n",
+    "s",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🪺",
+   "sentence": "The eggs are in the nest.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0475",
+   "text": "wand",
+   "article": "a",
+   "ipa": "wɒnd",
+   "targets": [
+    "w:initial",
+    "finalclusters:final",
+    "o:medial"
+   ],
+   "sounds": [
+    "d",
+    "finalclusters",
+    "n",
+    "o",
+    "w"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "fantasy",
+   "image": "🪄",
+   "sentence": "Wave the magic wand.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0476",
+   "text": "ant",
+   "article": "an",
+   "ipa": "ænt",
+   "targets": [
+    "finalclusters:final",
+    "a:initial"
+   ],
+   "sounds": [
+    "a",
+    "finalclusters",
+    "n",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐜",
+   "sentence": "The ant is very small.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0477",
+   "text": "box",
+   "article": "a",
+   "ipa": "bɒks",
+   "targets": [
+    "b:initial",
+    "finalclusters:final",
+    "o:medial"
+   ],
+   "sounds": [
+    "b",
+    "finalclusters",
+    "k",
+    "o",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "📦",
+   "sentence": "Open the box.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0478",
+   "text": "six",
+   "article": "none",
+   "ipa": "sɪks",
+   "targets": [
+    "s:initial",
+    "finalclusters:final",
+    "i:medial"
+   ],
+   "sounds": [
+    "finalclusters",
+    "i",
+    "k",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "6️⃣",
+   "sentence": "I can count to six.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0479",
+   "text": "mask",
+   "article": "a",
+   "ipa": "mɑːsk",
+   "targets": [
+    "m:initial",
+    "finalclusters:final",
+    "ar:medial"
+   ],
+   "sounds": [
+    "ar",
+    "finalclusters",
+    "k",
+    "m",
+    "s"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "toys",
+   "image": "🎭",
+   "sentence": "I have a funny mask.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0480",
+   "text": "chest",
+   "article": "a",
+   "ipa": "tʃest",
+   "targets": [
+    "ch:initial",
+    "finalclusters:final",
+    "e:medial"
+   ],
+   "sounds": [
+    "ch",
+    "e",
+    "finalclusters",
+    "s",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "fantasy",
+   "image": "🧰",
+   "sentence": "The gold is in the chest.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0481",
+   "text": "arm",
+   "article": "an",
+   "ipa": "ɑːm",
+   "targets": [
+    "m:final",
+    "ar:initial"
+   ],
+   "sounds": [
+    "ar",
+    "m"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "body",
+   "image": "💪",
+   "sentence": "Lift your arm up high.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0482",
+   "text": "ear",
+   "article": "an",
+   "ipa": "ɪə",
+   "targets": [
+    "ear:initial"
+   ],
+   "sounds": [
+    "ear"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "body",
+   "image": "👂",
+   "sentence": "Touch your ear.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0483",
+   "text": "eye",
+   "article": "an",
+   "ipa": "aɪ",
+   "targets": [
+    "igh:initial"
+   ],
+   "sounds": [
+    "igh"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "body",
+   "image": "👁️",
+   "sentence": "Close one eye.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0484",
+   "text": "igloo",
+   "article": "an",
+   "ipa": "ɪɡluː",
+   "targets": [
+    "g:medial",
+    "l:medial",
+    "i:initial",
+    "oo:final"
+   ],
+   "sounds": [
+    "g",
+    "i",
+    "l",
+    "oo"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "places",
+   "image": "🧊",
+   "sentence": "The igloo is made of ice.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0485",
+   "text": "umbrella",
+   "article": "an",
+   "ipa": "ʌmbrelə",
+   "targets": [
+    "m:medial",
+    "b:medial",
+    "r:medial",
+    "l:medial",
+    "u:initial"
+   ],
+   "sounds": [
+    "b",
+    "e",
+    "l",
+    "m",
+    "r",
+    "u"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "things",
+   "image": "☂️",
+   "sentence": "Take an umbrella in the rain.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0486",
+   "text": "insect",
+   "article": "an",
+   "ipa": "ɪnsekt",
+   "targets": [
+    "n:medial",
+    "s:medial",
+    "finalclusters:final",
+    "i:initial"
+   ],
+   "sounds": [
+    "e",
+    "finalclusters",
+    "i",
+    "k",
+    "n",
+    "s",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐛",
+   "sentence": "The insect is on the leaf.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0487",
+   "text": "boy",
+   "article": "a",
+   "ipa": "bɔɪ",
+   "targets": [
+    "b:initial",
+    "oy:final"
+   ],
+   "sounds": [
+    "b",
+    "oy"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "👦",
+   "sentence": "The boy is running.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0488",
+   "text": "toy",
+   "article": "a",
+   "ipa": "tɔɪ",
+   "targets": [
+    "t:initial",
+    "oy:final"
+   ],
+   "sounds": [
+    "oy",
+    "t"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "toys",
+   "image": "🪀",
+   "sentence": "I have a new toy.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0489",
+   "text": "coin",
+   "article": "a",
+   "ipa": "kɔɪn",
+   "targets": [
+    "k:initial",
+    "n:final",
+    "oy:medial"
+   ],
+   "sounds": [
+    "k",
+    "n",
+    "oy"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "things",
+   "image": "🪙",
+   "sentence": "Put the coin in the jar.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0490",
+   "text": "oyster",
+   "article": "an",
+   "ipa": "ɔɪstə",
+   "targets": [
+    "s:medial",
+    "t:medial",
+    "oy:initial"
+   ],
+   "sounds": [
+    "oy",
+    "s",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🦪",
+   "sentence": "The oyster has a pearl.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0491",
+   "text": "beard",
+   "article": "a",
+   "ipa": "bɪəd",
+   "targets": [
+    "b:initial",
+    "d:final",
+    "ear:medial"
+   ],
+   "sounds": [
+    "b",
+    "d",
+    "ear"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "body",
+   "image": "🧔",
+   "sentence": "Grandpa has a beard.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0492",
+   "text": "bear",
+   "article": "a",
+   "ipa": "beə",
+   "targets": [
+    "b:initial",
+    "air:final"
+   ],
+   "sounds": [
+    "air",
+    "b"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐻",
+   "sentence": "The bear is fluffy.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0493",
+   "text": "pear",
+   "article": "a",
+   "ipa": "peə",
+   "targets": [
+    "p:initial",
+    "air:final"
+   ],
+   "sounds": [
+    "air",
+    "p"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🍐",
+   "sentence": "I ate a pear.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0494",
+   "text": "hair",
+   "article": "none",
+   "ipa": "heə",
+   "targets": [
+    "h:initial",
+    "air:final"
+   ],
+   "sounds": [
+    "air",
+    "h"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "body",
+   "image": "💇",
+   "sentence": "Brush your hair.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0495",
+   "text": "moon",
+   "article": "a",
+   "ipa": "muːn",
+   "targets": [
+    "m:initial",
+    "n:final",
+    "oo:medial"
+   ],
+   "sounds": [
+    "m",
+    "n",
+    "oo"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "places",
+   "image": "🌙",
+   "sentence": "The moon is bright.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0496",
+   "text": "bee",
+   "article": "a",
+   "ipa": "biː",
+   "targets": [
+    "b:initial",
+    "ee:final"
+   ],
+   "sounds": [
+    "b",
+    "ee"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🐝",
+   "sentence": "The bee likes flowers.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0497",
+   "text": "pea",
+   "article": "a",
+   "ipa": "piː",
+   "targets": [
+    "p:initial",
+    "ee:final"
+   ],
+   "sounds": [
+    "ee",
+    "p"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🫛",
+   "sentence": "I ate a green pea.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0498",
+   "text": "ink",
+   "article": "some",
+   "ipa": "ɪŋk",
+   "targets": [
+    "finalclusters:final",
+    "i:initial"
+   ],
+   "sounds": [
+    "finalclusters",
+    "i",
+    "k",
+    "ng"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "school",
+   "image": "🖋️",
+   "sentence": "My pen has blue ink.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0499",
+   "text": "instrument",
+   "article": "an",
+   "ipa": "ɪnstrəmənt",
+   "targets": [
+    "n:medial",
+    "s:medial",
+    "t:medial",
+    "r:medial",
+    "m:medial",
+    "finalclusters:final",
+    "i:initial"
+   ],
+   "sounds": [
+    "finalclusters",
+    "i",
+    "m",
+    "n",
+    "r",
+    "s",
+    "t"
+   ],
+   "syllables": 3,
+   "ageBand": "6-8",
+   "category": "music",
+   "image": "🎻",
+   "sentence": "Can you play an instrument?",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0500",
+   "text": "onion",
+   "article": "an",
+   "ipa": "ʌnjən",
+   "targets": [
+    "n:final",
+    "n:medial",
+    "y:medial",
+    "u:initial"
+   ],
+   "sounds": [
+    "n",
+    "u",
+    "y"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "food",
+   "image": "🧅",
+   "sentence": "Mum is chopping an onion.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0501",
+   "text": "uncle",
+   "article": "none",
+   "ipa": "ʌŋkəl",
+   "targets": [
+    "l:final",
+    "ng:medial",
+    "k:medial",
+    "u:initial"
+   ],
+   "sounds": [
+    "k",
+    "l",
+    "ng",
+    "u"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "👨",
+   "sentence": "My uncle can juggle.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0502",
+   "text": "artist",
+   "article": "an",
+   "ipa": "ɑːtɪst",
+   "targets": [
+    "t:medial",
+    "finalclusters:final",
+    "ar:initial"
+   ],
+   "sounds": [
+    "ar",
+    "finalclusters",
+    "i",
+    "s",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "🧑‍🎨",
+   "sentence": "The artist paints a picture.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0503",
+   "text": "autumn",
+   "article": "none",
+   "ipa": "ɔːtəm",
+   "targets": [
+    "m:final",
+    "t:medial",
+    "or:initial"
+   ],
+   "sounds": [
+    "m",
+    "or",
+    "t"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🍂",
+   "sentence": "Leaves fall in autumn.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0504",
+   "text": "acorn",
+   "article": "an",
+   "ipa": "eɪkɔːn",
+   "targets": [
+    "n:final",
+    "k:medial",
+    "ay:initial"
+   ],
+   "sounds": [
+    "ay",
+    "k",
+    "n",
+    "or"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "nature",
+   "image": "🌰",
+   "sentence": "The squirrel has an acorn.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0505",
+   "text": "ape",
+   "article": "an",
+   "ipa": "eɪp",
+   "targets": [
+    "p:final",
+    "ay:initial"
+   ],
+   "sounds": [
+    "ay",
+    "p"
+   ],
+   "syllables": 1,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🦍",
+   "sentence": "The ape swings in the tree.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0506",
+   "text": "cowboy",
+   "article": "a",
+   "ipa": "kaʊbɔɪ",
+   "targets": [
+    "k:initial",
+    "b:medial",
+    "ow:medial",
+    "oy:final"
+   ],
+   "sounds": [
+    "b",
+    "k",
+    "ow",
+    "oy"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "people",
+   "image": "🤠",
+   "sentence": "The cowboy rides a horse.",
+   "accentFlag": null,
+   "status": "draft",
+   "plural": false
+  },
+  {
+   "id": "W0507",
+   "text": "reindeer",
+   "article": "a",
+   "ipa": "reɪndɪə",
+   "targets": [
+    "r:initial",
+    "n:medial",
+    "d:medial",
+    "ay:medial",
+    "ear:final"
+   ],
+   "sounds": [
+    "ay",
+    "d",
+    "ear",
+    "n",
+    "r"
+   ],
+   "syllables": 2,
+   "ageBand": "4-5",
+   "category": "animals",
+   "image": "🦌",
+   "sentence": "The reindeer pulls the sleigh.",
+   "accentFlag": null,
    "status": "draft",
    "plural": false
   }
@@ -10929,11 +14635,11 @@
   },
   {
    "id": "C0003",
-   "text": "coin",
+   "text": "cobweb",
    "targets": [
     "k:initial"
    ],
-   "image": "🪙",
+   "image": "🕸️",
    "status": "placeholder"
   },
   {
@@ -10957,11 +14663,11 @@
   },
   {
    "id": "C0006",
-   "text": "cowboy",
+   "text": "custard",
    "targets": [
     "k:initial"
    ],
-   "image": "🤠",
+   "image": "🍮",
    "status": "placeholder"
   },
   {
@@ -11049,11 +14755,11 @@
   },
   {
    "id": "C0016",
-   "text": "tractor",
+   "text": "rucksack",
    "targets": [
     "k:medial"
    ],
-   "image": "🚜",
+   "image": "🎒",
    "status": "placeholder"
   },
   {
@@ -11076,11 +14782,11 @@
   },
   {
    "id": "C0019",
-   "text": "cricket",
+   "text": "conker",
    "targets": [
     "k:medial"
    ],
-   "image": "🦗",
+   "image": "🌰",
    "status": "placeholder"
   },
   {
@@ -11318,11 +15024,11 @@
   },
   {
    "id": "C0045",
-   "text": "tie",
+   "text": "tortoise",
    "targets": [
     "t:initial"
    ],
-   "image": "👔",
+   "image": "🐢",
    "status": "placeholder"
   },
   {
@@ -11457,12 +15163,12 @@
   },
   {
    "id": "C0060",
-   "text": "pretzel",
+   "text": "hotel",
    "targets": [
     "t:medial",
     "l:final"
    ],
-   "image": "🥨",
+   "image": "🏨",
    "status": "placeholder"
   },
   {
@@ -11506,11 +15212,11 @@
   },
   {
    "id": "C0065",
-   "text": "plate",
+   "text": "omelette",
    "targets": [
     "t:final"
    ],
-   "image": "🍽️",
+   "image": "🍳",
    "status": "placeholder"
   },
   {
@@ -11553,11 +15259,11 @@
   },
   {
    "id": "C0070",
-   "text": "trumpet",
+   "text": "wallet",
    "targets": [
     "t:final"
    ],
-   "image": "🎺",
+   "image": "👛",
    "status": "placeholder"
   },
   {
@@ -11690,11 +15396,11 @@
   },
   {
    "id": "C0085",
-   "text": "beard",
+   "text": "toad",
    "targets": [
     "d:final"
    ],
-   "image": "🧔",
+   "image": "🐸",
    "status": "placeholder"
   },
   {
@@ -11942,11 +15648,11 @@
   },
   {
    "id": "C0112",
-   "text": "dress",
+   "text": "hippopotamus",
    "targets": [
     "s:final"
    ],
-   "image": "👗",
+   "image": "🦛",
    "status": "placeholder"
   },
   {
@@ -12224,20 +15930,20 @@
   },
   {
    "id": "C0143",
-   "text": "umbrella",
+   "text": "lolly",
    "targets": [
     "l:medial"
    ],
-   "image": "☂️",
+   "image": "🍭",
    "status": "placeholder"
   },
   {
    "id": "C0144",
-   "text": "trolley",
+   "text": "violin",
    "targets": [
     "l:medial"
    ],
-   "image": "🛒",
+   "image": "🎻",
    "status": "placeholder"
   },
   {
@@ -12814,6 +16520,292 @@
     "Tongue tip out between your teeth, then add your voice.",
     "Feel your tongue tickle.",
     "Check in a mirror that the tongue is showing."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "lclusters",
+   "howMade": "Another sound joined straight on to an \"l\", as in \"clock\", \"flag\" or \"plug\". The first sound is made, then the tongue tip lifts up behind the top teeth for the \"l\", with no gap in between.",
+   "cues": [
+    "Say the two sounds slowly, then push them together: c-lock, clock.",
+    "Make sure the \"l\" stays in: \"clock\", not \"cock\".",
+    "Listen for no extra sound in the middle: \"flag\", not \"fuh-lag\"."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "rclusters",
+   "howMade": "Another sound joined straight on to an \"r\", as in \"truck\", \"frog\" or \"brick\". The first sound is made, then the tongue pulls back for the \"r\", with no gap in between.",
+   "cues": [
+    "Say the two sounds slowly, then push them together: f-rog, frog.",
+    "Make sure the \"r\" stays in: \"frog\", not \"fog\".",
+    "Listen for no extra sound in the middle: \"brick\", not \"buh-rick\"."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "s3clusters",
+   "howMade": "Three sounds joined together with no gaps, as in \"string\", \"splash\" or \"squirrel\". It starts with a long \"s\", and the other two sounds follow straight on.",
+   "cues": [
+    "Build it up: s, then st, then str, then string.",
+    "Make the \"s\" long at the start: sss-tring.",
+    "Check all three sounds are there: \"string\", not \"sting\" or \"tring\"."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "finalclusters",
+   "howMade": "Two or more sounds together at the end of a word, as in \"milk\", \"tent\" or \"nest\". Each end sound is said, one straight after the other.",
+   "cues": [
+    "Stretch the end of the word: nes-t, nest.",
+    "Make sure the last sound is there: \"nest\", not \"ness\".",
+    "Say it slowly, then a bit faster each time."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "ee",
+   "howMade": "A long sound made with the lips spread wide in a smile and the tongue high at the front of the mouth. The voice is on.",
+   "cues": [
+    "Smile wide and squeak like a mouse: eeee.",
+    "Keep your teeth close together and your lips spread.",
+    "Make it long: k-eeee, key."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "i",
+   "howMade": "A short sound made with the lips relaxed and a little spread, and the tongue high near the front of the mouth. The voice is on.",
+   "cues": [
+    "Keep it short and quick: i, i, i.",
+    "Lips a little spread, not a full smile.",
+    "Say \"f-i-sh\" slowly together, then the whole word."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "e",
+   "howMade": "A short sound made with the mouth a little more open than for \"i\", the lips relaxed and the tongue in the middle at the front. The voice is on.",
+   "cues": [
+    "Open your mouth a little and say a short e, e, e.",
+    "Keep it short and bouncy.",
+    "Say \"e-gg\" slowly together, then the whole word."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "a",
+   "howMade": "A short sound made with the mouth open wide, the jaw dropped and the tongue low at the front. The voice is on.",
+   "cues": [
+    "Drop your jaw and open your mouth wide: a, a, a.",
+    "Keep it short: c-a-t.",
+    "Use a mirror to see the wide-open mouth."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "u",
+   "howMade": "A short sound made with the mouth a little open, the lips loose and the tongue resting low in the middle of the mouth. The voice is on.",
+   "cues": [
+    "Relax your mouth and say a short u, u, u.",
+    "Keep your lips loose, not rounded.",
+    "Say \"d-u-ck\" slowly together, then the whole word."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "ar",
+   "howMade": "A long sound made with the mouth open wide and relaxed, and the tongue low and back. The voice is on.",
+   "cues": [
+    "Open wide and say \"aah\", like at the doctor's.",
+    "Make it long: c-aaa, car.",
+    "Keep your tongue resting low in your mouth."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "o",
+   "howMade": "A short sound made with the lips a little rounded, the mouth open and the tongue low at the back. The voice is on.",
+   "cues": [
+    "Make a round mouth and say a short o, o, o.",
+    "Keep it short: s-o-ck.",
+    "Use a mirror to see the round shape."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "or",
+   "howMade": "A long sound made with the lips rounded and pushed forward a little, and the tongue low at the back. The voice is on.",
+   "cues": [
+    "Round your lips and roar like a lion: orrr.",
+    "Make it long: f-or-k.",
+    "Keep your lips round all the way through."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "oo",
+   "howMade": "A long sound made with the lips pushed forward into a small round shape and the tongue high at the back. The voice is on.",
+   "cues": [
+    "Make a small round mouth and hoot like an owl: oooo.",
+    "Push your lips forward, as if blowing a kiss.",
+    "Make it long: m-oooo-n."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "oo_short",
+   "howMade": "A short sound made with the lips loosely rounded and the tongue high at the back, more relaxed than the long \"oo\" in \"moon\". The voice is on.",
+   "cues": [
+    "Make a loose round mouth and say a short oo.",
+    "Keep it quick: b-oo-k.",
+    "Say \"book\" and \"moon\" together: one short, one long."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "er",
+   "howMade": "A long sound made with the lips and tongue relaxed in the middle of the mouth, as if thinking. The voice is on.",
+   "cues": [
+    "Relax your face and say \"errr\", as if you are thinking.",
+    "Keep your lips loose, not smiling and not round.",
+    "Make it long: b-errr-d."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "ay",
+   "howMade": "A sound that glides: it starts with the mouth a little open, as in \"egg\", and moves into a smile, as in \"key\". The voice is on.",
+   "cues": [
+    "Start with an open mouth and slide into a smile: e-ee, ay.",
+    "Neigh like a horse: ay, ay.",
+    "Say it slowly so both parts are heard: c-ay-k."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "igh",
+   "howMade": "A sound that glides: it starts with the mouth wide open, as in \"car\", and moves into a smile, as in \"key\". The voice is on.",
+   "cues": [
+    "Point to your eye and say \"eye\".",
+    "Start wide open and slide into a smile: a-ee.",
+    "Say it slowly: k-igh-t."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "oy",
+   "howMade": "A sound that glides: it starts with round lips, as in \"fork\", and moves into a smile, as in \"key\". The voice is on.",
+   "cues": [
+    "Call \"Ahoy!\" like a pirate.",
+    "Start with round lips and slide into a smile: or-ee.",
+    "Say it slowly: b-oy."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "ow",
+   "howMade": "A sound that glides: it starts with the mouth wide open, as in \"car\", and closes into small round lips, as in \"moon\". The voice is on.",
+   "cues": [
+    "Say \"Ow!\" as if you bumped your knee.",
+    "Start wide open and close to a round mouth: a-oo.",
+    "Say it slowly: c-ow."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "oa",
+   "howMade": "A sound that glides: it starts in the middle of the mouth, as in \"bird\", and moves into round lips, as in \"moon\". The voice is on.",
+   "cues": [
+    "Say \"Oh!\" as if you are surprised.",
+    "Watch your lips get rounder as you say it.",
+    "Say it slowly: g-oa-t."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "air",
+   "howMade": "A sound that glides: it starts with the mouth a little open, as in \"egg\", and relaxes into the middle of the mouth. The voice is on.",
+   "cues": [
+    "Open your mouth a little and let the sound relax: e-uh.",
+    "Say it slowly and smoothly: ch-air.",
+    "Point to the chair and say it together."
+   ],
+   "respond": "",
+   "scoring": "",
+   "mouth": null,
+   "status": "placeholder"
+  },
+  {
+   "sound": "ear",
+   "howMade": "A sound that glides: it starts with a smile, as in \"key\", and relaxes into the middle of the mouth. The voice is on.",
+   "cues": [
+    "Start with a smile and let the sound relax: ee-uh.",
+    "Point to your ear and say \"ear\".",
+    "Say it slowly: d-ear."
    ],
    "respond": "",
    "scoring": "",
@@ -14135,6 +18127,63 @@
     "W0214",
     "W0255",
     "W0281"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "lclusters",
+   "position": "initial",
+   "items": [
+    "W0037",
+    "W0072",
+    "W0136",
+    "W0305",
+    "W0427",
+    "W0429",
+    "W0430",
+    "W0433",
+    "W0437",
+    "W0434",
+    "W0440",
+    "W0171"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "rclusters",
+   "position": "initial",
+   "items": [
+    "W0040",
+    "W0045",
+    "W0069",
+    "W0063",
+    "W0130",
+    "W0443",
+    "W0444",
+    "W0448",
+    "W0462",
+    "W0463",
+    "W0454",
+    "W0442"
+   ],
+   "status": "placeholder"
+  },
+  {
+   "sound": "finalclusters",
+   "position": "final",
+   "items": [
+    "W0077",
+    "W0046",
+    "W0474",
+    "W0473",
+    "W0296",
+    "W0138",
+    "W0477",
+    "W0478",
+    "W0479",
+    "W0476",
+    "W0475",
+    "W0289"
    ],
    "status": "placeholder"
   }

@@ -46,6 +46,7 @@ enum S {
         "box": "Something is hiding in the box! Pick a picture, say it, and open the box to see.",
         "busy": "Pictures are hiding all around. Find one, tap it and say what you found!",
         "describe": "Peek at your secret picture and tell your partner about it, without saying its name. Can they find it?",
+        "tower": "Listen for the sound, then say the word in bigger and bigger ways. Every one adds a floor to your tower!",
     ]
     static func hello(_ name: String) -> String { String(format: hubHello, name) }
 }

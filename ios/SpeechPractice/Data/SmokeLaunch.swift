@@ -24,6 +24,8 @@ extension AppState {
         unlockAdult()
         // Screenshots should show the map, not the "new vehicle" card ("newvehicle" shows the card on purpose).
         repo.setSetting("vehseen_" + demo.id, name == "newvehicle" ? "0" : "11")
+        // The same for the map looks earned at 500, 900 and 1300 words ("newlook" shows the card).
+        repo.setSetting("lookseen_" + demo.id, name == "newlook" ? "0" : "3")
         // "listen" and "listen-pairs" show the listening games; every other screen shows the talking ones.
         repo.setSetting(ListeningRules.planKey(demo.id), ListeningPlan(sounds: ["k", "t", "s"], places: ["initial"], choices: 3, save: true).encode())
         for g in ["balloon", "pairs"] { repo.setSetting(ListeningRules.modeKey(demo.id, g), name.hasPrefix("listen") ? "listen" : "talk") }
@@ -89,11 +91,12 @@ extension AppState {
             bonusWords = 3000
             showGarageOnOpen = true
             stack = [who, hub]
-        case "hub-car":
+        case "hub-car", "newlook":
             bonusWords = 1000
             stack = [who, hub]
         case "listen": stack = [who, hub, .play(demo.id, "balloon", false)]
         case "listen-pairs": stack = [who, hub, .play(demo.id, "pairs", false)]
+        case "listen-scored": stack = [who, adult, detail, .play(demo.id, "balloon", true)]
         case "scored": stack = [who, adult, detail, .play(demo.id, "ladder", true)]
         case "coach": coachOnOpen = target?.soundId ?? "k"; stack = [who, adult, detail, .play(demo.id, "ladder", true)]
         case "selfcheck": selfCheckOnOpen = true; stack = [who, adult, detail, .play(demo.id, "ladder", true)]

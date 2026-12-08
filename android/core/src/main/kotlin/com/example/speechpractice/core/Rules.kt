@@ -304,6 +304,9 @@ object VehicleRules {
     val names = listOf("Roller skates", "Skateboard", "Scooter", "Bicycle", "Little car", "Big car", "Jeep", "Racing car", "Helicopter", "Plane", "Rocket")
     const val PAINTS = 6
     const val BACKGROUNDS = 4
+    /** Extra map looks earned along the way, at these word counts: looks 5, 6 and 7 (Autumn, Candy, Lavender). */
+    val lookWords = listOf(500, 900, 1300)
+    const val FIRST_EARLY_LOOK = 5
     /** How many vehicles a child with this many words has. */
     fun unlocked(words: Int) = (words.coerceAtLeast(0) / WORDS_EACH).coerceAtMost(ids.size)
     private fun extras(words: Int) = ((words - ids.size * WORDS_EACH) / WORDS_EACH).coerceAtLeast(0)
@@ -311,21 +314,114 @@ object VehicleRules {
     fun paintsUnlocked(words: Int) = ((extras(words) + 1) / 2).coerceAtMost(PAINTS)
     /** Map backgrounds unlocked (the 2nd, 4th, 6th... reward after the last vehicle). */
     fun backgroundsUnlocked(words: Int) = (extras(words) / 2).coerceAtMost(BACKGROUNDS)
+    /** Every map look the child has, in the order they were earned. 0 is the everyday look. */
+    fun mapLooks(words: Int): List<Int> =
+        listOf(0) + lookWords.indices.filter { words >= lookWords[it] }.map { FIRST_EARLY_LOOK + it } + (1..backgroundsUnlocked(words))
+    /** Words needed for a map look (0 for the everyday one). */
+    fun wordsForLook(look: Int): Int = when {
+        look <= 0 -> 0
+        look >= FIRST_EARLY_LOOK -> lookWords.getOrElse(look - FIRST_EARLY_LOOK) { Int.MAX_VALUE }
+        else -> (ids.size + look * 2) * WORDS_EACH
+    }
     /** Words still to go until the next reward, or null when everything is unlocked. */
     fun wordsToNext(words: Int): Int? {
-        if (paintsUnlocked(words) >= PAINTS && backgroundsUnlocked(words) >= BACKGROUNDS) return null
-        return WORDS_EACH - words.coerceAtLeast(0) % WORDS_EACH
+        val w = words.coerceAtLeast(0)
+        val next = listOfNotNull(
+            if (paintsUnlocked(w) >= PAINTS && backgroundsUnlocked(w) >= BACKGROUNDS) null else w + WORDS_EACH - w % WORDS_EACH,
+            lookWords.firstOrNull { it > w },
+        ).minOrNull() ?: return null
+        return next - w
     }
 }
 
 /**
- * The caterpillar grows one part for every word. At these lengths the child is asked whether to add the tail or keep
- * going; at the last one the tail goes on by itself.
+ * The caterpillar grows one part for every word. Every twenty parts the child is asked whether to add the tail or keep
+ * going; at 150 the tail goes on by itself.
  */
 object CaterpillarRules {
-    val askAt = listOf(50, 70, 100)
+    const val ASK_EVERY = 20
     const val TAIL_AT = 150
     const val STYLES = 6
+    /** True when the caterpillar has just reached a length where the child chooses: tail, or keep going. */
+    fun asksAt(parts: Int) = parts > 0 && parts % ASK_EVERY == 0 && parts < TAIL_AT
+}
+
+/**
+ * Sound Tower, a game that opens at 500 words. Each tower is one word climbed through the levels: a listening floor
+ * first (which sound is in the word?), then the sound on its own, the word, two words, a phrase and a sentence, as far
+ * as the word allows. Talking at the child's own level is saved under their target as usual; the other levels are saved
+ * apart ("<target>@<level>") so they never change the target's own scores.
+ */
+object TowerRules {
+    const val UNLOCK_WORDS = 500
+    private const val AT = "@"
+
+    fun levelTargetId(target: Target, level: Level) = if (level == target.level) target.id else target.id + AT + level.code
+    fun baseTargetId(targetId: String) = targetId.substringBefore(AT)
+    /** The level a Sound Tower trial was saved at, or null for an ordinary trial. */
+    fun levelOf(targetId: String): Level? =
+        if (AT !in targetId || ListeningRules.isListening(targetId)) null else Level.entries.firstOrNull { it.code == targetId.substringAfter(AT) }
+
+    /** True when the game is open for a child with this many words. */
+    fun unlocked(words: Int) = words >= UNLOCK_WORDS
+
+    /**
+     * The word a tower is built on. A target practised as a sound on its own gives a sound card, so a word with the sound is
+     * found for it instead, and the tower climbs from the sound card through that word.
+     */
+    fun baseWord(engine: PracticeEngine, target: Target, drawn: PracticeItem, ageBand: AgeBand?, random: kotlin.random.Random): PracticeItem {
+        if (!drawn.isSoundCard) return drawn
+        val w = engine.itemsFor(target.copy(level = Level.WORDS), ageBand).randomOrNull(random) ?: return drawn
+        return PracticeItem(w.id, null, target.id, target.soundId, target.position, Level.WORDS, target.promptMode, w.text, w.text, w.image)
+    }
+
+    /** The talking floors for one word, lowest first. [base] is a word from the child's list for [target]. */
+    fun floors(engine: PracticeEngine, pack: ContentPack, target: Target, base: PracticeItem, random: kotlin.random.Random): List<PracticeItem> {
+        val out = ArrayList<PracticeItem>()
+        fun floor(level: Level, display: String, effect: String? = null, stemIcon: String? = null) {
+            out.add(base.copy(targetId = levelTargetId(target, level), level = level, display = display, effect = effect, stemIcon = stemIcon, isSoundCard = false))
+        }
+        val sound = pack.soundById[target.soundId]
+        sound?.card?.let { card ->
+            out.add(base.copy(itemId = null, customItemId = null, targetId = levelTargetId(target, Level.ISOLATION), level = Level.ISOLATION,
+                word = card.name, display = card.say, image = card.emoji, isSoundCard = true, effect = null, stemIcon = null))
+        }
+        if (base.isSoundCard) return out
+        floor(Level.WORDS, base.word)
+        val item = base.itemId?.let { pack.itemById[it] } ?: return out
+        val levelTarget = target.copy(level = Level.TWO_WORD)
+        if (engine.phraseable(item, Level.TWO_WORD)) {
+            val m = engine.modifiers(levelTarget).random(random)
+            floor(Level.TWO_WORD, m.join(item.text), m.effect)
+        }
+        if (engine.phraseable(item, Level.CARRIER)) {
+            val stem = engine.carrierStems(target.copy(level = Level.CARRIER), item.category).random(random)
+            floor(Level.CARRIER, engine.carrierText(stem, item.text, item.article), stemIcon = stem.icon)
+        }
+        item.sentence?.let { floor(Level.SENTENCE, it) }
+        return out
+    }
+
+    /**
+     * The listening floor: the app says the word and the child picks the sound from [choices]. The other choice is a sound
+     * of the same kind (a vowel for a vowel, a cluster for a cluster) that is not in the word, so there is one right answer.
+     */
+    fun listenStep(pack: ContentPack, target: Target, base: PracticeItem, random: kotlin.random.Random): Pair<PracticeItem, List<String>>? {
+        if (base.isSoundCard) return null
+        val item = base.itemId?.let { pack.itemById[it] }
+        val inWord = item?.sounds?.toSet() ?: emptySet()
+        val own = pack.soundById[target.soundId] ?: return null
+        val partner = pack.soundPairs.firstOrNull { target.soundId in it }?.firstOrNull { it != target.soundId }
+        fun fits(s: SoundDef) = s.id != target.soundId && s.targetable && s.id !in inWord && target.position in s.positionList && s.id !in own.parts
+        val same = pack.sounds.filter { fits(it) && it.group == own.group }
+        val other = partner?.let { pack.soundById[it] }?.takeIf { fits(it) }
+            ?: same.randomOrNull(random)
+            ?: pack.sounds.filter { fits(it) && it.group == "consonant" }.randomOrNull(random)
+            ?: return null
+        val place = target.position.code
+        val heard = base.copy(targetId = "listen:${target.soundId}:$place", level = Level.WORDS, display = base.word, isSoundCard = false, effect = null, stemIcon = null)
+        return heard to listOf(target.soundId, other.id).shuffled(random)
+    }
 }
 
 /**
@@ -518,7 +614,7 @@ object ListeningRules {
         "final" -> "End of words"
         else -> "Start of words"
     }
-    /** How a sound is written on the buttons the child chooses between. */
+    /** How a sound is written on the buttons the child chooses between, when there is no content pack to ask (see [ContentPack.symbol]). */
     fun symbol(soundId: String) = if (soundId == "dh") "th" else soundId
 
     /** One word list for each sound and place. Words never contain another of the chosen sounds, so there is one right answer. */
@@ -534,10 +630,9 @@ object ListeningRules {
             }
         }
 
-    /** The sounds to show for one word: always the right one, with others from the plan, kept in the plan's order. */
+    /** The sounds to show for one word: always the right one, with others from the plan, in a new random order each time. */
     fun options(plan: ListeningPlan, correct: String, random: kotlin.random.Random): List<String> {
         val others = plan.sounds.filter { it != correct }.shuffled(random).take(plan.choices.coerceIn(2, 5) - 1)
-        val shown = plan.sounds.filter { it == correct || it in others }
-        return if (correct in shown) shown else shown + correct
+        return (others + correct).shuffled(random)
     }
 }

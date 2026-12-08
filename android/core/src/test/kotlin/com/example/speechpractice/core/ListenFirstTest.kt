@@ -14,9 +14,14 @@ private fun lt(id: String, sound: String, pos: Position, on: Boolean = true) =
     Target(id, "p1", sound, pos, Level.WORDS, startedAt = 0, listenFirst = on)
 
 class ListenFirstTest {
+    /**
+     * Every consonant sound and cluster has a list of 10 to 15. Vowels, and three-sound clusters (too few words yet), have
+     * none: listen first uses some of the child's own practice words for them (see aTargetWithNoListUsesItsPracticeWords).
+     */
     @Test fun everyPractisedSoundHasAListOfTenToFifteen() {
         for (s in listenPack.targetableSounds) for (pos in s.positions) {
             val list = ListenFirst.listFor(listenPack, lt("t", s.id, Position.parse(pos)))
+            if (list.isEmpty() && (s.vowel || s.id == "s3clusters")) continue
             assertTrue(list.size in 10..15, "${s.id} $pos has ${list.size}")
             val target = SoundTarget(s.id, Position.parse(pos))
             for (item in list) {

@@ -8,11 +8,14 @@ private func lt(_ id: String, _ sound: String, _ pos: Position, on: Bool = true)
 }
 
 final class ListenFirstTests: XCTestCase {
+    /// Every consonant sound and cluster has a list of 10 to 15. Vowels, and three-sound clusters (too few words yet), have
+    /// none: listen first uses some of the child's own practice words for them (see testATargetWithNoListUsesItsPracticeWords).
     func testEveryPractisedSoundHasAListOfTenToFifteen() {
         for s in pack.targetableSounds {
             for pos in s.positions {
                 let position = Position(rawValue: pos)!
                 let list = ListenFirst.listFor(pack, lt("t", s.id, position))
+                if list.isEmpty && (s.isVowel || s.id == "s3clusters") { continue }
                 XCTAssertTrue((10...15).contains(list.count), "\(s.id) \(pos) has \(list.count)")
                 let target = SoundTarget(s.id, position)
                 for item in list {

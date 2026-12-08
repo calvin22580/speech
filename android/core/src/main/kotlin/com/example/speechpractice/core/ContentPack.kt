@@ -14,9 +14,21 @@ data class SoundDef(
     val phase: String,
     val cluster: Boolean = false,
     val card: SoundCard? = null,
+    /** A vowel sound ("ee", "a", "oa"). */
+    val vowel: Boolean = false,
+    /** How the sound is written on the buttons in the listening games ("k", "ee", "sp st"). */
+    val symbol: String? = null,
+    /** Sounds a carrier phrase or describing word should not contain when this sound is practised (s-clusters: "s"). */
+    val avoid: List<String> = emptyList(),
+    /** The single sounds a cluster is made of. A word is not left out for containing one of them. */
+    val parts: List<String> = emptyList(),
 ) {
     val positionList get() = positions.map(Position::parse)
     val targetable get() = phase == "P1"
+    /** The sound can be said on its own: a consonant, or a vowel with a sound card. Clusters cannot. */
+    val alone get() = !cluster && (!vowel || card != null)
+    /** Consonants, clusters or vowels, for grouping the sounds in a grown-up's list. */
+    val group get() = if (vowel) "vowel" else if (cluster) "cluster" else "consonant"
 }
 
 data class CarrierStem(
@@ -193,6 +205,8 @@ data class ContentPack(
 
     /** True for a new words check word. Practice leaves these out everywhere, own words included. */
     fun isCheckWord(text: String) = text.trim().lowercase() in checkTexts
+    /** How a sound is written on a listening button. */
+    fun symbol(soundId: String) = soundById[soundId]?.symbol ?: if (soundId == "dh") "th" else soundId
     val itemById by lazy { items.associateBy { it.id } }
     val avatarById by lazy { avatars.associateBy { it.id } }
     val targetableSounds get() = sounds.filter { it.targetable }
@@ -219,6 +233,7 @@ data class ContentPack(
                 SoundDef(
                     s.str("id"), s.str("ipa"), s.str("label"), s.str("emoji"), s.strs("positions"), s.str("phase"), s.bool("cluster"),
                     s.obj("card")?.let { SoundCard(it.str("emoji"), it.str("name"), it.str("say")) },
+                    s.bool("vowel"), s.strOrNull("symbol"), s.strsOrNull("avoid") ?: emptyList(), s.strsOrNull("parts") ?: emptyList(),
                 )
             },
             carrierStems = j.objs("carrierStems").map {
@@ -386,6 +401,17 @@ object Ipa {
     private const val VOWELS = "aeiouæɑɒɔəɜɪʊʌɛɐː"
     private const val IGNORED = "ˈˌ. "
     private val sClusterSeconds = setOf("p", "t", "k", "m", "n", "l", "w")
+    private val lClusterFirsts = setOf("p", "b", "k", "ɡ", "g", "f")
+    private val rClusterFirsts = setOf("p", "b", "t", "d", "k", "ɡ", "g", "f", "θ", "ʃ")
+    /** Vowels are read as whole sounds, longest first: "aɪə" (fire), then two-symbol vowels, then single symbols. */
+    private val vowelTokens = listOf("aɪə", "aʊə", "iː", "ɑː", "ɔː", "uː", "ɜː", "eɪ", "aɪ", "ɔɪ", "aʊ", "əʊ", "eə", "ɪə", "ʊə", "uə")
+    /** The vowel sound each spelling stands for. Schwa (ə) and the rare "ʊə" are never practice targets. */
+    private val vowelId = mapOf(
+        "iː" to "ee", "i" to "ee", "ɪ" to "i", "e" to "e", "ɛ" to "e", "æ" to "a", "a" to "a", "ʌ" to "u", "ɐ" to "u",
+        "ɑː" to "ar", "ɑ" to "ar", "ɒ" to "o", "ɔː" to "or", "ɔ" to "or", "uː" to "oo", "u" to "oo", "ʊ" to "oo_short",
+        "ɜː" to "er", "ɜ" to "er", "eɪ" to "ay", "aɪ" to "igh", "aɪə" to "igh", "ɔɪ" to "oy", "aʊ" to "ow", "aʊə" to "ow",
+        "əʊ" to "oa", "eə" to "air", "ɪə" to "ear",
+    )
 
     private data class Seg(val consonant: Boolean, val sym: String)
 
@@ -399,16 +425,20 @@ object Ipa {
             }
             val c = ipa[i].toString()
             when {
-                IGNORED.contains(c) -> {}
-                toSound.containsKey(c) -> out.add(Seg(true, c))
-                VOWELS.contains(c) -> out.add(Seg(false, c))
+                IGNORED.contains(c) -> i++
+                toSound.containsKey(c) -> { out.add(Seg(true, c)); i++ }
+                VOWELS.contains(c) -> {
+                    val tok = vowelTokens.firstOrNull { ipa.startsWith(it, i) } ?: c
+                    out.add(Seg(false, tok))
+                    i += tok.length
+                }
                 else -> throw IllegalArgumentException("unknown IPA symbol \"$c\" in \"$ipa\"")
             }
-            i++
         }
         return out
     }
 
+    /** Single consonants in each position, consonant clusters and vowels. */
     fun deriveTargets(ipa: String): List<SoundTarget> {
         val s = segment(ipa)
         val n = s.size
@@ -416,11 +446,23 @@ object Ipa {
         while (ic < n && s[ic].consonant) ic++
         var fc = 0
         while (fc < n && s[n - 1 - fc].consonant) fc++
+        val onset = s.take(ic).map { it.sym }
         val out = LinkedHashSet<SoundTarget>()
         if (ic == 1) out.add(SoundTarget(toSound.getValue(s[0].sym), Position.INITIAL))
-        if (ic == 2 && s[0].sym == "s" && s[1].sym in sClusterSeconds) out.add(SoundTarget("sclusters", Position.INITIAL))
+        if (ic == 2 && onset[0] == "s" && onset[1] in sClusterSeconds) out.add(SoundTarget("sclusters", Position.INITIAL))
         if (fc == 1 && n > 1) out.add(SoundTarget(toSound.getValue(s[n - 1].sym), Position.FINAL))
         for (i in ic until n - fc) if (s[i].consonant) out.add(SoundTarget(toSound.getValue(s[i].sym), Position.MEDIAL))
+        if (ic == 2 && onset[1] == "l" && onset[0] in lClusterFirsts) out.add(SoundTarget("lclusters", Position.INITIAL))
+        if (ic == 2 && (onset[1] == "r" || onset[1] == "ɹ") && onset[0] in rClusterFirsts) out.add(SoundTarget("rclusters", Position.INITIAL))
+        if (ic == 3 && onset[0] == "s" && onset[1] in setOf("p", "t", "k") && onset[2] in setOf("l", "r", "ɹ", "w", "j")) out.add(SoundTarget("s3clusters", Position.INITIAL))
+        if (fc >= 2 && n > fc) out.add(SoundTarget("finalclusters", Position.FINAL))
+        // Vowels: the first full vowel in the word, and the last sound too when the word ends in a full vowel.
+        val first = (0 until n).firstOrNull { !s[it].consonant && vowelId[s[it].sym] != null }
+        if (first != null) {
+            val pos = if (first == 0) Position.INITIAL else if (first == n - 1) Position.FINAL else Position.MEDIAL
+            out.add(SoundTarget(vowelId.getValue(s[first].sym), pos))
+        }
+        if (n > 0 && !s[n - 1].consonant && vowelId[s[n - 1].sym] != null && first != n - 1) out.add(SoundTarget(vowelId.getValue(s[n - 1].sym), Position.FINAL))
         return out.toList()
     }
 }

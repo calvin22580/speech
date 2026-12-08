@@ -561,7 +561,8 @@ struct TargetEditorForm: View {
 
     private var validPositions: [Position] {
         guard let def else { return [] }
-        if def.isCluster { return [.initial] }
+        // A sound with one place only (clusters, "ng", some vowels) always uses that place.
+        if def.positionList.count == 1 { return def.positionList }
         return def.positionList.filter { positions.contains($0) }
     }
 
@@ -607,11 +608,9 @@ struct TargetEditorForm: View {
             SoundGrid(selected: Set([sound].compactMap { $0 }), targetableOnly: true) { id in
                 sound = id
                 guard let d = app.pack.soundById[id] else { return }
-                if d.isCluster && level == .isolation { level = .words }
-                if !d.isCluster {
-                    let kept = positions.filter { d.positionList.contains($0) }
-                    positions = kept.isEmpty ? Set(d.positionList.prefix(1)) : kept
-                }
+                if d.card == nil && level == .isolation { level = .words }
+                let kept = positions.filter { d.positionList.contains($0) }
+                positions = kept.isEmpty ? Set(d.positionList.prefix(1)) : kept
             }
             if let d = def { soundOptions(d) }
 
@@ -675,7 +674,7 @@ struct TargetEditorForm: View {
     }
 
     @ViewBuilder private func soundOptions(_ def: SoundDef) -> some View {
-        if !def.isCluster {
+        if def.positionList.count > 1 {
             SectionTitle("Word position")
             HelpText(S.positionHelp + (existing == nil ? " Pick more than one to add a sound for each." : ""))
             HStack {
@@ -686,7 +685,7 @@ struct TargetEditorForm: View {
                 }
             }
         }
-        LevelPicker(level: $level, cluster: def.isCluster)
+        LevelPicker(level: $level, noIsolation: def.card == nil)
         PromptModePicker(mode: $mode)
 
         if level != .isolation, let first = previews.first {
@@ -1197,7 +1196,7 @@ struct CustomWordsScreen: View {
                 sound = id
                 position = app.pack.soundById[id]?.positionList.first ?? .initial
             }
-            if let def, !def.isCluster {
+            if let def, def.positionList.count > 1 {
                 HStack { ForEach(def.positionList, id: \.self) { p in Chip(positionShort(p), p == position) { position = p } } }.padding(.top, 6)
             }
             SwitchRow(label: "Use for all children on this device", isOn: everyone) { everyone = $0 }
@@ -1205,7 +1204,7 @@ struct CustomWordsScreen: View {
                 guard let def else { return }
                 let e = emoji.trimmingCharacters(in: .whitespaces)
                 app.repo.saveCustomItem(CustomItem(id: app.repo.newId(), profileId: everyone ? nil : profileId, text: text.trimmingCharacters(in: .whitespaces),
-                                                   soundId: def.id, position: def.isCluster ? .initial : position, image: e.isEmpty ? "⭐" : e))
+                                                   soundId: def.id, position: def.positionList.count == 1 ? def.positionList[0] : position, image: e.isEmpty ? "⭐" : e))
                 text = ""
                 emoji = ""
                 app.changed()
@@ -1326,8 +1325,9 @@ struct ListeningSettings: View {
     var body: some View {
         let chosen = Set(plan.sounds)
         let full = plan.sounds.count >= ListeningRules.maxSounds
-        // Blends are a production target only, and a sixth sound cannot be added.
-        let off = Set(app.pack.targetableSounds.map(\.id).filter { $0 == "sclusters" || (full && !chosen.contains($0)) })
+        // A sixth sound cannot be added.
+        let off = Set(app.pack.targetableSounds.map(\.id).filter { full && !chosen.contains($0) })
+        let notAlone = plan.sounds.compactMap { app.pack.soundById[$0] }.filter { !$0.alone }
         VStack(alignment: .leading, spacing: 6) {
             SectionTitle(trf("Sounds – Listening ({count} of {maxSounds})", ("count", plan.sounds.count), ("maxSounds", ListeningRules.maxSounds)))
             HelpText(trf("For the listening games. Choose two to five sounds to compare. The app says a word or a sound, and {name} taps the sound they hear.", ("name", profile.nickname)))
@@ -1349,6 +1349,10 @@ struct ListeningSettings: View {
                         }
                     }
                 }
+            }
+            if plan.places.contains(ListeningRules.alone) && !notAlone.isEmpty {
+                HelpText(notAlone.map(shortSoundLabel).joined(separator: ", ") + (notAlone.count == 1
+                    ? " can't be said on its own, so it is only heard in words." : " can't be said on their own, so they are only heard in words."))
             }
             StepperRow(label: "Sounds to choose between", value: plan.choices, range: 2...5, step: 1,
                        help: "How many sounds are shown each time. The right one is always there.") { v in save { $0.choices = v } }

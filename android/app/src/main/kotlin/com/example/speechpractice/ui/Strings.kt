@@ -47,6 +47,7 @@ object S {
         "box" to "Something is hiding in the box! Pick a picture, say it, and open the box to see.",
         "busy" to "Pictures are hiding all around. Find one, tap it and say what you found!",
         "describe" to "Peek at your secret picture and tell your partner about it, without saying its name. Can they find it?",
+        "tower" to "Listen for the sound, then say the word in bigger and bigger ways. Every one adds a floor to your tower!",
     )
 
     // Adult area

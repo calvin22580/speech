@@ -99,7 +99,6 @@ public enum NoTherapist {
 
     /// Where in words to start: the gentle place if the sound has it, otherwise the end, then the start, then the middle.
     public static func position(_ sound: SoundDef, _ gentle: GentleStart) -> Position {
-        if sound.isCluster { return .initial }
         let list = sound.positionList
         return [gentle.position, .final, .initial, .medial].first { list.contains($0) } ?? .initial
     }
@@ -110,8 +109,8 @@ public enum NoTherapist {
         guard let sound = pack.soundById[soundId] else {
             return Target(id: id, profileId: profile.id, soundId: soundId, position: g.position, level: g.level, promptMode: g.promptMode, startedAt: now)
         }
-        // Blends are never practised on their own.
-        let level: Level = sound.isCluster && g.level == .isolation ? .words : g.level
+        // Blends (and vowels without a sound card) are never practised on their own.
+        let level: Level = !sound.alone && g.level == .isolation ? .words : g.level
         var t = Target(id: id, profileId: profile.id, soundId: soundId, position: position(sound, g), level: level,
                        promptMode: g.promptMode, syllables: g.syllables, startedAt: now)
         if t.level != .isolation && !t.syllables.isEmpty && engine.itemsFor(t, ageBand: profile.ageBand).count < minWords {

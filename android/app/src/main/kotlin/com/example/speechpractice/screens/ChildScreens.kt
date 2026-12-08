@@ -91,7 +91,8 @@ fun WelcomeScreen(app: AppState) {
             app.startGentle(p.id, sid)
         } else if (!withCode && sid != null) {
             val s = app.pack.soundById.getValue(sid)
-            for (pos in positions.filter { it in s.positionList }) app.repo.newTarget(p.id, s.id, pos, level, mode)
+            val places = if (s.positionList.size == 1) s.positionList else positions.filter { it in s.positionList }
+            for (pos in places) app.repo.newTarget(p.id, s.id, pos, if (s.card == null && level == Level.ISOLATION) Level.WORDS else level, mode)
         }
         app.repo.setSetting(Settings.SETUP_DONE, "1")
         app.lockAdult()
@@ -179,18 +180,23 @@ fun WelcomeScreen(app: AppState) {
                 3 -> {
                     SectionTitle("First sound to practise")
                     Help("You can add more sounds and change these at any time.")
-                    SoundGrid(app, selected = setOfNotNull(sound), onToggle = { sound = if (sound == it) null else it }, targetableOnly = true)
+                    SoundGrid(app, selected = setOfNotNull(sound), onToggle = { id ->
+                        sound = if (sound == id) null else id
+                        val d = app.pack.soundById.getValue(id)
+                        if (d.card == null && level == Level.ISOLATION) level = Level.WORDS
+                        positions = positions.filter { it in d.positionList }.toSet().ifEmpty { setOf(d.positionList.first()) }
+                    }, targetableOnly = true)
                     sound?.let { sid ->
                         val s = app.pack.soundById.getValue(sid)
-                        if (!s.cluster) {
+                        if (s.positionList.size > 1) {
                             SectionTitle("Word position")
                             Help(S.positionHelp)
                             Row { for (p in s.positionList) Chip(kPositionShort(p), p in positions) { positions = if (p in positions) positions - p else positions + p } }
                         }
-                        LevelPicker(level, cluster = s.cluster) { level = it }
+                        LevelPicker(level, noIsolation = s.card == null) { level = it }
                         PromptModePicker(mode) { mode = it }
                     }
-                    Button(onClick = { step = 4 }, enabled = sound != null && (app.pack.soundById[sound]?.cluster == true || positions.isNotEmpty())) { Text(tr("Next")) }
+                    Button(onClick = { step = 4 }, enabled = sound != null && (app.pack.soundById[sound]?.positionList?.size == 1 || positions.isNotEmpty())) { Text(tr("Next")) }
                 }
                 5 -> {
                     SectionTitle("Your first game together")
@@ -335,6 +341,9 @@ fun HubScreen(app: AppState, profileId: String) {
     val ride = remember(v) { app.vehicle(profileId) }
     // Calm mode has no surprise pop-ups: a new vehicle is shown on the reward screen instead (Update Brief 4, 2.9).
     val fresh = remember(v) { if (profile.settings.calmMode) null else app.newVehicle(profileId) }
+    // A new map look (500, 900 and 1300 words) is shown after any new vehicle; in calm mode it waits until calm mode is off.
+    val freshLook = remember(v) { if (fresh == null && !profile.settings.calmMode) app.newMapLook(profileId) else null }
+    val words = remember(v) { app.totalWords(profileId) }
     var garage by remember { mutableStateOf(app.showGarageOnOpen.also { app.showGarageOnOpen = false }) }
     // Back after a week or more away: a warm welcome by name, with no mention of the days missed (Update Brief 4, 2.5).
     var welcome by remember { mutableStateOf(false) }
@@ -349,6 +358,7 @@ fun HubScreen(app: AppState, profileId: String) {
         val fifty = today / 50 * 50
         val mark = "${app.startOfTodayMs()}:$fifty"
         if (fresh != null) app.voice.speak("You got a new vehicle!")
+        else if (freshLook != null) app.voice.speak("You got a new map!")
         else if (targets.isEmpty()) app.voice.speak(S.noTargets)
         else if (welcome) app.voice.speak(Garden.WELCOME_SPOKEN)
         else if (fifty >= 50 && app.repo.setting("fifty_$profileId") != mark) {
@@ -447,9 +457,11 @@ fun HubScreen(app: AppState, profileId: String) {
                         Text(S.noTargets, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.panel().padding(24.dp))
                     }
                 } else {
-                    GameMap(app, profileId, { ent.canPlay(it) }, app.avatar(profile.avatarId), reward.equippedItem, calm, Modifier.fillMaxSize().padding(top = 8.dp),
+                    // Sound Tower opens at 500 words; until then its place shows how many words it needs.
+                    GameMap(app, profileId, { ent.canPlay(it) && (it != "tower" || TowerRules.unlocked(words)) }, app.avatar(profile.avatarId), reward.equippedItem, calm, Modifier.fillMaxSize().padding(top = 8.dp),
                         vehicle = ride, paint = app.paint(profileId), style = app.mapStyle(profileId), world = world, theme = profile.theme,
-                        garden = GardenLook(Garden.friend(profile.avatarId), gardenLevel), season = season, visitor = visitor) { g -> if (g == Garden.PLACE) app.go(Screen.Garden(profileId)) else setupGame = g }
+                        garden = GardenLook(Garden.friend(profile.avatarId), gardenLevel), season = season, visitor = visitor,
+                        lockNote = { if (it == "tower" && !TowerRules.unlocked(words)) "${TowerRules.UNLOCK_WORDS} words" else null }) { g -> if (g == Garden.PLACE) app.go(Screen.Garden(profileId)) else setupGame = g }
                 }
             }
         }
@@ -462,6 +474,7 @@ fun HubScreen(app: AppState, profileId: String) {
             mapSide(Modifier.weight(1f).fillMaxHeight())
         }
         if (fresh != null) NewVehicleCard(fresh, calm) { app.voice.effect(Effect.POP); app.sawVehicle(profileId, fresh) }
+        else if (freshLook != null) NewMapLookCard(freshLook, calm) { app.voice.effect(Effect.POP); app.sawMapLook(profileId, freshLook) }
     }
     if (garage) GarageDialog(app, profile) { garage = false }
     setupGame?.let { g -> GameSetupDialog(app, profile, targets, g, gated, onDismiss = { setupGame = null }) }
@@ -476,7 +489,8 @@ fun HubScreen(app: AppState, profileId: String) {
 fun GameMap(
     app: AppState, profileId: String, allowed: (String) -> Boolean, avatar: Avatar, item: String?, calm: Boolean,
     modifier: Modifier = Modifier, vehicle: String? = null, paint: Int = 0, style: Int = 0, world: Int = 0, theme: String? = null,
-    garden: GardenLook? = null, season: World.Look? = null, visitor: VisitorDef? = null, onArrive: (String) -> Unit,
+    garden: GardenLook? = null, season: World.Look? = null, visitor: VisitorDef? = null,
+    lockNote: (String) -> String? = { null }, onArrive: (String) -> Unit,
 ) {
     // Which world the map is in: 0 garden (hills and a winding path), 1 water (islands and bridges), 2 space (planets).
     val kind = world % 3
@@ -547,6 +561,18 @@ fun GameMap(
                     // The everyday colours belong to the world. A map look earned in the garage recolours the land.
                     val land = if (look > 0) MapStyle.ground[look] else if (kind == 1) Color(0xFFF4DC96) else Color(0xFF86D072)
                     val dark = if (look > 0) MapStyle.tree[look] else Color(0xFF3F9A4B)
+                    // The newer looks (Autumn, Candy, Lavender) wash the sky and scatter leaves, sprinkles or flowers about.
+                    MapStyle.sky[look]?.let { drawRect(it.copy(alpha = 0.6f)) }
+                    MapStyle.sprinkle[look]?.let { c ->
+                        for (k in 0 until 60) {
+                            val x = ((k * 0.754877f + 0.13f) % 1f) * size.width
+                            val y = ((k * 0.569840f + 0.31f) % 1f) * size.height
+                            val r = dp * (if (k % 4 == 0) 0.05f else 0.035f)
+                            if (look == 5) drawOval(c.copy(alpha = 0.8f), Offset(x - r, y - r * 0.6f), Size(r * 2f, r * 1.2f))
+                            else if (look == 6) drawLine(c.copy(alpha = 0.85f), Offset(x - r, y - r * 0.4f), Offset(x + r, y + r * 0.4f), strokeWidth = r * 0.7f, cap = StrokeCap.Round)
+                            else { for (a in 0 until 4) drawCircle(c.copy(alpha = 0.75f), r * 0.55f, Offset(x + r * 0.6f * kotlin.math.cos(a * 1.5708f), y + r * 0.6f * kotlin.math.sin(a * 1.5708f))); drawCircle(Color(0xFFFFE27A), r * 0.4f, Offset(x, y)) }
+                        }
+                    }
                     when (kind) {
                         0 -> {
                             // Rolling hills, one under every place, with trees dotted about.
@@ -649,7 +675,7 @@ fun GameMap(
                     Column(
                         Modifier.offset(pts[i].first - d * 0.8f, pts[i].second - d * 0.5f).width(d * 1.6f)
                             .squish(enabled = ok && !walking) { walk(g) }
-                            .semantics { contentDescription = if (ok) placeName(g) else "${placeName(g)}, locked" },
+                            .semantics { contentDescription = if (ok) placeName(g) else "${placeName(g)}, locked" + (lockNote(g)?.let { " until $it" } ?: "") },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -660,8 +686,10 @@ fun GameMap(
                             ) { GardenFriend(garden.friend, garden.level, d * 0.62f, calm = true) }
                             else Art("game_$g", Modifier.size(d * 0.78f).shadow(6.dp, CircleShape).clip(CircleShape).background(Color.White)
                                 .border((d * 0.05f).coerceAtLeast(4.dp), Color.White, CircleShape), androidx.compose.ui.layout.ContentScale.Crop)
-                            if (!ok) Box(Modifier.size(d * 0.78f).clip(CircleShape).background(Color.White.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
+                            if (!ok) Column(Modifier.size(d * 0.78f).clip(CircleShape).background(Color.White.copy(alpha = 0.7f)),
+                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(d * 0.24f))
+                                lockNote(g)?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1) }
                             }
                         }
                         Text(placeName(g), fontSize = if (placeName(g).length > 12) 12.sp else 14.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1, softWrap = false,
@@ -899,8 +927,16 @@ fun AdultSummaryDialog(app: AppState, profileId: String, r: GameFinish, onDismis
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 for ((tid, c) in r.summary) {
-                    val t = targets[tid]
-                    Text(t?.let { ReportHtml.targetLabel(app.pack, it) } ?: "Target", fontWeight = FontWeight.Bold)
+                    // Listening answers and Sound Tower's other levels have their own ids ("listen:k:initial", "<target>@sentence").
+                    val heard = ListeningRules.parts(tid)
+                    val level = TowerRules.levelOf(tid)
+                    val label = when {
+                        heard != null -> "Listening: " + ReportHtml.soundPlace(app.pack, heard.first, if (heard.second == ListeningRules.ALONE) Position.INITIAL else Position.parse(heard.second)) +
+                            if (heard.second == ListeningRules.ALONE) " (on its own)" else ""
+                        level != null -> targets[TowerRules.baseTargetId(tid)]?.let { ReportHtml.targetLabel(app.pack, it.copy(level = level)) } ?: "Target"
+                        else -> targets[tid]?.let { ReportHtml.targetLabel(app.pack, it) } ?: "Target"
+                    }
+                    Text(label, fontWeight = FontWeight.Bold)
                     Text(trf("Trials {total} · Correct {correct} · With help {withHelp} · Not yet {notYet} · Skipped {skipped}", "total" to c.total, "correct" to c.correct, "withHelp" to c.withHelp, "notYet" to c.notYet, "skipped" to c.skipped))
                     Text(trf("% Correct {correct} · % With help {withHelp} · % Not yet {notYet}", "correct" to Stats.whole(c.pctCorrect()), "withHelp" to Stats.whole(c.pctWithHelp()), "notYet" to Stats.whole(c.pctNotYet())), color = Palette.muted)
                     Spacer(Modifier.height(8.dp))
@@ -1031,17 +1067,24 @@ fun StickerBookScreen(app: AppState, profileId: String) {
                 }
             }
             if (items.isNotEmpty()) {
+                // The child's character, wearing what they picked, so they can see how it looks.
+                val avatar = remember(profileId) { app.repo.profile(profileId)?.let { app.avatar(it.avatarId) } }
+                val pop = remember { Animatable(1f) }
+                LaunchedEffect(reward.equippedItem) { if (!calm) { pop.snapTo(1.15f); pop.animateTo(1f, spring(dampingRatio = 0.4f)) } }
                 Text("Dress up", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Theme.ink)
-                LazyRow(verticalAlignment = Alignment.CenterVertically) {
-                    item {
-                        Box(Modifier.tapTarget { app.repo.saveRewards(reward.copy(equippedItem = null)); app.changed() }.semantics { contentDescription = "Nothing" }, contentAlignment = Alignment.Center) {
-                            Icon(iconFor("close"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(32.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (avatar != null) AvatarBubble(avatar, 62.dp, item = reward.equippedItem, modifier = Modifier.padding(end = 6.dp).scale(pop.value))
+                    LazyRow(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        item {
+                            Box(Modifier.tapTarget { app.repo.saveRewards(reward.copy(equippedItem = null)); app.changed() }.semantics { contentDescription = "Nothing" }, contentAlignment = Alignment.Center) {
+                                Icon(iconFor("close"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(32.dp))
+                            }
                         }
-                    }
-                    items(items) { it2 ->
-                        Box(Modifier.border(3.dp, if (reward.equippedItem == it2.emoji) Theme.sun else Color.Transparent, CircleShape)
-                            .tapTarget { app.repo.saveRewards(reward.copy(equippedItem = it2.emoji)); app.voice.effect(Effect.POP); app.changed() }, contentAlignment = Alignment.Center) {
-                            WearableItem(it2.emoji, 50.dp)
+                        items(items) { it2 ->
+                            Box(Modifier.border(3.dp, if (reward.equippedItem == it2.emoji) Theme.sun else Color.Transparent, CircleShape)
+                                .tapTarget { app.repo.saveRewards(reward.copy(equippedItem = it2.emoji)); app.voice.effect(Effect.POP); app.changed() }, contentAlignment = Alignment.Center) {
+                                WearableItem(it2.emoji, 50.dp)
+                            }
                         }
                     }
                 }

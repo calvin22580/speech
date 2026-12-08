@@ -3,13 +3,14 @@ import Foundation
 // CSV exports (EXP-03, Appendix B) and the HTML used for the PDF report (EXP-01, Appendix B.3).
 
 public enum Games {
-    public static let ids = ["ladder", "balloon", "monster", "dig", "rocket", "pairs", "hide", "caterpillar", "sentences", "busy", "box", "describe"]
+    public static let ids = ["ladder", "balloon", "monster", "dig", "rocket", "pairs", "hide", "caterpillar", "sentences", "busy", "box", "describe", "tower"]
     public static let names: [String: String] = [
         "ladder": "Ladder Climb", "balloon": "Balloon Pop", "monster": "Feed the Monster",
         "dig": "Treasure Dig", "rocket": "Rocket Builder", "pairs": "Pairs",
         "hide": "Hide and Seek", "caterpillar": "Caterpillar", "sentences": "Silly Sentences",
         // Talking games (Update Brief 4, 2.7)
         "busy": "Busy Picture", "box": "What's in the Box?", "describe": "Describe and Find",
+        "tower": "Sound Tower",
     ]
     public static func name(_ id: String) -> String { names[id] ?? (id == AwayFromScreen.gameId ? AwayFromScreen.name : id) }
 }
@@ -128,6 +129,13 @@ public enum ReportHtml {
         return "\(s?.label ?? t.soundId) /\(s?.ipa ?? t.soundId)/\(pos), \(levelName(t.level))"
     }
 
+    /// A sound and where it is, without the level ("“k” as in car /k/, initial").
+    public static func soundPlace(_ pack: ContentPack, _ soundId: String, _ position: Position) -> String {
+        let s = pack.soundById[soundId]
+        let pos = (s?.isCluster ?? false) ? "" : ", \(position.rawValue)"
+        return "\(s?.label ?? soundId) /\(s?.ipa ?? soundId)/\(pos)"
+    }
+
     public static func levelName(_ l: Level) -> String {
         switch l {
         case .isolation: return "sound on its own"
@@ -224,11 +232,23 @@ public enum ReportHtml {
 
         let heard = Stats.listening(trials)
         if !heard.isEmpty {
-            sb += "<h2>Listening games</h2><table><tr><th>Sound</th><th>Where</th><th>Heard</th><th>% Right first time</th><th>% Needed another listen</th></tr>"
+            // "With help" only appears when a grown-up scored listening games.
+            let helped = heard.contains { $0.counts.withHelp > 0 }
+            sb += "<h2>Listening games</h2><table><tr><th>Sound</th><th>Where</th><th>Heard</th><th>% Right first time</th>\(helped ? "<th>% With help</th>" : "")<th>% Needed another listen</th></tr>"
             for r in heard {
-                sb += "<tr><td>\(h(pack.soundById[r.soundId]?.label ?? r.soundId))</td><td>\(ListeningRules.placeName(r.place))</td><td>\(r.counts.scored)</td><td>\(Stats.whole(r.counts.pctCorrect))</td><td>\(Stats.whole(r.counts.pctNotYet))</td></tr>"
+                let help = helped ? "<td>\(Stats.whole(r.counts.pctWithHelp))</td>" : ""
+                sb += "<tr><td>\(h(pack.soundById[r.soundId]?.label ?? r.soundId))</td><td>\(ListeningRules.placeName(r.place))</td><td>\(r.counts.scored)</td><td>\(Stats.whole(r.counts.pctCorrect))</td>\(help)<td>\(Stats.whole(r.counts.pctNotYet))</td></tr>"
             }
             sb += "</table><p style='font-size:10pt'>In a listening game the app says a word or a sound and the child taps the sound they heard. These results are separate from the talking targets above.</p>"
+        }
+
+        let climbed = Stats.otherLevels(trials)
+        if !climbed.isEmpty {
+            sb += "<h2>Sound Tower: other levels</h2><table><tr><th>Sound</th><th>Level</th><th>Scored</th><th>% Correct</th><th>% With help</th><th>% Not yet</th></tr>"
+            for r in climbed {
+                sb += "<tr><td>\(h(soundPlace(pack, r.soundId, r.position)))</td><td>\(levelName(r.level))</td><td>\(r.counts.scored)</td><td>\(Stats.whole(r.counts.pctCorrect))</td><td>\(Stats.whole(r.counts.pctWithHelp))</td><td>\(Stats.whole(r.counts.pctNotYet))</td></tr>"
+            }
+            sb += "</table><p style='font-size:10pt'>Sound Tower climbs each word from the sound on its own up to a sentence. Practice at the target's own level is in the table above; the other levels are shown here and never change the target's own scores.</p>"
         }
 
         if options.wordHighlights {

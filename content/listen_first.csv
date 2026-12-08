@@ -35,3 +35,6 @@ th,initial,think;thigh;thumb;thunder;thank you;thirsty;thirteen;thorn;thistle;th
 th,medial,author;toothbrush;panther;athlete;birthday;bathtub;toothpaste;python;bathroom;healthy;toothache;mouthwash,placeholder,,
 th,final,earth;cloth;breath;froth;teeth;bath;mouth;sloth;tooth;moth;path;wreath,placeholder,,
 sclusters,initial,star;skunk;sponge;snake;skating;spider;slide;scarf;station;statue;snail;sloth,placeholder,,
+lclusters,initial,clock;flag;cloud;plug;clown;flower;fly;glove;plane;globe;planet;glasses,placeholder,,
+rclusters,initial,truck;brick;frog;dragon;bread;crab;crown;drum;train;tree;grapes;broom,placeholder,,
+finalclusters,final,tent;milk;nest;hand;ghost;fox;box;six;mask;ant;wand;skunk,placeholder,,

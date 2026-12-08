@@ -55,7 +55,6 @@ object NoTherapist {
 
     /** Where in words to start: the gentle place if the sound has it, otherwise the end, then the start, then the middle. */
     fun position(sound: SoundDef, gentle: GentleStart): Position {
-        if (sound.cluster) return Position.INITIAL
         val list = sound.positionList
         return listOf(gentle.position, Position.FINAL, Position.INITIAL, Position.MEDIAL).firstOrNull { it in list } ?: Position.INITIAL
     }
@@ -64,8 +63,8 @@ object NoTherapist {
     fun target(pack: ContentPack, engine: PracticeEngine, profile: Profile, soundId: String, id: String, now: Long): Target {
         val g = pack.noTherapist?.gentle ?: GentleStart()
         val sound = pack.soundById.getValue(soundId)
-        // Blends are never practised on their own.
-        val level = if (sound.cluster && g.level == Level.ISOLATION) Level.WORDS else g.level
+        // Blends (and vowels without a sound card) are never practised on their own.
+        val level = if (!sound.alone && g.level == Level.ISOLATION) Level.WORDS else g.level
         val t = Target(
             id = id, profileId = profile.id, soundId = soundId, position = position(sound, g), level = level,
             promptMode = g.promptMode, syllables = g.syllables, startedAt = now,
