@@ -145,6 +145,12 @@ internal class J(val m: Map<String, Any?>) {
     fun int(k: String) = (m[k] as? Number)?.toInt() ?: throw IllegalArgumentException("Missing \"$k\"")
     fun bool(k: String, def: Boolean = false) = m[k] as? Boolean ?: def
     fun strs(k: String) = (m[k] as? List<Any?>)?.map { it as String } ?: emptyList()
+    fun strsOrNull(k: String) = (m[k] as? List<Any?>)?.map { it as String }
+    fun objsOrEmpty(k: String) = objs(k)
+    fun listsOrEmpty(k: String) = (m[k] as? List<Any?>)?.map { row -> (row as List<Any?>).map { it as String } } ?: emptyList()
     fun objs(k: String) = (m[k] as? List<Any?>)?.map { J(it as Map<String, Any?>) } ?: emptyList()
     fun obj(k: String) = (m[k] as? Map<String, Any?>)?.let { J(it) }
+    fun num(k: String) = (m[k] as? Number)?.toFloat() ?: throw IllegalArgumentException("Missing \"$k\"")
+    fun num(k: String, def: Float) = (m[k] as? Number)?.toFloat() ?: def
+    fun nums(k: String) = (m[k] as? List<Any?>)?.map { (it as Number).toFloat() } ?: emptyList()
 }

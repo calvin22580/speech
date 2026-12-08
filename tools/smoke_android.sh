@@ -5,7 +5,9 @@
 # Usage: tools/smoke_android.sh path/to/app-debug.apk output-folder
 set -uo pipefail
 APK=$1; OUT=$2; PKG=uk.speechpractice.app  # applicationId; Kotlin classes stay in com.example.speechpractice
-SCREENS="who hub game-ladder game-balloon game-monster game-dig game-rocket game-pairs scored stickers adult profile target progress words group settings about bulk"
+SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences game-tower game-busy game-box game-describe listen listen-pairs listen-scored together scored stickers newlook adult profile target progress words group settings plans about bulk check setupcode setupshow scan coach coachlist session away summary nextstep selfcheck certificates certificate reminder firstthen theme themedress garden welcomeback season-spring season-summer season-autumn season-water season-space listenfirst handover handovergame impact moveout movein language language-rtl usage feedback notherapist"
+CHILD_SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences game-tower game-busy game-box game-describe listen listen-pairs listen-scored together scored stickers newlook check setupcode setupshow scan coach selfcheck firstthen theme themedress garden welcomeback season-water listenfirst handovergame"
+ADULT_SCREENS="adult profile target progress words group settings plans about bulk coachlist session away summary nextstep certificates certificate reminder impact moveout language language-rtl usage feedback notherapist"
 mkdir -p "$OUT"
 adb install -r "$APK" || exit 1
 fail=0
@@ -14,7 +16,10 @@ run() {
   local label=$1; shift
   adb logcat -c
   adb shell am start -S -W -n "$PKG/com.example.speechpractice.MainActivity" "$@" > /dev/null
-  sleep 6
+  sleep 5
+  # The emulator's own home screen sometimes hangs and puts a "not responding" box over the app: put it away.
+  adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
+  sleep 1
   adb exec-out screencap -p > "$OUT/$label.png"
   if ! adb shell pidof "$PKG" > /dev/null || adb logcat -d | grep -q "FATAL EXCEPTION"; then
     echo "::error::App crashed or stopped on screen '$label'"
@@ -27,10 +32,15 @@ run() {
 
 run phone-welcome                       # fresh install: first-run setup
 for s in $SCREENS; do run "phone-$s" --es smoke "$s"; done
+# The child's screens once more, pinned sideways (the emulator starts upright, so the pass above is the upright one).
+for s in $CHILD_SCREENS; do run "phone-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
 
 adb shell wm size 1600x2560             # tablet-sized display
 adb shell wm density 320
 for s in $SCREENS; do run "tablet-$s" --es smoke "$s"; done
+for s in $CHILD_SCREENS; do run "tablet-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
+# On the tablet, the grown-ups' screens sideways too: therapists often keep a tablet in a case that stands it sideways.
+for s in $ADULT_SCREENS; do run "tablet-wide-$s" --es smoke "$s" --ez smokeLandscape true; done
 adb shell wm size reset
 adb shell wm density reset
 

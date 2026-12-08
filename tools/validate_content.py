@@ -24,6 +24,17 @@ import shutil
 import sys
 from collections import Counter, defaultdict
 
+import check_words
+import away_activities
+import coaching_cards
+import next_step
+import themes
+import world
+import listen_first
+import busy_scenes
+import adult_text
+import no_therapist
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(ROOT, 'content', 'wordbank.csv')
 CONFIG_PATH = os.path.join(ROOT, 'content', 'config.json')
@@ -41,10 +52,19 @@ IPA_TO_SOUND = {'tʃ': 'ch', 'dʒ': 'j', 'k': 'k', 'ɡ': 'g', 'g': 'g', 't': 't'
 VOWELS = set('aeiouæɑɒɔəɜɪʊʌɛɐː')
 IGNORED = set('ˈˌ. ')
 S_CLUSTER_SECONDS = set('ptkmnlw')
+L_CLUSTER_FIRSTS = {'p', 'b', 'k', 'ɡ', 'g', 'f'}
+R_CLUSTER_FIRSTS = {'p', 'b', 't', 'd', 'k', 'ɡ', 'g', 'f', 'θ', 'ʃ'}
+# Vowels are read as whole sounds, longest first: "aɪə" (fire), then two-symbol vowels, then single symbols.
+VOWEL_TOKENS = ['aɪə', 'aʊə', 'iː', 'ɑː', 'ɔː', 'uː', 'ɜː', 'eɪ', 'aɪ', 'ɔɪ', 'aʊ', 'əʊ', 'eə', 'ɪə', 'ʊə', 'uə']
+# The vowel sound each spelling stands for. Schwa (ə) and the rare "ʊə" are never practice targets.
+VOWEL_ID = {'iː': 'ee', 'i': 'ee', 'ɪ': 'i', 'e': 'e', 'ɛ': 'e', 'æ': 'a', 'a': 'a', 'ʌ': 'u', 'ɐ': 'u', 'ɑː': 'ar', 'ɑ': 'ar',
+            'ɒ': 'o', 'ɔː': 'or', 'ɔ': 'or', 'uː': 'oo', 'u': 'oo', 'ʊ': 'oo_short', 'ɜː': 'er', 'ɜ': 'er', 'eɪ': 'ay',
+            'aɪ': 'igh', 'aɪə': 'igh', 'ɔɪ': 'oy', 'aʊ': 'ow', 'aʊə': 'ow', 'əʊ': 'oa', 'eə': 'air', 'ɪə': 'ear'}
 MIN_WORDS_PER_LIST = 15  # spec 9.2: 15 minimum at launch
 
 
 def segment(ipa):
+    """The word as a list of (is_consonant, symbol). A vowel sound is one entry, however many symbols it takes."""
     out, i = [], 0
     while i < len(ipa):
         two = ipa[i:i + 2]
@@ -52,19 +72,20 @@ def segment(ipa):
             out.append((True, two)); i += 2; continue
         c = ipa[i]
         if c in IGNORED:
-            pass
+            i += 1
         elif c in IPA_TO_SOUND:
-            out.append((True, c))
+            out.append((True, c)); i += 1
         elif c in VOWELS:
-            out.append((False, c))
+            tok = next((t for t in VOWEL_TOKENS if ipa.startswith(t, i)), c)
+            out.append((False, tok)); i += len(tok)
         else:
             raise ValueError(f'unknown IPA symbol "{c}"')
-        i += 1
     return out
 
 
-def derive_targets(ipa):
-    """Singleton positions plus initial s-clusters. Mirrors ContentPack code in both apps."""
+def derive_targets(ipa, extras=True):
+    """Singleton consonant positions plus initial s-clusters; with extras, also the other cluster groups and vowels.
+    Mirrors ContentPack code in both apps."""
     s = segment(ipa)
     n = len(s)
     ic = 0
@@ -74,26 +95,46 @@ def derive_targets(ipa):
     while fc < n and s[n - 1 - fc][0]:
         fc += 1
     out = []
+    onset = [sym for _, sym in s[:ic]]
 
     def add(t):
         if t not in out:
             out.append(t)
     if ic == 1:
         add((IPA_TO_SOUND[s[0][1]], 'initial'))
-    if ic == 2 and s[0][1] == 's' and s[1][1] in S_CLUSTER_SECONDS:
+    if ic == 2 and onset[0] == 's' and onset[1] in S_CLUSTER_SECONDS:
         add(('sclusters', 'initial'))
     if fc == 1 and n > 1:
         add((IPA_TO_SOUND[s[-1][1]], 'final'))
     for i in range(ic, n - fc):
         if s[i][0]:
             add((IPA_TO_SOUND[s[i][1]], 'medial'))
+    if not extras:
+        return out
+    if ic == 2 and onset[1] == 'l' and onset[0] in L_CLUSTER_FIRSTS:
+        add(('lclusters', 'initial'))
+    if ic == 2 and onset[1] in ('r', 'ɹ') and onset[0] in R_CLUSTER_FIRSTS:
+        add(('rclusters', 'initial'))
+    if ic == 3 and onset[0] == 's' and onset[1] in ('p', 't', 'k') and onset[2] in ('l', 'r', 'ɹ', 'w', 'j'):
+        add(('s3clusters', 'initial'))
+    if fc >= 2 and n > fc:
+        add(('finalclusters', 'final'))
+    # Vowels: the first full vowel in the word, and the last sound too when the word ends in a full vowel.
+    first = next((i for i in range(n) if not s[i][0] and VOWEL_ID.get(s[i][1])), None)
+    if first is not None:
+        add((VOWEL_ID[s[first][1]], 'initial' if first == 0 else 'final' if first == n - 1 else 'medial'))
+    if n > 0 and not s[-1][0] and VOWEL_ID.get(s[-1][1]) and first != n - 1:
+        add((VOWEL_ID[s[-1][1]], 'final'))
     return out
 
 
 def sounds_present(ipa):
+    """Every sound in the word (consonants, cluster groups and vowels), so a word list can leave out words with a sound."""
     out = {IPA_TO_SOUND[sym] for cons, sym in segment(ipa) if cons}
-    if ('sclusters', 'initial') in derive_targets(ipa):
-        out.add('sclusters')
+    out |= {VOWEL_ID[sym] for cons, sym in segment(ipa) if not cons and VOWEL_ID.get(sym)}
+    for sound, _ in derive_targets(ipa):
+        if sound.endswith('clusters'):
+            out.add(sound)
     return sorted(out)
 
 
@@ -113,6 +154,27 @@ def parse_targets(s):
         sound, _, pos = part.partition(':')
         out.append((sound, pos))
     return out
+
+
+ASSETS = os.path.join(ROOT, 'content', 'assets')
+
+
+def picture(name, fallback):
+    """'img:<name>' when content/assets/images/<name>.webp exists, otherwise the placeholder (an emoji)."""
+    return 'img:' + name if os.path.exists(os.path.join(ASSETS, 'images', name + '.webp')) else fallback
+
+
+def write_art_map():
+    """content/assets/art.json: emoji -> picture file, for avatars, stickers and wearable items (the apps keep the emoji as the id)."""
+    path = os.path.join(ROOT, 'content', 'extra_images.json')
+    art = {}
+    if os.path.exists(path):
+        for name, spec in json.load(open(path, encoding='utf-8')).items():
+            if spec.get('emoji') and os.path.exists(os.path.join(ASSETS, 'images', name + '.webp')):
+                art.setdefault(spec['emoji'], name)
+    os.makedirs(ASSETS, exist_ok=True)
+    with open(os.path.join(ASSETS, 'art.json'), 'w', encoding='utf-8') as f:
+        json.dump(art, f, ensure_ascii=False, indent=0, sort_keys=True)
 
 
 def main(argv):
@@ -171,9 +233,15 @@ def main(argv):
                 continue
             if not r['ipa'].strip():
                 errors.append(f'{where}: ipa is required for words')
+            for snd, _ in derived:
+                if snd not in sound_ids:
+                    errors.append(f'{where}: the transcription gives sound "{snd}", which is not in config.json')
+            # The spreadsheet lists the single consonants and s-clusters. Vowels and the other cluster groups are worked
+            # out from the transcription; they may be listed too, as long as they are right.
             listed = set(parse_targets(r['targets']))
-            if listed != set(derived):
-                missing = set(derived) - listed
+            core = set(derive_targets(r['ipa'], extras=False))
+            if not core <= listed or not listed <= set(derived):
+                missing = core - listed
                 extra = listed - set(derived)
                 errors.append(f'{where}: targets do not match the transcription'
                               + (f'; missing {sorted(missing)}' if missing else '')
@@ -201,7 +269,7 @@ def main(argv):
                 and (r['status'] == 'approved' or not release)]
     coverage = Counter()
     for r in shipping:
-        for t in parse_targets(r['targets']):
+        for t in derive_targets(r['ipa']):
             coverage[t] += 1
     coverage_lines = []
     for s in config['sounds']:
@@ -215,6 +283,27 @@ def main(argv):
             if n < 5:
                 warnings.append(f'{s["id"]} {pos}: fewer than 5 words — the app will warn adults (ENG-09)')
 
+    # New words check lists (content/check_words.csv): never practised, kept apart from the word bank.
+    check_entries, check_lines = check_words.check(ROOT, config, rows, derive_targets, parse_targets, picture, release, errors, warnings)
+    # Coaching cards for grown-ups (content/coaching_cards.csv).
+    coaching_entries, coaching_lines = coaching_cards.check(ROOT, config, picture, release, errors, warnings)
+    # Away from the screen activities (content/away_activities.json).
+    away_entry, away_lines = away_activities.check(ROOT, rows, release, errors, warnings)
+    # Ready for the next step? hints (content/next_step.json).
+    next_entry, next_lines = next_step.check(ROOT, release, errors, warnings)
+    # Favourite themes (content/themes.json).
+    themes_entry, themes_lines = themes.check(ROOT, rows, config, release, errors, warnings)
+    # A world that changes: seasonal pictures and weekly visitors (content/world.json).
+    world_entry, world_lines = world.check(ROOT, errors, warnings)
+    # Listen first word lists (content/listen_first.csv).
+    listen_entries, listen_lines = listen_first.check(ROOT, config, rows, derive_targets, release, errors, warnings)
+    # Busy picture scenes (content/busy_scenes.json, drawn by tools/busy_scenes.py).
+    busy_entries, busy_lines = busy_scenes.check(ROOT, errors, warnings)
+    # Grown-ups' screens in other languages (content/adult_languages.json and content/adult_text.csv).
+    language_entries, language_lines = adult_text.check(ROOT, release, errors, warnings)
+    # The "No therapist yet" path, built switched off (content/no_therapist.json).
+    no_therapist_entry, no_therapist_lines = no_therapist.check(ROOT, release, errors, warnings)
+
     status = Counter(r['status'] for r in rows)
     os.makedirs(BUILD_DIR, exist_ok=True)
     report = [
@@ -225,6 +314,16 @@ def main(argv):
         f'## Errors ({len(errors)})', *[f'- {e}' for e in errors], '',
         f'## Warnings ({len(warnings)})', *[f'- {w}' for w in warnings], '',
         '## Words per sound and position', '', '| Sound | Position | Words |', '|---|---|---|', *coverage_lines, '',
+        *check_lines,
+        *coaching_lines,
+        *away_lines,
+        *next_lines,
+        *themes_lines,
+        *world_lines,
+        *listen_lines,
+        *busy_lines,
+        *language_lines,
+        *no_therapist_lines,
     ]
     with open(os.path.join(BUILD_DIR, 'validation-report.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(report))
@@ -235,6 +334,7 @@ def main(argv):
             print('  -', e)
         return 1
 
+    plural_words = set(config.get('pluralWords', []))
     items = []
     for r in rows:
         if r['type'] != 'word' or (release and r['status'] != 'approved'):
@@ -250,9 +350,23 @@ def main(argv):
             'targets': [f'{a}:{b}' for a, b in derive_targets(r['ipa'])],
             'sounds': sounds_present(r['ipa']), 'syllables': syllables(r['ipa']),
             'ageBand': r['age_band'] or ('4-5' if syllables(r['ipa']) <= 2 else '6-8'),
-            'category': r['category'], 'image': r['image_file'], 'sentence': sentence,
+            'category': r['category'], 'image': picture(r['item_id'], r['image_file']), 'sentence': sentence,
             'accentFlag': r['accent_flag'] or None, 'status': r['status'],
+            'plural': r['text'] in plural_words,
         })
+    # Sound cue cards and the example word for each sound use their drawn pictures when they exist.
+    by_text = {i['text']: i['image'] for i in items}
+    sounds = json.loads(json.dumps(config['sounds']))
+    for snd in sounds:
+        example = snd['label'].split(' as in ')[-1].strip() if ' as in ' in snd['label'] else None
+        if example and by_text.get(example, '').startswith('img:'):
+            snd['emoji'] = by_text[example]
+        elif example:
+            # Example words that are not practice words have their own picture (content/extra_images.json, "ex_<word>").
+            snd['emoji'] = picture('ex_' + example.replace('-', '').replace(' ', '_'), snd['emoji'])
+        if snd.get('card'):
+            snd['card']['emoji'] = picture('cue_' + snd['id'], snd['card']['emoji'])
+    write_art_map()
     body = json.dumps(items, ensure_ascii=False, sort_keys=True)
     pack = {
         'schema': 1,
@@ -261,14 +375,26 @@ def main(argv):
         'version': config['version'],
         'checksum': hashlib.sha256(body.encode('utf-8')).hexdigest(),
         'release': release,
-        'sounds': config['sounds'],
+        'sounds': sounds,
         'carrierStems': config['carrierStems'],
         'describingWords': config['describingWords'],
+        'actionWords': config.get('actionWords', []),
+        'soundPairs': config.get('soundPairs', []),
         'avatars': config['avatars'],
         'stickerPacks': config['stickerPacks'],
         'goalStickers': config['goalStickers'],
         'avatarItems': config['avatarItems'],
         'items': items,
+        'checkWords': check_entries,
+        'coachingCards': coaching_entries,
+        'away': away_entry,
+        'nextStep': next_entry,
+        'themes': themes_entry,
+        'world': world_entry,
+        'listenFirst': listen_entries,
+        'busyScenes': busy_entries or [],
+        'adultLanguages': language_entries,
+        'noTherapist': no_therapist_entry,
     }
     name = f'content-pack.{config["locale"]}.json'
     out = os.path.join(BUILD_DIR, name)

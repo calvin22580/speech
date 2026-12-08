@@ -5,7 +5,9 @@
 # Usage: tools/smoke_ios.sh path/to/SpeechPractice.app output-folder
 set -uo pipefail
 APP=$1; OUT=$2; BUNDLE=uk.speechpractice.app
-SCREENS="who hub game-ladder game-balloon game-monster game-dig game-rocket game-pairs scored stickers adult profile target progress words group settings about bulk"
+SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences game-tower game-busy game-box game-describe listen listen-pairs listen-scored together scored stickers newlook adult profile target progress words group settings plans about bulk check setupcode setupshow scan coach coachlist session away summary nextstep selfcheck certificates certificate reminder firstthen theme themedress garden welcomeback season-spring season-summer season-autumn season-water season-space listenfirst handover handovergame impact moveout movein language language-rtl usage feedback notherapist"
+CHILD_SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences game-tower game-busy game-box game-describe listen listen-pairs listen-scored together scored stickers newlook check setupcode setupshow scan coach selfcheck firstthen theme themedress garden welcomeback season-water listenfirst handovergame"
+ADULT_SCREENS="adult profile target progress words group settings plans about bulk coachlist session away summary nextstep certificates certificate reminder impact moveout language language-rtl usage feedback notherapist"
 mkdir -p "$OUT"
 fail=0
 
@@ -52,6 +54,18 @@ for kind in iPhone iPad; do
     xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE" -smoke "$s" > /dev/null
     check "$udid" "$kind-$s"
   done
+  # The child's screens once more, pinned sideways (the simulator starts upright, so the pass above is the upright one).
+  for s in $CHILD_SCREENS; do
+    xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE" -smoke "$s" -smokeLandscape 1 > /dev/null
+    check "$udid" "$kind-wide-$s"
+  done
+  # On the iPad, the grown-ups' screens sideways too: therapists often keep a tablet in a case that stands it sideways.
+  if [ "$kind" = iPad ]; then
+    for s in $ADULT_SCREENS; do
+      xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE" -smoke "$s" -smokeLandscape 1 > /dev/null
+      check "$udid" "$kind-wide-$s"
+    done
+  fi
   xcrun simctl shutdown "$udid" || true
 done
 

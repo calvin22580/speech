@@ -28,7 +28,7 @@ jobs:
   app:
     name: iPhone and iPad app (simulator build, no signing, smoke test)
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Check content
@@ -44,6 +44,9 @@ jobs:
           grep -q "BUILD SUCCEEDED" build/xcodebuild.log
       - name: Smoke test on iPhone and iPad simulators
         run: bash tools/smoke_ios.sh build/dd/Build/Products/Debug-iphonesimulator/SpeechPractice.app smoke-ios
+      - name: Print small screenshots into the log
+        if: always()
+        run: bash tools/print_shots.sh smoke-ios
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

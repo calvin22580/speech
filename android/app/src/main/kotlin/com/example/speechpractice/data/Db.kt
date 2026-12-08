@@ -46,6 +46,35 @@ class Db(context: Context, name: String? = NAME) : SQLiteOpenHelper(context, nam
                 "CREATE TABLE content_packs (id TEXT PRIMARY KEY, locale TEXT NOT NULL, version TEXT NOT NULL, installed_at INTEGER NOT NULL)",
                 """CREATE TABLE entitlements (id TEXT PRIMARY KEY, type TEXT NOT NULL, source TEXT NOT NULL, valid_until INTEGER, $COMMON)""",
             ),
+            listOf(
+                // Word lengths ticked for a target ("1,2"); empty = the starting ticks for the child's age.
+                "ALTER TABLE targets ADD COLUMN syllables TEXT NOT NULL DEFAULT ''",
+            ),
+            listOf(
+                // Update Brief 4. Only adds columns and tables: every existing row is kept, and the new columns start
+                // at values that mean "as before" (a game trial, an active target, no theme).
+                "ALTER TABLE trials ADD COLUMN source TEXT NOT NULL DEFAULT 'game'",
+                "ALTER TABLE trials ADD COLUMN self_check TEXT NOT NULL DEFAULT 'none'",
+                "ALTER TABLE targets ADD COLUMN status TEXT NOT NULL DEFAULT 'active'",
+                "ALTER TABLE targets ADD COLUMN achieved_at INTEGER",
+                "ALTER TABLE targets ADD COLUMN listen_first INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE profiles ADD COLUMN theme TEXT",
+                "ALTER TABLE profiles ADD COLUMN last_active_day TEXT",
+                "ALTER TABLE profiles ADD COLUMN growth_level INTEGER NOT NULL DEFAULT 0",
+                """CREATE TABLE new_words_checks (id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, target_id TEXT NOT NULL, sound_id TEXT NOT NULL,
+                   position TEXT NOT NULL, word TEXT NOT NULL, result TEXT NOT NULL, completed_at INTEGER NOT NULL, tz_offset_min INTEGER NOT NULL, $COMMON)""",
+                "CREATE INDEX new_words_checks_profile ON new_words_checks(profile_id, completed_at)",
+                """CREATE TABLE target_history (id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, target_id TEXT, description TEXT NOT NULL,
+                   origin TEXT NOT NULL, at INTEGER NOT NULL, tz_offset_min INTEGER NOT NULL, $COMMON)""",
+                "CREATE INDEX target_history_profile ON target_history(profile_id, at)",
+                """CREATE TABLE handover_notes (id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, text TEXT NOT NULL, author TEXT NOT NULL DEFAULT '',
+                   at INTEGER NOT NULL, tz_offset_min INTEGER NOT NULL, archived_at INTEGER, $COMMON)""",
+                "CREATE INDEX handover_notes_profile ON handover_notes(profile_id, at)",
+                "CREATE TABLE saved_sessions (id TEXT PRIMARY KEY, name TEXT NOT NULL, child_ids TEXT NOT NULL, game_id TEXT NOT NULL, $COMMON)",
+                // The last day each child practised, worked out from the trials already on the device.
+                """UPDATE profiles SET last_active_day = (SELECT date(MAX(t.completed_at + t.tz_offset_min * 60000) / 1000, 'unixepoch')
+                   FROM trials t WHERE t.profile_id = profiles.id AND t.deleted = 0)""",
+            ),
         )
     }
 

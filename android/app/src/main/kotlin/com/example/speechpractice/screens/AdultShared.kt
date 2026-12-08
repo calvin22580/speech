@@ -1,6 +1,8 @@
 package com.example.speechpractice.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,8 +53,8 @@ fun ProfileFields(
     val groups = remember(v) { app.repo.profiles(includeArchived = true).mapNotNull { it.group }.distinct().sorted() }
     OutlinedTextField(
         nickname, { onNick(it.take(Profile.MAX_NICKNAME)) },
-        label = { Text("First name or nickname") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-        supportingText = { Text("${nickname.length}/${Profile.MAX_NICKNAME}. Avoid full names.") },
+        label = { Text(tr("First name or nickname")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+        supportingText = { Text(trf("{length}/{MAX_NICKNAME}. Avoid full names.", "length" to nickname.length, "MAX_NICKNAME" to Profile.MAX_NICKNAME)) },
     )
     SectionTitle("Picture")
     Help("Children find themselves by this picture, so give each child a different one.")
@@ -71,43 +73,59 @@ fun ProfileFields(
     Row { for (a in listOf(AgeBand.YOUNG, AgeBand.OLDER, null)) Chip(ageLabel(a), age == a) { onAge(a) } }
     Help("Younger children get shorter words (up to two syllables).")
     SectionTitle("Group (optional)")
-    OutlinedTextField(group, { onGroup(it.take(30)) }, label = { Text("For example: Class 2, Tuesday group") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    OutlinedTextField(group, { onGroup(it.take(30)) }, label = { Text(tr("For example: Class 2, Tuesday group")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
     if (groups.isNotEmpty()) FlowRow(Modifier.padding(top = 4.dp)) { for (g in groups) Chip(g, g == group) { onGroup(if (g == group) "" else g) } }
     Spacer(Modifier.height(12.dp))
 }
+
+/** A short name for a sound's card in the grown-up's list: "“ee” as in key", "s-clusters". */
+fun shortSoundLabel(s: SoundDef) = when {
+    s.vowel -> s.label.removePrefix("vowel ")
+    s.cluster -> s.label.substringBefore(" (")
+    else -> s.label
+}
+
+private val soundGroups = listOf("consonant" to "Single sounds", "cluster" to "Clusters (sounds that go together)", "vowel" to "Vowels")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SoundGrid(app: AppState, selected: Set<String>, onToggle: (String) -> Unit, targetableOnly: Boolean, disabled: Set<String> = emptySet()) {
     val sounds = if (targetableOnly) app.pack.targetableSounds else app.pack.sounds
     val ent = remember(app.version) { app.entitlements() }
-    FlowRow {
-        for (s in sounds) {
-            val sel = s.id in selected
-            val allowed = s.id !in disabled && (!targetableOnly || ent.canTarget(s.id))
-            Card(
-                onClick = { if (allowed) onToggle(s.id) },
-                modifier = Modifier.padding(4.dp).size(width = 92.dp, height = 84.dp).semantics { this.selected = sel; contentDescription = s.label },
-                colors = CardDefaults.cardColors(containerColor = if (sel) Palette.primary else Palette.card),
-                border = if (sel) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCBD2D9)),
-            ) {
-                Column(Modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Text(s.emoji, fontSize = 24.sp)
-                    Text(
-                        s.label + if (allowed) "" else " 🔒", fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2,
-                        color = if (sel) Color.White else if (allowed) Palette.ink else Palette.muted, fontWeight = FontWeight.SemiBold,
-                    )
+    // Single sounds first, then clusters, then vowels, each under its own heading.
+    for ((group, heading) in soundGroups) {
+        val inGroup = sounds.filter { it.group == group }
+        if (inGroup.isEmpty()) continue
+        Text(heading, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.muted, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp))
+        FlowRow {
+            for (s in inGroup) {
+                val sel = s.id in selected
+                val allowed = s.id !in disabled && (!targetableOnly || ent.canTarget(s.id))
+                Card(
+                    onClick = { if (allowed) onToggle(s.id) },
+                    modifier = Modifier.padding(4.dp).size(width = 92.dp, height = 84.dp).semantics { this.selected = sel; contentDescription = s.label },
+                    colors = CardDefaults.cardColors(containerColor = if (sel) Palette.primary else Palette.card),
+                    border = if (sel) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCBD2D9)),
+                ) {
+                    Column(Modifier.fillMaxSize().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        Picture(s.emoji, 34.dp, Modifier.background(Color.White, CircleShape))
+                        Text(
+                            shortSoundLabel(s) + if (allowed) "" else " (locked)", fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2,
+                            color = if (sel) Color.White else if (allowed) Palette.ink else Palette.muted, fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+/** [noIsolation]: the sound has no sound card (clusters, short vowels), so it cannot be practised on its own. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LevelPicker(level: Level, cluster: Boolean, onChange: (Level) -> Unit) {
+fun LevelPicker(level: Level, noIsolation: Boolean, onChange: (Level) -> Unit) {
     SectionTitle("Level")
-    val levels = Level.entries.filter { !(cluster && it == Level.ISOLATION) }
+    val levels = Level.entries.filter { !(noIsolation && it == Level.ISOLATION) }
     FlowRow { for (l in levels) Chip(ReportHtml.levelName(l), l == level) { onChange(l) } }
     Help(levelHelp(level))
 }
@@ -124,14 +142,14 @@ fun PromptModePicker(mode: PromptMode, onChange: (PromptMode) -> Unit) {
 
 /** A small "number of trials" style label used in lists. */
 @Composable
-fun MetaText(text: String) = Text(text, fontSize = 14.sp, color = Palette.muted)
+fun MetaText(text: String) = Text(tr(text), fontSize = 14.sp, color = Palette.muted)
 
 @Composable
 fun SliderRow(label: String, value: Float, onChange: (Float) -> Unit) {
     var local by remember(value) { mutableFloatStateOf(value) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-        Text(label, Modifier.width(120.dp), fontSize = 16.sp)
-        Slider(local, { local = it }, onValueChangeFinished = { onChange(local) }, modifier = Modifier.weight(1f).semantics { contentDescription = label })
+        Text(tr(label), Modifier.width(120.dp), fontSize = 16.sp)
+        Slider(local, { local = it }, onValueChangeFinished = { onChange(local) }, modifier = Modifier.weight(1f).semantics { contentDescription = tr(label) })
         Text("${(local * 100).toInt()}%", Modifier.width(52.dp), textAlign = TextAlign.End)
     }
 }

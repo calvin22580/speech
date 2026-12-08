@@ -124,6 +124,52 @@ public enum Stats {
         }
     }
 
+    /// Listening games: one row for each sound and place, with how many were heard and how many were right first time
+    /// (correct) or needed another listen (not yet).
+    public struct ListeningRow: Equatable {
+        public let soundId: String
+        public let place: String
+        public let counts: Counts
+    }
+
+    public static func listening(_ trials: [Trial]) -> [ListeningRow] {
+        var groups: [String: [Trial]] = [:]
+        for t in trials where ListeningRules.parts(t.targetId) != nil { groups[t.targetId, default: []].append(t) }
+        return groups.compactMap { id, t -> ListeningRow? in
+            guard let p = ListeningRules.parts(id) else { return nil }
+            return ListeningRow(soundId: p.sound, place: p.place, counts: counts(t))
+        }
+        .sorted { a, b in
+            if a.soundId != b.soundId { return a.soundId < b.soundId }
+            return (ListeningRules.places.firstIndex(of: a.place) ?? 0) < (ListeningRules.places.firstIndex(of: b.place) ?? 0)
+        }
+    }
+
+    /// Sound Tower: practice at levels other than the target's own, one row for each target and level. These never
+    /// count in the target's own scores.
+    public struct LevelRow: Equatable {
+        public let targetId: String
+        public let soundId: String
+        public let position: Position
+        public let level: Level
+        public let counts: Counts
+    }
+
+    public static func otherLevels(_ trials: [Trial]) -> [LevelRow] {
+        var groups: [String: [Trial]] = [:]
+        for t in trials where TowerRules.levelOf(t.targetId) != nil { groups[t.targetId, default: []].append(t) }
+        let order = Level.allCases
+        return groups.compactMap { id, t -> LevelRow? in
+            guard let level = TowerRules.levelOf(id) else { return nil }
+            return LevelRow(targetId: TowerRules.baseTargetId(id), soundId: t[0].soundId, position: t[0].position, level: level, counts: counts(t))
+        }
+        .sorted { a, b in
+            if a.soundId != b.soundId { return a.soundId < b.soundId }
+            if a.position != b.position { return (Position.allCases.firstIndex(of: a.position) ?? 0) < (Position.allCases.firstIndex(of: b.position) ?? 0) }
+            return (order.firstIndex(of: a.level) ?? 0) < (order.firstIndex(of: b.level) ?? 0)
+        }
+    }
+
     /// RPT-05: per item once it has 3 or more scored trials, hardest first.
     public struct WordRow: Equatable {
         public let item: String
@@ -131,7 +177,8 @@ public enum Stats {
     }
 
     public static func wordLevel(_ trials: [Trial], minScored: Int = 3) -> [WordRow] {
-        let groups = Dictionary(grouping: trials.filter { $0.result.isScored }, by: { $0.itemId ?? $0.customItemId ?? $0.itemText })
+        // Talking only: a listening answer says nothing about how the word was said.
+        let groups = Dictionary(grouping: trials.filter { $0.result.isScored && !ListeningRules.isListening($0.targetId) }, by: { $0.itemId ?? $0.customItemId ?? $0.itemText })
         return groups.values.map { WordRow(item: $0[0].itemText, counts: counts($0)) }
             .filter { $0.counts.scored >= minScored }
             .sorted { a, b in

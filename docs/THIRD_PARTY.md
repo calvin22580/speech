@@ -11,12 +11,14 @@ Speech Practice deliberately uses as little third-party code as possible (TEC-13
 | AndroidX Activity Compose | Hosting the Compose UI | Apache License 2.0 |
 | Jetpack Compose UI, Foundation, Material 3 (BOM 2025.09.00) | User interface | Apache License 2.0 |
 | Compose UI Tooling (debug builds only) | Layout previews | Apache License 2.0 |
+| ZXing core 3.5.4 (`com.google.zxing:core`) | Drawing and reading setup code QR codes, on the device | Apache License 2.0 |
+| AndroidX CameraX 1.6.2 (camera-camera2, camera-lifecycle, camera-view) | Camera preview for scanning a setup code | Apache License 2.0 |
 
 Platform features used, not bundled: SQLite (Android framework), TextToSpeech, WebView and the print framework (for PDF and printing), FileProvider sharing.
 
 ## iPhone and iPad app
 
-No third-party packages. It uses only Apple frameworks: SwiftUI, UIKit, AVFoundation (speech and sound effects), WebKit (rendering reports for PDF and printing), CryptoKit (hashing the optional adult PIN) and the system SQLite library.
+No third-party packages. It uses only Apple frameworks: SwiftUI, UIKit, AVFoundation (speech and sound effects, and the camera for scanning a setup code), Core Image (drawing setup code QR codes), WebKit (rendering reports for PDF and printing), CryptoKit (hashing the optional adult PIN) and the system SQLite library.
 
 ## Build and test tools (not shipped in the apps)
 
@@ -35,3 +37,9 @@ No third-party packages. It uses only Apple frameworks: SwiftUI, UIKit, AVFounda
 - The word bank, sentences and sound cards were written for this project.
 
 If recorded audio or commissioned artwork is added later, record its source and licence here.
+
+## Fonts, pictures and voice
+
+- **Nunito** and **Andika** fonts, SIL Open Font License 1.1 (`docs/LICENSE-Nunito-OFL.txt`, `docs/LICENSE-Andika-OFL.txt`).
+- **Material Icons** (Android only), Apache License 2.0, via `androidx.compose.material:material-icons-extended`.
+- **Pictures and recorded voice** were generated for this app with Google Gemini models through the scripts in `tools/`. The API key is read from the `GEMINI_API_KEY` environment variable (or a file named by `GEMINI_API_KEY_FILE`) and must never be committed.

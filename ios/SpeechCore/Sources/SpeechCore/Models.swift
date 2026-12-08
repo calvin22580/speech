@@ -31,6 +31,34 @@ public enum CompletedBy: String, Codable, Sendable {
     case childTap = "child_tap"
     case adultScore = "adult_score"
     case voice
+    /// A listening game: the child picked the sound they heard.
+    case listening
+}
+
+/// Where a trial came from. Only games and logged away-from-screen practice count as practice; a new words check never does.
+public enum TrialSource: String, CaseIterable, Codable, Sendable {
+    case game
+    case awayFromScreen = "away_from_screen"
+    case newWordsCheck = "new_words_check"
+
+    /// Unknown or missing codes read as a game trial, which is what every trial before this field was.
+    public static func parse(_ s: String?) -> TrialSource { s.flatMap(TrialSource.init(rawValue:)) ?? .game }
+}
+
+/// What the child said about their own recording, when "Child checks their own word" is on.
+public enum SelfCheck: String, CaseIterable, Codable, Sendable {
+    case none
+    case thumbsUp = "thumbs_up"
+    case tryAgain = "try_again"
+
+    public static func parse(_ s: String?) -> SelfCheck { s.flatMap(SelfCheck.init(rawValue:)) ?? SelfCheck.none }
+}
+
+/// A target the adult has marked as achieved moves to the "Achieved" list and keeps all of its data.
+public enum TargetStatus: String, CaseIterable, Codable, Sendable {
+    case active, achieved
+
+    public static func parse(_ s: String?) -> TargetStatus { s.flatMap(TargetStatus.init(rawValue:)) ?? .active }
 }
 
 public enum ScoringMode: String, Codable, Sendable { case three, two }
@@ -64,6 +92,14 @@ public struct ProfileSettings: Equatable, Codable, Sendable {
     public var effectsVolume: Double = 0.7
     public var musicVolume: Double = 0.4
     public var reviewThreshold = 80 // RPT-06
+    /// The game moves on when it hears the child say something. It listens for a voice only and never judges the speech.
+    public var voiceTrigger = false
+    /// The child can record a word and hear themselves, then the model again. Nothing is kept after the game.
+    public var recordPlayback = false
+    /// After listening back, the child says whether it sounded right (thumbs up or try again). Off by default.
+    public var childSelfCheck = false
+    /// A "First, then" board before each game: the game, then the reward, ticked as each is done. Off by default.
+    public var firstThen = false
 
     public init() {}
 
@@ -80,7 +116,8 @@ public struct ProfileSettings: Equatable, Codable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case trialsPerGame, repetitions, dailyGoal, scoringButtons, writtenWord, calmMode, voiceVolume, effectsVolume, musicVolume, reviewThreshold
+        case trialsPerGame, repetitions, dailyGoal, scoringButtons, writtenWord, calmMode, voiceVolume, effectsVolume, musicVolume, reviewThreshold, voiceTrigger, recordPlayback
+        case childSelfCheck, firstThen
     }
 
     /// Lenient decoding: missing keys keep their defaults, so older stored settings still load.
@@ -96,6 +133,10 @@ public struct ProfileSettings: Equatable, Codable, Sendable {
         effectsVolume = try c.decodeIfPresent(Double.self, forKey: .effectsVolume) ?? effectsVolume
         musicVolume = try c.decodeIfPresent(Double.self, forKey: .musicVolume) ?? musicVolume
         reviewThreshold = try c.decodeIfPresent(Int.self, forKey: .reviewThreshold) ?? reviewThreshold
+        voiceTrigger = try c.decodeIfPresent(Bool.self, forKey: .voiceTrigger) ?? voiceTrigger
+        recordPlayback = try c.decodeIfPresent(Bool.self, forKey: .recordPlayback) ?? recordPlayback
+        childSelfCheck = try c.decodeIfPresent(Bool.self, forKey: .childSelfCheck) ?? childSelfCheck
+        firstThen = try c.decodeIfPresent(Bool.self, forKey: .firstThen) ?? firstThen
     }
 }
 
@@ -114,12 +155,20 @@ public struct Profile: Identifiable, Equatable, Sendable {
     public var updatedAt: Int64
     public var lastPlayedAt: Int64?
     public var archivedAt: Int64?
+    /// Favourite theme (dinosaurs, football, unicorns, vehicles, animals, space), or nil for none.
+    public var theme: String?
+    /// The last local day (yyyy-mm-dd) this child practised, kept up to date as trials are written.
+    public var lastActiveDay: String?
+    /// How far the child's garden has grown. Only ever goes up.
+    public var growthLevel: Int
 
     public init(id: String, nickname: String, avatarId: String, group: String? = nil, ageBand: AgeBand? = nil, notes: String = "",
-                settings: ProfileSettings = ProfileSettings(), createdAt: Int64, updatedAt: Int64, lastPlayedAt: Int64? = nil, archivedAt: Int64? = nil) {
+                settings: ProfileSettings = ProfileSettings(), createdAt: Int64, updatedAt: Int64, lastPlayedAt: Int64? = nil, archivedAt: Int64? = nil,
+                theme: String? = nil, lastActiveDay: String? = nil, growthLevel: Int = 0) {
         self.id = id; self.nickname = String(nickname.prefix(Profile.maxNickname)); self.avatarId = avatarId; self.group = group
         self.ageBand = ageBand; self.notes = String(notes.prefix(Profile.maxNotes)); self.settings = settings
         self.createdAt = createdAt; self.updatedAt = updatedAt; self.lastPlayedAt = lastPlayedAt; self.archivedAt = archivedAt
+        self.theme = theme; self.lastActiveDay = lastActiveDay; self.growthLevel = growthLevel
     }
 }
 
@@ -136,16 +185,25 @@ public struct Target: Identifiable, Equatable, Hashable, Sendable {
     public var weight: Int // ENG-03: 1 normal, 2 extra
     public var excludedSounds: Set<String>
     public var hiddenItemIds: Set<String>
+    /// Word lengths the adult ticked: 1, 2, 3 and 4 (four or more syllables). Empty = the starting ticks for the child's age.
+    public var syllables: Set<Int>
     public var active: Bool
     public var startedAt: Int64
     public var endedAt: Int64?
+    /// Achieved targets keep their data and sit in their own list.
+    public var status: TargetStatus
+    public var achievedAt: Int64?
+    /// Play 10 to 15 words with the sound, just to listen to, before each game. Off by default.
+    public var listenFirst: Bool
 
     public init(id: String, profileId: String, soundId: String, position: Position, level: Level, promptMode: PromptMode = .listenAndCopy,
                 carrierStemId: String? = nil, weight: Int = 1, excludedSounds: Set<String> = [], hiddenItemIds: Set<String> = [],
-                active: Bool = true, startedAt: Int64, endedAt: Int64? = nil) {
+                syllables: Set<Int> = [], active: Bool = true, startedAt: Int64, endedAt: Int64? = nil,
+                status: TargetStatus = .active, achievedAt: Int64? = nil, listenFirst: Bool = false) {
         self.id = id; self.profileId = profileId; self.soundId = soundId; self.position = position; self.level = level
         self.promptMode = promptMode; self.carrierStemId = carrierStemId; self.weight = weight; self.excludedSounds = excludedSounds
-        self.hiddenItemIds = hiddenItemIds; self.active = active; self.startedAt = startedAt; self.endedAt = endedAt
+        self.hiddenItemIds = hiddenItemIds; self.syllables = syllables; self.active = active; self.startedAt = startedAt; self.endedAt = endedAt
+        self.status = status; self.achievedAt = achievedAt; self.listenFirst = listenFirst
     }
 }
 
@@ -173,6 +231,10 @@ public struct PracticeItem: Equatable, Hashable, Sendable {
     public var display: String
     public var image: String
     public var isSoundCard = false
+    /// How the picture should act out a two-word phrase ("color:#E5352B", "scale:0.55", "anim:jump", "sparkle").
+    public var effect: String?
+    /// Small symbol for the carrier phrase in use ("eye" for "I can see a…").
+    public var stemIcon: String?
 
     public init(itemId: String?, customItemId: String?, targetId: String, soundId: String, position: Position, level: Level,
                 promptMode: PromptMode, word: String, display: String, image: String, isSoundCard: Bool = false) {
@@ -228,16 +290,20 @@ public struct Trial: Identifiable, Equatable, Sendable {
     public var tzOffsetMin: Int // TEC-15: device offset at the time
     public var gameId: String
     public var seat: Int
+    public var source: TrialSource
+    public var selfCheck: SelfCheck
 
     public init(id: String, sessionId: String, profileId: String, targetId: String, itemId: String?, customItemId: String?, itemText: String,
                 soundId: String, position: Position, level: Level, promptMode: PromptMode, modelPlayed: Bool, repetitionIndex: Int = 1,
                 isRetry: Bool = false, result: TrialResult, completedBy: CompletedBy, presentedAt: Int64, completedAt: Int64,
-                scoredAt: Int64? = nil, scoreEdited: Bool = false, tzOffsetMin: Int, gameId: String, seat: Int = 0) {
+                scoredAt: Int64? = nil, scoreEdited: Bool = false, tzOffsetMin: Int, gameId: String, seat: Int = 0,
+                source: TrialSource = .game, selfCheck: SelfCheck = .none) {
         self.id = id; self.sessionId = sessionId; self.profileId = profileId; self.targetId = targetId; self.itemId = itemId
         self.customItemId = customItemId; self.itemText = itemText; self.soundId = soundId; self.position = position; self.level = level
         self.promptMode = promptMode; self.modelPlayed = modelPlayed; self.repetitionIndex = repetitionIndex; self.isRetry = isRetry
         self.result = result; self.completedBy = completedBy; self.presentedAt = presentedAt; self.completedAt = completedAt
         self.scoredAt = scoredAt; self.scoreEdited = scoreEdited; self.tzOffsetMin = tzOffsetMin; self.gameId = gameId; self.seat = seat
+        self.source = source; self.selfCheck = selfCheck
     }
 
     /// Local calendar day ("practice day"), yyyy-mm-dd.
@@ -261,6 +327,9 @@ public struct RewardState: Codable, Equatable, Sendable {
     public var equippedItem: String?
     public var goalDays: Set<String> = []
     public var placements: [StickerPlacement] = []
+    /// Stickers won from finished games on `stickerDay` (limit per day, RewardRules.stickersPerDay).
+    public var stickerDay: String?
+    public var stickersToday: Int?
     public init(profileId: String) { self.profileId = profileId }
 }
 

@@ -88,11 +88,34 @@ object Stats {
             Volume(w, t.count { it.result == Result.UNSCORED }, t.count { it.result != Result.UNSCORED })
         }
 
+    /**
+     * Listening games: one row for each sound and place, with how many were heard and how many were right first time
+     * (correct) or needed another listen (not yet).
+     */
+    data class ListeningRow(val soundId: String, val place: String, val counts: Counts)
+
+    fun listening(trials: List<Trial>): List<ListeningRow> =
+        trials.filter { ListeningRules.parts(it.targetId) != null }.groupBy { it.targetId }
+            .map { (id, t) -> ListeningRules.parts(id)!!.let { (sound, place) -> ListeningRow(sound, place, counts(t)) } }
+            .sortedWith(compareBy<ListeningRow> { it.soundId }.thenBy { ListeningRules.places.indexOf(it.place) })
+
+    /**
+     * Sound Tower: practice at levels other than the target's own, one row for each target and level. These never
+     * count in the target's own scores.
+     */
+    data class LevelRow(val targetId: String, val soundId: String, val position: Position, val level: Level, val counts: Counts)
+
+    fun otherLevels(trials: List<Trial>): List<LevelRow> =
+        trials.filter { TowerRules.levelOf(it.targetId) != null }.groupBy { it.targetId }
+            .map { (id, t) -> LevelRow(TowerRules.baseTargetId(id), t.first().soundId, t.first().position, TowerRules.levelOf(id)!!, counts(t)) }
+            .sortedWith(compareBy<LevelRow> { it.soundId }.thenBy { it.position.ordinal }.thenBy { it.level.ordinal })
+
     /** RPT-05: per item once it has 3 or more scored trials, hardest first. */
     data class WordRow(val item: String, val counts: Counts)
 
     fun wordLevel(trials: List<Trial>, minScored: Int = 3): List<WordRow> =
-        trials.filter { it.result.isScored }.groupBy { it.itemId ?: it.customItemId ?: it.itemText }
+        // Talking only: a listening answer says nothing about how the word was said.
+        trials.filter { it.result.isScored && !ListeningRules.isListening(it.targetId) }.groupBy { it.itemId ?: it.customItemId ?: it.itemText }
             .map { (_, t) -> WordRow(t.first().itemText, counts(t)) }
             .filter { it.counts.scored >= minScored }
             .sortedWith(compareBy<WordRow> { it.counts.pctCorrect() ?: 0.0 }.thenBy { it.item })

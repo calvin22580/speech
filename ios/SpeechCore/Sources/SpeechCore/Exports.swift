@@ -3,12 +3,16 @@ import Foundation
 // CSV exports (EXP-03, Appendix B) and the HTML used for the PDF report (EXP-01, Appendix B.3).
 
 public enum Games {
-    public static let ids = ["ladder", "balloon", "monster", "dig", "rocket", "pairs"]
+    public static let ids = ["ladder", "balloon", "monster", "dig", "rocket", "pairs", "hide", "caterpillar", "sentences", "busy", "box", "describe", "tower"]
     public static let names: [String: String] = [
         "ladder": "Ladder Climb", "balloon": "Balloon Pop", "monster": "Feed the Monster",
         "dig": "Treasure Dig", "rocket": "Rocket Builder", "pairs": "Pairs",
+        "hide": "Hide and Seek", "caterpillar": "Caterpillar", "sentences": "Silly Sentences",
+        // Talking games (Update Brief 4, 2.7)
+        "busy": "Busy Picture", "box": "What's in the Box?", "describe": "Describe and Find",
+        "tower": "Sound Tower",
     ]
-    public static func name(_ id: String) -> String { names[id] ?? id }
+    public static func name(_ id: String) -> String { names[id] ?? (id == AwayFromScreen.gameId ? AwayFromScreen.name : id) }
 }
 
 /// EXP-07: replace a nickname with initials or a code for sharing outside the family or school.
@@ -68,16 +72,50 @@ public enum Csv {
         }
         return out
     }
+
+    /// The child's own checks (Update Brief 4, 2.3), one row per word they checked. A file of its own, so the practice files
+    /// above stay as they were. agreed is yes or no when the grown-up scored Correct or Not yet, and blank otherwise.
+    public static func selfChecks(child: String, trials: [Trial]) -> String {
+        var out = bom
+        out += "trial_id,session_id,child,date_local,time_local,timestamp_utc,game,target_sound,position,level,item,child_check,adult_result,agreed\n"
+        for t in trials.filter({ $0.selfCheck != .none }).sorted(by: { $0.completedAt < $1.completedAt }) {
+            out += row([
+                t.id, t.sessionId, child, t.localDay, Dates.localTime(t.completedAt, t.tzOffsetMin), Dates.isoUtc(t.completedAt),
+                Games.name(t.gameId), t.soundId, t.position.rawValue, t.level.rawValue, t.itemText, t.selfCheck.rawValue, t.result.rawValue,
+                ChildSelfCheck.agrees(t).map { yn($0) },
+            ]) + "\n"
+        }
+        return out
+    }
+
+    /// New words check results, one row per word. A file of its own, so the practice files above stay as they were.
+    public static func newWordsChecks(child: String, checks: [NewWordsCheckResult]) -> String {
+        var out = bom
+        out += "check_id,child,date_local,time_local,timestamp_utc,target_sound,position,word,result\n"
+        for c in checks.sorted(by: { $0.completedAt < $1.completedAt }) {
+            out += row([
+                c.id, child, c.localDay, Dates.localTime(c.completedAt, c.tzOffsetMin), Dates.isoUtc(c.completedAt),
+                c.soundId, c.position.rawValue, c.word, c.result.rawValue,
+            ]) + "\n"
+        }
+        return out
+    }
 }
 
 /// Builds the printable report as HTML; each platform turns it into a PDF or sends it to print.
 public enum ReportHtml {
     public static let disclaimer = "Results are adult judgements recorded during practice. This is not an assessment."
 
+    /// `therapistQrSvg` and `therapistCode`: an optional QR code (and the same code as text) carrying a summary of the
+    /// period for the therapist to scan with the app (Update Brief 4, 1.1). Left out unless the adult switches it on.
     public struct Options {
         public var wordHighlights = true
         public var sessionNotes = true
-        public init(wordHighlights: Bool = true, sessionNotes: Bool = true) { self.wordHighlights = wordHighlights; self.sessionNotes = sessionNotes }
+        public var therapistQrSvg: String?
+        public var therapistCode: String?
+        public init(wordHighlights: Bool = true, sessionNotes: Bool = true, therapistQrSvg: String? = nil, therapistCode: String? = nil) {
+            self.wordHighlights = wordHighlights; self.sessionNotes = sessionNotes; self.therapistQrSvg = therapistQrSvg; self.therapistCode = therapistCode
+        }
     }
 
     static func h(_ s: String) -> String {
@@ -91,6 +129,13 @@ public enum ReportHtml {
         return "\(s?.label ?? t.soundId) /\(s?.ipa ?? t.soundId)/\(pos), \(levelName(t.level))"
     }
 
+    /// A sound and where it is, without the level ("“k” as in car /k/, initial").
+    public static func soundPlace(_ pack: ContentPack, _ soundId: String, _ position: Position) -> String {
+        let s = pack.soundById[soundId]
+        let pos = (s?.isCluster ?? false) ? "" : ", \(position.rawValue)"
+        return "\(s?.label ?? soundId) /\(s?.ipa ?? soundId)/\(pos)"
+    }
+
     public static func levelName(_ l: Level) -> String {
         switch l {
         case .isolation: return "sound on its own"
@@ -102,8 +147,10 @@ public enum ReportHtml {
     }
 
     public static func build(appName: String, child: String, from: String, to: String, created: String, pack: ContentPack,
-                             targets: [Target], trials: [Trial], sessions: [Session], options: Options = Options()) -> String {
+                             targets: [Target], trials: [Trial], sessions: [Session], options: Options = Options(),
+                             checks: [NewWordsCheckResult] = [], away: [Trial] = []) -> String {
         let byTarget = Dictionary(grouping: trials, by: { $0.targetId })
+        let checkRuns = NewWordsCheck.runs(checks)
         let shown = targets.filter { byTarget[$0.id] != nil || $0.active }
         var sb = """
         <!doctype html><html><head><meta charset="utf-8"><style>
@@ -133,8 +180,44 @@ public enum ReportHtml {
         for tg in shown {
             let series = Stats.series(byTarget[tg.id] ?? [], bySession: true)
             sb += "<div class=chart><p><b>\(h(targetLabel(pack, tg)))</b></p>"
-            sb += series.isEmpty ? "<p>No scored sessions in this period.</p>" : lineChart(series)
+            let checkPoints = NewWordsCheck.chartPoints(series.map { $0.label }, checkRuns.filter { $0.targetId == tg.id })
+            sb += series.isEmpty ? "<p>No scored sessions in this period.</p>" : lineChart(series, checks: checkPoints)
             sb += "</div>"
+        }
+
+        if !checkRuns.isEmpty {
+            sb += "<h2>New words check</h2><table><tr><th>Date</th><th>Target</th><th>Words</th><th>Correct</th><th>With help</th><th>Not yet</th><th>% Correct</th></tr>"
+            let targetById = Dictionary(targets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            for r in checkRuns {
+                let first = r.words[0]
+                let label = targetById[r.targetId].map { targetLabel(pack, $0) } ?? "\(pack.soundById[first.soundId]?.label ?? first.soundId), \(first.position.rawValue)"
+                sb += "<tr><td>\(r.day)</td><td>\(h(label))</td><td>\(r.counts.scored)</td><td>\(r.counts.correct)</td><td>\(r.counts.withHelp)</td><td>\(r.counts.notYet)</td><td>\(Stats.whole(r.counts.pctCorrect))</td></tr>"
+            }
+            sb += "</table><p style='font-size:10pt'>The new words check uses words with the target sound that the child has not practised in the app, scored by an adult. These results are kept separate from practice accuracy and are not included in any figure above.</p>"
+        }
+
+        let awayLogs = AwayFromScreen.logs(away)
+        if !awayLogs.isEmpty {
+            sb += "<h2>Practice away from the screen</h2><table><tr><th>Date</th><th>Target</th><th>Activity</th><th>Words</th><th>Correct</th><th>With help</th><th>Not yet</th></tr>"
+            let targetById = Dictionary(targets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            for l in awayLogs {
+                let label = targetById[l.targetId].map { targetLabel(pack, $0) } ?? "\(pack.soundById[l.soundId]?.label ?? l.soundId), \(l.position.rawValue)"
+                sb += "<tr><td>\(l.day)</td><td>\(h(label))</td><td>\(h(l.activity))</td><td>\(l.counts.total)</td><td>\(l.counts.correct)</td><td>\(l.counts.withHelp)</td><td>\(l.counts.notYet)</td></tr>"
+            }
+            sb += "</table><p style='font-size:10pt'>Activities done away from the screen and logged by the adult afterwards. They count towards practice and rewards, and are kept separate from the in-app practice figures above.</p>"
+        }
+
+        if ChildSelfCheck.any(trials) {
+            sb += "<h2>Child's own check</h2>"
+            let rows = shown.compactMap { tg in ChildSelfCheck.agreement(byTarget[tg.id] ?? []).map { (tg, $0) } }
+            if rows.isEmpty {
+                sb += "<p>No words were checked by both the child and the adult in this period.</p>"
+            } else {
+                sb += "<table><tr><th>Target</th><th>Words checked by both</th><th>Child agreed with adult</th></tr>"
+                for (tg, a) in rows { sb += "<tr><td>\(h(targetLabel(pack, tg)))</td><td>\(a.compared)</td><td>\(Stats.whole(a.pct))</td></tr>" }
+                sb += "</table>"
+            }
+            sb += "<p style='font-size:10pt'>\(h(ChildSelfCheck.note))</p>"
         }
 
         sb += "<h2>Practice volume (trials per week)</h2>"
@@ -145,6 +228,27 @@ public enum ReportHtml {
             sb += "<table><tr><th>Week starting</th><th>Unscored</th><th>Scored</th><th>Total</th></tr>"
             for w in weeks { sb += "<tr><td>\(w.day)</td><td>\(w.independent)</td><td>\(w.scored)</td><td>\(w.total)</td></tr>" }
             sb += "</table>"
+        }
+
+        let heard = Stats.listening(trials)
+        if !heard.isEmpty {
+            // "With help" only appears when a grown-up scored listening games.
+            let helped = heard.contains { $0.counts.withHelp > 0 }
+            sb += "<h2>Listening games</h2><table><tr><th>Sound</th><th>Where</th><th>Heard</th><th>% Right first time</th>\(helped ? "<th>% With help</th>" : "")<th>% Needed another listen</th></tr>"
+            for r in heard {
+                let help = helped ? "<td>\(Stats.whole(r.counts.pctWithHelp))</td>" : ""
+                sb += "<tr><td>\(h(pack.soundById[r.soundId]?.label ?? r.soundId))</td><td>\(ListeningRules.placeName(r.place))</td><td>\(r.counts.scored)</td><td>\(Stats.whole(r.counts.pctCorrect))</td>\(help)<td>\(Stats.whole(r.counts.pctNotYet))</td></tr>"
+            }
+            sb += "</table><p style='font-size:10pt'>In a listening game the app says a word or a sound and the child taps the sound they heard. These results are separate from the talking targets above.</p>"
+        }
+
+        let climbed = Stats.otherLevels(trials)
+        if !climbed.isEmpty {
+            sb += "<h2>Sound Tower: other levels</h2><table><tr><th>Sound</th><th>Level</th><th>Scored</th><th>% Correct</th><th>% With help</th><th>% Not yet</th></tr>"
+            for r in climbed {
+                sb += "<tr><td>\(h(soundPlace(pack, r.soundId, r.position)))</td><td>\(levelName(r.level))</td><td>\(r.counts.scored)</td><td>\(Stats.whole(r.counts.pctCorrect))</td><td>\(Stats.whole(r.counts.pctWithHelp))</td><td>\(Stats.whole(r.counts.pctNotYet))</td></tr>"
+            }
+            sb += "</table><p style='font-size:10pt'>Sound Tower climbs each word from the sound on its own up to a sentence. Practice at the target's own level is in the table above; the other levels are shown here and never change the target's own scores.</p>"
         }
 
         if options.wordHighlights {
@@ -164,6 +268,12 @@ public enum ReportHtml {
                 for s in notes { sb += "<p class=note><b>\(Dates.localDay(s.startedAt, 0)) · \(h(Games.name(s.gameId))):</b> \(h(s.note))</p>" }
             }
         }
+        if let svg = options.therapistQrSvg {
+            sb += "<div style='page-break-inside: avoid'><h2>For the therapist</h2><table style='width:auto'><tr><td style='border:none;padding:0 10pt 0 0'>\(svg)</td>"
+            sb += "<td style='border:none;vertical-align:top'>Scan this QR code with the app (Settings, For therapists and teachers, Scan or type a summary) to see this period's figures on screen: words practised, accuracy and new words check results. It holds no name."
+            if let code = options.therapistCode { sb += "<p style='font-family:monospace;font-size:9pt;word-break:break-all'>\(h(code))</p>" }
+            sb += "</td></tr></table></div>"
+        }
         sb += "<div class=foot>\(disclaimer)</div></body></html>"
         return sb
     }
@@ -171,10 +281,11 @@ public enum ReportHtml {
     private static func num(_ d: Double) -> String { String(format: "%.1f", d) }
 
     /// Black-and-white friendly: % Correct solid line with circles, % With help dashed with squares (EXP-02).
-    public static func lineChart(_ points: [Stats.Point]) -> String {
+    public static func lineChart(_ points: [Stats.Point], checks: [(Double, Double)] = []) -> String {
         let w = 640.0, hgt = 200.0, left = 40.0, bottom = 30.0, top = 10.0, right = 10.0
         let pw = w - left - right, ph = hgt - top - bottom
-        func x(_ i: Int) -> Double { left + (points.count == 1 ? pw / 2 : Double(i) * pw / Double(points.count - 1)) }
+        func xAt(_ i: Double) -> Double { left + (points.count == 1 ? pw / 2 : i * pw / Double(points.count - 1)) }
+        func x(_ i: Int) -> Double { xAt(Double(i)) }
         func y(_ p: Double) -> Double { top + ph - p / 100 * ph }
         var sb = "<svg xmlns='http://www.w3.org/2000/svg' width='100%' viewBox='0 0 \(Int(w)) \(Int(hgt))'>"
         for g in [0, 25, 50, 75, 100] {
@@ -194,6 +305,13 @@ public enum ReportHtml {
         }
         sb += "<circle cx='\(Int(left + 10))' cy='\(Int(top + 6))' r='3.5'/><text x='\(Int(left + 18))' y='\(Int(top + 10))' font-size='10'>% Correct (solid)</text>"
         sb += "<rect x='\(Int(left + 127))' y='\(Int(top + 3))' width='6' height='6' fill='#fff' stroke='#000'/><text x='\(Int(left + 138))' y='\(Int(top + 10))' font-size='10'>% With help (dashed)</text>"
+        if !checks.isEmpty {
+            // New words check: dotted line with triangles, drawn only when there are checks, so other charts stay as they were.
+            let k = checks.map { (xAt($0.0), y($0.1)) }
+            if k.count > 1 { sb += "<polyline fill='none' stroke='#000' stroke-width='1.5' stroke-dasharray='2,3' points='\(k.map { "\(num($0.0)),\(num($0.1))" }.joined(separator: " "))'/>" }
+            for p in k { sb += "<polygon points='\(num(p.0)),\(num(p.1 - 4.5)) \(num(p.0 - 4.5)),\(num(p.1 + 3.5)) \(num(p.0 + 4.5)),\(num(p.1 + 3.5))' fill='#fff' stroke='#000'/>" }
+            sb += "<polygon points='\(num(left + 262)),\(num(top + 1.5)) \(num(left + 257.5)),\(num(top + 9.5)) \(num(left + 266.5)),\(num(top + 9.5))' fill='#fff' stroke='#000'/><text x='\(Int(left + 272))' y='\(Int(top + 10))' font-size='10'>New words check, % Correct (dotted)</text>"
+        }
         sb += "</svg>"
         return sb
     }

@@ -22,16 +22,20 @@ struct AdultHomeScreen: View {
         }
 
         AdultScaffold(title: "Grown-ups", onBack: nil, actions: {
-            Button("Back to games") { app.lockAdult(); app.home() }.buttonStyle(.borderedProminent).frame(minHeight: 48)
+            Button(tr("Back to games")) { app.lockAdult(); app.home() }.buttonStyle(.borderedProminent).frame(minHeight: 48)
         }) {
             if !app.pack.release { Text(S.draftContent).font(.scaled(14)).foregroundColor(Palette.help).padding(.top, 8) }
             HStack {
-                Button("＋ Add a child") { adding = true }.buttonStyle(.borderedProminent).disabled(!canAdd)
-                Button("Add several") { app.go(.bulkAdd) }.buttonStyle(.bordered).disabled(!ent.isFull)
+                Button(tr("Add a child")) { adding = true }.buttonStyle(.borderedProminent).disabled(!canAdd)
+                Button(tr("Add several")) { app.go(.bulkAdd) }.buttonStyle(.bordered).disabled(!ent.isTherapist)
             }
             .padding(.top, 8)
-            if !canAdd { HelpText("The free version has one child profile.") }
-            if profiles.count > 4 { TextField("Search", text: $search).textFieldStyle(.roundedBorder).padding(.top, 8) }
+            if !canAdd {
+                HelpText(ent.plan == .family ? "The Family plan has up to \(Plans.familyMaxProfiles) children. The Therapist plan has no limit. See Settings, Purchases."
+                         : "The free version has one child. See Settings, Purchases for the full version.")
+            }
+            SessionStarter(profiles: profiles)
+            if profiles.count > 4 { TextField(tr("Search"), text: $search).textFieldStyle(.roundedBorder).padding(.top, 8) }
             if !groups.isEmpty {
                 Flow {
                     Chip("Everyone", groupFilter == nil) { groupFilter = nil }
@@ -39,21 +43,35 @@ struct AdultHomeScreen: View {
                 }
                 .padding(.top, 8)
             }
+            TherapistNoteCards(profiles: profiles)
+            WeeklySummaryCards(profiles: profiles)
+            SuggestionCards(profiles: profiles)
+            UsageCard()
+            AwaySection(profiles: profiles)
             SectionTitle("Children")
             if shown.isEmpty { HelpText("No children yet. Add one to get started.") }
             ForEach(shown) { p in profileRow(p) }
             SwitchRow(label: "Show archived children", isOn: showArchived) { showArchived = $0 }
-            if !groups.isEmpty { Button("Group overview") { app.go(.groupOverview) }.buttonStyle(.bordered).padding(.top, 8) }
+            Flow {
+                if !groups.isEmpty { Button(tr("Group overview")) { app.go(.groupOverview) }.buttonStyle(.bordered) }
+                // Update Brief 4, 3.1
+                if !profiles.isEmpty { Button(tr("Group impact report")) { app.go(.impactReport) }.buttonStyle(.bordered) }
+            }
+            .padding(.top, 8)
             SectionTitle("This device")
-            HStack {
-                Button("Settings") { app.go(.deviceSettings) }.buttonStyle(.bordered)
-                Button("About and privacy") { app.go(.about) }.buttonStyle(.bordered)
+            Flow {
+                Button(tr("Settings")) { app.go(.deviceSettings) }.buttonStyle(.bordered)
+                Button(tr("About and privacy")) { app.go(.about) }.buttonStyle(.bordered)
+                // Update Brief 4, 3.6
+                Button(tr("Send feedback")) { app.go(.feedback) }.buttonStyle(.bordered)
             }
         }
         .sheet(isPresented: $adding) {
-            AddChildView(onDismiss: { adding = false }) { p in
+            AddChildView(onDismiss: { adding = false }) { p, scan in
                 adding = false
                 app.go(.profileDetail(p.id))
+                // Update Brief 4, 3.5 (switched off unless the content file turns it on): ask about a therapist's targets next.
+                if app.noTherapistOn { app.go(.gettingStarted(p.id, nil)) } else if scan { app.go(.setupCodeScan(p.id)) }
             }
             .environmentObject(app)
         }
@@ -82,27 +100,36 @@ struct AdultHomeScreen: View {
 struct AddChildView: View {
     @EnvironmentObject var app: AppState
     let onDismiss: () -> Void
-    let onAdded: (Profile) -> Void
+    let onAdded: (Profile, Bool) -> Void
     @State private var nickname = ""
     @State private var avatar = ""
     @State private var group = ""
     @State private var age: AgeBand?
+    @State private var withCode = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age).padding(16)
+                VStack(alignment: .leading) {
+                    ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age)
+                    // Setup codes (Update Brief 4, 1.1): a therapist's code can set the new child up straight away.
+                    // With the "No therapist yet" path on, the next screen asks instead.
+                    if !app.noTherapistOn {
+                        SwitchRow(label: "Then scan or type a setup code", isOn: withCode, help: "If a therapist gave you a QR code or a code for this child.") { withCode = $0 }
+                    }
+                }
+                .padding(16)
             }
             .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle("Add a child").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr("Add a child")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onDismiss) }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel"), action: onDismiss) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") {
+                    Button(tr("Add")) {
                         let g = group.trimmingCharacters(in: .whitespaces)
                         let p = app.repo.createProfile(nickname: nickname, avatarId: avatar, group: g.isEmpty ? nil : g, ageBand: age)
                         app.changed()
-                        onAdded(p)
+                        onAdded(p, withCode)
                     }
                     .disabled(nickname.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
@@ -135,6 +162,7 @@ struct ProfileDetailScreen: View {
     @State private var sheet: DetailSheet?
     @State private var scoredPicker = false
     @State private var message: String?
+    @State private var micRefused = false
 
     var body: some View {
         let _ = app.version
@@ -142,6 +170,15 @@ struct ProfileDetailScreen: View {
             detail(profile)
         } else {
             Color.clear.onAppear { app.back() }
+        }
+    }
+
+    /// Turning a microphone feature on asks for the microphone first; if that is refused the switch stays off.
+    private func withMicrophone(_ on: Bool, _ set: @escaping (Bool) -> Void) {
+        if !on { set(false); return }
+        Mic.ask { ok in
+            micRefused = !ok
+            set(ok)
         }
     }
 
@@ -162,21 +199,43 @@ struct ProfileDetailScreen: View {
         AdultScaffold(title: profile.nickname, onBack: { app.back() }) {
             header(profile)
 
+            Text(PracticeDays.summary(Set((app.repo.trials(profileId) + app.repo.awayTrials(profileId)).map(\.localDay)), nowMs: Dates.nowMs(), offsetMin: app.tzOffsetMin(), goalDays: app.weeklyAim(profileId)))
+                .font(.scaled(16)).foregroundColor(Theme.inkSoft).padding(.top, 10)
+            if let n = app.therapistNote(profileId) {
+                Text("From \(n.by ?? "your therapist"): \(n.text)").font(.scaled(16)).foregroundColor(Theme.ink).padding(.top, 4)
+                if let r = n.reviewDate { MetaText(trf("Review date: {date}", ("date", SetupText.date(r)))) }
+            }
             HStack {
-                Button("📈 Progress") { app.go(.progress(profileId)) }.buttonStyle(.borderedProminent)
-                Button("✅ Scored session") { scoredPicker = true }.buttonStyle(.borderedProminent).disabled(active.isEmpty)
+                Button(tr("Progress")) { app.go(.progress(profileId)) }.buttonStyle(.borderedProminent)
+                Button(tr("Scored session")) { scoredPicker = true }.buttonStyle(.borderedProminent).disabled(active.isEmpty)
             }
             .padding(.top, 12)
             HelpText("In a scored session you mark each word as Correct, With help or Not yet. Children never see a score.")
 
-            SectionTitle("Sounds (\(active.count) of \(Target.maxActive) active)")
-            if targets.isEmpty { HelpText("No sounds yet. Add one so \(profile.nickname) can play.") }
-            ForEach(targets) { t in targetRow(t, activeCount: active.count) }
+            HandoverSection(profile: profile)
+
+            SectionTitle(trf("Sounds – Production ({count} of {maxActive} active)", ("count", active.count), ("maxActive", Target.maxActive)))
+            if targets.isEmpty { HelpText(trf("No sounds yet. Add one so {name} can play.", ("name", profile.nickname))) }
+            // Sounds marked as achieved are listed in their own section below (Update Brief 4, 2.10).
+            ForEach(targets.filter { $0.status != .achieved }) { t in targetRow(t, activeCount: active.count) }
             HStack {
-                Button("＋ Add a sound") { app.go(.targetEditor(profileId, nil)) }.buttonStyle(.borderedProminent).disabled(active.count >= Target.maxActive)
-                if !active.isEmpty && !others.isEmpty { Button("Copy sounds to…") { sheet = .copy }.buttonStyle(.bordered) }
+                Button(tr("Add a sound")) { app.go(.targetEditor(profileId, nil)) }.buttonStyle(.borderedProminent).disabled(active.count >= Target.maxActive)
+                if !active.isEmpty && !others.isEmpty { Button(tr("Copy sounds to…")) { sheet = .copy }.buttonStyle(.bordered) }
             }
-            Button("Own words and pictures") { app.go(.customWords(profileId)) }.buttonStyle(.bordered).padding(.top, 8)
+            Button(tr("Own words and pictures")) { app.go(.customWords(profileId)) }.buttonStyle(.bordered).padding(.top, 8)
+
+            AchievedSection(profile: profile, targets: targets) { message = $0 }
+
+            ListeningSettings(profile: profile)
+
+            SectionTitle("Setup code")
+            HelpText(trf("A therapist can set up {name}'s sounds and settings with a setup code: a QR code to scan or a code to type. Using a code replaces the current sounds. Past progress is always kept.", ("name", profile.nickname)))
+            Flow {
+                Button(tr("Scan or type a setup code")) { app.go(.setupCodeScan(profileId)) }.buttonStyle(.borderedProminent)
+                Button(tr("Make a code from these sounds")) { app.resetSetupDraft(from: profile); app.go(.setupCodeCreate) }.buttonStyle(.bordered).disabled(active.isEmpty)
+            }
+
+            ThemePicker(profile: profile)
 
             settingsSection(profile)
 
@@ -189,7 +248,7 @@ struct ProfileDetailScreen: View {
 
             SectionTitle("History and profile")
             HStack {
-                Button("Clear old history") { sheet = .clear }.buttonStyle(.bordered)
+                Button(tr("Clear old history")) { sheet = .clear }.buttonStyle(.bordered)
                 Button(profile.archivedAt == nil ? "Archive" : "Unarchive") {
                     var c = profile
                     let archiving = profile.archivedAt == nil
@@ -201,17 +260,17 @@ struct ProfileDetailScreen: View {
                 .buttonStyle(.bordered)
             }
             HelpText("Archived children are hidden from \"Who's playing?\" but keep their history.")
-            Button("Delete \(profile.nickname) and all their data", role: .destructive) { sheet = .delete }
+            Button(trf("Delete {name} and all their data", ("name", profile.nickname)), role: .destructive) { sheet = .delete }
                 .buttonStyle(.bordered).tint(Palette.notYet).padding(.top, 8)
         }
         .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-            Button("OK") { message = nil }
+            Button(tr("OK")) { message = nil }
         }
-        .confirmationDialog("Scored session: pick a game", isPresented: $scoredPicker, titleVisibility: .visible) {
+        .confirmationDialog(tr("Scored session: pick a game"), isPresented: $scoredPicker, titleVisibility: .visible) {
             ForEach(Games.ids.filter { ent.canPlay($0) }, id: \.self) { id in
-                Button("\(gameEmoji[id] ?? "") \(Games.name(id))") { app.go(.play(profileId, id, true)) }
+                Button(Games.name(id)) { app.go(.play(profileId, id, true)) }
             }
-            Button("Cancel", role: .cancel) {}
+            Button(tr("Cancel"), role: .cancel) {}
         }
         .sheet(item: $sheet) { which in
             Group {
@@ -267,13 +326,13 @@ struct ProfileDetailScreen: View {
         .padding(.top, 12)
         if editing {
             ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age)
-            Text("Notes for adults (optional)").font(.scaled(16, weight: .semibold))
+            Text(tr("Notes for adults (optional)")).font(.scaled(16, weight: .semibold))
             TextEditor(text: $notes)
                 .frame(minHeight: 100)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0xCBD2D9)))
                 .onChange(of: notes) { if $0.count > Profile.maxNotes { notes = String($0.prefix(Profile.maxNotes)) } }
-            HelpText("\(notes.count)/\(Profile.maxNotes). Never shown to the child.")
-            Button("Save") {
+            HelpText(trf("{count}/{maxNotes}. Never shown to the child.", ("count", notes.count), ("maxNotes", Profile.maxNotes)))
+            Button(tr("Save")) {
                 var c = profile
                 let g = group.trimmingCharacters(in: .whitespaces)
                 c.nickname = nickname; c.avatarId = avatar; c.group = g.isEmpty ? nil : g; c.ageBand = age; c.notes = notes
@@ -303,7 +362,7 @@ struct ProfileDetailScreen: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                Toggle("Active", isOn: Binding(get: { t.active }, set: { on in
+                Toggle(tr("Active"), isOn: Binding(get: { t.active }, set: { on in
                     if on && activeCount >= Target.maxActive {
                         message = "A child can have up to \(Target.maxActive) active sounds. Turn one off first."
                     } else {
@@ -320,19 +379,46 @@ struct ProfileDetailScreen: View {
         let s = profile.settings
         SectionTitle("Practice settings")
         StepperRow(label: "Words per game", value: s.trialsPerGame, range: 10...50, step: 5) { v in saveSettings(profile) { $0.trialsPerGame = v } }
-        StepperRow(label: "Say each word", value: s.repetitions, range: 1...5, step: 1, help: "How many times in a row the child says each word.") { v in
-            saveSettings(profile) { $0.repetitions = v }
+        Text(tr("Say each word")).font(.scaled(16)).padding(.top, 6)
+        HStack {
+            ForEach([1, 3, 5], id: \.self) { n in
+                Chip(n == 1 ? "Once" : "\(n) times", s.repetitions == n || (n == 3 && (s.repetitions == 2 || s.repetitions == 4))) { saveSettings(profile) { $0.repetitions = n } }
+            }
         }
-        StepperRow(label: "Daily goal", value: s.dailyGoal, range: 20...200, step: 10, help: "Words per day. When it's reached the app suggests a break.") { v in
+        HelpText("How many times the child says a word before their turn in the game.")
+        StepperRow(label: "Daily goal", value: s.dailyGoal, range: 20...200, step: 10, help: "Words per day. It fills the rainbow on the child's home screen.") { v in
             saveSettings(profile) { $0.dailyGoal = v }
         }
-        Text("Scoring buttons").font(.scaled(16)).padding(.top, 6)
+        Text(tr("Scoring buttons")).font(.scaled(16)).padding(.top, 6)
         HStack {
             Chip("Correct / With help / Not yet", s.scoringButtons == .three) { saveSettings(profile) { $0.scoringButtons = .three } }
             Chip("Correct / Not yet", s.scoringButtons == .two) { saveSettings(profile) { $0.scoringButtons = .two } }
         }
         SwitchRow(label: "Show the written word", isOn: s.writtenWord, help: "For children who are reading.") { v in saveSettings(profile) { $0.writtenWord = v } }
-        SwitchRow(label: "Calm mode", isOn: s.calmMode, help: "Less movement and quieter effects.") { v in saveSettings(profile) { $0.calmMode = v } }
+        SwitchRow(label: "Calm mode", isOn: s.calmMode,
+                  help: "Less movement, no confetti, quieter sound effects and softer colours. Pip's voice stays the same, buttons stay where they are, and nothing pops up by surprise: a new vehicle is shown at the end of a game.") { v in
+            saveSettings(profile) { $0.calmMode = v }
+        }
+        SwitchRow(label: "\"First, then\" board", isOn: s.firstThen,
+                  help: "Before each game, a board shows what comes first (the game) and then (the sticker or stars). Each part gets a tick when it is done.") { v in
+            saveSettings(profile) { $0.firstThen = v }
+        }
+        SwitchRow(label: "Move on when the child speaks", isOn: s.voiceTrigger && Mic.allowed,
+                  help: "The game moves on when it hears the child say something, so they don't need to press the button. It only listens for a voice. It does not check the word, and nothing is recorded or sent anywhere. Works best in a quiet room.") { v in
+            withMicrophone(v) { ok in saveSettings(profile) { $0.voiceTrigger = ok } }
+        }
+        SwitchRow(label: "Record and listen back", isOn: s.recordPlayback && Mic.allowed,
+                  help: "Adds a microphone button so the child can hear themselves, then the model again. The recording is deleted as soon as it has played.") { v in
+            withMicrophone(v) { ok in saveSettings(profile) { $0.recordPlayback = ok } }
+        }
+        // Child self-check (Update Brief 4, 2.3) works on the recording, so it is offered once Record and listen back is on.
+        if (s.recordPlayback && Mic.allowed) || s.childSelfCheck {
+            SwitchRow(label: "Child checks their own word", isOn: s.childSelfCheck,
+                      help: s.recordPlayback && Mic.allowed
+                        ? "After hearing their recording, Pip asks \"Did that sound right?\" and the child taps thumbs up or try again. They get a star either way. Then you score as usual. Progress shows how often the child agreed with you."
+                        : "Needs Record and listen back, above.") { v in saveSettings(profile) { $0.childSelfCheck = v } }
+        }
+        if micRefused { Text(tr("The microphone is switched off for this app. Turn it on in the Settings app, under Speech Practice.")).font(.scaled(15)).foregroundColor(Palette.help) }
         SliderRow(label: "Voice", value: s.voiceVolume) { v in saveSettings(profile) { $0.voiceVolume = v } }
         SliderRow(label: "Effects", value: s.effectsVolume) { v in saveSettings(profile) { $0.effectsVolume = v } }
         SliderRow(label: "Music", value: s.musicVolume) { v in saveSettings(profile) { $0.musicVolume = v } }
@@ -355,11 +441,11 @@ struct ClearHistoryView: View {
                     HStack {
                         ForEach([30, 90, 365], id: \.self) { d in Chip(d == 365 ? "1 year" : "\(d) days", days == d) { days = d } }
                     }
-                } header: { Text("Delete practice records older than") } footer: { Text("Rewards and sounds are kept.") }
-                Section { Button("Delete records", role: .destructive) { onConfirm(days) } }
+                } header: { Text(tr("Delete practice records older than")) } footer: { Text(tr("Rewards and sounds are kept.")) }
+                Section { Button(tr("Delete records"), role: .destructive) { onConfirm(days) } }
             }
-            .navigationTitle("Clear old history").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) } }
+            .navigationTitle(tr("Clear old history")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel"), action: onCancel) } }
         }
     }
 }
@@ -384,15 +470,15 @@ struct CopySoundsView: View {
                         ))
                     }
                 } header: {
-                    Text("Copy \(profile.nickname)'s active sounds (with their settings) to:")
+                    Text(trf("Copy {name}'s active sounds (with their settings) to:", ("name", profile.nickname)))
                 } footer: {
-                    Text("Sounds a child already has are skipped. A child can have up to \(Target.maxActive) active sounds.")
+                    Text(trf("Sounds a child already has are skipped. A child can have up to {maxActive} active sounds.", ("maxActive", Target.maxActive)))
                 }
             }
-            .navigationTitle("Copy sounds").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr("Copy sounds")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
-                ToolbarItem(placement: .confirmationAction) { Button("Copy", action: copy).disabled(chosen.isEmpty) }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel"), action: onCancel) }
+                ToolbarItem(placement: .confirmationAction) { Button(tr("Copy"), action: copy).disabled(chosen.isEmpty) }
             }
         }
     }
@@ -446,9 +532,12 @@ struct TargetEditorForm: View {
     @State private var stem: String?
     @State private var excluded: Set<String>
     @State private var weight: Int
+    @State private var listenFirst: Bool
     @State private var hidden: Set<String>
+    @State private var lengths: Set<Int>
     @State private var showExcluded: Bool
     @State private var confirmReplace = false
+    @State private var confirmAchieved = false
 
     init(profile: Profile, all: [Target], existing: Target?) {
         self.profile = profile
@@ -461,7 +550,10 @@ struct TargetEditorForm: View {
         _stem = State(initialValue: existing?.carrierStemId)
         _excluded = State(initialValue: existing?.excludedSounds ?? [])
         _weight = State(initialValue: existing?.weight ?? 1)
+        _listenFirst = State(initialValue: existing?.listenFirst ?? false)
         _hidden = State(initialValue: existing?.hiddenItemIds ?? [])
+        // Start from what was saved, or from the ticks for the child's age (4–5: one and two syllables).
+        _lengths = State(initialValue: existing.flatMap { $0.syllables.isEmpty ? nil : $0.syllables } ?? (profile.ageBand == .young ? [1, 2] : [1, 2, 3, 4]))
         _showExcluded = State(initialValue: !(existing?.excludedSounds.isEmpty ?? true))
     }
 
@@ -469,7 +561,8 @@ struct TargetEditorForm: View {
 
     private var validPositions: [Position] {
         guard let def else { return [] }
-        if def.isCluster { return [.initial] }
+        // A sound with one place only (clusters, "ng", some vowels) always uses that place.
+        if def.positionList.count == 1 { return def.positionList }
         return def.positionList.filter { positions.contains($0) }
     }
 
@@ -477,7 +570,7 @@ struct TargetEditorForm: View {
         validPositions.map { p in
             var t = existing ?? Target(id: "preview", profileId: profile.id, soundId: sound ?? "", position: p, level: level, promptMode: mode, startedAt: 0)
             t.soundId = sound ?? ""; t.position = p; t.level = level; t.promptMode = mode
-            t.carrierStemId = stem; t.excludedSounds = excluded; t.hiddenItemIds = hidden
+            t.carrierStemId = stem; t.excludedSounds = excluded; t.hiddenItemIds = hidden; t.syllables = lengths
             return t
         }
     }
@@ -491,12 +584,13 @@ struct TargetEditorForm: View {
         if let e = existing {
             guard let p = validPositions.first, let s = sound else { return }
             var base = identityChanged ? app.repo.replaceTarget(e, sound: s, position: p, level: level) : e
-            base.promptMode = mode; base.carrierStemId = stem; base.excludedSounds = excluded; base.weight = weight; base.hiddenItemIds = hidden
+            base.promptMode = mode; base.carrierStemId = stem; base.excludedSounds = excluded; base.weight = weight; base.hiddenItemIds = hidden; base.syllables = lengths
+            base.listenFirst = listenFirst
             app.repo.saveTarget(base)
         } else {
             for t in previews {
                 var c = t
-                c.id = app.repo.newId(); c.weight = weight; c.startedAt = Dates.nowMs()
+                c.id = app.repo.newId(); c.weight = weight; c.listenFirst = listenFirst; c.startedAt = Dates.nowMs()
                 app.repo.saveTarget(c)
             }
         }
@@ -514,17 +608,15 @@ struct TargetEditorForm: View {
             SoundGrid(selected: Set([sound].compactMap { $0 }), targetableOnly: true) { id in
                 sound = id
                 guard let d = app.pack.soundById[id] else { return }
-                if d.isCluster && level == .isolation { level = .words }
-                if !d.isCluster {
-                    let kept = positions.filter { d.positionList.contains($0) }
-                    positions = kept.isEmpty ? Set(d.positionList.prefix(1)) : kept
-                }
+                if d.card == nil && level == .isolation { level = .words }
+                let kept = positions.filter { d.positionList.contains($0) }
+                positions = kept.isEmpty ? Set(d.positionList.prefix(1)) : kept
             }
             if let d = def { soundOptions(d) }
 
             Spacer(minLength: 16)
-            if !duplicates.isEmpty { Text("\(profile.nickname) already has this sound in that position.").foregroundColor(Palette.help) }
-            if tooMany { Text("A child can have up to \(Target.maxActive) active sounds. Turn one off first.").foregroundColor(Palette.help) }
+            if !duplicates.isEmpty { Text(trf("{name} already has this sound in that position.", ("name", profile.nickname))).foregroundColor(Palette.help) }
+            if tooMany { Text(trf("A child can have up to {maxActive} active sounds. Turn one off first.", ("maxActive", Target.maxActive))).foregroundColor(Palette.help) }
             if identityChanged {
                 HelpText("Changing the sound, position or level starts a new target so progress stays accurate. The old one is kept in history.")
             }
@@ -534,23 +626,55 @@ struct TargetEditorForm: View {
             .buttonStyle(.borderedProminent)
             .disabled(def == nil || validPositions.isEmpty || !duplicates.isEmpty || tooMany)
             if let e = existing {
-                Button("Stop practising this sound") {
+                Button(tr("Stop practising this sound")) {
                     if e.active { app.repo.setTargetActive(e, false); app.changed() }
                     app.back()
                 }
                 .buttonStyle(.bordered).padding(.top, 8)
+                // Update Brief 4, 2.10: the sound moves to the Achieved list, keeps all its practice, and gets a certificate.
+                if e.status == .active {
+                    Button(tr("Mark this sound as achieved")) { confirmAchieved = true }.buttonStyle(.bordered).padding(.top, 8)
+                }
             }
         }
-        .alert("Start a new target?", isPresented: $confirmReplace) {
-            Button("Start new target") { save() }
-            Button("Cancel", role: .cancel) {}
+        .alert(tr("Mark as achieved?"), isPresented: $confirmAchieved) {
+            Button(tr("Mark as achieved")) {
+                if let e = existing { app.replace(.certificate(profile.id, app.markAchieved(profile.id, e))) }
+            }
+            Button(tr("Cancel"), role: .cancel) {}
         } message: {
-            Text("The old target ends today and keeps its history. Progress for the new one starts from zero.")
+            Text("\(existing.map { ReportHtml.targetLabel(app.pack, $0) } ?? "This sound") moves to the Achieved list on \(profile.nickname)'s page and stops coming up in games. All its practice stays in Progress, and you can practise it again at any time. Next, you can print or share a certificate.")
+        }
+        .alert(tr("Start a new target?"), isPresented: $confirmReplace) {
+            Button(tr("Start new target")) { save() }
+            Button(tr("Cancel"), role: .cancel) {}
+        } message: {
+            Text(tr("The old target ends today and keeps its history. Progress for the new one starts from zero."))
         }
     }
 
+    private func lengthLabel(_ n: Int) -> String {
+        switch n {
+        case 1: return "1 syllable"
+        case 4: return "4+ syllables"
+        default: return "\(n) syllables"
+        }
+    }
+
+    private func mixedHelp(_ stems: [CarrierStem]) -> String {
+        let list = stems.map { "\"" + $0.text.replacingOccurrences(of: "___", with: "…") + "\"" }.joined(separator: ", ")
+        return "Mixed changes the phrase every time and never uses one twice in a row: \(list). Phrases with the target sound, its partner sound (like k and g) or a left-out sound are not used."
+    }
+
+    private func twoWordHelp(_ mods: [PhraseModifier]) -> String {
+        let before = mods.first { !$0.after }?.text ?? "big"
+        let after = mods.first { $0.after }?.text ?? "jumping"
+        let list = mods.map(\.text).joined(separator: ", ")
+        return "A describing word before (\"\(before) …\") or an action word after (\"… \(after)\"), changing every time. The picture acts the phrase out. Words used: \(list)."
+    }
+
     @ViewBuilder private func soundOptions(_ def: SoundDef) -> some View {
-        if !def.isCluster {
+        if def.positionList.count > 1 {
             SectionTitle("Word position")
             HelpText(S.positionHelp + (existing == nil ? " Pick more than one to add a sound for each." : ""))
             HStack {
@@ -561,20 +685,45 @@ struct TargetEditorForm: View {
                 }
             }
         }
-        LevelPicker(level: $level, cluster: def.isCluster)
+        LevelPicker(level: $level, noIsolation: def.card == nil)
         PromptModePicker(mode: $mode)
 
+        if level != .isolation, let first = previews.first {
+            let counts = app.engine.syllableCounts(first)
+            SectionTitle("Word length")
+            HStack {
+                ForEach(PracticeEngine.syllableBuckets, id: \.self) { n in
+                    let have = counts[n] ?? 0
+                    Chip(lengthLabel(n), lengths.contains(n) && have > 0) {
+                        if lengths.contains(n) { if lengths.count > 1 { lengths.remove(n) } } else { lengths.insert(n) }
+                    }
+                    .disabled(have == 0).opacity(have == 0 ? 0.4 : 1)
+                }
+            }
+            let total = previews.reduce(0) { $0 + app.engine.poolSize($1, ageBand: profile.ageBand, custom: app.repo.customItems(profile.id)) }
+            Text(total == 1 ? "1 word matches" : "\(total) words match").font(.scaled(16, weight: .bold)).foregroundColor(total < 5 ? Palette.help : Palette.primary)
+            HelpText("Tick the word lengths to practise. Greyed-out lengths have no words for this sound and position.")
+        }
+
         if level == .carrier, let first = previews.first {
-            let auto = app.engine.defaultCarrierStem(first)
+            let suitable = app.engine.carrierStems(first)
             SectionTitle("Carrier phrase")
             Flow {
-                Chip("Automatic: \"" + auto.text.replacingOccurrences(of: "___", with: "…") + "\"", stem == nil) { stem = nil }
+                Chip("Mixed", stem == nil) { stem = nil }
                 ForEach(app.pack.carrierStems) { c in Chip("\"" + c.text.replacingOccurrences(of: "___", with: "…") + "\"", stem == c.id) { stem = c.id } }
             }
-            HelpText("Automatic picks a phrase without the target sound, so the child can focus on the word.")
+            HelpText(stem == nil ? mixedHelp(suitable) : "The same phrase every time.")
+        }
+        if level == .twoWord, let first = previews.first {
+            let mods = app.engine.modifiers(first)
+            SectionTitle("Two-word phrases")
+            HelpText(twoWordHelp(mods))
         }
 
         SwitchRow(label: "Practise this sound more often", isOn: weight > 1, help: "Comes up about twice as often as the others.") { weight = $0 ? 2 : 1 }
+        // Update Brief 4, 2.8: off by default.
+        SwitchRow(label: "Listen first", isOn: listenFirst,
+                  help: "Before each game, the bird says 10 to 15 words with this sound while their pictures float past. The child just listens: about 30 seconds, with a Skip button for you.") { listenFirst = $0 }
         SwitchRow(label: "Leave out words with other sounds", isOn: showExcluded,
                   help: "For example, leave out words with \"r\" if the child can't say it yet.") { on in
             showExcluded = on
@@ -595,17 +744,17 @@ struct TargetEditorForm: View {
         let usable = app.engine.poolSize(t, ageBand: profile.ageBand, custom: custom)
         SectionTitle("Words: \(ReportHtml.targetLabel(app.pack, t)) (\(usable))")
         if level == .isolation {
-            HelpText("Uses the sound card: \(def.card?.emoji ?? "") \(def.card?.name ?? def.label).")
+            HelpText("Uses the sound card: \(def.card?.name ?? def.label).")
         } else {
             if usable < 5 {
-                Text("Only \(usable) words fit these choices. Try a different level, fewer left-out sounds, or add your own words.")
+                Text(trf("Only {usable} words fit these choices. Try a different level, fewer left-out sounds, or add your own words.", ("usable", usable)))
                     .font(.scaled(15)).foregroundColor(Palette.help)
             }
             HelpText("Tap a word to hide it (for example, if the child doesn't know it). Tap again to bring it back.")
             Flow(spacing: 6) {
                 ForEach(items) { item in
                     let isHidden = hidden.contains(item.id)
-                    Chip(item.image + " " + item.text + (isHidden ? " (hidden)" : ""), !isHidden) {
+                    Chip(item.text + (isHidden ? " (hidden)" : ""), !isHidden) {
                         if isHidden { hidden.remove(item.id) } else { hidden.insert(item.id) }
                     }
                 }
@@ -635,13 +784,13 @@ struct BulkAddScreen: View {
     var body: some View {
         AdultScaffold(title: "Add several children", onBack: { app.back() }) {
             HelpText("One first name or nickname per line. Each child gets a different picture, which you can change later.")
-            Text("Names").font(.scaled(16, weight: .semibold))
+            Text(tr("Names")).font(.scaled(16, weight: .semibold))
             TextEditor(text: $text).frame(minHeight: 180).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0xCBD2D9)))
-            TextField("Group (optional)", text: $group).textFieldStyle(.roundedBorder).padding(.top, 8)
+            TextField(tr("Group (optional)"), text: $group).textFieldStyle(.roundedBorder).padding(.top, 8)
                 .onChange(of: group) { if $0.count > 30 { group = String($0.prefix(30)) } }
             SectionTitle("Age")
             HStack { ForEach([AgeBand.young, AgeBand.older, nil], id: \.self) { a in Chip(ageLabel(a), age == a) { age = a } } }
-            Button("Add \(names.count) children") {
+            Button(trf("Add {count} children", ("count", names.count))) {
                 var used = Set(app.repo.profiles(includeArchived: true).map(\.avatarId))
                 let g = group.trimmingCharacters(in: .whitespaces)
                 for n in names {
@@ -679,11 +828,11 @@ struct GroupOverviewScreen: View {
                 Chip("No group", group == nil) { picked = true; chosen = nil }
             }
             .padding(.top, 8)
-            HelpText("This week is from Monday \(weekStart). Accuracy uses scored trials in the last 30 days.")
+            HelpText(trf("This week is from Monday {weekStart}. Accuracy uses scored trials in the last 30 days.", ("weekStart", weekStart)))
             HStack {
-                Text("Child").bold().frame(maxWidth: .infinity, alignment: .leading).layoutPriority(2)
-                Text("Words this week").bold().frame(width: 90, alignment: .leading)
-                Text("Days this week").bold().frame(width: 80, alignment: .leading)
+                Text(tr("Child")).bold().frame(maxWidth: .infinity, alignment: .leading).layoutPriority(2)
+                Text(tr("Words this week")).bold().frame(width: 90, alignment: .leading)
+                Text(tr("Days this week")).bold().frame(width: 80, alignment: .leading)
                 Text(verbatim: "% Correct").bold().frame(width: 80, alignment: .leading)
             }
             .font(.scaled(14))
@@ -695,7 +844,7 @@ struct GroupOverviewScreen: View {
 
     private func row(_ p: Profile, today: String, weekStart: String) -> some View {
         let trials = app.repo.trials(p.id)
-        let week = trials.filter { $0.localDay >= weekStart }
+        let week = (trials + app.repo.awayTrials(p.id)).filter { $0.localDay >= weekStart }
         let since = Dates.addDays(today, -29)
         let recent = trials.filter { $0.localDay >= since && $0.result.isScored }
         let targets = app.repo.targets(p.id).filter(\.active)
@@ -706,7 +855,7 @@ struct GroupOverviewScreen: View {
                     AvatarBubble(avatar: app.avatar(p.avatarId), size: 36)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(p.nickname).font(.scaled(16, weight: .semibold)).foregroundColor(Palette.ink)
-                        if review { MetaText("⭐ Ready for review") }
+                        if review { MetaText("Ready for review") }
                         if targets.isEmpty { MetaText("No sounds chosen") }
                     }
                 }
@@ -723,14 +872,32 @@ struct GroupOverviewScreen: View {
 // MARK: - Device settings (SET-08..12, ADL-05)
 
 private enum SettingsSheet: String, Identifiable {
-    case pin, delete
+    case pin, delete, plans
     var id: String { rawValue }
 }
 
 struct DeviceSettingsScreen: View {
     @EnvironmentObject var app: AppState
+    @EnvironmentObject var store: Store
     @State private var sheet: SettingsSheet?
     @State private var recovery: String?
+    @State private var reminderRefused = false
+
+    private func saveReminder(_ minutes: Int?, _ days: Set<Int>) {
+        Reminder.save(app.repo, minutes: minutes, days: days)
+        app.changed()
+        Reminder.reschedule(app)
+    }
+
+    private func saveLanguage(_ key: String, _ value: String?) {
+        app.repo.setSetting(key, value)
+        app.changed()
+        app.applyAdultLanguage()
+    }
+
+    private func reminderDate(_ minutes: Int) -> Date {
+        Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date()) ?? Date()
+    }
 
     var body: some View {
         let _ = app.version
@@ -738,12 +905,93 @@ struct DeviceSettingsScreen: View {
         let ent = app.entitlements()
 
         AdultScaffold(title: "Settings", onBack: { app.back() }) {
+            // Update Brief 4, 3.4: the grown-ups' screens in another language. Languages still waiting for a native
+            // speaker's check are offered only when the switch below is on.
+            if !app.pack.adultLanguages.isEmpty {
+                let drafts = app.repo.setting(AdultText.draftsSetting) == "on"
+                SectionTitle("Language for grown-ups' screens")
+                HelpText("Settings, coaching cards, the weekly summary, progress and away-from-the-screen ideas. Children's words, phrases and the bird's voice stay in English, and so do the reports you share.")
+                Flow {
+                    ForEach(AdultText.offered(app.pack.adultLanguages, drafts: drafts), id: \.code) { l in
+                        Chip(AdultText.label(l), app.adultLanguage == l.code) { saveLanguage(AdultText.setting, l.code) }
+                    }
+                }
+                SwitchRow(label: "Show languages that still need checking", isOn: drafts,
+                          help: "These are first drafts made by computer. A native speaker has not checked them yet, so some wording may be wrong. Anything not yet translated shows in English.") { on in saveLanguage(AdultText.draftsSetting, on ? "on" : nil) }
+            }
+
             SectionTitle("Scoring buttons")
             HelpText("Which side of the screen the adult's scoring buttons sit, so they're easy to reach.")
             HStack {
-                Chip("Left", app.barOnLeft) { app.barOnLeft = true }
-                Chip("Right", !app.barOnLeft) { app.barOnLeft = false }
+                Chip("Left or top", app.barOnLeft) { app.barOnLeft = true }
+                Chip("Right or bottom", !app.barOnLeft) { app.barOnLeft = false }
             }
+
+            SectionTitle("Daily practice reminder")
+            let rs = app.repo.adultSettings()
+            SwitchRow(label: "Remind me to practise", isOn: rs.reminderMinutes != nil,
+                      help: "A friendly reminder for you, never for the child, at the time and on the days you choose. It is made on this device and is skipped on days when the practice has already happened.") { on in
+                if on {
+                    // Permission is asked for only now, when the reminder is switched on.
+                    Reminder.ask { ok in
+                        reminderRefused = !ok
+                        if ok { saveReminder(rs.reminderMinutes ?? Reminders.defaultMinutes, rs.reminderDays) }
+                    }
+                } else {
+                    reminderRefused = false
+                    saveReminder(nil, rs.reminderDays)
+                }
+            }
+            if let minutes = rs.reminderMinutes {
+                DatePicker(tr("Time"), selection: Binding(get: { reminderDate(minutes) }, set: { d in
+                    let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+                    saveReminder((c.hour ?? 0) * 60 + (c.minute ?? 0), rs.reminderDays)
+                }), displayedComponents: .hourAndMinute)
+                .font(.scaled(16)).frame(minHeight: 44)
+                Text(tr("Days")).font(.scaled(16)).padding(.top, 4)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        ForEach(0..<7, id: \.self) { d in
+                            Chip(Reminders.dayShort[d], rs.reminderDays.contains(d)) {
+                                var next = rs.reminderDays
+                                if next.contains(d) { next.remove(d) } else { next.insert(d) }
+                                if !next.isEmpty { saveReminder(minutes, next) }
+                            }
+                        }
+                    }
+                }
+                HStack {
+                    Chip("Every day", rs.reminderDays == AdultSettings.allDays) { saveReminder(minutes, AdultSettings.allDays) }
+                    Chip("Weekdays", rs.reminderDays == Reminders.weekdays) { saveReminder(minutes, Reminders.weekdays) }
+                }
+                let named = Reminders.named(app.repo.profiles(), lockedProfileId: app.lockedProfileId)
+                MetaText("\(Reminders.summary(rs)): \"\(Reminders.message(named.map(\.nickname)))\"")
+            }
+            if reminderRefused { HelpText("Notifications are switched off for this app. Allow them in the device's Settings, then switch the reminder on again.") }
+
+            SectionTitle("Weekly summary")
+            HelpText("A short, friendly summary of each child's week appears on the grown-ups' home screen on this day. It is also on each child's Progress page at any time.")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    let summaryDay = app.repo.adultSettings().weeklySummaryDay
+                    ForEach(0..<7, id: \.self) { d in
+                        Chip(String(WeeklySummary.dayNames[d].prefix(3)), summaryDay == d) {
+                            app.repo.setSetting(AdultSettings.summaryDayKey, String(d))
+                            app.changed()
+                        }
+                    }
+                }
+            }
+
+            // Update Brief 4, 2.4: on by default. Only the season's touches go; the weekly visitor stays.
+            SectionTitle("The children's map")
+            SwitchRow(label: "Seasonal decorations", isOn: app.repo.adultSettings().seasonalDecorations,
+                      help: "Snow in winter, flowers in spring, sunshine in summer, autumn leaves and Christmas in December, by this device's date.") { on in
+                app.repo.setSetting(AdultSettings.seasonalKey, on ? nil : "off")
+                app.changed()
+            }
+
+            NextStepSettings()
 
             SectionTitle("Switching player")
             HStack {
@@ -754,33 +1002,64 @@ struct DeviceSettingsScreen: View {
 
             SectionTitle("Adult PIN")
             if app.hasPin {
-                Text("A PIN is set.").font(.scaled(16))
+                Text(tr("A PIN is set.")).font(.scaled(16))
                 HStack {
-                    Button("Change PIN") { sheet = .pin }.buttonStyle(.bordered)
-                    Button("Remove PIN") { app.clearPin() }.buttonStyle(.bordered)
+                    Button(tr("Change PIN")) { sheet = .pin }.buttonStyle(.bordered)
+                    Button(tr("Remove PIN")) { app.clearPin() }.buttonStyle(.bordered)
                 }
             } else {
                 HelpText("Optional. Adds a 4-digit PIN after the grown-up question.")
-                Button("Set a PIN") { sheet = .pin }.buttonStyle(.borderedProminent)
+                Button(tr("Set a PIN")) { sheet = .pin }.buttonStyle(.borderedProminent)
+            }
+
+            SectionTitle("Help for adults")
+            HelpText("Short cards for each sound: how it's made, cues to try, and when to press With help. In a game, tap Help on the grown-up's buttons.")
+            Button(tr("Coaching cards")) { app.go(.coachingCards) }.buttonStyle(.bordered)
+
+            SectionTitle("For therapists and teachers")
+            HelpText("Make a setup code that sets up a child's sounds on a family's device, or look at a progress summary a family sent you.")
+            HStack {
+                Button(tr("Create setup code")) { app.go(.setupCodeCreate) }.buttonStyle(.borderedProminent)
+                Button(tr("Scan or type a summary")) { app.go(.setupCodeScan(nil)) }.buttonStyle(.bordered)
+            }
+
+            // Update Brief 4, 3.3
+            SectionTitle("Move children to another device")
+            HelpText("Export a child (or a whole group) to a file locked with a password, then import it on the other phone or tablet, iPhone or Android.")
+            Flow {
+                Button(tr("Export profile")) { app.go(.profileExport(nil)) }.buttonStyle(.bordered)
+                Button(tr("Import profile")) { app.go(.profileImport) }.buttonStyle(.bordered)
             }
 
             SectionTitle("Backups")
             SwitchRow(label: "Include in device backups", isOn: backupsOn,
                       help: "When on, the app's data is included in your own iCloud or computer backup if you use one. Nothing is sent to us.") { app.setBackups($0) }
 
+            UsageSection()
+
             SectionTitle("Purchases")
-            Text(ent.isFull ? "Full version" : "Free version").font(.scaled(16))
-            HelpText("Purchasing and restoring purchases will appear here in a later version.")
+            if ent.selling {
+                Text(trf("{name} plan", ("name", Plans.name(ent.plan)))).font(.scaled(16))
+                HStack {
+                    Button(ent.isFull ? "See plans" : "See plans and start a free week") { sheet = .plans }.buttonStyle(.borderedProminent)
+                    if ent.isFull, let manage = URL(string: "https://apps.apple.com/account/subscriptions") {
+                        Link(tr("Manage or cancel"), destination: manage).buttonStyle(.bordered)
+                    }
+                }
+            } else {
+                Text(tr("Everything is unlocked in this test version.")).font(.scaled(16))
+                Button(tr("See the plans that will be on sale")) { sheet = .plans }.buttonStyle(.bordered)
+            }
 
             if !app.pack.release {
                 SectionTitle("Testing")
                 HelpText("Development builds only. Adds a child called Demo with about four weeks of made-up practice, so you can try progress, the review note and exports straight away. Delete it like any other child.")
-                Button("Add a demo child") { let p = app.addDemoChild(); app.go(.progress(p.id)) }.buttonStyle(.bordered)
+                Button(tr("Add a demo child")) { let p = app.addDemoChild(); app.go(.progress(p.id)) }.buttonStyle(.bordered)
             }
 
             SectionTitle("Delete all data")
             HelpText("Removes every child, all history and all settings from this device.")
-            Button("Delete all data", role: .destructive) { sheet = .delete }.buttonStyle(.bordered).tint(Palette.notYet)
+            Button(tr("Delete all data"), role: .destructive) { sheet = .delete }.buttonStyle(.bordered).tint(Palette.notYet)
         }
         .sheet(item: $sheet) { which in
             switch which {
@@ -789,6 +1068,8 @@ struct DeviceSettingsScreen: View {
                     sheet = nil
                     recovery = app.setPin(pin)
                 }
+            case .plans:
+                PlansView(onClose: { sheet = nil }).environmentObject(app).environmentObject(store)
             case .delete:
                 ConfirmTypedView(
                     title: "Delete all data?",
@@ -803,8 +1084,9 @@ struct DeviceSettingsScreen: View {
                 }
             }
         }
-        .alert("Recovery code", isPresented: Binding(get: { recovery != nil }, set: { _ in })) {
-            Button("I've written it down") { recovery = nil }
+        .onAppear { if app.showPlansOnOpen { app.showPlansOnOpen = false; sheet = .plans } }
+        .alert(tr("Recovery code"), isPresented: Binding(get: { recovery != nil }, set: { _ in })) {
+            Button(tr("I've written it down")) { recovery = nil }
         } message: {
             Text("Write this down. It's shown only once and lets you reset the PIN if you forget it.\n\n\(recovery ?? "")")
         }
@@ -823,18 +1105,18 @@ struct NewPinView: View {
         NavigationStack {
             Form {
                 Section {
-                    SecureField("4 digits", text: $pin).keyboardType(.numberPad)
+                    SecureField(tr("4 digits"), text: $pin).keyboardType(.numberPad)
                         .onChange(of: pin) { let d = digits($0); if d != $0 { pin = d } }
-                    SecureField("Type it again", text: $pin2).keyboardType(.numberPad)
+                    SecureField(tr("Type it again"), text: $pin2).keyboardType(.numberPad)
                         .onChange(of: pin2) { let d = digits($0); if d != $0 { pin2 = d } }
                 } footer: {
-                    if pin2.count == 4 && pin != pin2 { Text("The two PINs don't match.") }
+                    if pin2.count == 4 && pin != pin2 { Text(tr("The two PINs don't match.")) }
                 }
             }
-            .navigationTitle("New PIN").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr("New PIN")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
-                ToolbarItem(placement: .confirmationAction) { Button("Set PIN") { onSet(pin) }.disabled(pin.count != 4 || pin != pin2) }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel"), action: onCancel) }
+                ToolbarItem(placement: .confirmationAction) { Button(tr("Set PIN")) { onSet(pin) }.disabled(pin.count != 4 || pin != pin2) }
             }
         }
     }
@@ -856,10 +1138,10 @@ struct AboutScreen: View {
             Text("App \(app.appVersion) · Word list \(app.pack.version)\(app.pack.release ? "" : " (draft)")").font(.scaled(16))
             if !app.pack.release { Text(S.draftContent).font(.scaled(14)).foregroundColor(Palette.help) }
             SectionTitle("Licences")
-            Text("Built with Apple's SwiftUI and SQLite (public domain). Pictures use your device's emoji font. Spoken words use your device's text-to-speech voice.")
+            Text(tr("Built with Apple's SwiftUI and SQLite (public domain). Fonts: Nunito and Andika (SIL Open Font License). Pictures and recorded voice were made for this app; words without a recording use your device's voice."))
                 .font(.scaled(14))
             SectionTitle("Help and contact")
-            Text("Support contact: to be added before release.").font(.scaled(14)).foregroundColor(Palette.muted)
+            Text(tr("Support contact: to be added before release.")).font(.scaled(14)).foregroundColor(Palette.muted)
         }
     }
 }
@@ -888,7 +1170,7 @@ struct CustomWordsScreen: View {
         let items = app.repo.customItems(profileId)
         let def = sound.flatMap { app.pack.soundById[$0] }
         AdultScaffold(title: "Own words", onBack: { app.back() }) {
-            HelpText("Add words that matter to \(profile.nickname), like a pet's name. Own words stay on this device and are never included in reports or exports.")
+            HelpText(trf("Add words that matter to {name}, like a pet's name. Own words stay on this device and are never included in reports or exports.", ("name", profile.nickname)))
             ForEach(items) { c in
                 CardBox {
                     HStack {
@@ -900,29 +1182,29 @@ struct CustomWordsScreen: View {
                         }
                         .padding(.leading, 10)
                         Spacer()
-                        Button("Remove") { app.repo.deleteCustomItem(c.id); app.changed() }
+                        Button(tr("Remove")) { app.repo.deleteCustomItem(c.id); app.changed() }
                     }
                 }
             }
             SectionTitle("Add a word")
-            TextField("Word", text: $text).textFieldStyle(.roundedBorder)
+            TextField(tr("Word"), text: $text).textFieldStyle(.roundedBorder)
                 .onChange(of: text) { if $0.count > 30 { text = String($0.prefix(30)) } }
-            TextField("Picture (an emoji, optional)", text: $emoji).textFieldStyle(.roundedBorder).padding(.top, 6)
+            TextField(tr("Picture (an emoji, optional)"), text: $emoji).textFieldStyle(.roundedBorder).padding(.top, 6)
                 .onChange(of: emoji) { if $0.count > 8 { emoji = String($0.prefix(8)) } }
             SectionTitle("Which sound does it practise?")
             SoundGrid(selected: Set([sound].compactMap { $0 }), targetableOnly: true) { id in
                 sound = id
                 position = app.pack.soundById[id]?.positionList.first ?? .initial
             }
-            if let def, !def.isCluster {
+            if let def, def.positionList.count > 1 {
                 HStack { ForEach(def.positionList, id: \.self) { p in Chip(positionShort(p), p == position) { position = p } } }.padding(.top, 6)
             }
             SwitchRow(label: "Use for all children on this device", isOn: everyone) { everyone = $0 }
-            Button("Add word") {
+            Button(tr("Add word")) {
                 guard let def else { return }
                 let e = emoji.trimmingCharacters(in: .whitespaces)
                 app.repo.saveCustomItem(CustomItem(id: app.repo.newId(), profileId: everyone ? nil : profileId, text: text.trimmingCharacters(in: .whitespaces),
-                                                   soundId: def.id, position: def.isCluster ? .initial : position, image: e.isEmpty ? "⭐" : e))
+                                                   soundId: def.id, position: def.positionList.count == 1 ? def.positionList[0] : position, image: e.isEmpty ? "⭐" : e))
                 text = ""
                 emoji = ""
                 app.changed()
@@ -931,5 +1213,191 @@ struct CustomWordsScreen: View {
             .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty || def == nil)
             HelpText("Own words show up when the child practises that sound at word level or above.")
         }
+    }
+}
+
+// MARK: - Plans and purchases (LIC-01..03). Always behind the grown-ups' gate, never shown to a child.
+
+struct PlansView: View {
+    @EnvironmentObject var app: AppState
+    @EnvironmentObject var store: Store
+    let onClose: () -> Void
+
+    var body: some View {
+        let _ = app.version
+        let ent = app.entitlements()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text(tr("Choose a plan")).font(.scaled(26, weight: .bold)).foregroundColor(Theme.ink)
+                    Spacer()
+                    Button(tr("Close"), action: onClose).buttonStyle(.bordered)
+                }
+                Text(trf("Try everything free for {trialDays} days. Cancel any time in that week and you pay nothing.", ("trialDays", Plans.trialDays)))
+                    .font(.scaled(16)).foregroundColor(Theme.inkSoft)
+                if !ent.selling { HelpText("This is a test version, so everything is already unlocked and buying is switched off.") }
+
+                planCard(.family, title: "Family", owned: ent.selling && ent.plan == .family, canBuy: ent.selling && ent.plan == .free, points: [
+                    "Every sound and all six games",
+                    "Up to \(Plans.familyMaxProfiles) children, each with their own progress",
+                    "Playing together, sticker book and rewards",
+                    "Progress charts and a note to share with your therapist",
+                ])
+                planCard(.therapist, title: "Therapist", owned: ent.selling && ent.plan == .therapist, canBuy: ent.selling && ent.plan != .therapist, points: [
+                    "Everything in Family",
+                    "As many children as you need, in groups",
+                    "Add several children at once",
+                    "Scored sessions, reports and exports for your records",
+                ])
+                planCard(.free, title: "Free", owned: ent.selling && ent.plan == .free, canBuy: false, points: [
+                    "One child", "Two games: Ladder Climb and Balloon Pop", "Two sounds: k and s",
+                ])
+
+                HStack {
+                    Button(tr("Restore purchases")) { Task { await store.restore() } }.buttonStyle(.bordered).disabled(store.busy)
+                    if store.busy { ProgressView() }
+                }
+                HelpText("Plans renew each year until cancelled. After the free week the yearly price is charged to your Apple account. Cancel at least a day before it renews, in your Apple account's Subscriptions page. Buying is for grown-ups only and nothing is ever sold inside the children's games.")
+                HStack(spacing: 18) {
+                    if let u = URL(string: S.privacyUrl) { Link(tr("Privacy policy"), destination: u) }
+                    if let u = URL(string: S.termsUrl) { Link(tr("Terms of use"), destination: u) }
+                }
+                .font(.scaled(15))
+            }
+            .padding(22)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Theme.paper.ignoresSafeArea())
+        .task { await store.load() }
+        .alert(tr("Purchases"), isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
+            Button(tr("OK")) { store.message = nil }
+        } message: { Text(store.message ?? "") }
+    }
+
+    private func planCard(_ plan: Plan, title: String, owned: Bool, canBuy: Bool, points: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.scaled(21, weight: .bold)).foregroundColor(Theme.ink)
+                Spacer()
+                Text(plan == .free ? "No charge" : store.price(plan)).font(.scaled(17, weight: .semibold)).foregroundColor(Theme.brandDark)
+            }
+            ForEach(points, id: \.self) { p in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill").foregroundColor(Theme.brand)
+                    Text(p).font(.scaled(16)).foregroundColor(Theme.ink)
+                }
+            }
+            if owned {
+                Text(tr("This is your plan")).font(.scaled(15, weight: .semibold)).foregroundColor(Theme.brandDark).padding(.top, 2)
+            } else if plan != .free {
+                Button(trf("Start {trialDays} days free", ("trialDays", Plans.trialDays))) { Task { await store.buy(plan) } }
+                    .buttonStyle(.borderedProminent).disabled(!canBuy || store.busy).padding(.top, 2)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color.white))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(owned ? Theme.brand : Theme.line, lineWidth: owned ? 2 : 1))
+    }
+}
+
+/// "Sounds – Listening": the sounds a child tells apart in the listening games, where to listen for them, how many
+/// sounds they choose between, and whether right answers go into their progress.
+struct ListeningSettings: View {
+    @EnvironmentObject var app: AppState
+    let profile: Profile
+    /// In a setup code the family's own choice stays: whether answers are saved is not part of the code.
+    var forCode = false
+    @State private var plan = ListeningPlan()
+    @State private var loaded = false
+    @State private var onlyOne = false
+    @State private var warned = false
+
+    private static let placeNames = ["alone": "On its own", "initial": "Start of words", "medial": "Middle of words", "final": "End of words"]
+
+    private func save(_ change: (inout ListeningPlan) -> Void) {
+        change(&plan)
+        app.repo.setSetting(ListeningRules.planKey(profile.id), plan.encode())
+        app.changed()
+    }
+
+    var body: some View {
+        let chosen = Set(plan.sounds)
+        let full = plan.sounds.count >= ListeningRules.maxSounds
+        // A sixth sound cannot be added.
+        let off = Set(app.pack.targetableSounds.map(\.id).filter { full && !chosen.contains($0) })
+        let notAlone = plan.sounds.compactMap { app.pack.soundById[$0] }.filter { !$0.alone }
+        VStack(alignment: .leading, spacing: 6) {
+            SectionTitle(trf("Sounds – Listening ({count} of {maxSounds})", ("count", plan.sounds.count), ("maxSounds", ListeningRules.maxSounds)))
+            HelpText(trf("For the listening games. Choose two to five sounds to compare. The app says a word or a sound, and {name} taps the sound they hear.", ("name", profile.nickname)))
+            SoundGrid(selected: chosen, targetableOnly: true, disabled: off) { id in
+                save { p in
+                    if let i = p.sounds.firstIndex(of: id) { p.sounds.remove(at: i) } else { p.sounds.append(id) }
+                }
+                if plan.sounds.count == 1 && !warned { warned = true; onlyOne = true }
+            }
+            if plan.sounds.count == 1 {
+                Text(tr("Choose at least one more sound, so there are two to compare.")).font(.scaled(15, weight: .semibold)).foregroundColor(Palette.notYet)
+            }
+            Text(tr("Where to listen for the sound")).font(.scaled(16, weight: .semibold)).padding(.top, 6)
+            Flow {
+                ForEach(ListeningRules.places, id: \.self) { place in
+                    Chip(ListeningSettings.placeNames[place] ?? place, plan.places.contains(place)) {
+                        save { p in
+                            if p.places.contains(place) { if p.places.count > 1 { p.places.remove(place) } } else { p.places.insert(place) }
+                        }
+                    }
+                }
+            }
+            if plan.places.contains(ListeningRules.alone) && !notAlone.isEmpty {
+                HelpText(notAlone.map(shortSoundLabel).joined(separator: ", ") + (notAlone.count == 1
+                    ? " can't be said on its own, so it is only heard in words." : " can't be said on their own, so they are only heard in words."))
+            }
+            StepperRow(label: "Sounds to choose between", value: plan.choices, range: 2...5, step: 1,
+                       help: "How many sounds are shown each time. The right one is always there.") { v in save { $0.choices = v } }
+            if !forCode {
+                SwitchRow(label: "Save right and wrong answers to progress", isOn: plan.save,
+                          help: "A grown-up's own turns are never saved.") { on in save { $0.save = on } }
+            }
+        }
+        .onAppear {
+            if !loaded { loaded = true; plan = ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profile.id))) }
+        }
+        .alert(tr("Choose at least two sounds"), isPresented: $onlyOne) {
+            Button(tr("OK")) {}
+        } message: {
+            Text(tr("A listening game compares sounds, so it needs two or more. Add another sound and the listening games will be ready."))
+        }
+    }
+}
+
+/// Settings: when "Ready for the next step?" cards appear. Starts from the content file's values; once changed here, the
+/// device keeps the grown-up's own values. Kept in step with the Android DeviceSettingsScreen.
+struct NextStepSettings: View {
+    @EnvironmentObject var app: AppState
+
+    var body: some View {
+        let _ = app.version
+        let stored = app.repo.setting(AdultSettings.nextStepKey)
+        let rule = NextStep.rule(app.pack, stored: stored)
+        let suggested = app.pack.nextStep?.rule ?? NextStepRule()
+        SectionTitle("Ready for the next step?")
+        HelpText(NextStep.ruleText(rule))
+        StepperRow(label: "% Correct", value: rule.threshold, range: 50...100, step: 5) { v in var r = rule; r.threshold = v; set(r) }
+        StepperRow(label: "Sessions in a row", value: rule.sessions, range: 1...10, step: 1) { v in var r = rule; r.sessions = v; set(r) }
+        StepperRow(label: "Scored turns in each session", value: rule.minTrials, range: 5...100, step: 5) { v in var r = rule; r.minTrials = v; set(r) }
+        if stored != nil && rule != suggested {
+            Button(trf("Use the suggested values ({threshold}%, {sessions} sessions, {minTrials} turns)", ("threshold", suggested.threshold), ("sessions", suggested.sessions), ("minTrials", suggested.minTrials))) {
+                app.repo.setSetting(AdultSettings.nextStepKey, nil)
+                app.changed()
+            }
+            .frame(minHeight: 44)
+        }
+    }
+
+    private func set(_ r: NextStepRule) {
+        app.repo.setSetting(AdultSettings.nextStepKey, r.encode())
+        app.changed()
     }
 }
