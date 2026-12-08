@@ -431,7 +431,7 @@ struct NoteEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextEditor(text: $text).frame(minHeight: 140)
+                    TextEditor(text: $text).frame(minHeight: 140).accessibilityLabel(tr("Session note"))
                         .onChange(of: text) { if $0.count > 500 { text = String($0.prefix(500)) } }
                 } footer: { Text("\(text.count)/500") }
             }

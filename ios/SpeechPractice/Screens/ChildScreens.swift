@@ -715,7 +715,7 @@ struct HubScreen: View {
                         if app.adultsSwitch || app.lockedProfileId != nil { gated.run(app, go) } else { go() }
                     } label: {
                         Label("Change player", systemImage: "person.2.fill").font(.brand(14, .bold)).foregroundColor(Theme.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())  // the whole strip is tappable, not just the words
                     }
                     .buttonStyle(.plain)
                     }

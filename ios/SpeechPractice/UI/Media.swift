@@ -80,7 +80,8 @@ struct Art: View {
     let name: String
     var body: some View {
         if let img = Media.shared.image(named: name) {
-            Image(uiImage: img).resizable().interpolation(.high).scaledToFit()
+            // Decoration: VoiceOver skips it. A button with a picture carries its own name.
+            Image(uiImage: img).resizable().interpolation(.high).scaledToFit().accessibilityHidden(true)
         } else {
             Color.clear
         }

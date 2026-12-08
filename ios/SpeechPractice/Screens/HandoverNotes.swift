@@ -107,7 +107,7 @@ private struct HandoverEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextEditor(text: $text).frame(minHeight: 140)
+                    TextEditor(text: $text).frame(minHeight: 140).accessibilityLabel(tr("Notes for the next adult"))
                         .onChange(of: text) { if $0.count > HandoverNote.maxText { text = String($0.prefix(HandoverNote.maxText)) } }
                 } header: {
                     Text(tr("For example: He needs the mirror cue for /f/"))

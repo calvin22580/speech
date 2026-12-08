@@ -1215,7 +1215,7 @@ struct PracticePrompt: View {
                     // For the grown-up: hide a word the child doesn't know, straight from the card (behind the adult gate).
                     Button { gated.run(app) { host.hideCurrentWord() } } label: {
                         Image(systemName: "eye.slash").font(.system(size: 15, weight: .bold)).foregroundColor(Theme.inkSoft)
-                            .frame(width: 44, height: 44)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())  // the whole square is tappable, not just the eye
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Grown-ups: hide this word")
