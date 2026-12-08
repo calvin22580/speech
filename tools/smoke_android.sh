@@ -60,6 +60,9 @@ if [ "$PART" = all ] || [ "$PART" = tablet ]; then
   adb shell wm density reset
 fi
 
-python3 tools/a11y_check.py "$OUT" --density "phone=${PHONE_DPI:-420}" --density tablet=320 --child-screens "$CHILD_SCREENS" || true
+# Children's screens for the 64 dp rule: the screens that turn sideways, less the ones a grown-up works
+# (checking words, setup codes, coaching).
+KIDS=" $CHILD_SCREENS "; for s in check setupcode setupshow scan coach; do KIDS=${KIDS/ $s / }; done
+python3 tools/a11y_check.py "$OUT" --density "phone=${PHONE_DPI:-420}" --density tablet=320 --child-screens "$KIDS" || true
 
 exit $fail
