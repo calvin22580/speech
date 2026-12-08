@@ -525,7 +525,8 @@ struct HubScreen: View {
         let ent = app.entitlements()
         let world = reward.currentWorld % 3
         let ride = app.vehicle(profileId)
-        let fresh = app.newVehicle(profileId)
+        // Calm mode has no surprise pop-ups: a new vehicle is shown on the reward screen instead (Update Brief 4, 2.9).
+        let fresh = profile.settings.calmMode ? nil : app.newVehicle(profileId)
         GeometryReader { geo in
         // Held upright, the child's panel becomes a strip across the top and the map runs down the screen.
         let upright = geo.size.height > geo.size.width
@@ -832,6 +833,9 @@ struct RewardScreen: View {
     @State private var stars = 0
     @State private var burst = 0
     @State private var summary = false
+    /// Calm mode: a vehicle earned in this game is shown here, where rewards are expected, rather than popping up on the map.
+    @State private var calmVehicle: Int?
+    @State private var thenTicked = false
 
     var body: some View {
         let _ = app.version
@@ -868,6 +872,7 @@ struct RewardScreen: View {
                     HStack(spacing: 14) {
                         if let s = result.sticker { StickerView(ref: s, size: 84).scaleEffect(shown ? 1 : 0.2).rotationEffect(.degrees(shown ? -6 : -40)) }
                         if let g = result.goalSticker { StickerView(ref: g, size: 84).scaleEffect(shown ? 1 : 0.2).rotationEffect(.degrees(shown ? 6 : 40)) }
+                        if let v = calmVehicle { Art(name: VehicleRules.ids[v]).frame(width: 84, height: 84) }
                         RainbowGoal(progress: Double(today) / Double(goal)).frame(width: 120)
                         if result.newWorld {
                             Label("New world!", systemImage: "map.fill").font(.brand(18, .black)).foregroundColor(Theme.ink)
@@ -890,14 +895,22 @@ struct RewardScreen: View {
                 .buttonStyle(.plain).foregroundColor(Theme.inkSoft).padding()
             }
         }
+        .overlay(alignment: .topLeading) {
+            // The "First, then" board, both parts ticked (Update Brief 4, 2.9).
+            if profile?.settings.firstThen == true { FirstThenDone(gameId: result.gameId, sticker: result.sticker, thenDone: thenTicked).padding(10) }
+        }
         .contentShape(Rectangle())
         .onTapGesture { shown = true; stars = starCount } // RWD-09: animations are short and a tap skips them
         .onAppear {
             app.voice.effect(.cheer)
             Haptics.success()
+            let vehicle = profile?.settings.calmMode == true ? app.newVehicle(profileId) : nil
+            calmVehicle = vehicle
             let lines = [S.praise.randomElement(), result.words.isEmpty ? nil : S.allTheWords, result.sticker.map { _ in S.sticker }, result.newWorld ? S.newWorld : nil,
-                         result.goalReachedToday ? "Your rainbow is full!" : nil, S.grownUpCanSee].compactMap { $0 }
+                         result.goalReachedToday ? "Your rainbow is full!" : nil, vehicle.map { _ in "You got a new vehicle!" }, S.grownUpCanSee].compactMap { $0 }
             app.voice.speak(lines: lines)
+            if let vehicle { app.sawVehicle(profileId, vehicle) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (calm ? 0 : 0.9)) { thenTicked = true }
             if calm { shown = true; stars = starCount; return }
             burst += 1
             withAnimation(.spring(response: 0.7, dampingFraction: 0.55).delay(0.5)) { shown = true }

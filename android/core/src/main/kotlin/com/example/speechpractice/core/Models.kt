@@ -118,6 +118,8 @@ data class ProfileSettings(
     val recordPlayback: Boolean = false,
     /** After listening back, the child says whether it sounded right (thumbs up or try again). Off by default. */
     val childSelfCheck: Boolean = false,
+    /** A "First, then" board before each game: the game, then the reward, ticked as each is done. Off by default. */
+    val firstThen: Boolean = false,
 ) {
     fun clamped() = copy(
         trialsPerGame = (trialsPerGame.coerceIn(10, 50) / 5) * 5,

@@ -34,6 +34,14 @@ fun AppState.openForSmokeTest(name: String) {
     // "listen" and "listen-pairs" show the listening games; every other screen shows the talking ones.
     repo.setSetting(com.example.speechpractice.core.ListeningRules.planKey(demo.id), com.example.speechpractice.core.ListeningPlan(listOf("k", "t", "s"), setOf("initial"), 3, true).encode())
     for (g in listOf("balloon", "pairs")) repo.setSetting(com.example.speechpractice.core.ListeningRules.modeKey(demo.id, g), if (name.startsWith("listen")) "listen" else "talk")
+    // "firstthen" switches on calm mode and the "First, then" board; every other screen shows them off (the data stays
+    // between screens, and the smoke test runs more than once). Likewise the reminder is only on for "reminder".
+    val calmShot = name == "firstthen"
+    val demoNow = repo.profile(demo.id) ?: demo
+    if (demoNow.settings.calmMode != calmShot || demoNow.settings.firstThen != calmShot) {
+        repo.saveProfile(demoNow.copy(settings = demoNow.settings.copy(calmMode = calmShot, firstThen = calmShot)))
+    }
+    if (name != "reminder") Reminder.save(repo, null, com.example.speechpractice.core.AdultSettings.ALL_DAYS)
     val who = Screen.WhoIsPlaying
     val hub = Screen.Hub(demo.id)
     val adult = Screen.AdultHome
@@ -60,6 +68,7 @@ fun AppState.openForSmokeTest(name: String) {
             Reminder.save(repo, com.example.speechpractice.core.Reminders.DEFAULT_MINUTES, com.example.speechpractice.core.Reminders.WEEKDAYS)
             listOf(who, adult, Screen.DeviceSettings)
         }
+        name == "firstthen" -> listOf(who, hub, Screen.Play(demo.id, "rocket", scored = false))
         name == "certificates" -> { addAchievedSound(demo); listOf(who, adult, detail, Screen.Certificates(demo.id)) }
         name == "certificate" -> listOf(who, adult, detail, Screen.Certificates(demo.id), Screen.Certificate(demo.id, "ach:" + addAchievedSound(demo)))
         name == "session" -> {

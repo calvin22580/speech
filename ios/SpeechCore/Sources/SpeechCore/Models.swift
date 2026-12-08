@@ -98,6 +98,8 @@ public struct ProfileSettings: Equatable, Codable, Sendable {
     public var recordPlayback = false
     /// After listening back, the child says whether it sounded right (thumbs up or try again). Off by default.
     public var childSelfCheck = false
+    /// A "First, then" board before each game: the game, then the reward, ticked as each is done. Off by default.
+    public var firstThen = false
 
     public init() {}
 
@@ -115,7 +117,7 @@ public struct ProfileSettings: Equatable, Codable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case trialsPerGame, repetitions, dailyGoal, scoringButtons, writtenWord, calmMode, voiceVolume, effectsVolume, musicVolume, reviewThreshold, voiceTrigger, recordPlayback
-        case childSelfCheck
+        case childSelfCheck, firstThen
     }
 
     /// Lenient decoding: missing keys keep their defaults, so older stored settings still load.
@@ -134,6 +136,7 @@ public struct ProfileSettings: Equatable, Codable, Sendable {
         voiceTrigger = try c.decodeIfPresent(Bool.self, forKey: .voiceTrigger) ?? voiceTrigger
         recordPlayback = try c.decodeIfPresent(Bool.self, forKey: .recordPlayback) ?? recordPlayback
         childSelfCheck = try c.decodeIfPresent(Bool.self, forKey: .childSelfCheck) ?? childSelfCheck
+        firstThen = try c.decodeIfPresent(Bool.self, forKey: .firstThen) ?? firstThen
     }
 }
 

@@ -189,7 +189,20 @@ final class AppState: ObservableObject {
     /// SET-06 / UX-08: calm mode is on when the profile asks for it or the device has Reduce Motion on.
     func calm(_ p: Profile?) -> Bool { (p?.settings.calmMode ?? false) || UIAccessibility.isReduceMotionEnabled }
 
-    func applyVolumes(_ p: Profile) { voice.voiceVolume = p.settings.voiceVolume; voice.effectsVolume = p.settings.effectsVolume }
+    /// The child's volumes. Calm mode halves the sound effects and leaves the voice as it is (Update Brief 4, 2.9).
+    func applyVolumes(_ p: Profile) { voice.voiceVolume = CalmMode.voiceVolume(p.settings); voice.effectsVolume = CalmMode.effectsVolume(p.settings) }
+
+    /// Calm mode's softer colours for a child screen: on when that child's Calm mode setting is on.
+    func softColours(_ screen: Screen) -> Bool {
+        let id: String?
+        switch screen {
+        case .hub(let p), .stickers(let p): id = p
+        case .play(let p, _, _): id = p
+        case .reward(let p, _): id = p
+        default: id = nil
+        }
+        return id.flatMap { repo.profile($0) }?.settings.calmMode == true
+    }
 
     func avatar(_ id: String) -> Avatar { pack.avatarById[id] ?? pack.avatars[0] }
 

@@ -51,6 +51,8 @@ struct RootView: View {
 
     var body: some View {
         content
+            // Calm mode's softer colours on that child's screens (Update Brief 4, 2.9).
+            .saturation(app.softColours(app.screen) ? CalmMode.saturation : 1)
             .id(app.screen) // fresh state per screen, like a navigation push
             .simultaneousGesture(TapGesture().onEnded { app.adultInput() })
             .onReceive(lockTimer) { _ in app.checkAdultLock() }

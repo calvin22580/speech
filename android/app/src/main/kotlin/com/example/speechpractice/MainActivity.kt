@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import com.example.speechpractice.data.openForSmokeTest
 import com.example.speechpractice.screens.*
 import com.example.speechpractice.ui.AppTheme
+import com.example.speechpractice.ui.calmColours
 import com.example.speechpractice.ui.LocalAppState
 import kotlinx.coroutines.delay
 
@@ -43,7 +44,9 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().pointerInput(Unit) {
                     awaitPointerEventScope { while (true) { awaitPointerEvent(); if (app.adultUnlocked) app.adultInput() } }
                 }) {
-                    Route(app, screen)
+                    // Calm mode's softer colours on that child's screens (Update Brief 4, 2.9).
+                    val soft = remember(screen) { app.softColours(screen) }
+                    Box(Modifier.fillMaxSize().calmColours(soft)) { Route(app, screen) }
                     KeyboardDone()
                 }
               }

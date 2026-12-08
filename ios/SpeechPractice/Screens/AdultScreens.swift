@@ -379,7 +379,14 @@ struct ProfileDetailScreen: View {
             Chip("Correct / Not yet", s.scoringButtons == .two) { saveSettings(profile) { $0.scoringButtons = .two } }
         }
         SwitchRow(label: "Show the written word", isOn: s.writtenWord, help: "For children who are reading.") { v in saveSettings(profile) { $0.writtenWord = v } }
-        SwitchRow(label: "Calm mode", isOn: s.calmMode, help: "Less movement and quieter effects.") { v in saveSettings(profile) { $0.calmMode = v } }
+        SwitchRow(label: "Calm mode", isOn: s.calmMode,
+                  help: "Less movement, no confetti, quieter sound effects and softer colours. Pip's voice stays the same, buttons stay where they are, and nothing pops up by surprise: a new vehicle is shown at the end of a game.") { v in
+            saveSettings(profile) { $0.calmMode = v }
+        }
+        SwitchRow(label: "\"First, then\" board", isOn: s.firstThen,
+                  help: "Before each game, a board shows what comes first (the game) and then (the sticker or stars). Each part gets a tick when it is done.") { v in
+            saveSettings(profile) { $0.firstThen = v }
+        }
         SwitchRow(label: "Move on when the child speaks", isOn: s.voiceTrigger && Mic.allowed,
                   help: "The game moves on when it hears the child say something, so they don't need to press the button. It only listens for a voice. It does not check the word, and nothing is recorded or sent anywhere. Works best in a quiet room.") { v in
             withMicrophone(v) { ok in saveSettings(profile) { $0.voiceTrigger = ok } }

@@ -175,7 +175,14 @@ class AppState(context: Context) {
     fun calm(p: Profile?) = (p?.settings?.calmMode ?: false) ||
         android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
-    fun applyVolumes(p: Profile) { voice.voiceVolume = p.settings.voiceVolume; voice.effectsVolume = p.settings.effectsVolume }
+    /** The child's volumes. Calm mode halves the sound effects and leaves the voice as it is (Update Brief 4, 2.9). */
+    fun applyVolumes(p: Profile) { voice.voiceVolume = CalmMode.voiceVolume(p.settings); voice.effectsVolume = CalmMode.effectsVolume(p.settings) }
+
+    /** Calm mode's softer colours for a child screen: on when that child's Calm mode setting is on. */
+    fun softColours(screen: Screen): Boolean {
+        val id = when (screen) { is Screen.Hub -> screen.profileId; is Screen.Play -> screen.profileId; is Screen.Reward -> screen.profileId; is Screen.Stickers -> screen.profileId; else -> null }
+        return id != null && repo.profile(id)?.settings?.calmMode == true
+    }
 
     fun avatar(id: String) = pack.avatarById[id] ?: pack.avatars.first()
 

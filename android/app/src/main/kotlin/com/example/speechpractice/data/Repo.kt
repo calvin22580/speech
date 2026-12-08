@@ -45,6 +45,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
             "voiceVolume" to s.voiceVolume.toDouble(), "effectsVolume" to s.effectsVolume.toDouble(),
             "musicVolume" to s.musicVolume.toDouble(), "reviewThreshold" to s.reviewThreshold,
             "voiceTrigger" to s.voiceTrigger, "recordPlayback" to s.recordPlayback, "childSelfCheck" to s.childSelfCheck,
+            "firstThen" to s.firstThen,
         ),
     )
 
@@ -62,6 +63,7 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
             musicVolume = n("musicVolume")?.toFloat() ?: d.musicVolume, reviewThreshold = n("reviewThreshold")?.toInt() ?: d.reviewThreshold,
             voiceTrigger = m["voiceTrigger"] as? Boolean ?: d.voiceTrigger, recordPlayback = m["recordPlayback"] as? Boolean ?: d.recordPlayback,
             childSelfCheck = m["childSelfCheck"] as? Boolean ?: d.childSelfCheck,
+            firstThen = m["firstThen"] as? Boolean ?: d.firstThen,
         )
     }
 

@@ -316,8 +316,11 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
     val controller = remember { GameController(host.runner.steps, calm, reward.currentWorld % 3, profile.ageBand, app.avatar(profile.avatarId), reward.equippedItem, host) }
     var paused by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(app.repo.setting(Settings.seenGame(profileId, gameId)) == null) }
-    LaunchedEffect(help) {
-        if (help) {
+    // The "First, then" board comes before everything else, the first-time "how to play" card included (Update Brief 4, 2.9).
+    var board by remember { mutableStateOf(profile.settings.firstThen) }
+    LaunchedEffect(Unit) { app.applyVolumes(profile) }
+    LaunchedEffect(help, board) {
+        if (help && !board) {
             app.voice.speak(S.rules.getValue(gameId))
             app.repo.setSetting(Settings.seenGame(profileId, gameId), "1")
         }
@@ -330,12 +333,12 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
     // Coaching card for the grown-up (Update Brief 4, 1.3): the sound, and whether it opened by itself.
     var coaching by remember { mutableStateOf(app.coachOnOpen?.let { it to false }.also { app.coachOnOpen = null }) }
     var lastSound by remember { mutableStateOf(targets.firstOrNull()?.soundId) }
-    LaunchedEffect(host.prompt?.key, help) {
+    LaunchedEffect(host.prompt?.key, help, board) {
         val p = host.prompt ?: return@LaunchedEffect
         if (host.listening != null) return@LaunchedEffect
         lastSound = p.item.soundId
         // By itself just before the grown-up scores a sound for the first time (after the first-time "how to play" card).
-        if (!scored || help || host.freeTurn || coaching != null) return@LaunchedEffect
+        if (!scored || help || board || host.freeTurn || coaching != null) return@LaunchedEffect
         if (Coaching.showAutomatically(app.pack, p.item.soundId, app.coachingAutomatic(), app.coachingShown(p.item.soundId))) coaching = p.item.soundId to true
     }
     val onHelp: (() -> Unit)? = if (host.listening == null && app.pack.coachingCards.isNotEmpty()) {
@@ -370,7 +373,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
                 RoundButton("help", "How to play", { help = true })
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { StarProgress(host.shown ?: host.stepsDone, host.goal, star = if (below && gameW < 420.dp) 12.dp else 17.dp) }
             }
-            if (help) HelpOverlay(gameId, calm) { help = false; app.voice.stop() }
+            if (help && !board) HelpOverlay(gameId, calm) { help = false; app.voice.stop() }
             if (paused) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { paused = false }, contentAlignment = Alignment.Center) {
                 Column(Modifier.padding(horizontal = 12.dp).widthIn(max = 360.dp).card(32.dp).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Paused", fontSize = 30.sp, fontWeight = FontWeight.Black, color = Theme.ink)
@@ -391,6 +394,7 @@ fun GameScreen(app: AppState, profileId: String, gameId: String, scored: Boolean
         play(Modifier.weight(1f).fillMaxHeight(), false)
         if (scored && !barLeft) ScoringBar(app, host, profile.settings.scoringButtons, onHelp = onHelp)
     }
+    if (board) FirstThenBoard(app, gameId, profile) { board = false; app.voice.stop() }
     gated.Host()
     // The game waits underneath while the card is open.
     coaching?.let { (sound, automatic) -> CoachingDialog(app, sound, automatic) { coaching = null } }

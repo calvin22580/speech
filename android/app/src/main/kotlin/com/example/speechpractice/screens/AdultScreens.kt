@@ -258,7 +258,10 @@ fun ProfileDetailScreen(app: AppState, profileId: String) {
                 Chip("Correct / Not yet", s.scoringButtons == ScoringMode.TWO) { saveSettings(s.copy(scoringButtons = ScoringMode.TWO)) }
             }
             SwitchRow("Show the written word", s.writtenWord, { saveSettings(s.copy(writtenWord = it)) }, help = "For children who are reading.")
-            SwitchRow("Calm mode", s.calmMode, { saveSettings(s.copy(calmMode = it)) }, help = "Less movement and quieter effects.")
+            SwitchRow("Calm mode", s.calmMode, { saveSettings(s.copy(calmMode = it)) },
+                help = "Less movement, no confetti, quieter sound effects and softer colours. Pip's voice stays the same, buttons stay where they are, and nothing pops up by surprise: a new vehicle is shown at the end of a game.")
+            SwitchRow("\"First, then\" board", s.firstThen, { saveSettings(s.copy(firstThen = it)) },
+                help = "Before each game, a board shows what comes first (the game) and then (the sticker or stars). Each part gets a tick when it is done.")
             // The two microphone features ask for the microphone when switched on; if that is refused the switch stays off.
             val micContext = LocalContext.current
             var micWanted by remember { mutableStateOf("") }

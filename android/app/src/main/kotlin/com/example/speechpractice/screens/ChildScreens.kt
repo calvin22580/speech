@@ -281,7 +281,8 @@ fun HubScreen(app: AppState, profileId: String) {
     val ent = remember(v) { app.entitlements() }
     val world = reward.currentWorld % 3
     val ride = remember(v) { app.vehicle(profileId) }
-    val fresh = remember(v) { app.newVehicle(profileId) }
+    // Calm mode has no surprise pop-ups: a new vehicle is shown on the reward screen instead (Update Brief 4, 2.9).
+    val fresh = remember(v) { if (profile.settings.calmMode) null else app.newVehicle(profileId) }
     var garage by remember { mutableStateOf(app.showGarageOnOpen.also { app.showGarageOnOpen = false }) }
     LaunchedEffect(profileId) {
         app.applyVolumes(profile)
@@ -736,16 +737,21 @@ fun RewardScreen(app: AppState, profileId: String, r: GameFinish) {
     val calm = app.calm(profile)
     var shown by remember { mutableStateOf(calm) }
     var summary by remember { mutableStateOf(false) }
+    // Calm mode: a vehicle earned in this game is shown here, where rewards are expected, rather than popping up on the map.
+    val calmVehicle = remember { if (profile.settings.calmMode) app.newVehicle(profileId) else null }
+    var thenTicked by remember { mutableStateOf(false) }
     var burst by remember { mutableIntStateOf(0) }
     val gated = rememberGated(app)
     val scale by animateFloatAsState(if (shown) 1f else 0.3f, if (calm) snap<Float>() else spring<Float>(dampingRatio = 0.5f, stiffness = Spring.StiffnessLow), label = "reward")
     LaunchedEffect(Unit) {
         app.voice.effect(Effect.CHEER)
         app.voice.speak(listOfNotNull(S.praise.random(), if (r.words.isEmpty()) null else S.allTheWords, r.sticker?.let { S.sticker }, if (r.newWorld) S.newWorld else null,
-            if (r.goalReachedToday) "Your rainbow is full!" else null, S.grownUpCanSee))
+            if (r.goalReachedToday) "Your rainbow is full!" else null, calmVehicle?.let { "You got a new vehicle!" }, S.grownUpCanSee))
         shown = true
         burst = 1
+        calmVehicle?.let { app.sawVehicle(profileId, it) }
         if (r.sticker != null) { delay(700); app.voice.effect(Effect.STICKER) }
+        thenTicked = true
     }
     // RWD-09: animations are short and a tap skips them.
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { shown = true } }) {
@@ -773,6 +779,7 @@ fun RewardScreen(app: AppState, profileId: String, r: GameFinish) {
                 if (!upright) Pip("cheer", if (r.words.isEmpty()) 130.dp else 92.dp, calm)
                 r.sticker?.let { StickerView(it, stickerSize, Modifier.scale(scale)) }
                 r.goalSticker?.let { StickerView(it, stickerSize, Modifier.scale(scale)) }
+                calmVehicle?.let { VehicleArt(VehicleRules.ids[it], 0, Modifier.size(stickerSize)) }
                 val rw = if (upright) 120.dp else 150.dp
                 Box(Modifier.size(rw, rw * 0.56f).panel(20.dp).padding(6.dp)) { RainbowGoal(today / profile.settings.dailyGoal.toFloat(), Modifier.size(rw - 12.dp)) }
             }
@@ -784,6 +791,8 @@ fun RewardScreen(app: AppState, profileId: String, r: GameFinish) {
             }
         }
         if (r.scored) AdultsButton({ gated.run { summary = true } }, Modifier.align(Alignment.TopEnd).systemBarsPadding().padding(12.dp))
+        // The "First, then" board, both parts ticked (Update Brief 4, 2.9).
+        if (profile.settings.firstThen) FirstThenDone(r.gameId, r.sticker, thenTicked, Modifier.align(Alignment.TopStart).systemBarsPadding().padding(10.dp))
     }
     if (summary) AdultSummaryDialog(app, profileId, r) { summary = false }
     gated.Host()

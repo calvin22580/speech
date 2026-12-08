@@ -27,6 +27,15 @@ extension AppState {
         // "listen" and "listen-pairs" show the listening games; every other screen shows the talking ones.
         repo.setSetting(ListeningRules.planKey(demo.id), ListeningPlan(sounds: ["k", "t", "s"], places: ["initial"], choices: 3, save: true).encode())
         for g in ["balloon", "pairs"] { repo.setSetting(ListeningRules.modeKey(demo.id, g), name.hasPrefix("listen") ? "listen" : "talk") }
+        // "firstthen" switches on calm mode and the "First, then" board; every other screen shows them off (the data stays
+        // between screens, and the smoke test runs more than once). Likewise the reminder is only on for "reminder".
+        let calmShot = name == "firstthen"
+        if var now = repo.profile(demo.id), now.settings.calmMode != calmShot || now.settings.firstThen != calmShot {
+            now.settings.calmMode = calmShot
+            now.settings.firstThen = calmShot
+            repo.saveProfile(now)
+        }
+        if name != "reminder" { Reminder.save(repo, minutes: nil, days: AdultSettings.allDays) }
         let who = Screen.whoIsPlaying, hub = Screen.hub(demo.id), adult = Screen.adultHome, detail = Screen.profileDetail(demo.id)
         let stack: [Screen]
         switch name {
@@ -51,6 +60,7 @@ extension AppState {
             // Reminder switched on (weekdays, 4:30 pm) so the screenshot shows the time and day choices.
             Reminder.save(repo, minutes: Reminders.defaultMinutes, days: Reminders.weekdays)
             stack = [who, adult, .deviceSettings]
+        case "firstthen": stack = [who, hub, .play(demo.id, "rocket", false)]
         case "certificates": addAchievedSound(demo); stack = [who, adult, detail, .certificates(demo.id)]
         case "certificate": stack = [who, adult, detail, .certificates(demo.id), .certificate(demo.id, "ach:" + addAchievedSound(demo))]
         case "session":

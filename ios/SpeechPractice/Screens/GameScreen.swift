@@ -341,6 +341,9 @@ struct GamePlayView: View {
     @StateObject private var gated = Gated()
     @State private var paused = false
     @State private var help = false
+    /// The "First, then" board (Update Brief 4, 2.9) comes before everything else, the first-time "how to play" card included.
+    @State private var board = false
+    @State private var helpAfterBoard = false
     /// Coaching card for the grown-up (Update Brief 4, 1.3). The game waits underneath while it is open.
     @State private var coaching: CoachingRequest?
     @State private var lastSound: String?
@@ -366,13 +369,24 @@ struct GamePlayView: View {
             }
         }
         .background(Theme.cream.ignoresSafeArea())
+        .overlay {
+            if board {
+                FirstThenBoard(gameId: gameId, profile: host.profile) {
+                    board = false
+                    app.voice.stop()
+                    if helpAfterBoard { helpAfterBoard = false; help = true } else { coachIfNew() }
+                }
+            }
+        }
         .gateSheet(gated)
         .sheet(item: $coaching) { r in CoachingSheet(request: r).environmentObject(app) }
         .onDisappear { Mic.restoreSession() }
         .onAppear {
+            app.applyVolumes(host.profile)
+            board = host.profile.settings.firstThen
             var firstTime = false
             if app.repo.setting(SettingKey.seenGame(host.profile.id, gameId)) == nil {
-                help = true
+                if board { helpAfterBoard = true } else { help = true }
                 firstTime = true
                 app.repo.setSetting(SettingKey.seenGame(host.profile.id, gameId), "1")
             }
@@ -411,7 +425,7 @@ struct GamePlayView: View {
     private func coachIfNew() {
         guard let p = host.prompt, host.listening == nil else { return }
         lastSound = p.item.soundId
-        guard scored, !help, !host.freeTurn, coaching == nil else { return }
+        guard scored, !help, !board, !host.freeTurn, coaching == nil else { return }
         let s = p.item.soundId
         if Coaching.showAutomatically(app.pack, soundId: s, automaticOn: app.coachingAutomatic, alreadyShown: app.coachingShown(s)) {
             coaching = CoachingRequest(soundId: s, automatic: true)
