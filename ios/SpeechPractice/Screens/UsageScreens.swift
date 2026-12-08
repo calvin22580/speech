@@ -67,8 +67,9 @@ func sendToDeveloper(subject: String, text: String) {
         c.scheme = "mailto"
         c.path = S.developerEmail
         c.queryItems = [URLQueryItem(name: "subject", value: subject), URLQueryItem(name: "body", value: text)]
-        if let url = c.url, UIApplication.shared.canOpenURL(url) {
-            UIApplication.shared.open(url)
+        // No canOpenURL check: it needs the scheme declared. open() reports whether an email app took it.
+        if let url = c.url {
+            UIApplication.shared.open(url) { ok in if !ok { Exporter.shareText(text) } }
             return
         }
     }

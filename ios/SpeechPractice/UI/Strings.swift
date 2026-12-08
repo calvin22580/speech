@@ -6,9 +6,9 @@ enum S {
     /// Web pages kept in this project's docs folder. Change both here and in the store listings if they move.
     static let privacyUrl = "https://calvin22580.github.io/speech/privacy.html"
     static let termsUrl = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
-    /// Where "Send to the developer" and "Send feedback" go. Empty until the developer gives an address:
-    /// then the share sheet opens instead, so the adult chooses where to send it.
-    static let developerEmail = ""
+    /// Where "Send to the developer" and "Send feedback" go: the adult's email app opens with it filled in. With no
+    /// email app (or an empty address) the share sheet opens instead. Change it here and in Strings.kt.
+    static let developerEmail = "support@steadylamp.com"
     static let whoIsPlaying = "Who's playing? Tap your picture."
     static let hubHello = "Hello %@! Pick a game."
     static let noTargets = "Ask your grown-up to choose your sounds."

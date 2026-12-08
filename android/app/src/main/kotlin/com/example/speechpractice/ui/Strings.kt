@@ -10,10 +10,11 @@ object S {
     const val privacyUrl = "https://calvin22580.github.io/speech/privacy.html"
     const val termsUrl = "https://calvin22580.github.io/speech/terms.html"
     /**
-     * Where "Send feedback" and the anonymous usage counts are addressed (Update Brief 4, 3.6). Empty until the developer
-     * has an address for it: the adult then picks where to send them in the share sheet. Change it here and in Strings.swift.
+     * Where "Send feedback" and the anonymous usage counts are addressed (Update Brief 4, 3.6). The adult's email app opens
+     * with it filled in; with no email app (or an empty address) the share sheet opens instead. Change it here and in
+     * Strings.swift.
      */
-    const val developerEmail = ""
+    const val developerEmail = "support@steadylamp.com"
     // Spoken to the child
     const val whoIsPlaying = "Who's playing? Tap your picture."
     const val hubHello = "Hello %s! Pick a game."
