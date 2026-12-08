@@ -90,3 +90,25 @@ jobs:
           name: ios-screenshots-${{ matrix.kind }}
           path: smoke-ios/
           retention-days: 14
+
+  # Apple's accessibility audit on every iPhone screen. It builds the app again with its UI test, side by side with
+  # the smoke tests. The report goes into the build summary; issues don't fail the build.
+  a11y:
+    name: Accessibility audit on iPhone simulator
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check content
+        run: python3 tools/validate_content.py
+      - name: Accessibility audit
+        run: bash tools/a11y_ios.sh a11y-ios
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-accessibility-report
+          path: |
+            a11y-ios/a11y-report.md
+            a11y-ios/xcodebuild.log
+          retention-days: 14

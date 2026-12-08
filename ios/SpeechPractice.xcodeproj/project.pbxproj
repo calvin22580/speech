@@ -10,14 +10,30 @@
 		5EEC0000000000000000A000 /* SpeechCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5EEC0000000000000000A001 /* SpeechCore */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		5EEC0000000000000000B006 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5EEC0000000000000000A00B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5EEC0000000000000000A007;
+			remoteInfo = SpeechPractice;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		5EEC0000000000000000A002 /* SpeechPractice.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SpeechPractice.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5EEC0000000000000000B000 /* SpeechPracticeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SpeechPracticeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		5EEC0000000000000000A003 /* SpeechPractice */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = SpeechPractice;
+			sourceTree = "<group>";
+		};
+		5EEC0000000000000000B001 /* SpeechPracticeUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SpeechPracticeUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -31,6 +47,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5EEC0000000000000000B004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -38,6 +61,7 @@
 			isa = PBXGroup;
 			children = (
 				5EEC0000000000000000A003 /* SpeechPractice */,
+				5EEC0000000000000000B001 /* SpeechPracticeUITests */,
 				5EEC0000000000000000A006 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -46,6 +70,7 @@
 			isa = PBXGroup;
 			children = (
 				5EEC0000000000000000A002 /* SpeechPractice.app */,
+				5EEC0000000000000000B000 /* SpeechPracticeUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -77,6 +102,29 @@
 			productReference = 5EEC0000000000000000A002 /* SpeechPractice.app */;
 			productType = "com.apple.product-type.application";
 		};
+		5EEC0000000000000000B002 /* SpeechPracticeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5EEC0000000000000000B008 /* Build configuration list for PBXNativeTarget "SpeechPracticeUITests" */;
+			buildPhases = (
+				5EEC0000000000000000B003 /* Sources */,
+				5EEC0000000000000000B004 /* Frameworks */,
+				5EEC0000000000000000B005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5EEC0000000000000000B007 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5EEC0000000000000000B001 /* SpeechPracticeUITests */,
+			);
+			name = SpeechPracticeUITests;
+			packageProductDependencies = (
+			);
+			productName = SpeechPracticeUITests;
+			productReference = 5EEC0000000000000000B000 /* SpeechPracticeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -89,6 +137,10 @@
 				TargetAttributes = {
 					5EEC0000000000000000A007 = {
 						CreatedOnToolsVersion = 16.0;
+					};
+					5EEC0000000000000000B002 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = 5EEC0000000000000000A007;
 					};
 				};
 			};
@@ -110,12 +162,20 @@
 			projectRoot = "";
 			targets = (
 				5EEC0000000000000000A007 /* SpeechPractice */,
+				5EEC0000000000000000B002 /* SpeechPracticeUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		5EEC0000000000000000A00A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5EEC0000000000000000B005 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -154,7 +214,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5EEC0000000000000000B003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5EEC0000000000000000B007 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5EEC0000000000000000A007 /* SpeechPractice */;
+			targetProxy = 5EEC0000000000000000B006 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		5EEC0000000000000000A00E /* Debug */ = {
@@ -285,6 +360,40 @@
 			};
 			name = Release;
 		};
+		5EEC0000000000000000B009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = uk.speechpractice.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SpeechPractice;
+			};
+			name = Debug;
+		};
+		5EEC0000000000000000B00A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = uk.speechpractice.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SpeechPractice;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -302,6 +411,15 @@
 			buildConfigurations = (
 				5EEC0000000000000000A010 /* Debug */,
 				5EEC0000000000000000A011 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5EEC0000000000000000B008 /* Build configuration list for PBXNativeTarget "SpeechPracticeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5EEC0000000000000000B009 /* Debug */,
+				5EEC0000000000000000B00A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

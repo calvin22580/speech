@@ -2,6 +2,8 @@
 # Smoke test for the Android debug build, run on an emulator by CI (.github/workflows/android.yml).
 # Opens every main screen (debug builds accept a "smoke" extra that jumps straight to a screen with a demo child),
 # saves a screenshot of each, first at phone size and then at tablet size, and fails if the app crashes.
+# On the upright pass it also saves each screen's accessibility tree (what TalkBack reads), and at the end
+# tools/a11y_check.py lists buttons with no name and buttons that are too small to tap. That list is a report, not a failure.
 # Usage: tools/smoke_android.sh path/to/app-debug.apk output-folder [phone|tablet]
 # With no third argument both sizes run one after the other; CI runs them as two jobs side by side.
 set -uo pipefail
@@ -22,6 +24,12 @@ run() {
   adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true
   sleep 1
   adb exec-out screencap -p > "$OUT/$label.png"
+  # Accessibility tree for the upright pass only (sideways is the same buttons, and each dump adds a few seconds).
+  # A screen that never settles makes uiautomator give up ("could not get idle state"); that screen is just skipped.
+  case $label in *-wide-*) ;; *)
+    timeout 15 adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 &&
+      adb exec-out cat /sdcard/ui.xml > "$OUT/$label.xml" 2>/dev/null || rm -f "$OUT/$label.xml" ;;
+  esac
   if ! adb shell pidof "$PKG" > /dev/null || adb logcat -d | grep -q "FATAL EXCEPTION"; then
     echo "::error::App crashed or stopped on screen '$label'"
     adb logcat -d | grep -A40 "FATAL EXCEPTION" | head -60
@@ -30,6 +38,8 @@ run() {
     echo "ok  $label"
   fi
 }
+
+PHONE_DPI=$(adb shell wm density | grep -o '[0-9]\+' | head -1)   # the emulator's own density, 420 on a Pixel 6
 
 if [ "$PART" = all ] || [ "$PART" = phone ]; then
   run phone-welcome                       # fresh install: first-run setup
@@ -49,5 +59,10 @@ if [ "$PART" = all ] || [ "$PART" = tablet ]; then
   adb shell wm size reset
   adb shell wm density reset
 fi
+
+# Children's screens for the 64 dp rule: the screens that turn sideways, less the ones a grown-up works
+# (checking words, setup codes, coaching).
+KIDS=" $CHILD_SCREENS "; for s in check setupcode setupshow scan coach; do KIDS=${KIDS/ $s / }; done
+python3 tools/a11y_check.py "$OUT" --density "phone=${PHONE_DPI:-420}" --density tablet=320 --child-screens "$KIDS" || true
 
 exit $fail

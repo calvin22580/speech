@@ -17,10 +17,12 @@ Every push to `main` or `native-app`, and every pull request, runs the workflows
 
 | Workflow | Jobs | Download |
 |---|---|---|
-| `Android` | content check, core unit tests, debug APK build, then a smoke test of every screen on two emulators side by side (phone size and tablet size) | `speech-practice-debug-apk` (the APK), `android-screenshots-phone`, `android-screenshots-tablet` |
-| `iOS` | content check, SpeechCore tests on macOS, simulator build of the app without signing, then a smoke test of every screen on an iPhone and an iPad simulator side by side | `SpeechPractice-simulator-app`, `ios-screenshots-iPhone`, `ios-screenshots-iPad` |
+| `Android` | content check, core unit tests, debug APK build, then a smoke test of every screen on two emulators side by side (phone size and tablet size), with an accessibility report | `speech-practice-debug-apk` (the APK), `android-screenshots-phone`, `android-screenshots-tablet` (each with `a11y-report.md`) |
+| `iOS` | content check, SpeechCore tests on macOS, simulator build of the app without signing, then a smoke test of every screen on an iPhone and an iPad simulator side by side, and Apple's accessibility audit of every iPhone screen | `SpeechPractice-simulator-app`, `ios-screenshots-iPhone`, `ios-screenshots-iPad`, `ios-accessibility-report` |
 
 The smoke scripts can also be run by hand for one size: `tools/smoke_android.sh app-debug.apk out phone` (or `tablet`) and `tools/smoke_ios.sh SpeechPractice.app out iPhone` (or `iPad`). Without the last argument they run both.
+
+**Accessibility reports.** Each run also lists accessibility problems in its build summary (the run's page on GitHub, below the jobs). On Android the smoke test saves what TalkBack reads on each screen and `tools/a11y_check.py` lists buttons with no name, buttons under 48 x 48 dp, and children's buttons under 64 x 64 dp (UX-02). On iPhone, `tools/a11y_ios.sh` runs Apple's own accessibility audit (contrast, buttons too small to tap, missing names, text cut off) through the UI test in `ios/SpeechPracticeUITests`. Neither report fails the build: some small controls are deliberate.
 
 The repository is public, so these runs are free, including macOS. If the repository is ever made private, macOS minutes are charged at a high rate: change both workflows to `workflow_dispatch` only (run by hand) before doing so.
 
