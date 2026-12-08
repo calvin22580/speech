@@ -22,6 +22,13 @@ final class Mic: NSObject, ObservableObject, AVAudioPlayerDelegate {
     /// The child's own recording of the word on screen.
     private let takeUrl = FileManager.default.temporaryDirectory.appendingPathComponent("my-go.caf")
     private static var sessionReady = false
+    /// Set while a phone call, Siri or an alarm has paused the voice trigger, so it can start listening again afterwards.
+    private var resumeListening: (() -> Void)?
+
+    override init() {
+        super.init()
+        NotificationCenter.default.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
+    }
 
     static var allowed: Bool { AVAudioSession.sharedInstance().recordPermission == .granted }
 
@@ -49,6 +56,7 @@ final class Mic: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     private func start(_ newState: State, to file: URL, _ done: @escaping () -> Void) -> Bool {
         stop()
+        resumeListening = nil
         guard Mic.allowed else { return false }
         Mic.prepareSession()
         let settings: [String: Any] = [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 22_050, AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16]
@@ -114,6 +122,37 @@ final class Mic: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { finish() }
 
+    /// A phone call, Siri or an alarm takes the microphone and speaker. Recording stops (what was recorded so far is
+    /// kept), listening back counts as finished, and the voice trigger starts listening again once the interruption ends.
+    @objc private func interrupted(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        DispatchQueue.main.async {
+            switch type {
+            case .began:
+                switch self.state {
+                case .listening:
+                    self.resumeListening = self.onDone
+                    self.stop()
+                case .recording:
+                    self.stop()
+                case .playing:
+                    self.finish()
+                case .idle:
+                    break
+                }
+            case .ended:
+                if let resume = self.resumeListening {
+                    self.resumeListening = nil
+                    try? AVAudioSession.sharedInstance().setActive(true)
+                    self.listen(onHeard: resume)
+                }
+            @unknown default:
+                break
+            }
+        }
+    }
+
     private func finish() {
         let done = onDone
         stop()
@@ -136,6 +175,7 @@ final class Mic: NSObject, ObservableObject, AVAudioPlayerDelegate {
 
     /// Stops everything and deletes whatever was recorded.
     func cancel() {
+        resumeListening = nil
         stop()
         try? FileManager.default.removeItem(at: takeUrl)
         if hasTake { hasTake = false }

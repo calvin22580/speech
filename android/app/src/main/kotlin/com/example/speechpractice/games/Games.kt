@@ -1045,11 +1045,12 @@ fun Pairs(c: GameController) {
             for ((name, n, colour) in listOf(Triple("Easy", 4, Theme.brand), Triple("Medium", 8, Theme.sun), Triple("Hard", 10, Theme.coral))) {
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 60.dp).squish { c.effect(Effect.TAP); pairs = n }
-                        .shadow(4.dp, RoundedCornerShape(22.dp)).background(colour, RoundedCornerShape(22.dp)).padding(horizontal = 22.dp)
+                        .shadow(4.dp, RoundedCornerShape(22.dp)).background(Theme.buttonFace(colour), RoundedCornerShape(22.dp)).padding(horizontal = 22.dp)
                         .semantics { contentDescription = "$name, ${n * 2} cards" },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val ink = if (colour == Theme.sun) Theme.ink else Color.White
+                    // White only on the green; dark writing on yellow and coral keeps it readable (UX-20).
+                    val ink = if (colour == Theme.brand) Color.White else Theme.ink
                     Text(name, Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Black, color = ink)
                     Text("${n * 2} cards", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = ink)
                 }

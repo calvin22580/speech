@@ -9,6 +9,8 @@ enum Effect: String, CaseIterable { case tap, pop, cheer, step, flip, ding, coin
  voice and shipped in the bundle (media/audio, looked up by the exact text). Anything without a recording, such as a
  child's name or an adult's custom word, falls back to the device's British English voice.
  The audio session uses .playback so the app is heard even with the silent switch on.
+ If a phone call, Siri or an alarm cuts the sound off, the line being said counts as finished, so a game that is waiting
+ for it carries on (the child can tap to hear the word again).
  */
 final class Voice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
     private let synth = AVSpeechSynthesizer()
@@ -18,6 +20,8 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate 
     private var effects: [Effect: AVAudioPlayer] = [:]
     private var manifest: [String: String] = [:]
     private var clip: AVAudioPlayer?
+    /// Moves on if a recorded clip stops without saying so (for example when the app is sent to the background mid-clip).
+    private var clipWatchdog: DispatchWorkItem?
     private var queue: [URL] = []
     private var token = 0
     var voiceVolume: Double = 1
@@ -28,6 +32,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate 
         synth.delegate = self
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.duckOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
+        NotificationCenter.default.addObserver(self, selector: #selector(interrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
         if let u = Media.shared.url("audio", "manifest.json"), let d = try? Data(contentsOf: u),
            let m = try? JSONDecoder().decode([String: String].self, from: d) {
             manifest = m
@@ -119,22 +124,58 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate 
     }
 
     private func playNext() {
+        clipWatchdog?.cancel()
+        clipWatchdog = nil
         guard !queue.isEmpty else { finish(); return }
         let url = queue.removeFirst()
         guard let p = try? AVAudioPlayer(contentsOf: url) else { playNext(); return }
         p.delegate = self
         p.volume = Float(voiceVolume)
         clip = p
-        if !p.play() { playNext() }
+        guard p.play() else { playNext(); return }
+        let work = DispatchWorkItem { [weak self, weak p] in
+            guard let self, let p, p === self.clip else { return }
+            p.stop()
+            self.playNext()
+        }
+        clipWatchdog = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + p.duration + 1.5, execute: work)
     }
 
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         DispatchQueue.main.async { if player === self.clip { self.playNext() } }
     }
 
+    func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        DispatchQueue.main.async { if player === self.clip { self.playNext() } }
+    }
+
+    /// A phone call, Siri or an alarm has started or finished. When it starts, whatever is being said is cut off and
+    /// counts as said, so nothing waits for a line that will never finish. When it ends, the sound is switched back on.
+    @objc private func interrupted(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        DispatchQueue.main.async {
+            switch type {
+            case .began:
+                guard self.onDone != nil || self.clip != nil || self.synth.isSpeaking else { return }
+                self.queue = []
+                self.clip?.stop()
+                if self.synth.isSpeaking { self.synth.stopSpeaking(at: .immediate) }
+                self.finish()
+            case .ended:
+                try? AVAudioSession.sharedInstance().setActive(true)
+            @unknown default:
+                break
+            }
+        }
+    }
+
     func stop() {
         fallback?.cancel()
         fallback = nil
+        clipWatchdog?.cancel()
+        clipWatchdog = nil
         onDone = nil
         queue = []
         clip?.stop()
@@ -145,6 +186,8 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate 
     private func finish() {
         fallback?.cancel()
         fallback = nil
+        clipWatchdog?.cancel()
+        clipWatchdog = nil
         clip = nil
         let cb = onDone
         onDone = nil

@@ -57,11 +57,11 @@ struct BigButton: View {
 
     private var dark: Color {
         if color == Theme.sun { return Theme.sunDark }
-        if color == Theme.sky { return Theme.skyDark }
-        if color == Theme.brand || color == Palette.correct { return Theme.brandDark }
+        if color == Theme.sky { return Theme.skyButtonDark }
+        if color == Theme.brand || color == Palette.correct { return Theme.brandButtonDark }
         return color.opacity(0.75)
     }
-    private var face: Color { color == Palette.correct ? Theme.brand : color }
+    private var face: Color { Theme.buttonFace(color == Palette.correct ? Theme.brand : color) }
     private var text: Color { color == Theme.sun ? Theme.ink : .white }
 
     var body: some View {
@@ -105,7 +105,7 @@ struct RoundButton: View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: size * 0.4, weight: .heavy)).foregroundColor(tint)
                 .frame(width: size, height: size)
-                .background(Circle().fill(color).shadow(color: Theme.shadow, radius: 5, y: 3))
+                .background(Circle().fill(Theme.buttonFace(color)).shadow(color: Theme.shadow, radius: 5, y: 3))
         }
         .buttonStyle(SquishStyle())
         .accessibilityLabel(label)

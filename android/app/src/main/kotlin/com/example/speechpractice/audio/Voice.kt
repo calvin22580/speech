@@ -2,6 +2,8 @@ package com.example.speechpractice.audio
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.SoundPool
 import android.os.Bundle
@@ -20,6 +22,9 @@ import java.util.UUID
  * The voice plays the recorded clips in assets/media/audio (manifest.json maps the exact spoken text to a file).
  * A phrase such as "I can see a cat" is built from a recorded opener plus the recorded word. Anything without a
  * recording falls back to the device's British English text-to-speech, so new or custom words always work.
+ *
+ * While it talks, the voice asks other apps (music, a podcast) to go quiet, and it stays silent during a phone call.
+ * If a call or another app takes the sound away mid-line, the line counts as finished so a game waiting for it carries on.
  */
 class Voice(context: Context) {
     private val main = Handler(Looper.getMainLooper())
@@ -39,6 +44,29 @@ class Voice(context: Context) {
     private val pool: SoundPool = SoundPool.Builder().setMaxStreams(4)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
     private val sounds = HashMap<Effect, Int>()
+
+    private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private var hasFocus = false
+    private val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        .setAudioAttributes(attrs)
+        .setOnAudioFocusChangeListener({ change ->
+            if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                hasFocus = false
+                stop()
+            }
+        }, main)
+        .build()
+
+    /** Gives the sound back to other apps once the voice has been quiet for a moment (so back-to-back lines don't flicker). */
+    private val releaseFocus = object : Runnable {
+        override fun run() {
+            if (!hasFocus) return
+            val talking = player != null || queue.isNotEmpty() || pending != null || tts.isSpeaking || synchronized(callbacks) { callbacks.isNotEmpty() }
+            if (talking) { main.postDelayed(this, 1000); return }
+            audio.abandonAudioFocusRequest(focusRequest)
+            hasFocus = false
+        }
+    }
 
     init {
         Media.init(context)
@@ -123,10 +151,28 @@ class Voice(context: Context) {
     fun speakSound(soundId: String, fallback: String, onDone: (() -> Unit)? = null) =
         speak(if (hasRecording("sound:$soundId")) "sound:$soundId" else fallback, onDone)
 
+    /**
+     * Asks other apps to go quiet while the voice talks. False only during a phone call or video call, when the app should
+     * not talk over it. If the phone refuses for any other reason the voice still plays.
+     */
+    private fun takeFocus(): Boolean {
+        main.removeCallbacks(releaseFocus)
+        if (hasFocus) return true
+        hasFocus = audio.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        return hasFocus || (audio.mode != AudioManager.MODE_IN_CALL && audio.mode != AudioManager.MODE_IN_COMMUNICATION)
+    }
+
+    private fun releaseFocusSoon() {
+        main.removeCallbacks(releaseFocus)
+        main.postDelayed(releaseFocus, 1200)
+    }
+
     /** Speaks several lines one after another. A new call interrupts the previous one. */
     fun speak(lines: List<String>, onDone: (() -> Unit)? = null) {
         stop()
         if (voiceVolume <= 0f) { onDone?.let { main.post(it) }; return }
+        if (!takeFocus()) { onDone?.let { main.post(it) }; return }
+        val finished: () -> Unit = { releaseFocusSoon(); onDone?.invoke() }
         val clips = ArrayList<String>()
         for (l in lines) {
             val r = recorded(l)
@@ -135,11 +181,11 @@ class Voice(context: Context) {
         }
         if (clips.isNotEmpty()) {
             queue = clips
-            clipDone = onDone
+            clipDone = finished
             token++
             playNext(token)
         } else {
-            speakWithDevice(lines.joinToString(" "), onDone)
+            speakWithDevice(lines.joinToString(" "), finished)
         }
     }
 
@@ -206,6 +252,8 @@ class Voice(context: Context) {
 
     fun shutdown() {
         stop()
+        main.removeCallbacks(releaseFocus)
+        if (hasFocus) { audio.abandonAudioFocusRequest(focusRequest); hasFocus = false }
         tts.shutdown()
         pool.release()
     }

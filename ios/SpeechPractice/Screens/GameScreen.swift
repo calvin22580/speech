@@ -134,9 +134,14 @@ final class GameHost: ObservableObject {
         return TowerPlan(listen: listen?.item, choices: listen?.choices ?? [], floors: TowerRules.floors(app.engine, app.pack, target, base, using: &rng))
     }
 
-    func drawBoard(_ n: Int) -> [PracticeItem] { runner.drawBoard(n) }
+    func drawBoard(_ n: Int) -> [PracticeItem] { preloaded(runner.drawBoard(n)) }
     /// Words for the player whose turn it is to choose between.
-    func drawForTurn(_ n: Int) -> [PracticeItem] { runner.drawForTurn(n) }
+    func drawForTurn(_ n: Int) -> [PracticeItem] { preloaded(runner.drawForTurn(n)) }
+    /// Starts decoding the pictures of words that are about to be dealt, so a full board appears without a stutter.
+    private func preloaded(_ items: [PracticeItem]) -> [PracticeItem] {
+        Media.shared.preload(items.map(\.image))
+        return items
+    }
     /// Hands the go to the next player (silly sentences: a go is a whole sentence).
     func passTurn() { runner.endTurn(); if turn != runner.seatIndex { turn = runner.seatIndex } }
     /// In these games the player makes their move after saying the word, so the turn banner changes with the next word.
@@ -1150,7 +1155,7 @@ struct PracticePrompt: View {
                                 .scaleEffect(mic.state == .recording && mic.loud ? 1.12 : 1)
                                 .animation(.easeOut(duration: 0.1), value: mic.loud)
                             if mic.state == .recording {
-                                Text("Press to stop").font(.brand(14, .black)).foregroundColor(Theme.coral).lineLimit(2).minimumScaleFactor(0.7)
+                                Text("Press to stop").font(.brand(14, .black)).foregroundColor(Theme.coralText).lineLimit(2).minimumScaleFactor(0.7)
                             } else if mic.hasTake {
                                 BigButton("Listen back", mic.state == .playing ? "sf:speaker.wave.2.fill" : "sf:ear.fill", color: Theme.grape, height: 50, fill: true, pad: 6) {
                                     app.voice.stop(); speaking = false
