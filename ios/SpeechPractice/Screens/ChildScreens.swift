@@ -138,7 +138,7 @@ struct WelcomeScreen: View {
     private func firstTip(_ number: String, _ title: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Text(number).font(.brandScaled(18, .black)).foregroundColor(.white)
-                .frame(width: 34, height: 34).background(Circle().fill(Theme.brand))
+                .frame(width: 34, height: 34).background(Circle().fill(Theme.brandButton))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.brandScaled(18, .bold)).foregroundColor(Theme.ink)
                 Text(text).font(.brandScaled(16)).foregroundColor(Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -743,7 +743,7 @@ struct GameSetupView: View {
         } label: {
             Label(name, systemImage: symbol).font(.brand(14, .black)).foregroundColor(on ? .white : Theme.ink)
                 .padding(.horizontal, 12).frame(minHeight: 40)
-                .background(Capsule().fill(on ? Theme.sky : Color.white))
+                .background(Capsule().fill(on ? Theme.skyButton : Color.white))
                 .overlay(Capsule().stroke(on ? Color.clear : Theme.line, lineWidth: 2))
         }
         .buttonStyle(SquishStyle())

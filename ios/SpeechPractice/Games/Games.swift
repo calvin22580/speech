@@ -1145,7 +1145,7 @@ struct PairsGame: View {
     @ObservedObject var c: GameHost
     @State private var pairs: Int?
     static let levels: [(name: String, pairs: Int, color: Color, dark: Color)] = [
-        ("Easy", 4, Theme.brand, Theme.brandDark), ("Medium", 8, Theme.sun, Theme.sunDark), ("Hard", 10, Theme.coral, Color(hex: 0xD94F3B)),
+        ("Easy", 4, Theme.brandButton, Theme.brandButtonDark), ("Medium", 8, Theme.sun, Theme.sunDark), ("Hard", 10, Theme.coral, Color(hex: 0xD94F3B)),
     ]
 
     var body: some View {
@@ -1161,7 +1161,8 @@ struct PairsGame: View {
                                 Spacer()
                                 Text("\(level.pairs * 2) cards").font(.brand(17, .bold))
                             }
-                            .foregroundColor(level.name == "Medium" ? Theme.ink : .white)
+                            // White only on the green; dark writing on yellow and coral keeps it readable (UX-20).
+                            .foregroundColor(level.name == "Easy" ? Color.white : Theme.ink)
                             .padding(.horizontal, 22).frame(maxWidth: .infinity, minHeight: 60)
                         }
                         .buttonStyle(ChunkyButtonStyle(color: level.color, dark: level.dark, radius: 22, depth: 5))

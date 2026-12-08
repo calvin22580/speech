@@ -160,7 +160,7 @@ fun WelcomeScreen(app: AppState) {
                     )
                     tips.forEachIndexed { i, (title, text) ->
                         Row(Modifier.padding(vertical = 6.dp)) {
-                            Box(Modifier.size(34.dp).background(Theme.brand, CircleShape), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(34.dp).background(Theme.brandButton, CircleShape), contentAlignment = Alignment.Center) {
                                 Text("${i + 1}", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Color.White)
                             }
                             Spacer(Modifier.width(12.dp))
@@ -702,7 +702,7 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                                         listening = mode
                                         app.repo.setSetting(ListeningRules.modeKey(profile.id, gameId), if (mode) "listen" else "talk")
                                     }
-                                    .background(if (on) Theme.sky else Color.White, CircleShape).border(2.dp, if (on) Color.Transparent else Theme.line, CircleShape)
+                                    .background(if (on) Theme.skyButton else Color.White, CircleShape).border(2.dp, if (on) Color.Transparent else Theme.line, CircleShape)
                                     .padding(horizontal = 12.dp).semantics(mergeDescendants = true) { selected = on },
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {

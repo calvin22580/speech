@@ -100,9 +100,9 @@ class GameController(
     fun listen(item: PracticeItem, choices: List<String>, onStep: (PracticeItem) -> Unit) =
         host.showPrompt(item, "", "", onStep, choices)
 
-    fun drawBoard(n: Int): List<PracticeItem> = host.runner.drawBoard(n)
+    fun drawBoard(n: Int): List<PracticeItem> = host.runner.drawBoard(n).also { b -> Media.preload(b.map { it.image }) }
     /** Words for the player whose turn it is to choose between. */
-    fun drawForTurn(n: Int): List<PracticeItem> = host.runner.drawForTurn(n)
+    fun drawForTurn(n: Int): List<PracticeItem> = host.runner.drawForTurn(n).also { b -> Media.preload(b.map { it.image }) }
     /** Hands the go to the next player (silly sentences: a go is a whole sentence). */
     fun passTurn() { host.runner.endTurn(); host.turn = host.runner.seatIndex }
     val isGroup: Boolean get() = host.isGroup
@@ -871,7 +871,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
                         { recordPressed() }, Modifier.scale(if (recording && mic.loud) 1.12f else 1f),
                         color = if (recording) Theme.coral else Color.White, tint = if (recording) Color.White else Theme.coral, size = 62.dp,
                     )
-                    if (recording) Text("Press to stop", fontSize = 14.sp, fontWeight = FontWeight.Black, color = Theme.coral, maxLines = 2)
+                    if (recording) Text("Press to stop", fontSize = 14.sp, fontWeight = FontWeight.Black, color = Theme.coralText, maxLines = 2)
                     else if (mic.hasTake) BigButton("Listen back", if (mic.state == Mic.State.PLAYING) "ic:speaker" else "ic:ear",
                         { app.voice.stop(); speaking = false; mic.playTake { listenForVoice() } }, Modifier.weight(1f), color = Theme.grape, height = 50.dp, pad = 6.dp)
                 }

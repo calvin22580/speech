@@ -65,7 +65,7 @@ fun BigButton(
     label: String, emoji: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Theme.sun,
     enabled: Boolean = true, height: Dp = 72.dp, pad: Dp = 26.dp,
 ) {
-    val face = if (color == Palette.correct) Theme.brand else color
+    val face = Theme.buttonFace(if (color == Palette.correct) Theme.brand else color)
     val text = if (face == Theme.sun) Theme.ink else Color.White
     ChunkyBox(onClick, modifier.heightIn(min = height + 6.dp).semantics { contentDescription = label }, color = face, radius = height * 0.36f, enabled = enabled) {
         Row(Modifier.padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -80,7 +80,7 @@ fun BigButton(
 @Composable
 fun RoundButton(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Color.White, tint: Color = Theme.ink, size: Dp = 64.dp) {
     Box(
-        modifier.size(size).squish(onClick = onClick).shadow(5.dp, CircleShape).background(color, CircleShape).semantics { contentDescription = label },
+        modifier.size(size).squish(onClick = onClick).shadow(5.dp, CircleShape).background(Theme.buttonFace(color), CircleShape).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { Icon(iconFor(icon), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f)) }
 }

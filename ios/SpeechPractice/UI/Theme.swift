@@ -14,6 +14,20 @@ enum Theme {
     static let coral = Color(hex: 0xFF6F59)
     static let sky = Color(hex: 0x3D9BE9)
     static let skyDark = Color(hex: 0x2478C2)
+    // Button faces a shade deeper than sky and brand, so white writing on them is at least 4.5:1 (UX-20).
+    // Plain sky is 3.0:1 and plain brand 3.5:1 with white. Buttons asked for in sky or brand use these automatically.
+    static let skyButton = Color(hex: 0x1778C8)
+    static let skyButtonDark = Color(hex: 0x125D9C)
+    static let brandButton = Color(hex: 0x1A855B)
+    static let brandButtonDark = Color(hex: 0x156847)
+    /// Coral deep enough for small writing on white or cream (4.5:1). Plain coral is 2.7:1.
+    static let coralText = Color(hex: 0xBA5141)
+    /// The face to draw for a button asked for in `color`: the deeper sky or green when white writing goes on it.
+    static func buttonFace(_ color: Color) -> Color {
+        if color == sky { return skyButton }
+        if color == brand { return brandButton }
+        return color
+    }
     static let grape = Color(hex: 0x7A5CD6)
     // Neutrals
     static let ink = Color(hex: 0x1B2A3A)

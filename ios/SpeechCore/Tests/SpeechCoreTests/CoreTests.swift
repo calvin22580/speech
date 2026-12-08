@@ -417,6 +417,29 @@ final class GamesTests: XCTestCase {
         }
     }
 
+    func testPairsTakesTwoCardsPerTurnAndRunsUntilTheGameEndsIt() {
+        let a = profile()
+        let engine = PracticeEngine(pack: pack)
+        let seats = [Seat(profile: a, sequencer: engine.sequencer([target("a", "k", .initial)], ageBand: a.ageBand, custom: [], rng: Rng(seed: 1))),
+                     Seat(profile: a, sequencer: engine.sequencer([target("a", "k", .initial)], ageBand: a.ageBand, custom: [], rng: Rng(seed: 2)), guest: true)]
+        let session = Session(id: "s1", gameId: "pairs", themeId: "jungle", startedAt: 0, scored: false, scoringMode: .three,
+                              appVersion: "1.0.0", contentVersion: pack.version, players: [a.id])
+        var n = 0
+        let r = SessionRunner(session: session, seats: seats, sink: MemorySink(), newId: { n += 1; return "t\(n)" })
+        r.stepsPerTurn = 2
+        r.openEnded = true
+        var order: [Int] = []
+        for _ in 0..<60 {
+            order.append(r.seatIndex)
+            _ = r.currentOrNext()
+            if r.turnIsLogged { r.complete(.unscored, by: .childTap, modelPlayed: false, presentedAt: 0) } else { r.completeUnlogged() }
+        }
+        XCTAssertEqual(Array(order.prefix(8)), [0, 0, 1, 1, 0, 0, 1, 1])
+        XCTAssertFalse(r.isFinished, "an open-ended game does not stop at the practice amount")
+        r.finishNow()
+        XCTAssertTrue(r.isFinished)
+    }
+
     func testDigLayout() {
         XCTAssertEqual(DigLayout.beaches(10).map { [$0.rows, $0.cols] }, [[2, 5]])
         XCTAssertEqual(DigLayout.beaches(20).map { [$0.rows, $0.cols] }, [[4, 5]])

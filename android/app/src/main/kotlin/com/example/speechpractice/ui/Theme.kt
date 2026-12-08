@@ -59,6 +59,14 @@ object Theme {
     val coral = Color(0xFFFF6F59)
     val sky = Color(0xFF3D9BE9)
     val skyDark = Color(0xFF2478C2)
+    // Button faces a shade deeper than sky and brand, so white writing on them is at least 4.5:1 (UX-20).
+    // Plain sky is 3.0:1 and plain brand 3.5:1 with white. Buttons asked for in sky or brand use these automatically.
+    val skyButton = Color(0xFF1778C8)
+    val skyButtonDark = Color(0xFF125D9C)
+    val brandButton = Color(0xFF1A855B)
+    val brandButtonDark = Color(0xFF156847)
+    /** Coral deep enough for small writing on white or cream (4.5:1). Plain coral is 2.7:1. */
+    val coralText = Color(0xFFBA5141)
     val grape = Color(0xFF7A5CD6)
     val ink = Color(0xFF1B2A3A)
     val inkSoft = Color(0xFF4D5D6E)
@@ -79,10 +87,19 @@ object Theme {
     /** Andika: words shown to a child use letter shapes that match how children are taught to write. */
     val wordFont = FontFamily(Font(R.font.andika_regular, FontWeight.Normal), Font(R.font.andika_bold, FontWeight.Bold))
 
+    /** The face to draw for a button asked for in [color]: the deeper sky or green when white writing goes on it. */
+    fun buttonFace(color: Color): Color = when (color) {
+        sky -> skyButton
+        brand -> brandButton
+        else -> color
+    }
+
     fun dark(color: Color): Color = when (color) {
         sun -> sunDark
         sky -> skyDark
         brand -> brandDark
+        skyButton -> skyButtonDark
+        brandButton -> brandButtonDark
         else -> Color(color.red * 0.75f, color.green * 0.75f, color.blue * 0.75f, color.alpha)
     }
 }
