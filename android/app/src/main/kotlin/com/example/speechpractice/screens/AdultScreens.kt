@@ -97,7 +97,11 @@ fun AdultHomeScreen(app: AppState) {
                 }
             }
             SwitchRow("Show archived children", showArchived, { showArchived = it })
-            if (groups.isNotEmpty()) OutlinedButton(onClick = { app.go(Screen.GroupOverview) }, modifier = Modifier.padding(top = 8.dp)) { Text("Group overview") }
+            FlowRow(Modifier.padding(top = 8.dp)) {
+                if (groups.isNotEmpty()) OutlinedButton(onClick = { app.go(Screen.GroupOverview) }, modifier = Modifier.padding(end = 8.dp)) { Text("Group overview") }
+                // Update Brief 4, 3.1
+                if (profiles.isNotEmpty()) OutlinedButton(onClick = { app.go(Screen.ImpactReport) }) { Text("Group impact report") }
+            }
             SectionTitle("This device")
             Row {
                 OutlinedButton(onClick = { app.go(Screen.DeviceSettings) }) { Text("Settings") }

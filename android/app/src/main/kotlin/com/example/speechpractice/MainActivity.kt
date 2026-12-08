@@ -77,6 +77,7 @@ fun Route(app: AppState, screen: Screen) {
         is Screen.Progress -> ProgressScreen(app, screen.profileId)
         Screen.BulkAdd -> BulkAddScreen(app)
         Screen.GroupOverview -> GroupOverviewScreen(app)
+        Screen.ImpactReport -> ImpactReportScreen(app)
         Screen.DeviceSettings -> DeviceSettingsScreen(app)
         Screen.About -> AboutScreen(app)
         is Screen.CustomWords -> CustomWordsScreen(app, screen.profileId)

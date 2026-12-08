@@ -51,7 +51,12 @@ struct AdultHomeScreen: View {
             if shown.isEmpty { HelpText("No children yet. Add one to get started.") }
             ForEach(shown) { p in profileRow(p) }
             SwitchRow(label: "Show archived children", isOn: showArchived) { showArchived = $0 }
-            if !groups.isEmpty { Button("Group overview") { app.go(.groupOverview) }.buttonStyle(.bordered).padding(.top, 8) }
+            Flow {
+                if !groups.isEmpty { Button("Group overview") { app.go(.groupOverview) }.buttonStyle(.bordered) }
+                // Update Brief 4, 3.1
+                if !profiles.isEmpty { Button("Group impact report") { app.go(.impactReport) }.buttonStyle(.bordered) }
+            }
+            .padding(.top, 8)
             SectionTitle("This device")
             HStack {
                 Button("Settings") { app.go(.deviceSettings) }.buttonStyle(.bordered)

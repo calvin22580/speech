@@ -128,6 +128,7 @@ extension AppState {
         case "setupshow": fillSetupDraft(demo); stack = [who, adult, .deviceSettings, .setupCodeCreate, .setupCodeShow]
         case "scan": stack = [who, adult, detail, .setupCodeScan(demo.id)]
         case "group": stack = [who, adult, .groupOverview]
+        case "impact": stack = [who, adult, .impactReport]
         case "plans": showPlansOnOpen = true; stack = [who, adult, .deviceSettings]
         case "settings": stack = [who, adult, .deviceSettings]
         case "about": stack = [who, adult, .about]

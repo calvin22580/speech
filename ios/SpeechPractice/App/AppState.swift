@@ -36,6 +36,8 @@ enum Screen: Hashable {
     case targetEditor(String, String?)
     case progress(String)
     case bulkAdd, groupOverview, deviceSettings, about
+    /// Group impact report for SENCos and head teachers: a group, a date range, PDF and spreadsheet.
+    case impactReport
     case customWords(String)
     /// The new words check for one target (profile, target), run and scored by an adult.
     case checkWords(String, String)

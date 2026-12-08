@@ -42,8 +42,10 @@ enum Exporter {
         var urls: [URL] = []
         for (name, text) in files {
             let url = d.appendingPathComponent(name)
-            // A byte-order mark so spreadsheet apps read the en dash and accented letters correctly.
-            if (try? Data(("\u{FEFF}" + text).utf8).write(to: url, options: .completeFileProtection)) != nil { urls.append(url) }
+            // A byte-order mark so spreadsheet apps read the en dash and accented letters correctly (one only, as the
+            // shared spreadsheet code may already start with one).
+            let marked = text.unicodeScalars.first == "\u{FEFF}" ? text : "\u{FEFF}" + text
+            if (try? Data(marked.utf8).write(to: url, options: .completeFileProtection)) != nil { urls.append(url) }
         }
         if !urls.isEmpty { share(urls) }
     }
