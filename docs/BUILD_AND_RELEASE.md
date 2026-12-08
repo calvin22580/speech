@@ -83,6 +83,26 @@ xcodebuild -project ios/SpeechPractice.xcodeproj -scheme SpeechPractice \
 3. **Product → Archive**, then **Distribute App → App Store Connect**.
 4. In App Store Connect: put the app in the Kids category with the 6–8 or 5-and-under age band, complete App Privacy ("Data not collected"), add a privacy policy URL, screenshots for iPhone and iPad, and submit to TestFlight first. The privacy manifest (`PrivacyInfo.xcprivacy`) already declares no tracking and no data collected, and the app declares that it uses no non-exempt encryption.
 
+## Releasing from GitHub (no Mac or Android Studio needed)
+
+The `Release` workflow builds store-ready apps when you start it by hand: on GitHub open **Actions**, then **Release**, then **Run workflow**. Choose Android, iPhone and iPad, or both, and whether to ship the development word bank (draft words allowed, for testers) or the release one (therapist-approved words only). Nothing runs on a push.
+
+Build numbers go up by themselves: each run uses 100 plus the run number as the Android version code and the iOS build number, so they never clash with builds uploaded by hand. The version name (1.0.0) comes from `versionName` in `android/app/build.gradle.kts` and `MARKETING_VERSION` in the Xcode project; change both together.
+
+A platform whose secrets are missing is skipped with a note, so the workflow is safe to run before everything is set up. Add the secrets under the repository's **Settings, Secrets and variables, Actions**:
+
+| Secret | What it is | How to get it |
+|---|---|---|
+| `SP_KEYSTORE_BASE64` | The Android upload key file, as text | `base64 -i upload.jks` on a Mac (or `base64 -w0 upload.jks` on Linux), then paste the output |
+| `SP_KEYSTORE_PASSWORD`, `SP_KEY_ALIAS`, `SP_KEY_PASSWORD` | The passwords and alias chosen when the upload key was made | From when you ran `keytool` (see "Releasing on Google Play" above) |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID` | An App Store Connect API key with the App Manager role | App Store Connect, **Users and Access, Integrations, App Store Connect API**, then generate a key |
+| `ASC_KEY_P8_BASE64` | That key's `.p8` file, as text (it can only be downloaded once) | `base64 -i AuthKey_XXXX.p8`, then paste the output |
+
+The Apple team id defaults to `THD4LKVAHU`; set a repository variable `APPLE_TEAM_ID` to use another.
+
+- **Android:** the run produces `speech-practice-release-aab`. Download it and upload it in Play Console under **Testing, Internal testing, Create new release**.
+- **iPhone and iPad:** the run signs the app with Apple's cloud-managed certificates (the API key lets Xcode create them) and sends it straight to App Store Connect. It appears in TestFlight once Apple has processed it, usually 10 to 30 minutes. The app record for `uk.speechpractice.app` must already exist in App Store Connect.
+
 ## Versioning
 
 Use the same version name on both platforms (for example 1.0.0), and record the content pack version that shipped with it. Each trial in the database stores the app and content versions, so reports can always be traced back.
