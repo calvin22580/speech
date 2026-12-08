@@ -46,7 +46,10 @@ class MainActivity : ComponentActivity() {
                 }) {
                     // Calm mode's softer colours on that child's screens (Update Brief 4, 2.9).
                     val soft = remember(screen) { app.softColours(screen) }
-                    Box(Modifier.fillMaxSize().calmColours(soft)) { Route(app, screen) }
+                    // Held sideways, a phone's punch-hole camera sits at one side, outside the status and navigation bars
+                    // that the screens already leave room for. Keep every screen clear of it; upright it is inside the status bar.
+                    val camera = WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(camera).calmColours(soft)) { Route(app, screen) }
                     KeyboardDone()
                 }
               }
