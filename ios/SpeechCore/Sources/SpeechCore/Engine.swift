@@ -75,6 +75,7 @@ public final class PracticeEngine {
                 (item.status == "approved" || flags.allowDraftContent) &&
                 pack.targetSet(item).contains(wanted) &&
                 !item.sounds.contains(where: { excluded.contains($0) }) &&
+                !pack.isCheckWord(item.text) &&
                 (target.level != .sentence || item.sentence != nil) &&
                 (includeHidden || !target.hiddenItemIds.contains(item.id))
         }
@@ -98,8 +99,9 @@ public final class PracticeEngine {
         return out
     }
 
+    /// Own words for the target. One that matches a new words check word is left out, so the check stays a fair test.
     public func customFor(_ target: Target, custom: [CustomItem]) -> [CustomItem] {
-        custom.filter { $0.soundId == target.soundId && $0.position == target.position }
+        custom.filter { $0.soundId == target.soundId && $0.position == target.position && !pack.isCheckWord($0.text) }
     }
 
     /// Number of items the target can draw; the target editor warns under 5 (ENG-09).
@@ -177,9 +179,10 @@ public final class PracticeEngine {
         }
     }
 
-    /// A fresh sequencer for one player's active targets.
-    public func sequencer(_ targets: [Target], ageBand: AgeBand?, custom: [CustomItem], rng: Rng = Rng()) -> ItemSequencer {
-        ItemSequencer(engine: self, pack: pack, targets: targets.filter { $0.active }, ageBand: ageBand, custom: custom, rng: rng)
+    /// A fresh sequencer for one player's active targets. Words that fit the child's favourite `theme` come first.
+    public func sequencer(_ targets: [Target], ageBand: AgeBand?, custom: [CustomItem], rng: Rng = Rng(), theme: String? = nil) -> ItemSequencer {
+        ItemSequencer(engine: self, pack: pack, targets: targets.filter { $0.active }, ageBand: ageBand, custom: custom, rng: rng,
+                      favourite: Themes.itemIds(pack, theme))
     }
 }
 
@@ -218,11 +221,14 @@ public final class ItemSequencer {
     public var targets: [Target] { sources.map(\.target) }
     private var lastStemId: String?
     private var lastModifier: String?
+    /// Words that fit the child's favourite theme (Update Brief 4, 2.6): they lead each new deck.
+    private let favourite: Set<String>
 
-    init(engine: PracticeEngine, pack: ContentPack, targets: [Target], ageBand: AgeBand?, custom: [CustomItem], rng: Rng) {
+    init(engine: PracticeEngine, pack: ContentPack, targets: [Target], ageBand: AgeBand?, custom: [CustomItem], rng: Rng, favourite: Set<String> = []) {
         self.engine = engine
         self.pack = pack
         self.rng = rng
+        self.favourite = favourite
         self.randomOrder = !targets.isEmpty && targets.allSatisfy { ListeningRules.isListening($0.id) }
         for t in targets {
             let items = buildItems(t, ageBand: ageBand, custom: custom)
@@ -271,7 +277,11 @@ public final class ItemSequencer {
 
     private func draw(_ src: Source) -> PracticeItem {
         if src.deck.isEmpty {
-            var fresh = src.items.shuffled(using: &rng)
+            let shuffled = src.items.shuffled(using: &rng)
+            var fresh = favourite.isEmpty ? shuffled : Themes.favouritesFirst(shuffled) { item in
+                if let id = item.itemId { return self.favourite.contains(id) }
+                return false
+            }
             if fresh.count > 1 && fresh[0].identity == lastIdentity { fresh.swapAt(0, 1) }
             src.deck = fresh
         }

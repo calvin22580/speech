@@ -46,6 +46,34 @@ enum class CompletedBy(val code: String) {
     }
 }
 
+/** Where a trial came from. Only games and logged away-from-screen practice count as practice; a new words check never does. */
+enum class TrialSource(val code: String) {
+    GAME("game"), AWAY_FROM_SCREEN("away_from_screen"), NEW_WORDS_CHECK("new_words_check");
+
+    companion object {
+        /** Unknown or missing codes read as a game trial, which is what every trial before this field was. */
+        fun parse(s: String?) = entries.firstOrNull { it.code == s } ?: GAME
+    }
+}
+
+/** What the child said about their own recording, when "Child checks their own word" is on. */
+enum class SelfCheck(val code: String) {
+    NONE("none"), THUMBS_UP("thumbs_up"), TRY_AGAIN("try_again");
+
+    companion object {
+        fun parse(s: String?) = entries.firstOrNull { it.code == s } ?: NONE
+    }
+}
+
+/** A target the adult has marked as achieved moves to the "Achieved" list and keeps all of its data. */
+enum class TargetStatus(val code: String) {
+    ACTIVE("active"), ACHIEVED("achieved");
+
+    companion object {
+        fun parse(s: String?) = entries.firstOrNull { it.code == s } ?: ACTIVE
+    }
+}
+
 enum class ScoringMode(val code: String) {
     THREE("three"), TWO("two");
 
@@ -88,6 +116,10 @@ data class ProfileSettings(
     val voiceTrigger: Boolean = false,
     /** The child can record a word and hear themselves, then the model again. Nothing is kept after the game. */
     val recordPlayback: Boolean = false,
+    /** After listening back, the child says whether it sounded right (thumbs up or try again). Off by default. */
+    val childSelfCheck: Boolean = false,
+    /** A "First, then" board before each game: the game, then the reward, ticked as each is done. Off by default. */
+    val firstThen: Boolean = false,
 ) {
     fun clamped() = copy(
         trialsPerGame = (trialsPerGame.coerceIn(10, 50) / 5) * 5,
@@ -111,6 +143,12 @@ data class Profile(
     val updatedAt: Long,
     val lastPlayedAt: Long? = null,
     val archivedAt: Long? = null,
+    /** Favourite theme (dinosaurs, football, unicorns, vehicles, animals, space), or null for none. */
+    val theme: String? = null,
+    /** The last local day (yyyy-mm-dd) this child practised, kept up to date as trials are written. */
+    val lastActiveDay: String? = null,
+    /** How far the child's garden has grown. Only ever goes up. */
+    val growthLevel: Int = 0,
 ) {
     init {
         require(nickname.isNotBlank() && nickname.length <= MAX_NICKNAME) { "Nickname must be 1–$MAX_NICKNAME characters" }
@@ -139,6 +177,11 @@ data class Target(
     val active: Boolean = true,
     val startedAt: Long,
     val endedAt: Long? = null,
+    /** Achieved targets keep their data and sit in their own list. */
+    val status: TargetStatus = TargetStatus.ACTIVE,
+    val achievedAt: Long? = null,
+    /** Play 10 to 15 words with the sound, just to listen to, before each game. Off by default. */
+    val listenFirst: Boolean = false,
 ) {
     companion object {
         const val MAX_ACTIVE = 6 // TGT-04
@@ -215,6 +258,8 @@ data class Trial(
     val tzOffsetMin: Int, // TEC-15: device offset at the time
     val gameId: String,
     val seat: Int = 0,
+    val source: TrialSource = TrialSource.GAME,
+    val selfCheck: SelfCheck = SelfCheck.NONE,
 ) {
     /** Local calendar day ("practice day"), yyyy-mm-dd. */
     val localDay get() = Dates.localDay(completedAt, tzOffsetMin)

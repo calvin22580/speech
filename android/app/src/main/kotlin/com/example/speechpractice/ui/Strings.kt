@@ -9,6 +9,12 @@ object S {
     /** Web pages kept in this project's docs folder. Change both here and in the store listings if they move. */
     const val privacyUrl = "https://calvin22580.github.io/speech/privacy.html"
     const val termsUrl = "https://calvin22580.github.io/speech/terms.html"
+    /**
+     * Where "Send feedback" and the anonymous usage counts are addressed (Update Brief 4, 3.6). The adult's email app opens
+     * with it filled in; with no email app (or an empty address) the share sheet opens instead. Change it here and in
+     * Strings.swift.
+     */
+    const val developerEmail = "support@steadylamp.com"
     // Spoken to the child
     const val whoIsPlaying = "Who's playing? Tap your picture."
     const val hubHello = "Hello %s! Pick a game."
@@ -38,6 +44,9 @@ object S {
         "hide" to "Your friend is hiding behind a picture. Tap one, say the word, and look!",
         "caterpillar" to "Say the word, then choose the next part of your caterpillar. How long can it grow?",
         "sentences" to "Pick a word from each box to make a silly sentence. Say your words as you go!",
+        "box" to "Something is hiding in the box! Pick a picture, say it, and open the box to see.",
+        "busy" to "Pictures are hiding all around. Find one, tap it and say what you found!",
+        "describe" to "Peek at your secret picture and tell your partner about it, without saying its name. Can they find it?",
         "tower" to "Listen for the sound, then say the word in bigger and bigger ways. Every one adds a floor to your tower!",
     )
 

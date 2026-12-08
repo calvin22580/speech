@@ -29,10 +29,18 @@ struct WelcomeScreen: View {
     @State private var mode: PromptMode = .listenAndCopy
     @State private var pin = ""
     @State private var recovery: String?
+    // Update Brief 4, 3.5, switched off unless content/no_therapist.json turns it on: "Has a therapist given you targets?"
+    @State private var answer: Bool?
+    @State private var withCode = false
+
+    private var guideOn: Bool { app.noTherapistOn }
+    private var onGuide: Bool { guideOn && answer == false && !withCode }
 
     private func finish(startGame: Bool = false) {
         let p = app.repo.createProfile(nickname: nickname, avatarId: avatar.isEmpty ? app.pack.avatars[0].id : avatar, group: group.isEmpty ? nil : group, ageBand: age)
-        if let sid = sound, let s = app.pack.soundById[sid] {
+        if onGuide, let sid = sound {
+            app.startGentle(p.id, soundId: sid)
+        } else if !withCode, let sid = sound, let s = app.pack.soundById[sid] {
             // A sound with one place only (clusters, "ng", some vowels) always uses that place.
             let ps = s.positionList.count == 1 ? s.positionList : s.positionList.filter { positions.contains($0) }
             let lvl: Level = s.card == nil && level == .isolation ? .words : level
@@ -45,21 +53,40 @@ struct WelcomeScreen: View {
         if startGame { app.resetTo(.whoIsPlaying, .hub(p.id), .play(p.id, "ladder", false)) } else { app.resetTo(.whoIsPlaying) }
     }
 
+    /// "Yes" with a setup code: the child is added without sounds and the grown-up goes straight to scanning the code.
+    private func finishWithCode() {
+        let p = app.repo.createProfile(nickname: nickname, avatarId: avatar.isEmpty ? app.pack.avatars[0].id : avatar, group: group.isEmpty ? nil : group, ageBand: age)
+        app.repo.setSetting(SettingKey.setupDone, "1")
+        app.changed()
+        // Still past the adult gate from setting up.
+        app.resetTo(.whoIsPlaying, .adultHome, .profileDetail(p.id), .setupCodeScan(p.id))
+    }
+
+    /// Step 6 is the therapist question (and the guide), between adding the child and the PIN or the sound choice.
+    private func previous(_ s: Int) -> Int {
+        switch s {
+        case 3: return guideOn ? 6 : 2
+        case 6: return 2
+        case 4: return guideOn && (withCode || answer == false) ? 6 : 3
+        default: return s - 1
+        }
+    }
+
     var body: some View {
-        AdultScaffold(title: "Set up", onBack: step > 1 ? { step -= 1 } : nil) {
+        AdultScaffold(title: "Set up", onBack: step > 1 ? { step = previous(step) } : nil) {
             switch step {
             case 0:
                 VStack(spacing: 14) {
                     Pip(pose: .wave, size: 170)
-                    Text("Welcome to Speech Practice").font(.brandScaled(30, .black)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
-                    Text("Short, joyful games that help children practise their speech sounds, with every word drawn and spoken clearly.")
+                    Text(tr("Welcome to Speech Practice")).font(.brandScaled(30, .black)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
+                    Text(tr("Short, joyful games that help children practise their speech sounds, with every word drawn and spoken clearly."))
                         .font(.brandScaled(17)).foregroundColor(Theme.inkSoft).multilineTextAlignment(.center).frame(maxWidth: 460)
                     BigButton("Set up", "sf:arrow.right", height: 64) { gate = true }.padding(.top, 10)
                     HelpText("A grown-up sets up the app. It takes about a minute.").multilineTextAlignment(.center).frame(maxWidth: 460)
                     HStack(spacing: 18) {
-                        Label("No adverts", systemImage: "nosign")
-                        Label("No tracking", systemImage: "eye.slash")
-                        Label("Works offline", systemImage: "wifi.slash")
+                        Label(tr("No adverts"), systemImage: "nosign")
+                        Label(tr("No tracking"), systemImage: "eye.slash")
+                        Label(tr("Works offline"), systemImage: "wifi.slash")
                     }
                     .font(.brandScaled(13, .bold)).foregroundColor(Theme.brandDark).padding(.top, 6)
                 }
@@ -68,12 +95,27 @@ struct WelcomeScreen: View {
                 SectionTitle("Your privacy")
                 Text(S.privacy).font(.system(size: 18))
                 Text(S.intendedPurpose).font(.system(size: 14)).foregroundColor(Palette.muted).padding(.top, 8)
-                Button("Continue") { step = 2 }.buttonStyle(.borderedProminent).padding(.top, 16)
+                Button(tr("Continue")) { step = 2 }.buttonStyle(.borderedProminent).padding(.top, 16)
             case 2:
                 SectionTitle("Add a child")
                 ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age)
-                Button("Next: choose a sound") { step = 3 }.buttonStyle(.borderedProminent)
+                Button(tr(guideOn ? "Next" : "Next: choose a sound")) { step = guideOn ? 6 : 3 }.buttonStyle(.borderedProminent)
                     .disabled(nickname.trimmingCharacters(in: .whitespaces).isEmpty)
+            case 6:
+                if let c = app.pack.noTherapist {
+                    NoTherapistNotice(content: c)
+                    TherapistQuestion(content: c, answer: answer) { answer = $0 }
+                    if answer == true {
+                        HelpText(NoTherapist.text(c.yesHelp, name: nickname))
+                        Flow {
+                            Button(tr("Scan or type a setup code")) { withCode = true; step = 4 }.buttonStyle(.borderedProminent)
+                            Button(tr("Choose the sounds myself")) { withCode = false; step = 3 }.buttonStyle(.bordered)
+                        }
+                    } else if answer == false {
+                        NoTherapistGuide(content: c, name: nickname, sound: $sound)
+                        Button(tr("Next")) { withCode = false; step = 4 }.buttonStyle(.borderedProminent).padding(.top, 12).disabled(sound == nil)
+                    }
+                }
             case 3:
                 SectionTitle("First sound to practise")
                 HelpText("You can add more sounds and change these at any time.")
@@ -98,7 +140,7 @@ struct WelcomeScreen: View {
                     LevelPicker(level: $level, noIsolation: s.card == nil)
                     PromptModePicker(mode: $mode)
                 }
-                Button("Next") { step = 4 }.buttonStyle(.borderedProminent).padding(.top, 8)
+                Button(tr("Next")) { step = 4 }.buttonStyle(.borderedProminent).padding(.top, 8)
                     .disabled(!(sound.flatMap { app.pack.soundById[$0] }.map { $0.positionList.count == 1 || !positions.intersection($0.positionList).isEmpty } ?? false))
             case 5:
                 SectionTitle("Your first game together")
@@ -110,22 +152,27 @@ struct WelcomeScreen: View {
                     firstTip("4", "Stop while it is fun", "A few minutes most days works better than one long session.")
                 }
                 .padding(.top, 6)
-                BigButton("Start the first game", "sf:play.fill", height: 64) { finish(startGame: true) }.padding(.top, 18)
-                Button("Not now") { finish() }.buttonStyle(.bordered).padding(.top, 6)
+                if withCode {
+                    BigButton("Scan or type the setup code", "sf:arrow.right", height: 64) { finishWithCode() }.padding(.top, 18)
+                } else {
+                    BigButton("Start the first game", "sf:play.fill", height: 64) { finish(startGame: true) }.padding(.top, 18)
+                }
+                Button(tr("Not now")) { finish() }.buttonStyle(.bordered).padding(.top, 6)
+                if onGuide, let c = app.pack.noTherapist { NoTherapistNotice(content: c) }
             default:
                 SectionTitle("Adult PIN (optional)")
                 HelpText("A 4-digit PIN keeps curious children out of the adult area. Useful in schools.")
                 if let recovery {
-                    Text("Write down this recovery code. It is shown only once:")
+                    Text(tr("Write down this recovery code. It is shown only once:"))
                     Text(recovery).font(.system(size: 30, weight: .bold)).textSelection(.enabled)
                     HelpText("If you forget the PIN, you'll need this code. Resetting the PIN never deletes data.")
-                    Button("Next") { step = 5 }.buttonStyle(.borderedProminent).padding(.top, 20)
+                    Button(tr("Next")) { step = 5 }.buttonStyle(.borderedProminent).padding(.top, 20)
                 } else {
-                    SecureField("PIN", text: $pin).keyboardType(.numberPad).textFieldStyle(.roundedBorder).frame(maxWidth: 200)
+                    SecureField(tr("PIN"), text: $pin).keyboardType(.numberPad).textFieldStyle(.roundedBorder).frame(maxWidth: 200)
                         .onChange(of: pin) { pin = String($0.filter(\.isNumber).prefix(4)) }
                     HStack {
-                        Button("Set PIN") { recovery = app.setPin(pin) }.buttonStyle(.borderedProminent).disabled(pin.count != 4)
-                        Button("Skip") { step = 5 }.buttonStyle(.bordered)
+                        Button(tr("Set PIN")) { recovery = app.setPin(pin) }.buttonStyle(.borderedProminent).disabled(pin.count != 4)
+                        Button(tr("Skip")) { step = 5 }.buttonStyle(.bordered)
                     }
                 }
             }
@@ -149,6 +196,39 @@ struct WelcomeScreen: View {
 
 // MARK: - The map: a land bigger than the screen to drag around; each game is a place, and the child's friend rides to it
 
+/// The favourite theme's pictures (Update Brief 4, 2.6) and the season's (2.4) dotted about the map's land, clear of the
+/// places and the road, with this week's visitor among them. Only the visitor can be tapped.
+private struct MapScenery: View {
+    let theme: [String]
+    let season: [String]
+    let visitor: VisitorDef?
+    let world: Int
+    let calm: Bool
+    let land: CGSize
+    let places: [CGPoint]
+    let d: CGFloat
+
+    var body: some View {
+        let deco = d * 0.42
+        let scenery = World.scenery(w: Double(land.width), h: Double(land.height), places: places.map { (Double($0.x), Double($0.y)) },
+                                    d: Double(d), size: Double(deco), visitor: visitor != nil, theme: theme, season: season)
+        ZStack {
+            ForEach(Array(scenery.pictures.enumerated()), id: \.offset) { _, p in
+                Art(name: p.name).frame(width: deco, height: deco)
+                    .position(x: CGFloat(p.x), y: CGFloat(p.y))
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            if let visitor, let spot = scenery.visitor {
+                MapVisitor(visitor: visitor, world: world, size: d * 0.5, calm: calm)
+                    .id(visitor.id)
+                    .position(x: CGFloat(spot.0), y: CGFloat(spot.1))
+            }
+        }
+        .frame(width: land.width, height: land.height)
+    }
+}
+
 struct GameMap: View {
     @EnvironmentObject var app: AppState
     let games: [String]
@@ -165,6 +245,13 @@ struct GameMap: View {
     var style = 0
     /// Which world the map is in: 0 garden (hills and a winding path), 1 water (islands and bridges), 2 space (planets).
     var world = 0
+    /// The child's favourite theme: its pictures are dotted about the land (Update Brief 4, 2.6).
+    var theme: String? = nil
+    /// The child's garden (Update Brief 4, 2.5): drawn as its own place, with the garden friend, when `games` includes it.
+    var garden: GardenLook? = nil
+    /// The season's touches and pictures (nil when the grown-up switched them off) and this week's visitor (Update Brief 4, 2.4).
+    var season: World.Look? = nil
+    var visitor: VisitorDef? = nil
     let onArrive: (String) -> Void
     @State private var at: String?
     @State private var walking = false
@@ -178,6 +265,8 @@ struct GameMap: View {
     private func land(_ size: CGSize) -> CGSize {
         CGSize(width: max(size.width * 1.5, CGFloat(games.count + 1) * 132), height: max(size.height * 1.2, 500))
     }
+
+    private func placeName(_ g: String) -> String { g == Garden.place ? Garden.name : Games.name(g) }
 
     private func clamp(_ p: CGPoint, _ land: CGSize, _ view: CGSize) -> CGPoint {
         CGPoint(x: min(max(p.x, 0), max(land.width - view.width, 0)), y: min(max(p.y, 0), max(land.height - view.height, 0)))
@@ -255,6 +344,7 @@ struct GameMap: View {
                     ctx.fill(Path(ellipseIn: hill.offsetBy(dx: 0, dy: d * 0.07)), with: .color(dark.opacity(0.55)))
                     ctx.fill(Path(ellipseIn: hill), with: .color(land.opacity(i % 2 == 0 ? 1 : 0.9)))
                     ctx.fill(Path(ellipseIn: CGRect(x: p.x - w * 0.36, y: p.y - h * 0.38, width: w * 0.5, height: h * 0.3)), with: .color(Color.white.opacity(0.14)))
+                    ctx.seasonHill(season, hill, d)
                 }
                 for k in 0..<30 {
                     let c = spot(k)
@@ -263,9 +353,10 @@ struct GameMap: View {
                     if !onHill || near { continue }
                     let r: CGFloat = d * (k % 3 == 0 ? 0.12 : 0.09)
                     ctx.fill(Path(CGRect(x: c.x - r * 0.16, y: c.y, width: r * 0.32, height: r * 1.1)), with: .color(Color(hex: 0x8A5A3C)))
-                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r * 1.3, width: r * 2, height: r * 2)), with: .color(dark))
+                    ctx.seasonTree(season, k, c.x, c.y, r, dark)
                 }
             case 1:
+                ctx.seasonWater(season, pts, d, sz)
                 // Wooden bridges from island to island, then the islands on top of their ends.
                 for i in 1..<max(pts.count, 1) {
                     var bridge = Path()
@@ -277,11 +368,13 @@ struct GameMap: View {
                 for p in pts {
                     let w: CGFloat = d * 1.75, h: CGFloat = d * 1.4
                     let isle = CGRect(x: p.x - w / 2, y: p.y - h * 0.47, width: w, height: h)
-                    ctx.fill(Path(ellipseIn: isle.insetBy(dx: -d * 0.12, dy: -d * 0.1)), with: .color(Color.white.opacity(0.4)))
+                    ctx.seasonShore(season, isle, d)
                     ctx.fill(Path(ellipseIn: isle), with: .color(land))
                     ctx.fill(Path(ellipseIn: isle.insetBy(dx: d * 0.2, dy: d * 0.18)), with: .color(Color.white.opacity(0.16)))
+                    ctx.seasonIsland(season, isle, d)
                 }
             default:
+                ctx.seasonSky(season, pts, d, sz)
                 // A dotted flight path, then a planet for every place.
                 for i in 1..<max(pts.count, 1) {
                     var way = Path()
@@ -341,12 +434,27 @@ struct GameMap: View {
                             path.stroke(look > 0 ? MapStyle.road[look] : Color(hex: 0xE9D9B0), style: StrokeStyle(lineWidth: max(15, d * 0.15), lineCap: .round, lineJoin: .round))
                         }
 
+                        // The favourite theme's pictures and the season's dotted about the land, clear of the places and the
+                        // road, and this week's visitor somewhere among them.
+                        MapScenery(theme: Themes.decorations(app.pack, theme), season: season?.pictures(world) ?? [], visitor: visitor,
+                                   world: world, calm: calm, land: size, places: pts, d: d)
+
                         ForEach(Array(games.enumerated()), id: \.element) { i, g in
                             let ok = allowed(g)
                             Button { walk(to: g) } label: {
                                 VStack(spacing: 4) {
                                     ZStack(alignment: .topTrailing) {
-                                        Art(name: "game_" + g).frame(width: d * 0.78, height: d * 0.78)
+                                        Group {
+                                            if g == Garden.place, let garden {
+                                                ZStack(alignment: .bottom) {
+                                                    Color(hex: 0xDFF3CF)
+                                                    GardenFriend(friend: garden.friend, level: garden.level, size: d * 0.62, calm: true)
+                                                }
+                                            } else {
+                                                Art(name: "game_" + g)
+                                            }
+                                        }
+                                        .frame(width: d * 0.78, height: d * 0.78)
                                             .background(Color.white).clipShape(Circle())
                                             .overlay(Circle().stroke(Color.white, lineWidth: max(4, d * 0.05)))
                                             .shadow(color: Theme.shadow, radius: 6, y: 4)
@@ -356,7 +464,7 @@ struct GameMap: View {
                                                 .padding(d * 0.06).background(Circle().fill(Theme.inkSoft))
                                         }
                                     }
-                                    Text(Games.name(g)).font(.brand(max(12, min(17, d * 0.13)), .black)).foregroundColor(Theme.ink)
+                                    Text(placeName(g)).font(.brand(max(12, min(17, d * 0.13)), .black)).foregroundColor(Theme.ink)
                                         .lineLimit(1).minimumScaleFactor(0.6)
                                         .padding(.horizontal, 10).padding(.vertical, 3)
                                         .background(Capsule().fill(Color.white.opacity(0.92)))
@@ -370,7 +478,7 @@ struct GameMap: View {
                             }
                             .buttonStyle(SquishStyle())
                             .disabled(!ok || walking)
-                            .accessibilityLabel(ok ? Games.name(g) : "\(Games.name(g)), locked" + (lockNote(g).map { " until \($0)" } ?? ""))
+                            .accessibilityLabel(ok ? placeName(g) : "\(placeName(g)), locked" + (lockNote(g).map { " until \($0)" } ?? ""))
                             .position(pts[i])
                         }
 
@@ -541,6 +649,8 @@ struct HubScreen: View {
     @StateObject private var gated = Gated()
     @State private var setupGame: String?
     @State private var garage = false
+    /// Back after a week or more away: a warm welcome by name, with no mention of the days missed (Update Brief 4, 2.5).
+    @State private var welcome = false
 
     var body: some View {
         let _ = app.version
@@ -559,12 +669,17 @@ struct HubScreen: View {
         let worlds = app.rewards.worldsUnlocked(reward)
         let calm = app.calm(profile)
         let ent = app.entitlements()
-        let world = reward.currentWorld % 3
+        let world = app.mapWorld ?? reward.currentWorld % 3
         let ride = app.vehicle(profileId)
-        let fresh = app.newVehicle(profileId)
+        // Calm mode has no surprise pop-ups: a new vehicle or map look is shown on the reward screen instead (Update Brief 4, 2.9).
+        let fresh = profile.settings.calmMode ? nil : app.newVehicle(profileId)
         // A new map look (500, 900 and 1300 words) is shown after any new vehicle.
-        let freshLook = fresh == nil ? app.newMapLook(profileId) : nil
+        let freshLook = fresh == nil && !profile.settings.calmMode ? app.newMapLook(profileId) : nil
         let words = app.totalWords(profileId)
+        let gardenLevel = app.gardenLevel(profileId)
+        // The map follows the seasons, unless the grown-up switched that off, and has a visitor each week (Update Brief 4, 2.4).
+        let season = World.look(app.pack, day: app.seasonDay ?? app.today(), on: app.repo.adultSettings().seasonalDecorations)
+        let visitor = World.visitor(app.pack, day: app.seasonDay ?? app.today(), avatarId: profile.avatarId)
         GeometryReader { geo in
         // Held upright, the child's panel becomes a strip across the top and the map runs down the screen.
         let upright = geo.size.height > geo.size.width
@@ -641,6 +756,11 @@ struct HubScreen: View {
                         if mapWidth > 620 { Pip(pose: today >= goal ? .cheer : .wave, size: 70, calm: calm) }
                         AdultsButton { gated.run(app) { app.go(.profileDetail(profileId)) } }
                     }
+                    if welcome {
+                        Text(Garden.welcome(profile.nickname)).font(.brand(18, .bold)).foregroundColor(Theme.ink)
+                            .lineLimit(2).minimumScaleFactor(0.7)
+                            .padding(.horizontal, 16).padding(.vertical, 8).panel(radius: 18)
+                    }
                     if today >= 50 {
                         Text(S.wordsToday(profile.nickname, today / 50 * 50)).font(.brand(18, .bold)).foregroundColor(Theme.ink)
                             .lineLimit(2).minimumScaleFactor(0.7)
@@ -651,14 +771,16 @@ struct HubScreen: View {
                         Text("Ask your grown-up to choose your sounds.").font(.brand(24)).foregroundColor(Theme.ink).padding(24).panel().frame(maxWidth: .infinity)
                         Spacer()
                     } else {
+                        // The games, then the child's garden as the last stop on the road (Update Brief 4, 2.5).
                         // Sound Tower opens at 500 words; until then its place shows how many words it needs.
-                        GameMap(games: Games.ids, allowed: { ent.canPlay($0) && ($0 != "tower" || TowerRules.unlocked(words)) },
+                        GameMap(games: Games.ids + [Garden.place], allowed: { $0 == Garden.place || (ent.canPlay($0) && ($0 != "tower" || TowerRules.unlocked(words))) },
                                 lockNote: { $0 == "tower" && !TowerRules.unlocked(words) ? "\(TowerRules.unlockWords) words" : nil },
                                 avatar: app.avatar(profile.avatarId), item: reward.equippedItem,
                                 rockets: app.parkedRockets(profileId), start: app.mapPlace(profileId), calm: calm,
-                                vehicle: ride, paint: app.paint(profileId), style: app.mapStyle(profileId), world: world) { g in
+                                vehicle: ride, paint: app.paint(profileId), style: app.mapStyle(profileId), world: world, theme: profile.theme,
+                                garden: GardenLook(friend: Garden.friend(profile.avatarId), level: gardenLevel), season: season, visitor: visitor) { g in
                             app.setMapPlace(profileId, g)
-                            setupGame = g
+                            if g == Garden.place { app.go(.garden(profileId)) } else { setupGame = g }
                         }
                         .frame(maxHeight: .infinity)
                     }
@@ -676,12 +798,14 @@ struct HubScreen: View {
         .frame(width: geo.size.width, height: geo.size.height)
         }
         .onAppear {
+            welcome = app.arrive(profileId)
             app.applyVolumes(profile)
             if fresh == nil && freshLook == nil {
                 // Every fifty words in a day earns a "well done", said once.
                 let fifty = today / 50 * 50
                 let mark = "\(app.startOfTodayMs()):\(fifty)"
                 if targets.isEmpty { app.voice.speak(S.noTargets) }
+                else if welcome { app.voice.speak(Garden.welcomeSpoken) }
                 else if fifty >= 50 && app.repo.setting("fifty_" + profileId) != mark {
                     app.repo.setSetting("fifty_" + profileId, mark)
                     app.voice.speak(S.wordsTodaySpoken(fifty))
@@ -730,7 +854,7 @@ struct GameSetupView: View {
             }
             .onAppear { listening = ready && app.repo.setting(ListeningRules.modeKey(profile.id, gameId)) == "listen" }
             if !ready {
-                Text("Listening: a grown-up chooses the sounds first.").font(.brand(12, .bold)).foregroundColor(Theme.inkSoft)
+                Text(tr("Listening: a grown-up chooses the sounds first.")).font(.brand(12, .bold)).foregroundColor(Theme.inkSoft)
             }
         }
     }
@@ -839,11 +963,11 @@ struct GameSetupView: View {
                             app.go(.play(profile.id, gameId, on))
                         }
                     }
-                })) { Label("Adult scoring", systemImage: "lock.fill").font(.brand(15, .bold)).foregroundColor(Theme.inkSoft) }
+                })) { Label(tr("Adult scoring"), systemImage: "lock.fill").font(.brand(15, .bold)).foregroundColor(Theme.inkSoft) }
                 .tint(Theme.brand)
                 if scored {
                     HStack {
-                        Text("Scoring bar").font(.brand(14)).foregroundColor(Theme.inkSoft)
+                        Text(tr("Scoring bar")).font(.brand(14)).foregroundColor(Theme.inkSoft)
                         // Held upright the bar runs along the top or bottom; sideways it sits at the left or right.
                         Chip(upright ? "Top" : "Left", left) { left = true }
                         Chip(upright ? "Bottom" : "Right", !left) { left = false }
@@ -877,6 +1001,9 @@ struct RewardScreen: View {
     @State private var stars = 0
     @State private var burst = 0
     @State private var summary = false
+    /// Calm mode: a vehicle earned in this game is shown here, where rewards are expected, rather than popping up on the map.
+    @State private var calmVehicle: Int?
+    @State private var thenTicked = false
 
     var body: some View {
         let _ = app.version
@@ -913,6 +1040,7 @@ struct RewardScreen: View {
                     HStack(spacing: 14) {
                         if let s = result.sticker { StickerView(ref: s, size: 84).scaleEffect(shown ? 1 : 0.2).rotationEffect(.degrees(shown ? -6 : -40)) }
                         if let g = result.goalSticker { StickerView(ref: g, size: 84).scaleEffect(shown ? 1 : 0.2).rotationEffect(.degrees(shown ? 6 : 40)) }
+                        if let v = calmVehicle { Art(name: VehicleRules.ids[v]).frame(width: 84, height: 84) }
                         RainbowGoal(progress: Double(today) / Double(goal)).frame(width: 120)
                         if result.newWorld {
                             Label("New world!", systemImage: "map.fill").font(.brand(18, .black)).foregroundColor(Theme.ink)
@@ -935,14 +1063,22 @@ struct RewardScreen: View {
                 .buttonStyle(.plain).foregroundColor(Theme.inkSoft).padding()
             }
         }
+        .overlay(alignment: .topLeading) {
+            // The "First, then" board, both parts ticked (Update Brief 4, 2.9).
+            if profile?.settings.firstThen == true { FirstThenDone(gameId: result.gameId, sticker: result.sticker, thenDone: thenTicked).padding(10) }
+        }
         .contentShape(Rectangle())
         .onTapGesture { shown = true; stars = starCount } // RWD-09: animations are short and a tap skips them
         .onAppear {
             app.voice.effect(.cheer)
             Haptics.success()
+            let vehicle = profile?.settings.calmMode == true ? app.newVehicle(profileId) : nil
+            calmVehicle = vehicle
             let lines = [S.praise.randomElement(), result.words.isEmpty ? nil : S.allTheWords, result.sticker.map { _ in S.sticker }, result.newWorld ? S.newWorld : nil,
-                         result.goalReachedToday ? "Your rainbow is full!" : nil, S.grownUpCanSee].compactMap { $0 }
+                         result.goalReachedToday ? "Your rainbow is full!" : nil, vehicle.map { _ in "You got a new vehicle!" }, S.grownUpCanSee].compactMap { $0 }
             app.voice.speak(lines: lines)
+            if let vehicle { app.sawVehicle(profileId, vehicle) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (calm ? 0 : 0.9)) { thenTicked = true }
             if calm { shown = true; stars = starCount; return }
             burst += 1
             withAnimation(.spring(response: 0.7, dampingFraction: 0.55).delay(0.5)) { shown = true }
@@ -987,20 +1123,20 @@ struct AdultSummaryView: View {
                 ForEach(result.summary.keys.sorted(), id: \.self) { tid in
                     let c = result.summary[tid]!
                     Section(label(tid, targets)) {
-                        Text("Trials \(c.total) · Correct \(c.correct) · With help \(c.withHelp) · Not yet \(c.notYet) · Skipped \(c.skipped)")
-                        Text("% Correct \(Stats.whole(c.pctCorrect)) · % With help \(Stats.whole(c.pctWithHelp)) · % Not yet \(Stats.whole(c.pctNotYet))")
+                        Text(trf("Trials {total} · Correct {correct} · With help {withHelp} · Not yet {notYet} · Skipped {skipped}", ("total", c.total), ("correct", c.correct), ("withHelp", c.withHelp), ("notYet", c.notYet), ("skipped", c.skipped)))
+                        Text(trf("% Correct {correct} · % With help {withHelp} · % Not yet {notYet}", ("correct", Stats.whole(c.pctCorrect)), ("withHelp", Stats.whole(c.pctWithHelp)), ("notYet", Stats.whole(c.pctNotYet))))
                             .foregroundColor(Palette.muted)
                     }
                 }
-                Section("Session note (optional)") {
-                    TextField("e.g. tired today, used a mirror", text: $note, axis: .vertical).lineLimit(3...6)
+                Section(tr("Session note (optional)")) {
+                    TextField(tr("e.g. tired today, used a mirror"), text: $note, axis: .vertical).lineLimit(3...6)
                 }
             }
-            .navigationTitle("Adult summary").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr("Adult summary")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close", action: onDismiss) }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Close"), action: onDismiss) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button(tr("Save")) {
                         let n = note.trimmingCharacters(in: .whitespacesAndNewlines)
                         if !n.isEmpty { app.repo.setSessionNote(result.sessionId, String(n.prefix(500))) }
                         onDismiss()
@@ -1041,7 +1177,8 @@ struct StickerBookScreen: View {
     var body: some View {
         let _ = app.version
         let reward = app.repo.rewards(profileId)
-        let items = app.rewards.unlockedItems(reward.stars)
+        // The favourite theme's dress-up items come first (Update Brief 4, 2.6).
+        let items = Themes.dressUp(app.pack, stars: reward.stars, theme: app.repo.profile(profileId)?.theme, wearing: reward.equippedItem)
         let open = StickerBook.pagesOpen(reward)
         let tray = StickerBook.tray(reward)
         let full = StickerBook.isFull(reward, page: page)

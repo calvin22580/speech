@@ -27,4 +27,7 @@ object Settings {
     const val LOCKED_PROFILE = "locked_profile" // PRF-05
     const val LAST_PROFILE = "last_profile"
     fun seenGame(profileId: String, gameId: String) = "seen:$profileId:$gameId"
+    const val COACH_AUTO = "coach_auto" // off once "Don't show again" is pressed on a coaching card; absent = on
+    fun coachShown(soundId: String) = "coach_shown:$soundId"
+    const val SESSION_SCORED = "session_scored" // off when planned sessions start without grown-up scoring; absent = on
 }

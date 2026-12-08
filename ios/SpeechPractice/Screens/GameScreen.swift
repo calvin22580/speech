@@ -10,6 +10,8 @@ struct PromptRequest {
     var key: Int
     /// A new word zooms in first; repeats and retries stay docked at the side.
     var intro = true
+    /// A sentence said with the word in a talking game ("I found a cat"), shown and modelled instead of the word.
+    var frame: String? = nil
     /// Set for a listening step in a talking game (Sound Tower): the sounds to pick from.
     var choices: [String]? = nil
 }
@@ -68,6 +70,8 @@ final class GameHost: ObservableObject {
     @Published var prompt: PromptRequest?
     @Published var stepsDone = 0
     @Published var retryOffer = false
+    /// The child's own check of their recording for the word on screen (Update Brief 4, 2.3), kept with the trial.
+    var selfCheck: SelfCheck = .none
     /// Pictures of the words said so far, in order, for the end screen ("Look at all the words you said!").
     private(set) var said: [String] = []
     var modelPlayed = false
@@ -96,15 +100,18 @@ final class GameHost: ObservableObject {
     var freeTurn: Bool { !runner.turnIsLogged }
 
     /// Shows the shared practice prompt. With no item the engine picks the next one. `onStep` runs once the step's
-    /// trial(s) are complete; the game then plays its reaction.
-    func showPrompt(_ item: PracticeItem? = nil, label: String = "I said it!", emoji: String = "sf:checkmark", choices: [String]? = nil, onStep: @escaping (PracticeItem) -> Void) {
+    /// trial(s) are complete; the game then plays its reaction. `frame` is a sentence to say with the word ("I found a cat",
+    /// talking games): it is shown and modelled instead of the word, and the trial still records the word. `choices` turns
+    /// the step into a listening step (Sound Tower): the sounds to pick from.
+    func showPrompt(_ item: PracticeItem? = nil, label: String = "I said it!", emoji: String = "sf:checkmark", frame: String? = nil, choices: [String]? = nil, onStep: @escaping (PracticeItem) -> Void) {
         if runner.isFinished || ending || ended { return }
         let it: PracticeItem
         if let item { runner.present(item); it = item } else { it = runner.currentOrNext() }
         if turn != runner.seatIndex { turn = runner.seatIndex }
         modelPlayed = false
+        selfCheck = .none
         keys += 1
-        prompt = PromptRequest(item: it, actionLabel: label, actionEmoji: emoji, onStep: onStep, shownAt: Dates.nowMs(), key: keys, choices: choices)
+        prompt = PromptRequest(item: it, actionLabel: label, actionEmoji: emoji, onStep: onStep, shownAt: Dates.nowMs(), key: keys, frame: frame, choices: choices)
     }
 
     /// A listening step inside a talking game (Sound Tower): the app says `item` and the player picks the sound from `choices`.
@@ -186,7 +193,8 @@ final class GameHost: ObservableObject {
             closeStep(p)
             return
         }
-        guard var p = prompt, let out = runner.complete(result, by: by, modelPlayed: modelPlayed, presentedAt: p.shownAt) else { return }
+        guard var p = prompt, let out = runner.complete(result, by: by, modelPlayed: modelPlayed, presentedAt: p.shownAt, selfCheck: selfCheck) else { return }
+        selfCheck = .none
         app.voice.effect(.pop) // SCR-06: the same positive reaction whatever the score
         if out.repeatSameItem {
             modelPlayed = false
@@ -215,6 +223,7 @@ final class GameHost: ObservableObject {
         guard var p = prompt, runner.requestRetry() != nil else { return }
         retryOffer = false
         modelPlayed = false
+        selfCheck = .none
         keys += 1
         p.shownAt = Dates.nowMs(); p.key = keys; p.intro = false
         prompt = p
@@ -279,10 +288,10 @@ struct GameScreen: View {
         let plan = ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profileId)))
         var listening = plan.ready && ListeningRules.games.contains(gameId)
             && app.repo.setting(ListeningRules.modeKey(profileId, gameId)) == "listen"
-        var seq = app.engine.sequencer(listening ? ListeningRules.targets(plan, profileId: profileId, now: Dates.nowMs()) : [], ageBand: profile.ageBand, custom: [])
+        var seq = app.engine.sequencer(listening ? ListeningRules.targets(plan, profileId: profileId, now: Dates.nowMs()) : [], ageBand: profile.ageBand, custom: [], theme: profile.theme)
         if seq.isEmpty {
             listening = false
-            seq = app.engine.sequencer(app.repo.targets(profileId).filter(\.active), ageBand: profile.ageBand, custom: app.repo.customItems(profileId))
+            seq = app.engine.sequencer(app.repo.targets(profileId).filter(\.active), ageBand: profile.ageBand, custom: app.repo.customItems(profileId), theme: profile.theme)
         }
         if seq.isEmpty { empty = true; return }
         // In a listening game each word is heard once: there is nothing to say three times. In Sound Tower each floor is
@@ -297,17 +306,22 @@ struct GameScreen: View {
                 seats.append(Seat(profile: profile, sequencer: seq, guest: true))
                 players.append(Player(id: seats.count - 1, name: "Grown-up", avatar: nil, item: nil, guest: true))
             } else if var p = app.repo.profile(other), !seats.contains(where: { !$0.guest && $0.profile.id == p.id }) {
-                var s = app.engine.sequencer(app.repo.targets(p.id).filter(\.active), ageBand: p.ageBand, custom: app.repo.customItems(p.id))
+                var s = app.engine.sequencer(app.repo.targets(p.id).filter(\.active), ageBand: p.ageBand, custom: app.repo.customItems(p.id), theme: p.theme)
                 if listening {
                     // Another child listens for their own chosen sounds, or this child's if they have none.
                     let theirs = ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(p.id)))
-                    s = app.engine.sequencer(ListeningRules.targets(theirs.ready ? theirs : plan, profileId: p.id, now: Dates.nowMs()), ageBand: p.ageBand, custom: [])
+                    s = app.engine.sequencer(ListeningRules.targets(theirs.ready ? theirs : plan, profileId: p.id, now: Dates.nowMs()), ageBand: p.ageBand, custom: [], theme: p.theme)
                 }
                 if oneEach { p.settings.repetitions = 1 }
                 if s.isEmpty { continue }
                 seats.append(Seat(profile: p, sequencer: s))
                 players.append(Player(id: seats.count - 1, name: p.nickname, avatar: app.avatar(p.avatarId), item: app.repo.rewards(p.id).equippedItem, guest: false))
             }
+        }
+        // Describe and find takes two: a child on their own gets a grown-up joining in (Update Brief 4, 2.7).
+        if TalkingGames.needsPartner(gameId, seats: seats.count) {
+            seats.append(Seat(profile: profile, sequencer: seq, guest: true))
+            players.append(Player(id: seats.count - 1, name: "Grown-up", avatar: nil, item: nil, guest: true))
         }
         let session = Session(id: app.repo.newId(), gameId: gameId, themeId: "\(gameId)-\(reward.currentWorld % 3)", startedAt: Dates.nowMs(),
                               scored: scored, scoringMode: profile.settings.scoringButtons, appVersion: app.appVersion,
@@ -388,36 +402,95 @@ struct GamePlayView: View {
     @StateObject private var gated = Gated()
     @State private var paused = false
     @State private var help = false
+    /// The "First, then" board (Update Brief 4, 2.9) comes before everything else, the first-time "how to play" card included.
+    @State private var board = false
+    /// Listen first (Update Brief 4, 2.8), after the board: the words, and the children who hear them.
+    @State private var hear = false
+    @State private var hearWords: [PackItem] = []
+    @State private var hearIds: [String] = []
+    /// The first-time "how to play" card waits until the board and listen first are done.
+    @State private var helpAfterBoard = false
+    /// Coaching card for the grown-up (Update Brief 4, 1.3). The game waits underneath while it is open.
+    @State private var coaching: CoachingRequest?
+    @State private var lastSound: String?
+    /// Handover notes (Update Brief 4, 3.2): each playing child's pinned notes, loaded once; open until "Got it".
+    @State private var handover: [Handover.Group]?
+    @State private var noteOpen = false
 
     var body: some View {
         let barLeft = app.barOnLeft
+        let onHelp = helpAction
         GeometryReader { outer in
             // Held upright, the word card sits under the game and the grown-up's buttons run along the bottom.
             if outer.size.height > outer.size.width {
                 // The grown-up's buttons run along the top or the bottom, whichever was chosen.
                 VStack(spacing: 0) {
-                    if scored && barLeft { ScoringBar(host: host, wide: true) }
+                    if scored && barLeft { ScoringBar(host: host, wide: true, onHelp: onHelp) }
                     play(below: true)
-                    if scored && !barLeft { ScoringBar(host: host, wide: true) }
+                    if scored && !barLeft { ScoringBar(host: host, wide: true, onHelp: onHelp) }
                 }
             } else {
                 HStack(spacing: 0) {
-                    if scored && barLeft { ScoringBar(host: host) }
+                    if scored && barLeft { ScoringBar(host: host, onHelp: onHelp) }
                     play(below: false)
-                    if scored && !barLeft { ScoringBar(host: host) }
+                    if scored && !barLeft { ScoringBar(host: host, onHelp: onHelp) }
                 }
             }
         }
         .background(Theme.cream.ignoresSafeArea())
-        .gateSheet(gated)
-        .onDisappear { Mic.restoreSession() }
-        .onAppear {
-            if app.repo.setting(SettingKey.seenGame(host.profile.id, gameId)) == nil {
-                help = true
-                app.repo.setSetting(SettingKey.seenGame(host.profile.id, gameId), "1")
+        .overlay {
+            if board {
+                FirstThenBoard(gameId: gameId, profile: host.profile) {
+                    board = false
+                    app.voice.stop()
+                    if !hear { afterOpening() }
+                }
+            } else if hear {
+                ListenFirstOverlay(words: hearWords, calm: app.calm(host.profile)) {
+                    hear = false
+                    // Heard (or skipped by a grown-up): not again for these children for a while, so "Again" goes straight in.
+                    let now = String(Dates.nowMs())
+                    for id in hearIds { app.repo.setSetting(ListenFirst.heardKey(id), now) }
+                    afterOpening()
+                }
             }
         }
-        .onChange(of: help) { if $0 { app.voice.speak(S.rules[gameId] ?? "") } }
+        .gateSheet(gated)
+        .sheet(item: $coaching) { r in CoachingSheet(request: r).environmentObject(app) }
+        .onDisappear { Mic.restoreSession() }
+        .onAppear {
+            app.applyVolumes(host.profile)
+            board = host.profile.settings.firstThen
+            // Listen first: for each child here whose targets have it on, unless they heard it in the last 20 minutes.
+            // Talking games only.
+            if host.listening == nil && hearWords.isEmpty {
+                let now = Dates.nowMs()
+                let due = host.runner.session.players.filter { ListenFirst.due(heardAt: app.repo.setting(ListenFirst.heardKey($0)).flatMap { Int64($0) }, now: now) }
+                let theirs = due.flatMap { id in app.repo.targets(id).filter(\.active) }
+                hearIds = due.filter { id in theirs.contains { $0.profileId == id && $0.listenFirst } }
+                hearWords = ListenFirst.words(app.pack, engine: app.engine, targets: theirs, ageBand: host.profile.ageBand)
+                hear = !hearWords.isEmpty
+            }
+            // Handover notes: on the scoring screen until dismissed for this session, after the "First, then" board,
+            // listen first and the first-time "how to play" card.
+            if handover == nil {
+                let groups = Handover.forSession(scored: scored, children: host.runner.session.players.map { id in
+                    (name: app.repo.profile(id)?.nickname ?? "", notes: app.repo.handoverNotes(id))
+                })
+                handover = groups
+                noteOpen = !groups.isEmpty
+            }
+            var firstTime = false
+            if app.repo.setting(SettingKey.seenGame(host.profile.id, gameId)) == nil {
+                if board || hear { helpAfterBoard = true } else { help = true }
+                firstTime = true
+                app.repo.setSetting(SettingKey.seenGame(host.profile.id, gameId), "1")
+            }
+            if let s = app.coachOnOpen { app.coachOnOpen = nil; coaching = CoachingRequest(soundId: s, automatic: false) }
+            else if !firstTime { coachIfNew() }
+        }
+        .onChange(of: help) { if $0 { app.voice.speak(S.rules[gameId] ?? "") } else { coachIfNew() } }
+        .onChange(of: host.prompt?.key) { _ in coachIfNew() }
         .task(id: host.prompt?.key) {
             // Store screenshots only (see AutoPlay): the first few words are answered automatically.
             guard AutoPlay.steps > 0, let key = host.prompt?.key, host.stepsDone < AutoPlay.steps else { return }
@@ -432,6 +505,31 @@ struct GamePlayView: View {
                 try? await Task.sleep(nanoseconds: 45_000_000_000)
                 h.endGame(finished: true)
             }
+        }
+    }
+
+    /// Help on the grown-up's bar opens the card for the word on screen (or the last one). Talking games only.
+    private var helpAction: (() -> Void)? {
+        guard host.listening == nil, !app.pack.coachingCards.isEmpty else { return nil }
+        return {
+            let first = app.repo.targets(host.profile.id).first { $0.active }?.soundId
+            if let s = host.prompt?.item.soundId ?? lastSound ?? first { coaching = CoachingRequest(soundId: s, automatic: false) }
+        }
+    }
+
+    /// After the "First, then" board and listen first: the first-time "how to play" card, or a coaching card.
+    private func afterOpening() {
+        if helpAfterBoard { helpAfterBoard = false; help = true } else { coachIfNew() }
+    }
+
+    /// By itself just before the grown-up scores a sound for the first time (after the first-time "how to play" card).
+    private func coachIfNew() {
+        guard let p = host.prompt, host.listening == nil else { return }
+        lastSound = p.item.soundId
+        guard scored, !help, !board, !hear, !noteOpen, !host.freeTurn, coaching == nil else { return }
+        let s = p.item.soundId
+        if Coaching.showAutomatically(app.pack, soundId: s, automaticOn: app.coachingAutomatic, alreadyShown: app.coachingShown(s)) {
+            coaching = CoachingRequest(soundId: s, automatic: true)
         }
     }
 
@@ -469,7 +567,11 @@ struct GamePlayView: View {
                 }
                 .padding(10)
                 .frame(width: below ? geo.size.width : geo.size.width - dock)
-                if help { HelpOverlay(gameId: gameId, calm: host.calm) { help = false; app.voice.stop() } }
+                if help {
+                    HelpOverlay(gameId: gameId, calm: host.calm) { help = false; app.voice.stop() }
+                } else if noteOpen && !board && !hear, let groups = handover {
+                    HandoverCard(groups: groups) { noteOpen = false; coachIfNew() }
+                }
                 if paused { pauseCard }
             }
         }
@@ -510,6 +612,9 @@ struct GamePlayView: View {
         case "hide": HideAndSeek(c: host)
         case "caterpillar": CaterpillarGame(c: host)
         case "sentences": SillySentences(c: host)
+        case "busy": BusyPicture(c: host)
+        case "box": WhatsInTheBox(c: host)
+        case "describe": DescribeAndFind(c: host)
         case "tower": SoundTower(c: host)
         default: PairsGame(c: host)
         }
@@ -888,6 +993,9 @@ struct PracticePrompt: View {
     @State private var big: Bool
     @State private var speaking = false
     @StateObject private var mic = Mic()
+    /// Child self-check (Update Brief 4, 2.3): Pip's "Did that sound right?" is showing, and the star for answering.
+    @State private var asking = false
+    @State private var starKey = 0
 
     init(host: GameHost, p: PromptRequest, scored: Bool, dock: CGFloat, below: Bool = false, gated: Gated) {
         self.host = host; self.p = p; self.scored = scored; self.dock = dock; self.below = below; self.gated = gated
@@ -895,13 +1003,33 @@ struct PracticePrompt: View {
     }
 
     private var item: PracticeItem { p.item }
-    private var showText: Bool { host.profile.settings.writtenWord || item.level == .sentence }
+    /// What the child says: the word, or the sentence a talking game asks for ("I found a cat").
+    private var line: String { p.frame ?? item.display }
+    private var sentence: Bool { item.level == .sentence || p.frame != nil }
+    private var showText: Bool { host.profile.settings.writtenWord || sentence }
 
     /// The settings of the child whose turn it is.
     private var turnSettings: ProfileSettings { host.runner.seat.profile.settings }
     /// Voice trigger: only in independent play (with scoring on, the grown-up's tap moves the game on).
     private var voiceOn: Bool { turnSettings.voiceTrigger && !scored && !host.freeTurn && Mic.allowed }
     private var recordOn: Bool { turnSettings.recordPlayback && !host.freeTurn && Mic.allowed }
+    /// After hearing their recording, the child says whether it sounded right.
+    private var selfCheckOn: Bool { ChildSelfCheck.on(turnSettings, recordOn: recordOn, listening: host.listening != nil) }
+
+    /// Pip asks "Did that sound right?" once the child has heard their recording. The voice trigger waits for the answer.
+    private func askSelfCheck() {
+        asking = true
+        app.voice.speak(ChildSelfCheck.question)
+    }
+
+    /// Thumbs up or try again: a star either way, and the answer goes with the grown-up's score.
+    private func answerSelfCheck(_ c: SelfCheck) {
+        host.selfCheck = c
+        asking = false
+        starKey += 1
+        app.voice.effect(.sparkle)
+        listenForVoice()
+    }
 
     private func playModel(_ then: (() -> Void)? = nil) {
         // The microphone is closed while the app talks, so it never mistakes its own voice for the child's.
@@ -915,7 +1043,7 @@ struct PracticePrompt: View {
             if wasListening { listenForVoice() }
         }
         // A sound on its own is the pure sound, said once.
-        if item.isSoundCard { app.voice.speakSound(item.soundId, fallback: item.display, onDone: after) } else { app.voice.speak(item.display, onDone: after) }
+        if item.isSoundCard { app.voice.speakSound(item.soundId, fallback: item.display, onDone: after) } else { app.voice.speak(line, onDone: after) }
     }
 
     /// Voice trigger: when the child says something and stops, it counts as pressing their button. Nothing is judged or kept.
@@ -934,7 +1062,7 @@ struct PracticePrompt: View {
         case .recording:
             Haptics.thud()
             mic.stopRecording()
-            mic.playTake { listenForVoice() }
+            mic.playTake { if selfCheckOn { askSelfCheck() } else { listenForVoice() } }
         case .playing:
             mic.stop()
         default:
@@ -942,6 +1070,9 @@ struct PracticePrompt: View {
             app.voice.stop()
             speaking = false
             Haptics.thud()
+            // A new recording gets a new answer.
+            asking = false
+            host.selfCheck = .none
             mic.startRecording()
         }
     }
@@ -985,7 +1116,7 @@ struct PracticePrompt: View {
                     VStack(spacing: 8) {
                         WordPicture(item: item, size: bigSide, calm: host.calm)
                             .overlay(alignment: .topLeading) { talker(min(bigSide * 0.3, 84)) }
-                        if showText { wordText(item.level == .sentence ? 24 : 34, width: gameW * 0.8) }
+                        if showText { wordText(sentence ? 24 : 34, width: gameW * 0.8) }
                     }
                     .frame(width: gameW, height: gameH)
                     .allowsHitTesting(false)
@@ -1000,7 +1131,7 @@ struct PracticePrompt: View {
                             .overlay(alignment: .topLeading) { talker(max(min(small * 0.42, 56), 34)) }
                             .accessibilityLabel(item.word).accessibilityHint("Tap to see it bigger and hear it")
                             .transition(.scale(scale: 0.6).combined(with: .opacity))
-                        if showText { wordText(item.level == .sentence ? 15 : 22, width: textW) }
+                        if showText { wordText(sentence ? 15 : 22, width: textW) }
                     } else {
                         Pip(pose: .listen, size: min(small, 120), calm: host.calm)
                     }
@@ -1023,11 +1154,21 @@ struct PracticePrompt: View {
                             } else if mic.hasTake {
                                 BigButton("Listen back", mic.state == .playing ? "sf:speaker.wave.2.fill" : "sf:ear.fill", color: Theme.grape, height: 50, fill: true, pad: 6) {
                                     app.voice.stop(); speaking = false
-                                    mic.playTake { listenForVoice() }
+                                    mic.playTake { if !asking { listenForVoice() } }
                                 }
                             }
                         }
                     }
+                    // Only a recording opens the question (or the smoke test's screenshot).
+                    if asking {
+                        Text(ChildSelfCheck.question).font(.brand(18, .black)).foregroundColor(Theme.brand)
+                            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                        HStack(spacing: 8) {
+                            BigButton(ChildSelfCheck.yes, "sf:hand.thumbsup.fill", color: Theme.brand, height: 58, fill: true, pad: 6) { answerSelfCheck(.thumbsUp) }
+                            BigButton(ChildSelfCheck.tryAgain, "sf:ear.fill", color: Theme.sky, height: 58, fill: true, pad: 6) { answerSelfCheck(.tryAgain) }
+                        }
+                    }
+                    if starKey > 0 { SelfCheckStar(calm: host.calm).id(starKey) }
                     if mic.state == .listening {
                         // Voice trigger is listening: a small microphone that grows when it hears something.
                         Image(systemName: "mic.fill").font(.system(size: 15, weight: .bold)).foregroundColor(mic.loud ? Theme.coral : Theme.inkSoft)
@@ -1095,14 +1236,36 @@ struct PracticePrompt: View {
             ready = true
             listenForVoice()
         }
+        .onAppear {
+            if app.selfCheckOnOpen { app.selfCheckOnOpen = false; asking = true }
+        }
         .onDisappear { mic.cancel() }
     }
 
     private func wordText(_ size: CGFloat, width: CGFloat) -> some View {
-        Text(item.display).font(.word(size)).multilineTextAlignment(.center).foregroundColor(Theme.ink)
+        Text(line).font(.word(size)).multilineTextAlignment(.center).foregroundColor(Theme.ink)
             .lineLimit(2).minimumScaleFactor(0.5).frame(maxWidth: width)
             .padding(.horizontal, 10).padding(.vertical, 2)
             .background(big ? Capsule().fill(Color.white.opacity(0.92)) : Capsule().fill(Color.clear))
+    }
+}
+
+/// The star a child gets for checking their own word, whichever button they pressed. Calm mode shows it without movement.
+private struct SelfCheckStar: View {
+    let calm: Bool
+    @State private var shown = false
+    @State private var gone = false
+
+    var body: some View {
+        Image(systemName: "star.fill").font(.system(size: 44, weight: .bold)).foregroundColor(Theme.sun)
+            .scaleEffect(calm ? 1 : (gone ? 1.4 : (shown ? 1 : 0.2)))
+            .opacity(gone ? 0 : 1)
+            .accessibilityLabel("A star for checking")
+            .task {
+                if calm { shown = true } else { withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { shown = true } }
+                try? await Task.sleep(nanoseconds: 1_400_000_000)
+                if calm { gone = true } else { withAnimation(.easeOut(duration: 0.3)) { gone = true } }
+            }
     }
 }
 
@@ -1110,6 +1273,8 @@ struct PracticePrompt: View {
 struct ScoringBar: View {
     @ObservedObject var host: GameHost
     var wide = false
+    /// Opens the coaching card for the sound on screen. Nil hides the Help button (listening games).
+    var onHelp: (() -> Void)? = nil
     @State private var undo = false
 
     var body: some View {
@@ -1118,7 +1283,22 @@ struct ScoringBar: View {
         let three = host.profile.settings.scoringButtons == .three
         let arrange = wide ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
         arrange {
-            if !wide { Label("Grown-up", systemImage: "person.fill").font(.brand(13, .bold)).foregroundColor(Theme.inkSoft) }
+            if !wide {
+                // Sideways, Help sits by the "Grown-up" label; held upright there is room for it beside Skip and Undo.
+                if let onHelp {
+                    Button(action: onHelp) {
+                        HStack(spacing: 4) {
+                            Label("Grown-up", systemImage: "person.fill").font(.brand(13, .bold)).foregroundColor(Theme.inkSoft)
+                            Image(systemName: "questionmark.circle.fill").font(.system(size: 20, weight: .bold)).foregroundColor(Theme.brand)
+                        }
+                        .padding(.vertical, 3).padding(.horizontal, 4).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Help: how to help with this sound")
+                } else {
+                    Label("Grown-up", systemImage: "person.fill").font(.brand(13, .bold)).foregroundColor(Theme.inkSoft)
+                }
+            }
             ScoreButton(icon: "checkmark", label: "Correct", color: Palette.correct, enabled: active) { host.complete(.correct, by: .adultScore) }
             if three { ScoreButton(icon: "hands.sparkles.fill", label: "With help", color: Palette.help, enabled: active) { host.complete(.withHelp, by: .adultScore) } }
             ScoreButton(icon: "arrow.clockwise", label: "Not yet", color: Palette.notYet, enabled: active) { host.complete(.notYet, by: .adultScore) }
@@ -1126,8 +1306,12 @@ struct ScoringBar: View {
             HStack(spacing: 6) {
                 MiniScoreButton(icon: "forward.end.fill", label: "Skip", enabled: active) { host.complete(.skipped, by: .adultScore) }
                 MiniScoreButton(icon: "arrow.uturn.backward", label: "Undo", enabled: host.runner.lastScored != nil) { undo = true }
+                if wide, let onHelp {
+                    MiniScoreButton(icon: "questionmark.circle", label: "Help", enabled: true, action: onHelp)
+                        .accessibilityLabel("Help: how to help with this sound")
+                }
             }
-            .frame(width: wide ? 112 : nil)
+            .frame(width: wide ? (onHelp != nil ? 160 : 112) : nil)
         }
         .padding(8)
         .frame(width: wide ? nil : (UIDevice.current.userInterfaceIdiom == .pad ? 150 : 118))

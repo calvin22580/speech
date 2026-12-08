@@ -19,6 +19,7 @@ fun AppState.addDemoChild(): Profile {
     targets.forEach { repo.saveTarget(it) }
     val h = DemoData.history(p.id, targets, engine, p.ageBand, now, tz, appVersion, pack.version, { repo.newId() })
     repo.importHistory(h.sessions, h.trials)
+    targets.firstOrNull()?.let { t -> DemoData.checks(pack, t, now, tz) { repo.newId() }.forEach { repo.saveCheckResult(it) } }
 
     var state = repo.rewards(p.id)
     val perDay = HashMap<String, Int>()

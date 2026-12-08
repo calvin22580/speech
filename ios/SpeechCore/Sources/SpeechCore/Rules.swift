@@ -75,7 +75,10 @@ public final class RewardRules {
 
     public func worldsUnlocked(_ s: RewardState) -> Int { min(1 + s.completedGames / RewardRules.gamesPerWorld, RewardRules.worlds) }
 
-    public func unlockedItems(_ stars: Int) -> [AvatarItem] { pack.avatarItems.filter { stars >= $0.stars } }
+    /// Dress-up items unlocked by `stars`: the everyday ones, plus those of the child's favourite `theme`.
+    public func unlockedItems(_ stars: Int, theme: String? = nil) -> [AvatarItem] {
+        pack.avatarItems.filter { stars >= $0.stars && ($0.theme == nil || $0.theme == theme) }
+    }
 
     /// Every completed trial earns a star whatever its score (RWD-01); a finished game earns a sticker with no duplicates
     /// until the pack is complete (RWD-02); reaching today's goal earns a special sticker once per day (RWD-05).
@@ -581,17 +584,28 @@ public enum AvatarFit {
         "unicorn": [0.46, 0.2, 0.22],
         "whale": [0.43, 0.4, 0.19],
     ]
-    private static let ids = ["🧢": "cap", "🎀": "bow", "🕶️": "glasses", "🎩": "tophat", "👑": "crown", "🥳": "party"]
+    private static let ids = [
+        "🧢": "cap", "🎀": "bow", "🕶️": "glasses", "🎩": "tophat", "👑": "crown", "🥳": "party",
+        // Theme items (Update Brief 4, 2.6).
+        "🦕": "t_dino", "🍃": "t_leaf", "🏅": "t_medal", "🧣": "t_scarf", "💠": "t_gem", "💖": "t_heart",
+        "🥽": "t_goggles", "🚗": "t_car", "🦚": "t_feather", "🌸": "t_daisy", "✨": "t_star", "🌛": "t_moon",
+    ]
 
     /// `item` is the accessory's id or its emoji.
     public static func spot(avatarId: String, item: String) -> Spot {
         let f = faces[avatarId] ?? [0.43, 0.23, 0.2]
-        switch ids[item] ?? item {
-        case "glasses": return Spot(x: 0.5, y: f[0], width: min(max(f[1] * 2.5, 0.45), 0.8), tilt: 0)
+        let id = ids[item] ?? item
+        switch id {
+        case "glasses", "t_goggles": return Spot(x: 0.5, y: f[0], width: min(max(f[1] * 2.5, 0.45), 0.8), tilt: 0)
         case "bow": return Spot(x: 0.5 + f[1] * 0.95, y: f[2] + 0.04, width: 0.34, tilt: 16)
+        // Hung round the neck, under the chin.
+        case "t_medal": return Spot(x: 0.5, y: 0.86, width: 0.3, tilt: 0)
+        case "t_scarf": return Spot(x: 0.5, y: 0.82, width: 0.5, tilt: 0)
         case "crown": return Spot(x: 0.5, y: f[2] - 0.08, width: 0.46, tilt: 0)
         case "party": return Spot(x: 0.5, y: f[2] - 0.13, width: 0.44, tilt: 8)
-        default: return Spot(x: 0.5, y: f[2] - 0.1, width: 0.56, tilt: 0)
+        // Other theme items are clipped on by one ear, like the bow.
+        default:
+            return id.hasPrefix("t_") ? Spot(x: 0.5 + f[1] * 0.95, y: f[2] + 0.03, width: 0.28, tilt: 16) : Spot(x: 0.5, y: f[2] - 0.1, width: 0.56, tilt: 0)
         }
     }
 }

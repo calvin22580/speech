@@ -27,7 +27,10 @@ struct SpeechPracticeApp: App {
             RootView()
                 .environmentObject(app)
                 .environmentObject(store)
-                .onAppear { store.start(app) }
+                .onAppear {
+                    store.start(app)
+                    Reminder.reschedule(app)
+                }
                 .preferredColorScheme(.light)
                 .tint(Theme.brand)
         }
@@ -35,6 +38,8 @@ struct SpeechPracticeApp: App {
             if phase == .background {
                 app.checkAdultLock(background: true)
                 app.voice.stop()
+                // Today's practice reminder is left out once the practice has happened (Update Brief 4, 2.11).
+                Reminder.reschedule(app)
             }
         }
     }
@@ -46,7 +51,11 @@ struct RootView: View {
 
     var body: some View {
         content
+            // Calm mode's softer colours on that child's screens (Update Brief 4, 2.9).
+            .saturation(app.softColours(app.screen) ? CalmMode.saturation : 1)
             .id(app.screen) // fresh state per screen, like a navigation push
+            // Picking another language for the grown-ups' screens redraws the screen in it (Update Brief 4, 3.4).
+            .id(app.adultLanguage)
             .simultaneousGesture(TapGesture().onEnded { app.adultInput() })
             .onReceive(lockTimer) { _ in app.checkAdultLock() }
             .statusBarHidden(app.screen.child) // the clock is unreadable over the dark worlds, and a child does not need it
@@ -62,15 +71,32 @@ struct RootView: View {
         case .play(let p, let g, let scored): GameScreen(profileId: p, gameId: g, scored: scored)
         case .reward(let p, let r): RewardScreen(profileId: p, result: r)
         case .stickers(let p): StickerBookScreen(profileId: p)
+        case .garden(let p): GardenScreen(profileId: p)
         case .adultHome: AdultHomeScreen()
         case .profileDetail(let p): ProfileDetailScreen(profileId: p)
         case .targetEditor(let p, let t): TargetEditorScreen(profileId: p, targetId: t)
         case .progress(let p): ProgressScreen(profileId: p)
         case .bulkAdd: BulkAddScreen()
         case .groupOverview: GroupOverviewScreen()
+        case .impactReport: ImpactReportScreen()
+        case .profileExport(let p): ProfileExportScreen(profileId: p)
+        case .profileImport: ProfileImportScreen()
         case .deviceSettings: DeviceSettingsScreen()
         case .about: AboutScreen()
         case .customWords(let p): CustomWordsScreen(profileId: p)
+        case .checkWords(let p, let t): NewWordsCheckScreen(profileId: p, targetId: t)
+        case .setupCodeCreate: SetupCodeCreateScreen()
+        case .setupCodeShow: SetupCodeShowScreen()
+        case .setupCodeScan(let p): SetupCodeScanScreen(profileId: p)
+        case .coachingCards: CoachingCardsScreen()
+        case .sessionPlanner: SessionPlannerScreen()
+        case .away(let p): AwayScreen(profileId: p)
+        case .weeklySummary(let p, let day): WeeklySummaryScreen(profileId: p, toDay: day)
+        case .certificates(let p): CertificatesScreen(profileId: p)
+        case .certificate(let p, let c): CertificateScreen(profileId: p, certId: c)
+        case .usage(let w): UsageScreen(weekStart: w)
+        case .feedback: FeedbackScreen()
+        case .gettingStarted(let p, let answer): GettingStartedScreen(profileId: p, initialAnswer: answer)
         }
     }
 

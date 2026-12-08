@@ -68,6 +68,24 @@ public enum DemoData {
         return History(sessions: sessions, trials: trials)
     }
 
+    /// Two new words checks on the first target (24 and 10 days ago), so testers can see the check line and report section.
+    public static func checks(_ pack: ContentPack, target: Target, nowMs: Int64, tzOffsetMin: Int, newId: () -> String) -> [NewWordsCheckResult] {
+        let words = NewWordsCheck.words(pack, target)
+        let runs: [(Int64, [Character])] = [(24, Array("CNHCNNHNCN")), (10, Array("CCHCNCCHCN"))]
+        return runs.flatMap { daysAgo, pattern in
+            words.enumerated().map { i, w -> NewWordsCheckResult in
+                let r: TrialResult
+                switch pattern[i % pattern.count] {
+                case "C": r = .correct
+                case "H": r = .withHelp
+                default: r = .notYet
+                }
+                return NewWordsCheckResult(id: newId(), profileId: target.profileId, targetId: target.id, soundId: target.soundId, position: target.position,
+                                           word: w.text, result: r, completedAt: nowMs - daysAgo * 86_400_000 + Int64(i) * 20_000, tzOffsetMin: tzOffsetMin)
+            }
+        }
+    }
+
     private static func pickResult(_ progress: Double, _ r: inout Rng) -> TrialResult {
         let correct = 0.35 + 0.55 * progress
         let withHelp = (1 - correct) * 0.6

@@ -1,4 +1,5 @@
 import Foundation
+import SpeechCore
 import SQLite3
 
 private let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
@@ -19,6 +20,20 @@ struct Row {
     func long(_ c: String) -> Int64 { sqlite3_column_int64(stmt, idx(c)) }
     func longN(_ c: String) -> Int64? { isNull(c) ? nil : long(c) }
     func bool(_ c: String) -> Bool { int(c) != 0 }
+
+    /// Every column as it is stored, for a profile file (Update Brief 4, 3.3).
+    func values() -> ProfileMove.Row {
+        var out: ProfileMove.Row = [:]
+        for (name, i) in columns {
+            switch sqlite3_column_type(stmt, i) {
+            case SQLITE_NULL: out[name] = .null
+            case SQLITE_INTEGER: out[name] = .int(sqlite3_column_int64(stmt, i))
+            case SQLITE_FLOAT: out[name] = .real(sqlite3_column_double(stmt, i))
+            default: out[name] = sqlite3_column_text(stmt, i).map { .text(String(cString: $0)) } ?? .null
+            }
+        }
+        return out
+    }
 }
 
 /**
@@ -75,6 +90,39 @@ final class Db {
         [
             // Word lengths ticked for a target ("1,2"); empty = the starting ticks for the child's age.
             "ALTER TABLE targets ADD COLUMN syllables TEXT NOT NULL DEFAULT ''",
+        ],
+        [
+            // Update Brief 4. Only adds columns and tables: every existing row is kept, and the new columns start
+            // at values that mean "as before" (a game trial, an active target, no theme).
+            "ALTER TABLE trials ADD COLUMN source TEXT NOT NULL DEFAULT 'game'",
+            "ALTER TABLE trials ADD COLUMN self_check TEXT NOT NULL DEFAULT 'none'",
+            "ALTER TABLE targets ADD COLUMN status TEXT NOT NULL DEFAULT 'active'",
+            "ALTER TABLE targets ADD COLUMN achieved_at INTEGER",
+            "ALTER TABLE targets ADD COLUMN listen_first INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE profiles ADD COLUMN theme TEXT",
+            "ALTER TABLE profiles ADD COLUMN last_active_day TEXT",
+            "ALTER TABLE profiles ADD COLUMN growth_level INTEGER NOT NULL DEFAULT 0",
+            """
+            CREATE TABLE new_words_checks (id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, target_id TEXT NOT NULL, sound_id TEXT NOT NULL,
+               position TEXT NOT NULL, word TEXT NOT NULL, result TEXT NOT NULL, completed_at INTEGER NOT NULL, tz_offset_min INTEGER NOT NULL, \(common))
+            """,
+            "CREATE INDEX new_words_checks_profile ON new_words_checks(profile_id, completed_at)",
+            """
+            CREATE TABLE target_history (id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, target_id TEXT, description TEXT NOT NULL,
+               origin TEXT NOT NULL, at INTEGER NOT NULL, tz_offset_min INTEGER NOT NULL, \(common))
+            """,
+            "CREATE INDEX target_history_profile ON target_history(profile_id, at)",
+            """
+            CREATE TABLE handover_notes (id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, text TEXT NOT NULL, author TEXT NOT NULL DEFAULT '',
+               at INTEGER NOT NULL, tz_offset_min INTEGER NOT NULL, archived_at INTEGER, \(common))
+            """,
+            "CREATE INDEX handover_notes_profile ON handover_notes(profile_id, at)",
+            "CREATE TABLE saved_sessions (id TEXT PRIMARY KEY, name TEXT NOT NULL, child_ids TEXT NOT NULL, game_id TEXT NOT NULL, \(common))",
+            // The last day each child practised, worked out from the trials already on the device.
+            """
+            UPDATE profiles SET last_active_day = (SELECT date(MAX(t.completed_at + t.tz_offset_min * 60000) / 1000, 'unixepoch')
+               FROM trials t WHERE t.profile_id = profiles.id AND t.deleted = 0)
+            """,
         ],
     ]
 
