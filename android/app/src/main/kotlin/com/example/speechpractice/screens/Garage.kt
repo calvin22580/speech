@@ -146,7 +146,7 @@ fun GarageDialog(app: AppState, profile: Profile, onDismiss: () -> Unit) {
                 Icon(iconFor("garage"), contentDescription = null, tint = Theme.sky, modifier = Modifier.size(30.dp))
                 Spacer(Modifier.width(10.dp))
                 Text("My garage", fontSize = 28.sp, fontWeight = FontWeight.Black, color = Theme.ink, modifier = Modifier.weight(1f))
-                BigButton("Done", "", onDismiss, color = Theme.brand, height = 50.dp, pad = 20.dp)
+                BigButton("Done", "", onDismiss, color = Theme.brand, height = 58.dp, pad = 20.dp)
             }
             Text(line, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Theme.inkSoft, modifier = Modifier.padding(vertical = 8.dp))
             LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -327,7 +327,7 @@ struct ProfileDetailScreen: View {
         if editing {
             ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age)
             Text(tr("Notes for adults (optional)")).font(.scaled(16, weight: .semibold))
-            TextEditor(text: $notes)
+            TextEditor(text: $notes).accessibilityLabel(tr("Notes for adults (optional)"))
                 .frame(minHeight: 100)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0xCBD2D9)))
                 .onChange(of: notes) { if $0.count > Profile.maxNotes { notes = String($0.prefix(Profile.maxNotes)) } }
@@ -786,6 +786,7 @@ struct BulkAddScreen: View {
             HelpText("One first name or nickname per line. Each child gets a different picture, which you can change later.")
             Text(tr("Names")).font(.scaled(16, weight: .semibold))
             TextEditor(text: $text).frame(minHeight: 180).overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0xCBD2D9)))
+                .accessibilityLabel(tr("Names"))
             TextField(tr("Group (optional)"), text: $group).textFieldStyle(.roundedBorder).padding(.top, 8)
                 .onChange(of: group) { if $0.count > 30 { group = String($0.prefix(30)) } }
             SectionTitle("Age")

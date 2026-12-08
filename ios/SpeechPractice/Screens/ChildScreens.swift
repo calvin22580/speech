@@ -715,7 +715,7 @@ struct HubScreen: View {
                         if app.adultsSwitch || app.lockedProfileId != nil { gated.run(app, go) } else { go() }
                     } label: {
                         Label("Change player", systemImage: "person.2.fill").font(.brand(14, .bold)).foregroundColor(Theme.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())  // the whole strip is tappable, not just the words
                     }
                     .buttonStyle(.plain)
                     }
@@ -1188,7 +1188,7 @@ struct StickerBookScreen: View {
         AnyLayout(upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))).callAsFunction {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    RoundButton(symbol: "house.fill", label: "Home", size: 56) { app.back() }
+                    RoundButton(symbol: "house.fill", label: "Home", size: 64) { app.back() }
                     // The title is dropped on small phones rather than cut short.
                     ViewThatFits(in: .horizontal) {
                         Text("My sticker book").font(.brand(22, .black)).foregroundColor(Theme.ink).lineLimit(1).fixedSize()
@@ -1302,7 +1302,8 @@ struct StickerBookScreen: View {
                                     WearableItem(emoji: it.emoji, size: 50).frame(width: 60, height: 60)
                                         .background(Circle().fill(Theme.paper))
                                         .overlay(Circle().stroke(Theme.sun, lineWidth: reward.equippedItem == it.emoji ? 4 : 0))
-                                }.buttonStyle(SquishStyle()).accessibilityLabel(it.id)
+                                }.buttonStyle(SquishStyle()).accessibilityLabel(dressName(it.id))
+                                .accessibilityAddTraits(reward.equippedItem == it.emoji ? .isSelected : [])
                             }
                         }
                         .padding(4)
@@ -1320,5 +1321,15 @@ struct StickerBookScreen: View {
             page = min(page, open - 1)
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { alive = true }
         }
+    }
+}
+
+/// A name VoiceOver can read for a dress-up item ("cap", "top hat", "dino"), from its id in the content pack.
+private func dressName(_ id: String) -> String {
+    let n = id.hasPrefix("t_") ? String(id.dropFirst(2)) : id
+    switch n {
+    case "tophat": return "top hat"
+    case "party": return "party hat"
+    default: return n.replacingOccurrences(of: "_", with: " ")
     }
 }

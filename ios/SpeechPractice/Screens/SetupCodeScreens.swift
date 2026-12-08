@@ -119,7 +119,7 @@ struct SetupCodeCreateScreen: View {
 
             SectionTitle("For the family (optional)")
             Text(tr("A note to the family")).font(.scaled(16, weight: .semibold))
-            TextEditor(text: $note)
+            TextEditor(text: $note).accessibilityLabel(tr("A note to the family"))
                 .frame(minHeight: 100)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0xCBD2D9)))
                 .onChange(of: note) { v in
@@ -312,7 +312,7 @@ struct SetupCodeScanScreen: View {
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                     if otherQr { Text(tr("That QR code isn't one from this app.")).font(.scaled(15)).foregroundColor(Palette.help).padding(.top, 4) }
                     SectionTitle("Or type the code")
-                    TextEditor(text: $typed).font(.system(size: 17, design: .monospaced)).frame(minHeight: 100)
+                    TextEditor(text: $typed).font(.system(size: 17, design: .monospaced)).frame(minHeight: 100).accessibilityLabel(tr("Or type the code"))
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
                     Button(tr("Paste")) { typed = UIPasteboard.general.string ?? typed }.buttonStyle(.bordered).padding(.top, 6)

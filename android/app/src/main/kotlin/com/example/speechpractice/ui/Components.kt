@@ -1,5 +1,7 @@
 package com.example.speechpractice.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -295,9 +297,10 @@ fun StepperRow(label: String, value: Int, range: IntRange, step: Int, onChange: 
 @Composable
 fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, help: String? = null) {
     Column(Modifier.padding(vertical = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // The whole row is the switch, so TalkBack reads the label with it and tapping the words works too.
+        Row(Modifier.heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange), verticalAlignment = Alignment.CenterVertically) {
             Text(tr(label), Modifier.weight(1f), fontSize = 16.sp)
-            Switch(checked, onChange)
+            Switch(checked, onCheckedChange = null)
         }
         help?.let { Help(it) }
     }

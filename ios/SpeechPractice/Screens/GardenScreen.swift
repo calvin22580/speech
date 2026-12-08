@@ -82,7 +82,7 @@ struct GardenScreen: View {
                     let arrange = upright ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 12) {
-                            RoundButton(symbol: "house.fill", label: "Back to the map", size: 56) { app.back() }
+                            RoundButton(symbol: "house.fill", label: "Back to the map", size: 64) { app.back() }
                             Text(Garden.name).font(.brand(26, .black)).foregroundColor(Theme.ink)
                         }
                         arrange {

@@ -1,5 +1,7 @@
 package com.example.speechpractice.screens
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -270,7 +272,7 @@ fun WhoIsPlayingScreen(app: AppState) {
         WorldBackground(0, dim = 0.1f)
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Pip("wave", if (isUpright()) 56.dp else 84.dp, modifier = Modifier.clickable { app.voice.speak(S.whoIsPlaying) })
+                Pip("wave", if (isUpright()) 56.dp else 84.dp, modifier = Modifier.clickable { app.voice.speak(S.whoIsPlaying) }.semantics { contentDescription = "Hear it again" })
                 Spacer(Modifier.width(8.dp))
                 val upright = isUpright()
                 Box(Modifier.weight(1f)) {
@@ -810,20 +812,23 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                     onDismiss()
                     app.go(Screen.Play(profile.id, gameId, scored))
                 }, Modifier.fillMaxWidth(), color = Theme.brand, height = 72.dp)
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                val setScored: (Boolean) -> Unit = { on ->
+                    if (app.adultUnlocked) { app.adultInput(); scored = on } else {
+                        // Once the grown-up's check is passed the game starts straight away with scoring on, with no second tap.
+                        gated.run {
+                            app.barOnLeft = left
+                            app.setParty(others, profile.id)
+                            onDismiss()
+                            app.go(Screen.Play(profile.id, gameId, on))
+                        }
+                    }
+                }
+                // The whole row is the switch, so TalkBack reads "Grown-up scoring" with it.
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp).toggleable(scored, role = Role.Switch, onValueChange = setScored)) {
                     Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(16.dp))
                     Text(tr(" Grown-up scoring"), Modifier.weight(1f), fontSize = 15.sp, color = Theme.inkSoft)
-                    Switch(scored, { on ->
-                        if (app.adultUnlocked) { app.adultInput(); scored = on } else {
-                            // Once the grown-up's check is passed the game starts straight away with scoring on, with no second tap.
-                            gated.run {
-                                app.barOnLeft = left
-                                app.setParty(others, profile.id)
-                                onDismiss()
-                                app.go(Screen.Play(profile.id, gameId, on))
-                            }
-                        }
-                    })
+                    Switch(scored, onCheckedChange = null)
                 }
                 if (scored) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("Scoring bar: "), fontSize = 14.sp)
@@ -983,7 +988,7 @@ fun StickerBookScreen(app: AppState, profileId: String) {
     val pagePart: @Composable (Modifier) -> Unit = { m ->
         Column(m) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                RoundButton("home", "Home", { app.back() }, size = 56.dp)
+                RoundButton("home", "Home", { app.back() })
                 Text(if (upright) "" else "My sticker book", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Theme.ink, maxLines = 1, modifier = Modifier.weight(1f))
                 if (history.isNotEmpty()) RoundButton("undo", "Undo", {
                     val last = history.removeAt(history.lastIndex)
@@ -1082,7 +1087,8 @@ fun StickerBookScreen(app: AppState, profileId: String) {
                         }
                         items(items) { it2 ->
                             Box(Modifier.border(3.dp, if (reward.equippedItem == it2.emoji) Theme.sun else Color.Transparent, CircleShape)
-                                .tapTarget { app.repo.saveRewards(reward.copy(equippedItem = it2.emoji)); app.voice.effect(Effect.POP); app.changed() }, contentAlignment = Alignment.Center) {
+                                .tapTarget { app.repo.saveRewards(reward.copy(equippedItem = it2.emoji)); app.voice.effect(Effect.POP); app.changed() }
+                                .semantics { contentDescription = dressName(it2.id); selected = reward.equippedItem == it2.emoji }, contentAlignment = Alignment.Center) {
                                 WearableItem(it2.emoji, 50.dp)
                             }
                         }
@@ -1107,4 +1113,11 @@ fun StickerBookScreen(app: AppState, profileId: String) {
 private fun PlayerName(name: String, on: Boolean) {
     Text(name, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = if (on) Theme.ink else Theme.inkSoft, maxLines = 1,
         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.width(58.dp))
+}
+
+/** A name TalkBack can read for a dress-up item ("cap", "top hat", "dino"), from its id in the content pack. */
+private fun dressName(id: String) = when (val n = id.removePrefix("t_")) {
+    "tophat" -> "top hat"
+    "party" -> "party hat"
+    else -> n.replace('_', ' ')
 }

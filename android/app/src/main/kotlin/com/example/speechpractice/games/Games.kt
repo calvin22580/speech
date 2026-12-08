@@ -1044,7 +1044,7 @@ fun Pairs(c: GameController) {
             Text("How many cards?", fontSize = 24.sp, fontWeight = FontWeight.Black, color = Theme.ink)
             for ((name, n, colour) in listOf(Triple("Easy", 4, Theme.brand), Triple("Medium", 8, Theme.sun), Triple("Hard", 10, Theme.coral))) {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 60.dp).squish { c.effect(Effect.TAP); pairs = n }
+                    Modifier.fillMaxWidth().heightIn(min = 64.dp).squish { c.effect(Effect.TAP); pairs = n }
                         .shadow(4.dp, RoundedCornerShape(22.dp)).background(Theme.buttonFace(colour), RoundedCornerShape(22.dp)).padding(horizontal = 22.dp)
                         .semantics { contentDescription = "$name, ${n * 2} cards" },
                     verticalAlignment = Alignment.CenterVertically,

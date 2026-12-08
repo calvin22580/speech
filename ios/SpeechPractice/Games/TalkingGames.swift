@@ -268,8 +268,8 @@ struct BusyPicture: View {
 
     private func arrow(left: Bool, glow: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: left ? "chevron.left" : "chevron.right").font(.system(size: 22, weight: .black)).foregroundColor(Theme.ink)
-                .frame(width: 48, height: 48)
+            Image(systemName: left ? "chevron.left" : "chevron.right").font(.system(size: 26, weight: .black)).foregroundColor(Theme.ink)
+                .frame(width: 64, height: 64)
                 .background(Circle().fill(glow ? Theme.sun : Color.white.opacity(0.9)).shadow(color: Theme.shadow, radius: 4, y: 2))
         }
         .buttonStyle(SquishStyle())

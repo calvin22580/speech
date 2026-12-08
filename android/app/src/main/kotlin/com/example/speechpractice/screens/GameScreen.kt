@@ -912,7 +912,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
         val gameH = if (below) (maxHeight - dock).coerceAtLeast(80.dp) else maxHeight
         val bigSide = minOf(gameH * 0.66f, gameW * (if (below) 0.8f else 0.62f), 320.dp).coerceAtLeast(48.dp)
         val small = (if (below) minOf(maxWidth * 0.4f, dock - (if (showText) 120.dp else 80.dp) - (if (host.isGroup) 44.dp else 0.dp))
-            else minOf(dock - 28.dp, maxHeight * (if (showText) 0.36f else 0.42f) - (if (host.isGroup) 30.dp else 0.dp))).coerceAtLeast(48.dp)
+            else minOf(dock - 28.dp, maxHeight * (if (showText) 0.36f else 0.42f) - 18.dp - (if (host.isGroup) 30.dp else 0.dp))).coerceAtLeast(48.dp)
         // Zoomed: over the game, lightly dimmed. A tap sends it to the side straight away.
         AnimatedVisibility(big, Modifier.width(gameW).height(gameH), enter = if (calm) EnterTransition.None else fadeIn() + scaleIn(initialScale = 0.3f),
             exit = if (calm) ExitTransition.None else fadeOut() + scaleOut(targetScale = 0.3f, transformOrigin = TransformOrigin(1f, 0.5f))) {
@@ -942,7 +942,7 @@ fun PracticePrompt(app: AppState, host: GameHostState, p: PromptRequest, profile
         val controlsPart: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (big && listen) "Listen!" else S.sayIt, fontSize = 23.sp, fontWeight = FontWeight.Black, color = Theme.brand, maxLines = 1)
-                RoundButton("speaker", "Hear it again", { playModel() }, color = Theme.sky, tint = Color.White, size = 46.dp)
+                RoundButton("speaker", "Hear it again", { playModel() }, color = Theme.sky, tint = Color.White)
             }
             if (recordOn) {
                 // Press to start recording, press again to stop. "Listen back" stays until the word is finished.
