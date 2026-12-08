@@ -217,7 +217,9 @@ data class ContentPack(
         /** Parses and validates a pack. Throws [InvalidContentPack] when it should be refused. */
         fun load(text: String): ContentPack {
             val pack = try {
-                fromJson(J(MiniJson.parse(text) as Map<String, Any?>))
+                @Suppress("UNCHECKED_CAST")  // a pack's top level is always an object; anything else is caught below
+                val root = MiniJson.parse(text) as Map<String, Any?>
+                fromJson(J(root))
             } catch (e: Exception) {
                 throw InvalidContentPack("Unreadable content pack: ${e.message}")
             }

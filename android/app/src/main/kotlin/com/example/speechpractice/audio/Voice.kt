@@ -77,6 +77,7 @@ class Voice(context: Context) {
             override fun onStart(id: String) {}
             override fun onDone(id: String) = fire(id)
             @Deprecated("Deprecated in Java")
+            @Suppress("OVERRIDE_DEPRECATION")  // still called by older speech engines, so it has to be handled
             override fun onError(id: String) = fire(id)
             override fun onError(id: String, errorCode: Int) = fire(id)
         })

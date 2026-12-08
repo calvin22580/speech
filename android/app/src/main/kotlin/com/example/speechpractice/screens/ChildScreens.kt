@@ -599,7 +599,7 @@ fun GameMap(
                             ps.forEachIndexed { i, b ->
                                 if (i == 0) {
                                     path.moveTo(0f, b.y + dp * 0.3f)
-                                    path.quadraticBezierTo(b.x * 0.5f, b.y - dp * 0.3f, b.x, b.y)
+                                    path.quadraticTo(b.x * 0.5f, b.y - dp * 0.3f, b.x, b.y)
                                 } else {
                                     val a = ps[i - 1]
                                     val dx = b.x - a.x
@@ -607,7 +607,7 @@ fun GameMap(
                                     path.cubicTo(a.x + dx * 0.4f, a.y + bend, b.x - dx * 0.4f, b.y - bend, b.x, b.y)
                                 }
                             }
-                            ps.lastOrNull()?.let { path.quadraticBezierTo((it.x + size.width) / 2, it.y + dp * 0.3f, size.width, it.y - dp * 0.3f) }
+                            ps.lastOrNull()?.let { path.quadraticTo((it.x + size.width) / 2, it.y + dp * 0.3f, size.width, it.y - dp * 0.3f) }
                             drawPath(path, Color(0xFFB98F5E), style = Stroke(width = (dp * 0.2f).coerceAtLeast(20.dp.toPx()), cap = StrokeCap.Round, join = StrokeJoin.Round))
                             drawPath(path, if (look > 0) MapStyle.road[look] else Color(0xFFE9D9B0),
                                 style = Stroke(width = (dp * 0.15f).coerceAtLeast(15.dp.toPx()), cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -637,7 +637,7 @@ fun GameMap(
                             for (i in 1 until ps.size) {
                                 val way = androidx.compose.ui.graphics.Path()
                                 way.moveTo(ps[i - 1].x, ps[i - 1].y)
-                                way.quadraticBezierTo((ps[i - 1].x + ps[i].x) / 2, minOf(ps[i - 1].y, ps[i].y) - dp * 0.3f, ps[i].x, ps[i].y)
+                                way.quadraticTo((ps[i - 1].x + ps[i].x) / 2, minOf(ps[i - 1].y, ps[i].y) - dp * 0.3f, ps[i].x, ps[i].y)
                                 drawPath(way, Color.White.copy(alpha = 0.75f), style = Stroke(width = (dp * 0.03f).coerceAtLeast(3.dp.toPx()), cap = StrokeCap.Round,
                                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, (dp * 0.1f).coerceAtLeast(10.dp.toPx())))))
                             }
