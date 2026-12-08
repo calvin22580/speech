@@ -373,6 +373,8 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     /// Languages for the grown-ups' screens besides English. Packs made before this field have none.
     private let adultLanguageList: [AdultText.Language]?
     public var adultLanguages: [AdultText.Language] { adultLanguageList ?? [] }
+    /// The "No therapist yet" path. Packs made before this field have none, and adding a child works as before.
+    public let noTherapist: NoTherapistContent?
 
     private lazy var checkTexts: Set<String> = Set(checkWords.map { $0.text.trimmingCharacters(in: .whitespaces).lowercased() })
 
@@ -398,6 +400,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
         case listenFirstLists = "listenFirst"
         case busySceneList = "busyScenes"
         case adultLanguageList = "adultLanguages"
+        case noTherapist
     }
 
     /// Parses and validates a pack. Throws InvalidContentPack when it should be refused.

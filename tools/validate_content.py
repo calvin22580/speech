@@ -33,6 +33,7 @@ import world
 import listen_first
 import busy_scenes
 import adult_text
+import no_therapist
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(ROOT, 'content', 'wordbank.csv')
@@ -264,6 +265,8 @@ def main(argv):
     busy_entries, busy_lines = busy_scenes.check(ROOT, errors, warnings)
     # Grown-ups' screens in other languages (content/adult_languages.json and content/adult_text.csv).
     language_entries, language_lines = adult_text.check(ROOT, release, errors, warnings)
+    # The "No therapist yet" path, built switched off (content/no_therapist.json).
+    no_therapist_entry, no_therapist_lines = no_therapist.check(ROOT, release, errors, warnings)
 
     status = Counter(r['status'] for r in rows)
     os.makedirs(BUILD_DIR, exist_ok=True)
@@ -284,6 +287,7 @@ def main(argv):
         *listen_lines,
         *busy_lines,
         *language_lines,
+        *no_therapist_lines,
     ]
     with open(os.path.join(BUILD_DIR, 'validation-report.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(report))
@@ -354,6 +358,7 @@ def main(argv):
         'listenFirst': listen_entries,
         'busyScenes': busy_entries or [],
         'adultLanguages': language_entries,
+        'noTherapist': no_therapist_entry,
     }
     name = f'content-pack.{config["locale"]}.json'
     out = os.path.join(BUILD_DIR, name)

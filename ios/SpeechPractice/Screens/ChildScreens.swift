@@ -29,10 +29,18 @@ struct WelcomeScreen: View {
     @State private var mode: PromptMode = .listenAndCopy
     @State private var pin = ""
     @State private var recovery: String?
+    // Update Brief 4, 3.5, switched off unless content/no_therapist.json turns it on: "Has a therapist given you targets?"
+    @State private var answer: Bool?
+    @State private var withCode = false
+
+    private var guideOn: Bool { app.noTherapistOn }
+    private var onGuide: Bool { guideOn && answer == false && !withCode }
 
     private func finish(startGame: Bool = false) {
         let p = app.repo.createProfile(nickname: nickname, avatarId: avatar.isEmpty ? app.pack.avatars[0].id : avatar, group: group.isEmpty ? nil : group, ageBand: age)
-        if let sid = sound, let s = app.pack.soundById[sid] {
+        if onGuide, let sid = sound {
+            app.startGentle(p.id, soundId: sid)
+        } else if !withCode, let sid = sound, let s = app.pack.soundById[sid] {
             let ps = s.isCluster ? [Position.initial] : s.positionList.filter { positions.contains($0) }
             for pos in ps { app.repo.newTarget(p.id, sound: s.id, position: pos, level: level, mode: mode) }
         }
@@ -43,8 +51,27 @@ struct WelcomeScreen: View {
         if startGame { app.resetTo(.whoIsPlaying, .hub(p.id), .play(p.id, "ladder", false)) } else { app.resetTo(.whoIsPlaying) }
     }
 
+    /// "Yes" with a setup code: the child is added without sounds and the grown-up goes straight to scanning the code.
+    private func finishWithCode() {
+        let p = app.repo.createProfile(nickname: nickname, avatarId: avatar.isEmpty ? app.pack.avatars[0].id : avatar, group: group.isEmpty ? nil : group, ageBand: age)
+        app.repo.setSetting(SettingKey.setupDone, "1")
+        app.changed()
+        // Still past the adult gate from setting up.
+        app.resetTo(.whoIsPlaying, .adultHome, .profileDetail(p.id), .setupCodeScan(p.id))
+    }
+
+    /// Step 6 is the therapist question (and the guide), between adding the child and the PIN or the sound choice.
+    private func previous(_ s: Int) -> Int {
+        switch s {
+        case 3: return guideOn ? 6 : 2
+        case 6: return 2
+        case 4: return guideOn && (withCode || answer == false) ? 6 : 3
+        default: return s - 1
+        }
+    }
+
     var body: some View {
-        AdultScaffold(title: "Set up", onBack: step > 1 ? { step -= 1 } : nil) {
+        AdultScaffold(title: "Set up", onBack: step > 1 ? { step = previous(step) } : nil) {
             switch step {
             case 0:
                 VStack(spacing: 14) {
@@ -70,8 +97,23 @@ struct WelcomeScreen: View {
             case 2:
                 SectionTitle("Add a child")
                 ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age)
-                Button(tr("Next: choose a sound")) { step = 3 }.buttonStyle(.borderedProminent)
+                Button(tr(guideOn ? "Next" : "Next: choose a sound")) { step = guideOn ? 6 : 3 }.buttonStyle(.borderedProminent)
                     .disabled(nickname.trimmingCharacters(in: .whitespaces).isEmpty)
+            case 6:
+                if let c = app.pack.noTherapist {
+                    TherapistQuestion(content: c, answer: answer) { answer = $0 }
+                    if answer == true {
+                        HelpText(NoTherapist.text(c.yesHelp, name: nickname))
+                        Flow {
+                            Button(tr("Scan or type a setup code")) { withCode = true; step = 4 }.buttonStyle(.borderedProminent)
+                            Button(tr("Choose the sounds myself")) { withCode = false; step = 3 }.buttonStyle(.bordered)
+                        }
+                    } else if answer == false {
+                        NoTherapistGuide(content: c, name: nickname, sound: $sound)
+                        Button(tr("Next")) { withCode = false; step = 4 }.buttonStyle(.borderedProminent).padding(.top, 12).disabled(sound == nil)
+                    }
+                    NoTherapistNotice(content: c)
+                }
             case 3:
                 SectionTitle("First sound to practise")
                 HelpText("You can add more sounds and change these at any time.")
@@ -101,8 +143,13 @@ struct WelcomeScreen: View {
                     firstTip("4", "Stop while it is fun", "A few minutes most days works better than one long session.")
                 }
                 .padding(.top, 6)
-                BigButton("Start the first game", "sf:play.fill", height: 64) { finish(startGame: true) }.padding(.top, 18)
+                if withCode {
+                    BigButton("Scan or type the setup code", "sf:arrow.right", height: 64) { finishWithCode() }.padding(.top, 18)
+                } else {
+                    BigButton("Start the first game", "sf:play.fill", height: 64) { finish(startGame: true) }.padding(.top, 18)
+                }
                 Button(tr("Not now")) { finish() }.buttonStyle(.bordered).padding(.top, 6)
+                if onGuide, let c = app.pack.noTherapist { NoTherapistNotice(content: c) }
             default:
                 SectionTitle("Adult PIN (optional)")
                 HelpText("A 4-digit PIN keeps curious children out of the adult area. Useful in schools.")

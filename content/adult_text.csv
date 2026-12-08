@@ -178,7 +178,7 @@ Right or bottom,AdultScreens,Po prawej lub na dole,دائیں یا نیچے,ਸ�
 Save,"AdultScreens, AwayScreen, ProgressScreen, SessionPlanner, Setup",Zapisz,محفوظ کریں,ਸੰਭਾਲੋ,Salvați,حفظ,সংরক্ষণ
 Save right and wrong answers to progress,AdultScreens,,,,,,
 Say each word,"AdultScreens, SetupCodeScreens",,,,,,
-Scan or type a setup code,"AdultScreens, SetupCodeScreens",,,,,,
+Scan or type a setup code,"AdultScreens, NoTherapistScreens, Setup, SetupCodeScreens",,,,,,
 Scan or type a summary,"AdultScreens, SetupCodeScreens",,,,,,
 Scored session,AdultScreens,,,,,,
 Scored session: pick a game,AdultScreens,,,,,,
@@ -322,7 +322,7 @@ In colour,AwayScreen,W kolorze,رنگین,ਰੰਗੀਨ,Color,بالألوان
 Leave these at 0 if you didn't keep count.,AwayScreen,"Zostaw 0, jeśli nie liczyliście.",اگر آپ نے گنتی نہیں رکھی تو انہیں 0 پر چھوڑ دیں۔,ਜੇ ਤੁਸੀਂ ਗਿਣਤੀ ਨਹੀਂ ਰੱਖੀ ਤਾਂ ਇਨ੍ਹਾਂ ਨੂੰ 0 'ਤੇ ਛੱਡ ਦਿਓ।,Lăsați 0 dacă nu ați numărat.,اتركوها 0 إذا لم تعدّوا.,গুনে না রাখলে এগুলো 0-তে রেখে দিন।
 Log it,AwayScreen,Zapisz to,درج کریں,ਦਰਜ ਕਰੋ,Notați,تسجيل,লিখে রাখুন
 Log it: {activity},AwayScreen,Zapisz: {activity},درج کریں: {activity},ਦਰਜ ਕਰੋ: {activity},Notați: {activity},تسجيل: {activity},লিখে রাখুন: {activity}
-Not yet,"AwayScreen, NewWordsCheckScreen",,,,,,
+Not yet,"AwayScreen, Getting started, NewWordsCheckScreen",,,,,,
 Practice sheet,AwayScreen,,,,,,
 Print,"AwayScreen, CertificatesScreen, ImpactReportScreen, ProgressScreen, SetupCodeScreens",Drukuj,پرنٹ کریں,ਪ੍ਰਿੰਟ ਕਰੋ,Tipăriți,طباعة,প্রিন্ট করুন
 Printing isn't available on this device.,"AwayScreen, SetupCodeScreens",,,,,,
@@ -476,6 +476,18 @@ Delete,"Components, SessionPlanner",Usuń,حذف کریں,ਮਿਟਾਓ,Șterg
 Increase {label},Components,,,,,,
 Type {word} to confirm,Components,,,,,,
 Type {word} to confirm.,Components,,,,,,
+Getting started,Getting started,,,,,,
+Has a speech and language therapist given you targets?,Getting started,,,,,,
+"It doesn't test {name}'s speech, and it can't tell you whether {name} needs help with talking.",Getting started,,,,,,
+"Pick one sound to start with. You can change it, or add others, at any time.",Getting started,,,,,,
+Pip says each word first and {name} copies it. A few minutes most days is plenty. Stop while it's still fun.,Getting started,,,,,,
+"Speech Practice is a practice tool. It gives {name} short, fun games for practising a speech sound in words.",Getting started,,,,,,
+Start practising,Getting started,,,,,,
+"This app is for practice. If you're worried about your child's speech, speak to your GP, health visitor or school, or contact your local speech and language therapy service.",Getting started,,,,,,
+"Use the setup code from {name}'s therapist, or choose the sounds yourself.",Getting started,,,,,,
+Which sound have you noticed {name} finds hard?,Getting started,,,,,,
+Yes,Getting started,,,,,,
+"{name} will start with short single words with {target}, copying each word after Pip. Each game has {trials} words.",Getting started,,,,,,
 Add a note,HandoverNotes,,,,,,
 Add another note,HandoverNotes,,,,,,
 For example: He needs the mirror cue for /f/,HandoverNotes,,,,,,
@@ -528,6 +540,7 @@ Saved in Progress as a new words check. It is kept separate from practice accura
 Show the picture and let {name} name it. Don't say the word first. Score what you hear.,NewWordsCheckScreen,,,,,,
 Stop,NewWordsCheckScreen,Zatrzymaj,روکیں,ਰੋਕੋ,Opriți,إيقاف,থামান
 What's this?,NewWordsCheckScreen,,,,,,
+Choose the sounds myself,"NoTherapistScreens, Setup",,,,,,
 1. Choose the file,ProfileMoveScreens,,,,,,
 2. Check what's in it,ProfileMoveScreens,,,,,,
 2. Type its password,ProfileMoveScreens,,,,,,
@@ -679,6 +692,7 @@ Not playing,Setup,,,,,,
 PIN,Setup,,,,,,
 Playing,Setup,,,,,,
 Right,Setup,,,,,,
+Scan or type the setup code,Setup,,,,,,
 Scoring bar,Setup,,,,,,
 Scoring bar: ,Setup,,,,,,
 Session note (optional),Setup,,,,,,

@@ -12,6 +12,7 @@ This guide is for whoever looks after the words, pictures and sentences in Speec
 | `content/coaching_cards.csv` | The coaching cards for grown-ups: how each sound is made, cues to try, what to say when a word doesn't sound right yet, and when to press With help. See "Coaching cards" below. |
 | `content/away_activities.json` | The rooms for word hunts and the routines (bath time, car journeys…) with sentences for grown-ups, for practice away from the screen. See "Away from the screen" below. |
 | `content/next_step.json` | When to suggest moving a sound up a level, which level comes next, and the wording of the "Ready for the next step?" card. See "Ready for the next step?" below. |
+| `content/no_therapist.json` | The "No therapist yet" path for families without targets from a therapist: the question asked when a child is added, the short guide, the notice, and the gentle settings a child starts with. Ships switched off. See "No therapist yet" below. |
 
 When you save the spreadsheet, keep it as **CSV, UTF-8** (in Excel: *File → Save As → CSV UTF-8*). Other CSV formats break the IPA symbols and emoji.
 
@@ -114,6 +115,18 @@ Everything lives in `content/assets` and is copied into both apps at build time 
 - Each routine has 2 or 3 `sentences` for the grown-up to say. Put `{word}` where the word goes, `{a word}` to add "a", "an" or "some" in front (from the word bank's `article` column), and `{A word}` for the same at the start of a sentence. Every sentence needs one of these.
 - Room `name` is used inside the hunt sentence ("Find 5 things in the **kitchen**…"), so keep it lower case.
 - A release pack refuses `"status": "placeholder"`, so once the SLT lead has approved the wording set it to `approved` and fill in `reviewer`.
+
+## No therapist yet
+
+`content/no_therapist.json` holds the "No therapist yet" path. When it is switched on, adding a child asks "Has a speech and language therapist given you targets?". Yes leads to a setup code or choosing the sounds as before; Not yet leads to a short guide that explains the app, lets the grown-up pick one sound they've noticed the child finds hard, and starts gently.
+
+- `enabled` is `false` until the path should be offered. With `false`, adding a child works exactly as before.
+- `question`, `yes`, `notYet`, `yesHelp`, `title`, `about` (a list of short paragraphs), `pick`, `pickHelp`, `summary` and `start` are the wording. Use `{name}` for the child's first name; `summary` can also use `{target}` ("/k/ at the start of words") and `{trials}` (words in each game).
+- `notice` is shown on every screen of the guide. It must keep pointing to the local speech and language therapy service.
+- `history` is the line added to the child's history.
+- `gentle` is how the child starts: `level`, `position`, `promptMode` (`listen_and_copy` or `say_it_yourself`), `syllables` (word lengths 1 to 4), `trialsPerGame` (10 to 50, in fives) and `dailyGoal` (20 to 200).
+- No wording may test, screen or compare a child's speech; the content check refuses words like "assess", "delay" or "normal".
+- Placeholder wording can't be switched on in a release pack: once the SLT lead has approved it, set `status` to `approved` and fill in `reviewer`.
 
 ## Ready for the next step?
 

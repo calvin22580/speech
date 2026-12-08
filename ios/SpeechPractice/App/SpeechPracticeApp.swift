@@ -96,6 +96,7 @@ struct RootView: View {
         case .certificate(let p, let c): CertificateScreen(profileId: p, certId: c)
         case .usage(let w): UsageScreen(weekStart: w)
         case .feedback: FeedbackScreen()
+        case .gettingStarted(let p, let answer): GettingStartedScreen(profileId: p, initialAnswer: answer)
         }
     }
 

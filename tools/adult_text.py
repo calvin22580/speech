@@ -174,6 +174,15 @@ def harvest(root):
         data = json.loads(read(away))
         for r in data.get('rooms', []) + data.get('routines', []):
             add(r['name'], 'Away from the screen')
+    guide = os.path.join(root, 'content', 'no_therapist.json')
+    if os.path.exists(guide):
+        data = json.loads(read(guide))
+        for key in ['question', 'yes', 'notYet', 'yesHelp', 'title', 'pick', 'pickHelp', 'summary', 'start', 'notice']:
+            if str(data.get(key, '')).strip():
+                add(str(data[key]).strip(), 'Getting started')
+        for a in data.get('about', []):
+            if str(a).strip():
+                add(str(a).strip(), 'Getting started')
     return found
 
 

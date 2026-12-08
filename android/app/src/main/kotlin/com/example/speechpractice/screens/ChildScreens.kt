@@ -77,11 +77,22 @@ fun WelcomeScreen(app: AppState) {
     var mode by remember { mutableStateOf(PromptMode.LISTEN_AND_COPY) }
     var pin by remember { mutableStateOf("") }
     var recovery by remember { mutableStateOf<String?>(null) }
+    // Update Brief 4, 3.5, switched off unless content/no_therapist.json turns it on: "Has a therapist given you targets?"
+    val guideOn = remember { app.noTherapistOn }
+    val nt = app.pack.noTherapist
+    var answer by remember { mutableStateOf<Boolean?>(null) }
+    var withCode by remember { mutableStateOf(false) }
+    val onGuide = guideOn && answer == false && !withCode
 
     fun finish(startGame: Boolean = false) {
         val p = app.repo.createProfile(nickname, avatar, group.ifBlank { null }, age)
-        val s = app.pack.soundById.getValue(sound!!)
-        for (pos in positions.filter { it in s.positionList }) app.repo.newTarget(p.id, s.id, pos, level, mode)
+        val sid = sound
+        if (onGuide && sid != null) {
+            app.startGentle(p.id, sid)
+        } else if (!withCode && sid != null) {
+            val s = app.pack.soundById.getValue(sid)
+            for (pos in positions.filter { it in s.positionList }) app.repo.newTarget(p.id, s.id, pos, level, mode)
+        }
         app.repo.setSetting(Settings.SETUP_DONE, "1")
         app.lockAdult()
         app.changed()
@@ -89,7 +100,24 @@ fun WelcomeScreen(app: AppState) {
         if (startGame) app.resetTo(Screen.WhoIsPlaying, Screen.Hub(p.id), Screen.Play(p.id, "ladder", scored = false)) else app.resetTo(Screen.WhoIsPlaying)
     }
 
-    AdultScaffold(title = "Set up", onBack = if (step > 1) ({ step-- }) else null) {
+    /** "Yes" with a setup code: the child is added without sounds and the grown-up goes straight to scanning the code. */
+    fun finishWithCode() {
+        val p = app.repo.createProfile(nickname, avatar, group.ifBlank { null }, age)
+        app.repo.setSetting(Settings.SETUP_DONE, "1")
+        app.changed()
+        // Still past the adult gate from setting up.
+        app.resetTo(Screen.WhoIsPlaying, Screen.AdultHome, Screen.ProfileDetail(p.id), Screen.SetupCodeScan(p.id))
+    }
+
+    // Step 6 is the therapist question (and the guide), between adding the child and the PIN or the sound choice.
+    fun previous(s: Int) = when (s) {
+        3 -> if (guideOn) 6 else 2
+        6 -> 2
+        4 -> if (guideOn && (withCode || answer == false)) 6 else 3
+        else -> s - 1
+    }
+
+    AdultScaffold(title = "Set up", onBack = if (step > 1) ({ step = previous(step) }) else null) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             when (step) {
                 0 -> {
@@ -125,7 +153,28 @@ fun WelcomeScreen(app: AppState) {
                 2 -> {
                     SectionTitle("Add a child")
                     ProfileFields(app, nickname, { nickname = it }, avatar, { avatar = it }, group, { group = it }, age, { age = it })
-                    Button(onClick = { step = 3 }, enabled = nickname.isNotBlank()) { Text(tr("Next: choose a sound")) }
+                    Button(onClick = { step = if (guideOn) 6 else 3 }, enabled = nickname.isNotBlank()) { Text(tr(if (guideOn) "Next" else "Next: choose a sound")) }
+                }
+                6 -> if (nt != null) {
+                    TherapistQuestion(nt, answer) { answer = it }
+                    when (answer) {
+                        true -> {
+                            Help(NoTherapist.text(nt.yesHelp, nickname))
+                            Row {
+                                Button(onClick = { withCode = true; step = 4 }) { Text(tr("Scan or type a setup code")) }
+                                Spacer(Modifier.width(8.dp))
+                                OutlinedButton(onClick = { withCode = false; step = 3 }) { Text(tr("Choose the sounds myself")) }
+                            }
+                        }
+                        false -> {
+                            NoTherapistGuide(app, nt, nickname, sound) { sound = it }
+                            Button(onClick = { withCode = false; step = 4 }, enabled = sound != null, modifier = Modifier.padding(top = 12.dp)) { Text(tr("Next")) }
+                        }
+                        null -> {}
+                    }
+                    NoTherapistNotice(nt)
+                } else {
+                    // Not reached: the question is only shown when the content pack has the path.
                 }
                 3 -> {
                     SectionTitle("First sound to practise")
@@ -166,9 +215,11 @@ fun WelcomeScreen(app: AppState) {
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    BigButton("Start the first game", "ic:play", { finish(startGame = true) })
+                    if (withCode) BigButton("Scan or type the setup code", "ic:next", { finishWithCode() })
+                    else BigButton("Start the first game", "ic:play", { finish(startGame = true) })
                     Spacer(Modifier.height(6.dp))
                     OutlinedButton(onClick = { finish() }) { Text(tr("Not now")) }
+                    if (onGuide && nt != null) NoTherapistNotice(nt)
                 }
                 else -> {
                     SectionTitle("Adult PIN (optional)")

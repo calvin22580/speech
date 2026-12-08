@@ -114,7 +114,8 @@ fun AdultHomeScreen(app: AppState) {
     if (adding) AddChildDialog(app, onDismiss = { adding = false }) { p, scan ->
         adding = false
         app.go(Screen.ProfileDetail(p.id))
-        if (scan) app.go(Screen.SetupCodeScan(p.id))
+        // Update Brief 4, 3.5 (switched off unless the content file turns it on): ask about a therapist's targets next.
+        if (app.noTherapistOn) app.go(Screen.GettingStarted(p.id)) else if (scan) app.go(Screen.SetupCodeScan(p.id))
     }
 }
 
@@ -133,7 +134,8 @@ fun AddChildDialog(app: AppState, onDismiss: () -> Unit, onAdded: (Profile, Bool
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 ProfileFields(app, nickname, { nickname = it }, avatar, { avatar = it }, group, { group = it }, age, { age = it })
                 // Setup codes (Update Brief 4, 1.1): a therapist's code can set the new child up straight away.
-                SwitchRow("Then scan or type a setup code", withCode, { withCode = it }, help = "If a therapist gave you a QR code or a code for this child.")
+                // With the "No therapist yet" path on, the next screen asks instead.
+                if (!app.noTherapistOn) SwitchRow("Then scan or type a setup code", withCode, { withCode = it }, help = "If a therapist gave you a QR code or a code for this child.")
             }
         },
         confirmButton = {

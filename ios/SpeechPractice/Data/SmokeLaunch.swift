@@ -79,6 +79,8 @@ extension AppState {
         // "usage" shows the anonymous usage counts with sharing switched on; every other screen has sharing off (the default),
         // so the weekly "send the counts" card doesn't appear on the grown-ups' home screen.
         repo.setSetting(Usage.shareSetting, name == "usage" ? "on" : nil)
+        // "notherapist" switches on the "No therapist yet" path, which ships switched off, and shows its guide.
+        repo.setSetting(NoTherapist.trySetting, name == "notherapist" ? "on" : nil)
         let who = Screen.whoIsPlaying, hub = Screen.hub(demo.id), adult = Screen.adultHome, detail = Screen.profileDetail(demo.id)
         let stack: [Screen]
         switch name {
@@ -101,6 +103,7 @@ extension AppState {
         case "language": stack = [who, adult, .deviceSettings]
         case "usage": stack = [who, adult, .deviceSettings, .usage(nil)]
         case "feedback": stack = [who, adult, .feedback]
+        case "notherapist": stack = [who, adult, detail, .gettingStarted(demo.id, false)]
         case "language-rtl": stack = [who, adult, detail, .progress(demo.id), .weeklySummary(demo.id, nil)]
         case "nextstep": addReadySessions(demo, target); stack = [who, adult]
         case "reminder":

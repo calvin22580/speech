@@ -21810,5 +21810,36 @@
     "{routine}: try saying “{sentence}”": "{routine}: বলে দেখুন “{sentence}”"
    }
   }
- ]
+ ],
+ "noTherapist": {
+  "enabled": false,
+  "status": "placeholder",
+  "question": "Has a speech and language therapist given you targets?",
+  "yes": "Yes",
+  "notYet": "Not yet",
+  "yesHelp": "Use the setup code from {name}'s therapist, or choose the sounds yourself.",
+  "title": "Getting started",
+  "pick": "Which sound have you noticed {name} finds hard?",
+  "pickHelp": "Pick one sound to start with. You can change it, or add others, at any time.",
+  "summary": "{name} will start with short single words with {target}, copying each word after Pip. Each game has {trials} words.",
+  "start": "Start practising",
+  "notice": "This app is for practice. If you're worried about your child's speech, speak to your GP, health visitor or school, or contact your local speech and language therapy service.",
+  "history": "First sound picked in the getting-started guide, before any therapist targets",
+  "about": [
+   "Speech Practice is a practice tool. It gives {name} short, fun games for practising a speech sound in words.",
+   "It doesn't test {name}'s speech, and it can't tell you whether {name} needs help with talking.",
+   "Pip says each word first and {name} copies it. A few minutes most days is plenty. Stop while it's still fun."
+  ],
+  "gentle": {
+   "level": "words",
+   "position": "initial",
+   "promptMode": "listen_and_copy",
+   "syllables": [
+    1,
+    2
+   ],
+   "trialsPerGame": 10,
+   "dailyGoal": 30
+  }
+ }
 }

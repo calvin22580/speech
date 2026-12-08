@@ -185,6 +185,8 @@ data class ContentPack(
     val busyScenes: List<BusyScene> = emptyList(),
     /** Languages for the grown-ups' screens besides English. Packs made before this field have none. */
     val adultLanguages: List<AdultText.Language> = emptyList(),
+    /** The "No therapist yet" path. Packs made before this field have none, and adding a child works as before. */
+    val noTherapist: NoTherapistContent? = null,
 ) {
     val soundById by lazy { sounds.associateBy { it.id } }
     private val checkTexts by lazy { checkWords.map { it.text.trim().lowercase() }.toSet() }
@@ -285,6 +287,25 @@ data class ContentPack(
                 AdultText.Language(
                     l.str("code"), l.str("name"), l.str("english"), l.bool("rtl"), l.strOrNull("status") == "reviewed",
                     (l.m["strings"] as? Map<String, Any?>).orEmpty().mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap(),
+                )
+            },
+            noTherapist = j.obj("noTherapist")?.let { n ->
+                val g = n.obj("gentle")
+                val d = GentleStart()
+                NoTherapistContent(
+                    enabled = n.bool("enabled"), status = n.str("status"),
+                    question = n.str("question"), yes = n.str("yes"), notYet = n.str("notYet"), yesHelp = n.str("yesHelp"),
+                    title = n.str("title"), about = n.strs("about"), pick = n.str("pick"), pickHelp = n.str("pickHelp"),
+                    summary = n.str("summary"), start = n.str("start"), notice = n.str("notice"), history = n.str("history"),
+                    // Values a newer pack may add are skipped, so an older app still reads it.
+                    gentle = if (g == null) d else GentleStart(
+                        level = Level.entries.firstOrNull { it.code == g.strOrNull("level") } ?: d.level,
+                        position = Position.entries.firstOrNull { it.code == g.strOrNull("position") } ?: d.position,
+                        promptMode = PromptMode.entries.firstOrNull { it.code == g.strOrNull("promptMode") } ?: d.promptMode,
+                        syllables = (g.m["syllables"] as? List<Any?>).orEmpty().mapNotNull { (it as? Number)?.toInt() }.filter { it in 1..4 }.toSet(),
+                        trialsPerGame = (g.m["trialsPerGame"] as? Number)?.toInt() ?: d.trialsPerGame,
+                        dailyGoal = (g.m["dailyGoal"] as? Number)?.toInt() ?: d.dailyGoal,
+                    ),
                 )
             },
         )

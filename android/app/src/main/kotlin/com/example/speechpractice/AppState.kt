@@ -68,6 +68,8 @@ sealed interface Screen {
     data class Certificates(val profileId: String) : Screen { override val child = false }
     /** One certificate, to print or share. [certId] is a Certificates.Certificate id. */
     data class Certificate(val profileId: String, val certId: String) : Screen { override val child = false }
+    /** "Getting started" after adding a child, when the "No therapist yet" path is on: the question, then the guide. [answer] true = Yes, false = Not yet. */
+    data class GettingStarted(val profileId: String, val answer: Boolean? = null) : Screen { override val child = false }
 }
 
 /** What a finished or quit game hands the reward screen. */

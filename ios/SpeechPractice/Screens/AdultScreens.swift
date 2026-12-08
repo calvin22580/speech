@@ -70,7 +70,8 @@ struct AdultHomeScreen: View {
             AddChildView(onDismiss: { adding = false }) { p, scan in
                 adding = false
                 app.go(.profileDetail(p.id))
-                if scan { app.go(.setupCodeScan(p.id)) }
+                // Update Brief 4, 3.5 (switched off unless the content file turns it on): ask about a therapist's targets next.
+                if app.noTherapistOn { app.go(.gettingStarted(p.id, nil)) } else if scan { app.go(.setupCodeScan(p.id)) }
             }
             .environmentObject(app)
         }
@@ -112,7 +113,10 @@ struct AddChildView: View {
                 VStack(alignment: .leading) {
                     ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age)
                     // Setup codes (Update Brief 4, 1.1): a therapist's code can set the new child up straight away.
-                    SwitchRow(label: "Then scan or type a setup code", isOn: withCode, help: "If a therapist gave you a QR code or a code for this child.") { withCode = $0 }
+                    // With the "No therapist yet" path on, the next screen asks instead.
+                    if !app.noTherapistOn {
+                        SwitchRow(label: "Then scan or type a setup code", isOn: withCode, help: "If a therapist gave you a QR code or a code for this child.") { withCode = $0 }
+                    }
                 }
                 .padding(16)
             }

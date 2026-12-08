@@ -65,6 +65,9 @@ enum Screen: Hashable {
     case usage(String?)
     /// "Send feedback": a star rating and a short message, sent by the adult from their own email or share sheet.
     case feedback
+    /// "Getting started" after adding a child, when the "No therapist yet" path is on: the question, then the guide.
+    /// The answer, if given: true = Yes, false = Not yet.
+    case gettingStarted(String, Bool?)
 
     var child: Bool {
         switch self {
