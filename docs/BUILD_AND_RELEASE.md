@@ -87,6 +87,8 @@ xcodebuild -project ios/SpeechPractice.xcodeproj -scheme SpeechPractice \
 
 The `Release` workflow builds store-ready apps when you start it by hand: on GitHub open **Actions**, then **Release**, then **Run workflow**. Choose Android, iPhone and iPad, or both, and whether to ship the development word bank (draft words allowed, for testers) or the release one (therapist-approved words only). Nothing runs on a push.
 
+GitHub only lists hand-started workflows that are on the repository's default branch (`main`), so the **Release** button appears once this work has been merged into `main`.
+
 Build numbers go up by themselves: each run uses 100 plus the run number as the Android version code and the iOS build number, so they never clash with builds uploaded by hand. The version name (1.0.0) comes from `versionName` in `android/app/build.gradle.kts` and `MARKETING_VERSION` in the Xcode project; change both together.
 
 A platform whose secrets are missing is skipped with a note, so the workflow is safe to run before everything is set up. Add the secrets under the repository's **Settings, Secrets and variables, Actions**:
