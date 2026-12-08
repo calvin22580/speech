@@ -76,5 +76,5 @@ To start again, go to **Grown-ups → Settings → Delete all data**, or delete 
 ## For the person running the test
 
 - Install the APK from the latest green **Android** run on GitHub (Actions → Android → Artifacts → `speech-practice-debug-apk`), or share that file with testers.
-- Every run also saves **screenshots of every screen** on phone and tablet sizes (`android-screenshots`, `ios-screenshots`), which are useful for reviewing layouts without a device.
+- Every run also saves **screenshots of every screen** on phone and tablet sizes (`android-screenshots-phone`, `android-screenshots-tablet`, `ios-screenshots-iPhone`, `ios-screenshots-iPad`), which are useful for reviewing layouts without a device.
 - TestFlight and Play internal testing need the Apple and Google developer accounts, the final app ids and signing, as described in [build and release](BUILD_AND_RELEASE.md). Crash reports appear in App Store Connect (TestFlight → Crashes) and Play Console (Quality → Android vitals → Crashes and ANRs).

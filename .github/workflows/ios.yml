@@ -5,7 +5,10 @@ name: iOS
 on:
   push:
     branches: [main, native-app]
+    paths-ignore: ['docs/**', '**/*.md']
+  # Changes that only touch documents (docs/ and Markdown files) don't rebuild the apps.
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
 # A newer push to the same branch or pull request cancels the older, still-running build.
@@ -26,9 +29,9 @@ jobs:
         run: swift test
 
   app:
-    name: iPhone and iPad app (simulator build, no signing, smoke test)
+    name: iPhone and iPad app (simulator build, no signing)
     runs-on: macos-15
-    timeout-minutes: 90
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Check content
@@ -42,8 +45,41 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug \
             -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build/xcodebuild.log | grep -E "error:|warning: .*(deprecated|never)|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build/xcodebuild.log
-      - name: Smoke test on iPhone and iPad simulators
-        run: bash tools/smoke_ios.sh build/dd/Build/Products/Debug-iphonesimulator/SpeechPractice.app smoke-ios
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpeechPractice-simulator-app
+          path: build/dd/Build/Products/Debug-iphonesimulator/SpeechPractice.app
+          retention-days: 14
+      # Artifacts drop file permissions, so the smoke jobs get the app as a tar file that keeps them.
+      - name: Pack the app for the smoke jobs
+        run: tar -czf build/SpeechPractice-app.tgz -C build/dd/Build/Products/Debug-iphonesimulator SpeechPractice.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulator-app-for-smoke
+          path: build/SpeechPractice-app.tgz
+          retention-days: 1
+
+  # iPhone and iPad run as two jobs side by side, each on its own simulator, which halves the wait.
+  smoke:
+    name: Smoke test on ${{ matrix.kind }} simulator
+    runs-on: macos-15
+    needs: app
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: simulator-app-for-smoke
+          path: build
+      - name: Unpack the app
+        run: tar -xzf build/SpeechPractice-app.tgz -C build
+      - name: Smoke test
+        run: bash tools/smoke_ios.sh build/SpeechPractice.app smoke-ios ${{ matrix.kind }}
       - name: Print small screenshots into the log
         if: always()
         run: bash tools/print_shots.sh smoke-ios
@@ -51,13 +87,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-screenshots
+          name: ios-screenshots-${{ matrix.kind }}
           path: smoke-ios/
-          retention-days: 14
-      - name: Upload simulator app
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: SpeechPractice-simulator-app
-          path: build/dd/Build/Products/Debug-iphonesimulator/SpeechPractice.app
           retention-days: 14

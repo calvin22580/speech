@@ -13,12 +13,14 @@ It writes `content/build/content-pack.en-GB.json`, copies it into both apps, and
 
 ## Continuous integration (GitHub Actions)
 
-Every push to `main` or `native-app`, and every pull request, runs:
+Every push to `main` or `native-app`, and every pull request, runs the workflows below. A change that only touches documents (`docs/` and Markdown files) skips them.
 
 | Workflow | Jobs | Download |
 |---|---|---|
-| `Android` | content check, core unit tests, debug APK build | `app-debug` (the APK) |
-| `iOS` | content check, SpeechCore tests on macOS, simulator build of the app without signing | `SpeechPractice-simulator-app` |
+| `Android` | content check, core unit tests, debug APK build, then a smoke test of every screen on two emulators side by side (phone size and tablet size) | `speech-practice-debug-apk` (the APK), `android-screenshots-phone`, `android-screenshots-tablet` |
+| `iOS` | content check, SpeechCore tests on macOS, simulator build of the app without signing, then a smoke test of every screen on an iPhone and an iPad simulator side by side | `SpeechPractice-simulator-app`, `ios-screenshots-iPhone`, `ios-screenshots-iPad` |
+
+The smoke scripts can also be run by hand for one size: `tools/smoke_android.sh app-debug.apk out phone` (or `tablet`) and `tools/smoke_ios.sh SpeechPractice.app out iPhone` (or `iPad`). Without the last argument they run both.
 
 The repository is public, so these runs are free, including macOS. If the repository is ever made private, macOS minutes are charged at a high rate: change both workflows to `workflow_dispatch` only (run by hand) before doing so.
 
