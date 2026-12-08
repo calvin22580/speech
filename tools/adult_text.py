@@ -35,7 +35,7 @@ UNUSED = '(not used now)'
 # The grown-ups' screens. Every plain wording in these files is offered to translators.
 ADULT_FILES = ['AdultScreens', 'AdultShared', 'ProgressScreen', 'NewWordsCheckScreen', 'SessionPlanner', 'CertificatesScreen',
                'HandoverNotes', 'SetupCodeScreens', 'Coaching', 'AwayScreen', 'Suggestions', 'WeeklySummaryScreen',
-               'ProfileMoveScreens', 'ImpactReportScreen', 'ThemePicker']
+               'ProfileMoveScreens', 'ImpactReportScreen', 'ThemePicker', 'UsageScreens']
 # Grown-up screens inside the children's screens file (first-time setup, game setup, the adult summary).
 CHILD_FILE_ADULT_PARTS = {'kt': ['WelcomeScreen', 'GameSetupDialog', 'AdultSummaryDialog'],
                           'swift': ['WelcomeScreen', 'GameSetupView', 'AdultSummaryView']}

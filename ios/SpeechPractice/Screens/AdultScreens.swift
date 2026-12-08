@@ -46,6 +46,7 @@ struct AdultHomeScreen: View {
             TherapistNoteCards(profiles: profiles)
             WeeklySummaryCards(profiles: profiles)
             SuggestionCards(profiles: profiles)
+            UsageCard()
             AwaySection(profiles: profiles)
             SectionTitle("Children")
             if shown.isEmpty { HelpText("No children yet. Add one to get started.") }
@@ -58,9 +59,11 @@ struct AdultHomeScreen: View {
             }
             .padding(.top, 8)
             SectionTitle("This device")
-            HStack {
+            Flow {
                 Button(tr("Settings")) { app.go(.deviceSettings) }.buttonStyle(.bordered)
                 Button(tr("About and privacy")) { app.go(.about) }.buttonStyle(.bordered)
+                // Update Brief 4, 3.6
+                Button(tr("Send feedback")) { app.go(.feedback) }.buttonStyle(.bordered)
             }
         }
         .sheet(isPresented: $adding) {
@@ -1028,6 +1031,8 @@ struct DeviceSettingsScreen: View {
             SectionTitle("Backups")
             SwitchRow(label: "Include in device backups", isOn: backupsOn,
                       help: "When on, the app's data is included in your own iCloud or computer backup if you use one. Nothing is sent to us.") { app.setBackups($0) }
+
+            UsageSection()
 
             SectionTitle("Purchases")
             if ent.selling {

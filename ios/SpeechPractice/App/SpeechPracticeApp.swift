@@ -94,6 +94,8 @@ struct RootView: View {
         case .weeklySummary(let p, let day): WeeklySummaryScreen(profileId: p, toDay: day)
         case .certificates(let p): CertificatesScreen(profileId: p)
         case .certificate(let p, let c): CertificateScreen(profileId: p, certId: c)
+        case .usage(let w): UsageScreen(weekStart: w)
+        case .feedback: FeedbackScreen()
         }
     }
 

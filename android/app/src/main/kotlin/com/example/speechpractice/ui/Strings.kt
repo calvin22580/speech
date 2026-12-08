@@ -9,6 +9,11 @@ object S {
     /** Web pages kept in this project's docs folder. Change both here and in the store listings if they move. */
     const val privacyUrl = "https://calvin22580.github.io/speech/privacy.html"
     const val termsUrl = "https://calvin22580.github.io/speech/terms.html"
+    /**
+     * Where "Send feedback" and the anonymous usage counts are addressed (Update Brief 4, 3.6). Empty until the developer
+     * has an address for it: the adult then picks where to send them in the share sheet. Change it here and in Strings.swift.
+     */
+    const val developerEmail = ""
     // Spoken to the child
     const val whoIsPlaying = "Who's playing? Tap your picture."
     const val hubHello = "Hello %s! Pick a game."

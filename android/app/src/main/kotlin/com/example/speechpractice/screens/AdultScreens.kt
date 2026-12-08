@@ -74,6 +74,7 @@ fun AdultHomeScreen(app: AppState) {
             TherapistNoteCards(app, profiles)
             WeeklySummaryCards(app, profiles)
             SuggestionCards(app, profiles)
+            UsageCard(app)
             AwaySection(app, profiles)
             SectionTitle("Children")
             if (shown.isEmpty()) Help("No children yet. Add one to get started.")
@@ -103,10 +104,10 @@ fun AdultHomeScreen(app: AppState) {
                 if (profiles.isNotEmpty()) OutlinedButton(onClick = { app.go(Screen.ImpactReport) }) { Text(tr("Group impact report")) }
             }
             SectionTitle("This device")
-            Row {
-                OutlinedButton(onClick = { app.go(Screen.DeviceSettings) }) { Text(tr("Settings")) }
-                Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { app.go(Screen.About) }) { Text(tr("About and privacy")) }
+            FlowRow {
+                OutlinedButton(onClick = { app.go(Screen.DeviceSettings) }, modifier = Modifier.padding(end = 8.dp)) { Text(tr("Settings")) }
+                OutlinedButton(onClick = { app.go(Screen.About) }, modifier = Modifier.padding(end = 8.dp)) { Text(tr("About and privacy")) }
+                OutlinedButton(onClick = { app.go(Screen.Feedback) }) { Text(tr("Send feedback")) }
             }
         }
     }
@@ -808,6 +809,8 @@ fun DeviceSettingsScreen(app: AppState) {
             SectionTitle("Backups")
             SwitchRow("Include in device backups", backupsOn, { app.repo.setSetting(Settings.BACKUPS, if (it) null else "off"); app.changed() },
                 help = "When on, the app's data is included in your own Android backup (to your Google account) if you use it. Nothing is sent to us.")
+
+            UsageSection(app)
 
             SectionTitle("Purchases")
             if (ent.selling) {

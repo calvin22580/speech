@@ -226,6 +226,11 @@ class Repo(private val helper: Db, private val clock: () -> Long = System::curre
         appVersion = str("app_version"), contentVersion = str("content_version"), players = emptyList(),
     )
 
+    /** Update Brief 4, 3.6: each saved session's game and times, started in [fromMs, toMs), for the anonymous usage counts. */
+    fun sessionTimes(fromMs: Long, toMs: Long): List<com.example.speechpractice.core.Usage.SessionTime> = query(
+        "SELECT game_id, started_at, ended_at FROM sessions WHERE deleted = 0 AND started_at >= ? AND started_at < ?", fromMs.toString(), toMs.toString(),
+    ) { com.example.speechpractice.core.Usage.SessionTime(str("game_id"), long("started_at"), longN("ended_at")) }
+
     fun sessionsFor(profileId: String): List<Session> = query(
         "SELECT s.* FROM sessions s JOIN session_players p ON p.session_id = s.id WHERE p.profile_id = ? AND s.deleted = 0", profileId,
     ) { session() }.map { s -> s.copy(players = query("SELECT profile_id FROM session_players WHERE session_id = ? ORDER BY seat", s.id) { strN("profile_id") ?: "guest" }) }

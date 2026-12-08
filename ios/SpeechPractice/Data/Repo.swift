@@ -232,6 +232,13 @@ final class Repo: TrialSink {
         db.exec("UPDATE sessions SET note = ?, updated_at = ? WHERE id = ?", [note, clock(), id])
     }
 
+    /// Update Brief 4, 3.6: each saved session's game and times, started in [fromMs, toMs), for the anonymous usage counts.
+    func sessionTimes(_ fromMs: Int64, _ toMs: Int64) -> [Usage.SessionTime] {
+        db.query("SELECT game_id, started_at, ended_at FROM sessions WHERE deleted = 0 AND started_at >= ? AND started_at < ?", [fromMs, toMs]) { r in
+            Usage.SessionTime(gameId: r.str("game_id"), startedAt: r.long("started_at"), endedAt: r.longN("ended_at"))
+        }
+    }
+
     func sessionsFor(_ profileId: String) -> [Session] {
         let rows = db.query("SELECT s.* FROM sessions s JOIN session_players p ON p.session_id = s.id WHERE p.profile_id = ? AND s.deleted = 0", [profileId]) { r in
             Session(id: r.str("id"), gameId: r.str("game_id"), themeId: r.str("theme_id"), startedAt: r.long("started_at"), endedAt: r.longN("ended_at"),

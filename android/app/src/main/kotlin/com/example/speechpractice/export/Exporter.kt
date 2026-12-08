@@ -78,6 +78,13 @@ object Exporter {
         runCatching { context.startActivity(Intent.createChooser(intent, title)) }
     }
 
+    /** Opens an email app with the address, subject and text filled in. False when no email app is set up. */
+    fun email(context: Context, to: String, subject: String, text: String): Boolean {
+        val intent = Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:")).putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
+            .putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, text)
+        return runCatching { context.startActivity(intent) }.isSuccess
+    }
+
     fun shareCsv(context: Context, files: List<Pair<String, String>>) {
         val d = dir(context)
         val out = files.map { (name, text) -> File(d, name).apply { writeText(text, Charsets.UTF_8) } }

@@ -80,6 +80,8 @@ fun Route(app: AppState, screen: Screen) {
         Screen.ImpactReport -> ImpactReportScreen(app)
         is Screen.ProfileExport -> ProfileExportScreen(app, screen.profileId)
         Screen.ProfileImport -> ProfileImportScreen(app)
+        is Screen.Usage -> UsageScreen(app, screen.weekStart)
+        Screen.Feedback -> FeedbackScreen(app)
         Screen.DeviceSettings -> DeviceSettingsScreen(app)
         Screen.About -> AboutScreen(app)
         is Screen.CustomWords -> CustomWordsScreen(app, screen.profileId)

@@ -76,6 +76,9 @@ extension AppState {
         repo.setSetting(AdultText.setting, language)
         repo.setSetting(AdultText.draftsSetting, language == nil ? nil : "on")
         applyAdultLanguage()
+        // "usage" shows the anonymous usage counts with sharing switched on; every other screen has sharing off (the default),
+        // so the weekly "send the counts" card doesn't appear on the grown-ups' home screen.
+        repo.setSetting(Usage.shareSetting, name == "usage" ? "on" : nil)
         let who = Screen.whoIsPlaying, hub = Screen.hub(demo.id), adult = Screen.adultHome, detail = Screen.profileDetail(demo.id)
         let stack: [Screen]
         switch name {
@@ -96,6 +99,8 @@ extension AppState {
         case "away": stack = [who, adult, .away(demo.id)]
         case "summary": stack = [who, adult, detail, .progress(demo.id), .weeklySummary(demo.id, nil)]
         case "language": stack = [who, adult, .deviceSettings]
+        case "usage": stack = [who, adult, .deviceSettings, .usage(nil)]
+        case "feedback": stack = [who, adult, .feedback]
         case "language-rtl": stack = [who, adult, detail, .progress(demo.id), .weeklySummary(demo.id, nil)]
         case "nextstep": addReadySessions(demo, target); stack = [who, adult]
         case "reminder":

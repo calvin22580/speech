@@ -91,6 +91,6 @@ public enum AdultText {
 
     /// Share of `keys` with a translation, as a whole percentage (for the content report).
     public static func coverage(_ l: Language, _ keys: [String]) -> Int {
-        keys.isEmpty ? 0 : keys.filter { !(l.strings[$0] ?? "").isEmpty }.count * 100 / keys.count
+        keys.isEmpty ? 0 : keys.filter { !(l.strings[$0] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }.count * 100 / keys.count
     }
 }

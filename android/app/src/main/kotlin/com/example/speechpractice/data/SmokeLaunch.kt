@@ -64,6 +64,9 @@ fun AppState.openForSmokeTest(name: String) {
     repo.setSetting(com.example.speechpractice.core.AdultText.SETTING, language)
     repo.setSetting(com.example.speechpractice.core.AdultText.DRAFTS_SETTING, language?.let { "on" })
     com.example.speechpractice.ui.AdultLanguage.apply(pack, repo)
+    // "usage" shows the anonymous usage counts with sharing switched on; every other screen has sharing off (the default),
+    // so the weekly "send the counts" card doesn't appear on the grown-ups' home screen.
+    repo.setSetting(com.example.speechpractice.core.Usage.SHARE_SETTING, if (name == "usage") "on" else null)
     // "handover" and "handovergame" pin a note for the next adult (profile page, start of a scored game); every other
     // screen has it taken down, so it doesn't cover the other game screenshots.
     val pinNote = name == "handover" || name == "handovergame"
@@ -93,6 +96,8 @@ fun AppState.openForSmokeTest(name: String) {
         name == "away" -> listOf(who, adult, Screen.Away(demo.id))
         name == "summary" -> listOf(who, adult, detail, Screen.Progress(demo.id), Screen.WeeklySummary(demo.id, null))
         name == "language" -> listOf(who, adult, Screen.DeviceSettings)
+        name == "usage" -> listOf(who, adult, Screen.DeviceSettings, Screen.Usage(null))
+        name == "feedback" -> listOf(who, adult, Screen.Feedback)
         name == "language-rtl" -> listOf(who, adult, detail, Screen.Progress(demo.id), Screen.WeeklySummary(demo.id, null))
         name == "nextstep" -> { addReadySessions(demo, target); listOf(who, adult) }
         name == "reminder" -> {

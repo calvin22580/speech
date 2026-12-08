@@ -61,6 +61,10 @@ enum Screen: Hashable {
     case certificates(String)
     /// One certificate (profile, certificate id), to print or share.
     case certificate(String, String)
+    /// The anonymous usage counts for one week (the Monday it starts, or nil for last week), to look at and send.
+    case usage(String?)
+    /// "Send feedback": a star rating and a short message, sent by the adult from their own email or share sheet.
+    case feedback
 
     var child: Bool {
         switch self {
@@ -125,7 +129,10 @@ final class AppState: ObservableObject {
 
     func changed() { version += 1 }
 
-    func go(_ s: Screen) { stack.append(s) }
+    func go(_ s: Screen) {
+        if let f = usageFeature(s) { countUsage(f) }
+        stack.append(s)
+    }
     func replace(_ s: Screen) { if !stack.isEmpty { stack.removeLast() }; stack.append(s) }
     func back() { if stack.count > 1 { stack.removeLast() } }
     func home() { stack = [.whoIsPlaying] }

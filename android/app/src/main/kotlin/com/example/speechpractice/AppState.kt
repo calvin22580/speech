@@ -16,6 +16,8 @@ import com.example.speechpractice.data.SETUP_DRAFT_ID
 import com.example.speechpractice.data.Settings
 import java.security.MessageDigest
 import java.util.TimeZone
+import com.example.speechpractice.screens.countUsage
+import com.example.speechpractice.screens.usageFeature
 
 /** Every screen the app can show. Child screens are landscape; adult screens rotate freely (UX-04). */
 sealed interface Screen {
@@ -41,6 +43,9 @@ sealed interface Screen {
     /** Open a profile file from another device and add, merge or copy its children. */
     data object ProfileImport : Screen { override val child = false }
     data object DeviceSettings : Screen { override val child = false }
+    /** Update Brief 4, 3.6: the anonymous usage counts for a week (a Monday), or last week when null. */
+    data class Usage(val weekStart: String?) : Screen { override val child = false }
+    data object Feedback : Screen { override val child = false }
     data object About : Screen { override val child = false }
     data class CustomWords(val profileId: String) : Screen { override val child = false }
     /** The new words check for one target, run and scored by an adult. */
@@ -119,7 +124,11 @@ class AppState(context: Context) {
 
     fun changed() { version++ }
 
-    fun go(s: Screen) { stack.add(s) }
+    fun go(s: Screen) {
+        // Update Brief 4, 3.6: anonymous on-device count of the features opened. Nothing is sent.
+        usageFeature(s)?.let { countUsage(it) }
+        stack.add(s)
+    }
     fun replace(s: Screen) { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex); stack.add(s) }
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     fun home() { stack.clear(); stack.add(Screen.WhoIsPlaying) }
