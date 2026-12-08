@@ -1,0 +1,55 @@
+name: iPhone play-through
+
+# Plays every game to the end on an iPhone simulator, like the Android play-through in android.yml. It takes a lot of
+# Mac time, and GitHub's free Macs take only 5 jobs at a time for the whole repo, so it runs only when it matters: on
+# pull requests that change the iPhone games, the shared game logic or this test, and when started by hand.
+on:
+  pull_request:
+    paths:
+      - 'ios/SpeechPractice/Games/**'
+      - 'ios/SpeechPractice/Screens/GameScreen.swift'
+      - 'ios/SpeechCore/**'
+      - 'ios/SpeechPracticeUITests/PlaythroughTests.swift'
+      - 'tools/playthrough_ios.sh'
+      - '.github/workflows/ios-playthrough.yml'
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the older, still-running play-through.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    name: Play every game to the end on iPhone (${{ matrix.part.name }})
+    runs-on: macos-15
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - name: ladder to pairs
+            games: game-ladder game-balloon game-monster game-dig game-rocket game-pairs
+          - name: hide and seek to box
+            games: game-hide game-caterpillar game-sentences game-tower game-busy game-box
+          - name: describe and the modes
+            games: game-describe listen listen-pairs listen-scored scored together
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check content
+        run: python3 tools/validate_content.py
+      - name: Play each game to the reward screen
+        run: bash tools/playthrough_ios.sh playthrough-ios ${{ matrix.part.games }}
+      - name: Print small screenshots into the log
+        if: always()
+        run: bash tools/print_shots.sh playthrough-ios
+      - name: Upload the report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playthrough-ios-${{ strategy.job-index }}
+          path: |
+            playthrough-ios/*.png
+            playthrough-ios/playthrough-report.md
+            playthrough-ios/xcodebuild.log
+          retention-days: 14
