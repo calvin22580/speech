@@ -95,8 +95,8 @@ jobs:
           path: smoke-android/
           retention-days: 14
 
-  # Plays every game to the end, like a child tapping whatever they can (tools/playthrough_android.py), in three groups
-  # side by side. A report for now: it fails only if the app crashes. Stuck games show as warnings with a screenshot.
+  # Plays every game to the end, like a child tapping whatever they can (tools/playthrough_android.py), in six groups
+  # side by side (a game can take up to ten minutes). A report for now: it fails only if the app crashes. Stuck games show as warnings with a screenshot.
   playthrough:
     name: Play every game to the end (${{ matrix.part.name }})
     runs-on: ubuntu-latest
@@ -106,12 +106,18 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - name: first six games
-            games: game-ladder game-balloon game-monster game-dig game-rocket game-pairs
-          - name: next seven games
-            games: game-hide game-caterpillar game-sentences game-tower game-busy game-box game-describe
-          - name: listening, scored and together
-            games: listen listen-pairs listen-scored scored together
+          - name: ladder, balloons, monster
+            games: game-ladder game-balloon game-monster
+          - name: dig, rocket, pairs
+            games: game-dig game-rocket game-pairs
+          - name: hide and seek, caterpillar, sentences
+            games: game-hide game-caterpillar game-sentences
+          - name: tower, busy picture, box
+            games: game-tower game-busy game-box
+          - name: describe, listening
+            games: game-describe listen listen-pairs
+          - name: listening scored, scored, together
+            games: listen-scored scored together
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

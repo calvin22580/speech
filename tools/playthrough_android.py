@@ -8,7 +8,7 @@ the screen from the accessibility tree (uiautomator) each time, and taps a rando
 games drawn on one canvas (balloons, the dig grid) get hit in different places. It never taps Pause, Home or Finish.
 
 A game passes when the reward screen ("Again" / "Home") appears. It is "stuck" if that hasn't happened after a few
-hundred taps or a few minutes, which is how "the game never ends" bugs show up. The report goes to the build summary
+few hundred taps or ten minutes, which is how "the game never ends" bugs show up. The report goes to the build summary
 and <output-folder>/playthrough-report.md, with a screenshot of where each game ended. For now this is a report: it
 fails the job only if the app crashes.
 
@@ -28,10 +28,13 @@ ACT = f"{PKG}/com.example.speechpractice.MainActivity"
 GAMES = ["game-ladder", "game-balloon", "game-monster", "game-dig", "game-rocket", "game-pairs", "game-hide",
          "game-caterpillar", "game-sentences", "game-tower", "game-busy", "game-box", "game-describe",
          "listen", "listen-pairs", "listen-scored", "scored", "together"]
-MAX_TAPS = 300
-MAX_SECONDS = 300
+MAX_TAPS = 400
+MAX_SECONDS = 600
 NEVER = re.compile(r"^(pause|how to play|home|finish now|grown-?ups?.*|back|settings|play again|again)$", re.I)
-WORD_CARD = re.compile(r"(i said it|pop!|feed!|dig!|look!|got it|keep playing|next|ready|let's go|start|done|ok\b)", re.I)
+# Tapped first when on screen: the word card's button, the grown-up's "Correct" in a scored game, and Easy in Pairs.
+WORD_CARD = re.compile(r"(i said it|pop!|feed!|dig!|look!|got it|keep playing|next|ready|let's go|start|done|ok\b|^correct$|^easy\b)", re.I)
+# Then something in the game made for tapping ("Tap to catch it", "Something is hiding here"), before anything else.
+IN_GAME = re.compile(r"(tap to|something is hiding)", re.I)
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 
 
@@ -81,14 +84,15 @@ def texts(root):
 
 
 def crashed():
-    return not adb("shell", "pidof", PKG).strip() or "FATAL EXCEPTION" in adb("logcat", "-d", timeout=30)
+    # pidof is quick; the whole log is only read once the app has gone, or at the end of the game.
+    return not adb("shell", "pidof", PKG).strip()
 
 
 def play(game, out, rng, size):
     adb("logcat", "-c")
     adb("shell", "am", "start", "-S", "-W", "-n", ACT, "--es", "smoke", game, timeout=60)
     time.sleep(5)
-    start, taps, last = time.time(), 0, None
+    start, taps, last, result = time.time(), 0, None, "finished"
     while taps < MAX_TAPS and time.time() - start < MAX_SECONDS:
         if crashed():
             adb("exec-out", "screencap", "-p")
@@ -99,10 +103,11 @@ def play(game, out, rng, size):
         if root is not None:
             shown = texts(root)
             if "Again" in shown and "Home" in shown:
-                return "finished", taps, ""
+                break
             items = [(l, b) for l, b in tappables(root) if not NEVER.match(l)]
             word = [(l, b) for l, b in items if WORD_CARD.search(l)]
-            pick = rng.choice(word) if word else (rng.choice(items) if items else None)
+            game = [(l, b) for l, b in items if IN_GAME.search(l)]
+            pick = rng.choice(word or game or items) if items else None
         else:
             pick = None
         if pick:
@@ -115,8 +120,14 @@ def play(game, out, rng, size):
             last = "somewhere in the game"
         adb("shell", "input", "tap", str(x), str(y))
         taps += 1
-        time.sleep(0.8)
-    return "stuck", taps, f"last tapped: {last}"
+        time.sleep(0.6)
+    else:
+        result = "stuck"
+    log = adb("logcat", "-d", timeout=30)
+    if "FATAL EXCEPTION" in log:  # the app crashed and Android restarted it
+        i = log.find("FATAL EXCEPTION")
+        return "crashed", taps, log[i:i + 3000]
+    return ("stuck", taps, f"last tapped: {last}") if result == "stuck" else ("finished", taps, "")
 
 
 def main(argv):
