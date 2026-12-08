@@ -88,6 +88,17 @@ def texts(root):
            {(n.get("content-desc") or "").strip() for n in root.iter("node") if (n.get("package") or "").startswith(PKG)}
 
 
+def app_crash(log):
+    """The app's own crash in the log, if any. Other processes crash too: uiautomator's dump sometimes does, with
+    "FATAL EXCEPTION" but no "Process: <our package>" line, and that is not the app's fault."""
+    i = log.find("FATAL EXCEPTION")
+    while i >= 0:
+        if f"Process: {PKG}," in "".join(log[i:].splitlines(True)[:2]):  # the line after "FATAL EXCEPTION"
+            return log[i:i + 3000]
+        i = log.find("FATAL EXCEPTION", i + 1)
+    return None
+
+
 def crashed():
     # pidof is quick; the whole log is only read once the app has gone, or at the end of the game.
     return not adb("shell", "pidof", PKG).strip()
@@ -101,10 +112,7 @@ def play(game, out, rng, size):
     tally, seen = {}, []
     while taps < MAX_TAPS and time.time() - start < MAX_SECONDS:
         if crashed():
-            adb("exec-out", "screencap", "-p")
-            log = adb("logcat", "-d")
-            i = log.find("FATAL EXCEPTION")
-            return "crashed", taps, log[i:i + 3000] if i >= 0 else ""
+            return "crashed", taps, app_crash(adb("logcat", "-d", timeout=30)) or "the app stopped"
         root = dump()
         if root is not None:
             shown = texts(root)
@@ -132,10 +140,9 @@ def play(game, out, rng, size):
         time.sleep(0.6)
     else:
         result = "stuck"
-    log = adb("logcat", "-d", timeout=30)
-    if "FATAL EXCEPTION" in log:  # the app crashed and Android restarted it
-        i = log.find("FATAL EXCEPTION")
-        return "crashed", taps, log[i:i + 3000]
+    crash = app_crash(adb("logcat", "-d", timeout=30))
+    if crash:  # the app crashed and Android restarted it
+        return "crashed", taps, crash
     if result != "stuck":
         return "finished", taps, ""
     # What the test tapped most, and what it could tap at the end, so a stuck game can be understood from the log.
