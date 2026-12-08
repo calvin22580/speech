@@ -21,6 +21,8 @@ fun AppState.openForSmokeTest(name: String) {
     bonusWords = 0
     // Screenshots should show the map, not the "new vehicle" card ("newvehicle" shows the card on purpose).
     repo.setSetting("vehseen_${demo.id}", if (name == "newvehicle") "0" else "11")
+    // The same for the map looks earned at 500, 900 and 1300 words ("newlook" shows the card).
+    repo.setSetting("lookseen_${demo.id}", if (name == "newlook") "0" else "3")
     // "listen" and "listen-pairs" show the listening games; every other screen shows the talking ones.
     repo.setSetting(com.example.speechpractice.core.ListeningRules.planKey(demo.id), com.example.speechpractice.core.ListeningPlan(listOf("k", "t", "s"), setOf("initial"), 3, true).encode())
     for (g in listOf("balloon", "pairs")) repo.setSetting(com.example.speechpractice.core.ListeningRules.modeKey(demo.id, g), if (name.startsWith("listen")) "listen" else "talk")
@@ -36,8 +38,10 @@ fun AppState.openForSmokeTest(name: String) {
             listOf(who, hub)
         }
         name == "hub-car" -> { bonusWords = 1000; listOf(who, hub) }
+        name == "newlook" -> { bonusWords = 1000; listOf(who, hub) }
         name == "listen" -> listOf(who, hub, Screen.Play(demo.id, "balloon", scored = false))
         name == "listen-pairs" -> listOf(who, hub, Screen.Play(demo.id, "pairs", scored = false))
+        name == "listen-scored" -> listOf(who, adult, detail, Screen.Play(demo.id, "balloon", scored = true))
         name == "scored" -> listOf(who, adult, detail, Screen.Play(demo.id, "ladder", scored = true))
         name == "together" -> { setParty(listOf(com.example.speechpractice.GROWN_UP), demo.id); listOf(who, hub, Screen.Play(demo.id, "monster", scored = false)) }
         name.startsWith("game-") -> listOf(who, hub, Screen.Play(demo.id, name.removePrefix("game-"), scored = false))

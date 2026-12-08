@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -328,36 +329,80 @@ private fun CaterpillarPart(kind: Int, size: Dp, modifier: Modifier = Modifier) 
     Canvas(modifier.size(size, size * 1.2f)) { caterpillarPart(kind, this.size.width / 2, this.size.height / 2, this.size.width) }
 }
 
-/** The whole caterpillar wrapped onto a card, for the picture saved to photos. */
+/** Where one piece of the caterpillar sits: its centre, and a little tilt. */
+private class CatSpot(val x: Float, val y: Float, val tilt: Float)
+
+/** Room between pieces, and between rows, as parts of a piece's width. The pieces no longer overlap. */
+private const val CAT_STEP = 1.12f
+private const val CAT_ROW = 1.6f
+
+/** How many pieces fit across [width] at piece size [seg]. */
+private fun caterpillarPerRow(width: Float, seg: Float) = (((width - seg) / (seg * CAT_STEP)).toInt() + 1).coerceAtLeast(3)
+
+/**
+ * Where every piece goes: rows that snake left to right, then right to left, down the page, with a gentle wave up and
+ * down and a slight tilt so the caterpillar looks alive rather than lined up in a grid.
+ */
+private fun caterpillarSpots(count: Int, width: Float, seg: Float): List<CatSpot> {
+    val perRow = caterpillarPerRow(width, seg)
+    val left = (width - (seg * CAT_STEP * (perRow - 1) + seg)) / 2 + seg / 2
+    return List(count) { i ->
+        val row = i / perRow
+        val k = i % perRow
+        val col = if (row % 2 == 0) k else perRow - 1 - k
+        CatSpot(left + col * seg * CAT_STEP, seg * 0.75f + row * seg * CAT_ROW + sin(i * 1.15f) * seg * 0.13f, if (i == 0) 0f else sin(i * 0.8f) * 8f)
+    }
+}
+
+/** The height the caterpillar needs for [count] pieces. */
+private fun caterpillarHeight(count: Int, width: Float, seg: Float): Float {
+    val rows = (count + caterpillarPerRow(width, seg) - 1) / caterpillarPerRow(width, seg)
+    return seg * 0.75f + (rows - 1).coerceAtLeast(0) * seg * CAT_ROW + seg * 0.9f
+}
+
+/** The whole caterpillar on a card, for the picture saved to photos. */
 private fun caterpillarPicture(parts: List<Int>, tail: Boolean, name: String): Bitmap {
-    val perRow = 12
     val d = 108f
-    val step = d * 0.86f
+    val inner = d * CAT_STEP * 11 + d
     val all = listOf(HEAD) + parts + (if (tail) listOf(TAIL) else emptyList())
-    val rows = (all.size + perRow - 1) / perRow
-    val width = (48 + step * perRow + d * 0.2f + 48).toInt()
-    val height = (48 + 70 + rows * d * 1.25f + 40).toInt()
+    val width = (48 + inner + 48).toInt()
+    val height = (48 + 70 + caterpillarHeight(all.size, inner, d) + 40).toInt()
+    val spots = caterpillarSpots(all.size, inner, d)
     return Photos.draw(width, height) {
         drawRect(Theme.cream)
         val paint = TextPaint().apply { color = Theme.ink.toArgb(); textSize = 50f; isAntiAlias = true; isFakeBoldText = true }
         drawContext.canvas.nativeCanvas.drawText("$name's caterpillar: ${parts.size} legs", 48f, 94f, paint)
         all.forEachIndexed { i, kind ->
-            caterpillarPart(kind, 48f + d / 2 + (i % perRow) * step, 48f + 70f + (i / perRow) * d * 1.25f + d * 0.6f, d)
+            val sp = spots[i]
+            rotate(sp.tilt, Offset(48f + sp.x, 48f + 70f + sp.y)) { caterpillarPart(kind, 48f + sp.x, 48f + 70f + sp.y, d) }
+        }
+    }
+}
+
+/** The caterpillar drawn at piece size [seg] across [width]; [next] marks where the next part will go. */
+@Composable
+private fun CaterpillarBody(all: List<Int>, seg: Dp, width: Dp, modifier: Modifier = Modifier) {
+    val spots = caterpillarSpots(all.size, width.value, seg.value)
+    Box(modifier.size(width, caterpillarHeight(all.size, width.value, seg.value).dp)) {
+        all.forEachIndexed { i, kind ->
+            val sp = spots[i]
+            val m = Modifier.offset((sp.x - seg.value / 2).dp, (sp.y - seg.value * 0.6f).dp).rotate(sp.tilt)
+            if (kind == -9) Canvas(m.size(seg, seg * 1.2f)) {
+                drawCircle(Color.White, size.width * 0.4f, style = Stroke(width = 4.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))))
+            } else CaterpillarPart(kind, seg, m)
         }
     }
 }
 
 /**
  * A caterpillar that starts again from its head every game and grows by one part for every word. The child picks each new
- * part. After the usual number of words, and again at 50, 70 and 100 legs, they can add the tail or keep going; at 150 the
- * tail goes on. It winds down the screen like lines in a book: left to right, then back again.
+ * part. Every twenty parts they can add the tail or keep going; at 150 the tail goes on. It winds down the screen like
+ * lines in a book: left to right, then back again. Once the tail is on, the whole caterpillar is shown, with a way home.
  */
 @Composable
 fun CaterpillarGame(c: GameController) {
     val context = LocalContext.current
     val parts = remember { mutableStateListOf<Int>() }
-    // The lengths at which the child is asked whether to carry on.
-    val askAt = remember { (listOf(c.steps) + CaterpillarRules.askAt).filter { it < CaterpillarRules.TAIL_AT } }
     // A long game: the star row shows the count of words said.
     LaunchedEffect(Unit) { c.goal = 999 }
     var tail by remember { mutableStateOf(false) }
@@ -366,7 +411,6 @@ fun CaterpillarGame(c: GameController) {
     var choosing by remember { mutableIntStateOf(0) }
     // The "do you want to make it longer?" pop-up, with the number of legs.
     var ask by remember { mutableStateOf<Int?>(null) }
-    var endTitle by remember { mutableStateOf<String?>(null) }
     var saved by remember { mutableStateOf(false) }
     var sparkle by remember { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
@@ -375,13 +419,13 @@ fun CaterpillarGame(c: GameController) {
         saved = Photos.save(context, caterpillarPicture(parts.toList(), tail, c.profile.nickname), "caterpillar")
         if (saved) c.effect(Effect.STICKER)
     }
-    /** The tail goes on: this caterpillar is finished, and so is the game. */
+    /** The tail goes on: this caterpillar is finished, and so is the game. The whole caterpillar stays on the screen. */
     fun addTail() {
         tail = true
         c.finishNow()
         c.effect(Effect.CHEER)
+        sparkle++
         c.say("Your caterpillar is finished!")
-        endTitle = "Wow, your caterpillar has ${parts.size} legs! Here is its tail. It is finished!"
     }
     fun choose(style: Int) {
         if (options.isEmpty()) return
@@ -392,7 +436,7 @@ fun CaterpillarGame(c: GameController) {
         c.effect(Effect.SPARKLE)
         when {
             parts.size >= CaterpillarRules.TAIL_AT -> addTail()
-            parts.size in askAt -> {
+            CaterpillarRules.asksAt(parts.size) -> {
                 c.effect(Effect.CHEER)
                 c.say("Wow! What a long caterpillar! Do you want to make it longer?")
                 ask = parts.size
@@ -402,7 +446,7 @@ fun CaterpillarGame(c: GameController) {
     }
 
     LaunchedEffect(turn) {
-        if (!tail && ask == null && endTitle == null && !c.finished) c.prompt {
+        if (!tail && ask == null && !c.finished) c.prompt {
             options = (0 until CaterpillarRules.STYLES).shuffled().take(2)
             choosing++
         }
@@ -415,43 +459,52 @@ fun CaterpillarGame(c: GameController) {
         }
     }
     // The view follows the newest part down the page.
-    LaunchedEffect(parts.size, options.size, tail) { delay(60); scroll.animateScrollTo(scroll.maxValue) }
+    LaunchedEffect(parts.size, options.size) { delay(60); scroll.animateScrollTo(scroll.maxValue) }
 
     Box(Modifier.fillMaxSize()) {
         WorldBackground(c.theme, dim = 0.1f)
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().padding(top = TOP_BAR)) {
-            val seg = minOf((maxWidth - 32.dp) / 6.2f, 92.dp * big()).coerceAtLeast(40.dp)
-            val perRow = ((maxWidth - 32.dp - seg * 0.14f) / (seg * 0.86f)).toInt().coerceAtLeast(4)
+            val inner = maxWidth - 32.dp
             // Everything in order: head, parts, then the tail or the space where the next part will go (-9).
             val all = listOf(HEAD) + parts + (if (tail) listOf(TAIL) else if (options.isNotEmpty()) listOf(-9) else emptyList())
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (parts.size == 1) "1 leg" else "${parts.size} legs", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Theme.ink,
-                        modifier = Modifier.panel(20.dp).padding(horizontal = 14.dp, vertical = 8.dp))
-                    Spacer(Modifier.weight(1f))
-                    RoundButton(if (saved) "check" else "camera", "Save a picture to photos", { savePicture() }, size = 48.dp)
-                }
-                // The caterpillar winds down the screen: one row left to right, the next right to left.
-                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(-seg * 0.1f)) {
-                    all.chunked(perRow).forEachIndexed { r, chunk ->
-                        val row = if (r % 2 == 0) chunk else chunk.reversed()
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(-seg * 0.14f, if (r % 2 == 0) Alignment.Start else Alignment.End)) {
-                            for (kind in row) {
-                                if (kind == -9) Canvas(Modifier.padding(seg * 0.1f).size(seg * 0.8f)) {
-                                    drawCircle(Color.White, style = Stroke(width = 4.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))))
-                                } else CaterpillarPart(kind, seg)
-                            }
-                        }
+            if (tail) {
+                // Finished: the whole caterpillar, made small enough to fit, with buttons underneath that never cover it.
+                val buttonsH = 76.dp
+                val roomH = (maxHeight - 64.dp - buttonsH).value
+                var seg = minOf(inner.value / 6.8f, 92f * big())
+                while (seg > 14f && caterpillarHeight(all.size, inner.value, seg) > roomH) seg *= 0.94f
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Finished! Your caterpillar has ${parts.size} legs", fontSize = 19.sp, fontWeight = FontWeight.Black, color = Theme.ink, textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp).panel(20.dp).padding(horizontal = 14.dp, vertical = 8.dp))
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CaterpillarBody(all, seg.dp, inner) }
+                    Row(Modifier.fillMaxWidth().height(buttonsH).padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SaveButton(saved, Modifier.weight(1f)) { savePicture() }
+                        BigButton("Home", "ic:home", { c.home() }, Modifier.weight(1f), color = Theme.sky, height = 56.dp, pad = 10.dp)
+                        BigButton("Finish", "ic:flag", { c.ended() }, Modifier.weight(1f), color = Theme.brand, height = 56.dp, pad = 10.dp)
                     }
-                    Spacer(Modifier.height(10.dp))
                 }
-                // The child's turn: two parts to choose from.
-                Row(Modifier.fillMaxWidth().height(minOf(seg * 0.9f, 84.dp) + 28.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                    for (style in options) key(style) {
-                        Box(
-                            Modifier.squish { choose(style) }.background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(24.dp)).border(4.dp, Theme.sun, RoundedCornerShape(24.dp))
-                                .padding(horizontal = 18.dp, vertical = 6.dp).semantics { contentDescription = "Caterpillar part. Tap to add this one" },
-                        ) { CaterpillarPart(style, minOf(seg * 0.8f, 84.dp)) }
+            } else {
+                val seg = minOf(inner / 6.8f, 92.dp * big()).coerceAtLeast(40.dp)
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (parts.size == 1) "1 leg" else "${parts.size} legs", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Theme.ink,
+                            modifier = Modifier.panel(20.dp).padding(horizontal = 14.dp, vertical = 8.dp))
+                        Spacer(Modifier.weight(1f))
+                        RoundButton(if (saved) "check" else "camera", "Save a picture to photos", { savePicture() }, size = 48.dp)
+                    }
+                    // The caterpillar winds down the screen: one row left to right, the next right to left.
+                    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(horizontal = 16.dp)) {
+                        CaterpillarBody(all, seg, inner)
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    // The child's turn: two parts to choose from.
+                    Row(Modifier.fillMaxWidth().height(minOf(seg * 0.9f, 84.dp) + 28.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                        for (style in options) key(style) {
+                            Box(
+                                Modifier.squish { choose(style) }.background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(24.dp)).border(4.dp, Theme.sun, RoundedCornerShape(24.dp))
+                                    .padding(horizontal = 18.dp, vertical = 6.dp).semantics { contentDescription = "Caterpillar part. Tap to add this one" },
+                            ) { CaterpillarPart(style, minOf(seg * 0.8f, 84.dp)) }
+                        }
                     }
                 }
             }
@@ -463,14 +516,6 @@ fun CaterpillarGame(c: GameController) {
                 Text("Wow, your caterpillar has $legs legs! Do you want to make it longer?", fontSize = 21.sp, fontWeight = FontWeight.Black, color = Theme.ink, textAlign = TextAlign.Center)
                 BigButton("Yes, let's keep going", "ic:next", { ask = null; turn++ }, Modifier.fillMaxWidth(), color = Theme.brand, height = 58.dp, pad = 10.dp)
                 BigButton("Add its tail", "ic:check", { ask = null; addTail() }, Modifier.fillMaxWidth(), height = 58.dp, pad = 10.dp)
-            }
-        }
-        endTitle?.let { title ->
-            OverCard {
-                Pip("cheer", 76.dp, c.calm)
-                Text(title, fontSize = 21.sp, fontWeight = FontWeight.Black, color = Theme.ink, textAlign = TextAlign.Center)
-                SaveButton(saved, Modifier.fillMaxWidth()) { savePicture() }
-                BigButton("Finish", "ic:flag", { c.ended() }, Modifier.fillMaxWidth(), height = 58.dp, pad = 10.dp)
             }
         }
     }

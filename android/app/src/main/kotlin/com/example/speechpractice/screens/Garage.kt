@@ -44,12 +44,22 @@ import com.example.speechpractice.core.VehicleRules
 import com.example.speechpractice.core.VehicleSeats
 import com.example.speechpractice.ui.*
 
-/** The looks a child can give their map once every vehicle is collected. The first is the everyday one. */
+/**
+ * The looks a child can give their map. The first is the everyday one; Beach to Night come once every vehicle is
+ * collected; Autumn, Candy and Lavender at 500, 900 and 1300 words (see [VehicleRules.mapLooks]). New looks go on the end,
+ * so a saved choice keeps its number.
+ */
 object MapStyle {
-    val names = listOf("Meadow", "Beach", "Snow", "Sunset", "Night")
-    val ground = listOf(Color(0xFF86D072), Color(0xFFF4DC96), Color(0xFFECF5FB), Color(0xFFF7B07A), Color(0xFF3B3F7A))
-    val road = listOf(Color(0xFFE9D9B0), Color(0xFFC9B38A), Color(0xFFB9C7D4), Color(0xFF9A6A55), Color(0xFF6F74B8))
-    val tree = listOf(Color(0xFF3F9A4B), Color(0xFF4FA36B), Color(0xFF6FA9A0), Color(0xFF8A5A3C), Color(0xFF23265A))
+    val names = listOf("Meadow", "Beach", "Snow", "Sunset", "Night", "Autumn", "Candy", "Lavender")
+    val ground = listOf(Color(0xFF86D072), Color(0xFFF4DC96), Color(0xFFECF5FB), Color(0xFFF7B07A), Color(0xFF3B3F7A), Color(0xFFE9A15A), Color(0xFFF7B8D2), Color(0xFFC7B3E8))
+    val road = listOf(Color(0xFFE9D9B0), Color(0xFFC9B38A), Color(0xFFB9C7D4), Color(0xFF9A6A55), Color(0xFF6F74B8), Color(0xFFF6DDB0), Color(0xFFFFF1F6), Color(0xFFEFE6FA))
+    val tree = listOf(Color(0xFF3F9A4B), Color(0xFF4FA36B), Color(0xFF6FA9A0), Color(0xFF8A5A3C), Color(0xFF23265A), Color(0xFFB5522B), Color(0xFFE0559A), Color(0xFF7A5BB5))
+    /** The newer looks also wash the sky behind the land and scatter little things over it: leaves, sprinkles, flowers. */
+    val sky: List<Color?> = listOf(null, null, null, null, null, Color(0xFFFBE3C4), Color(0xFFFFE3EF), Color(0xFFEDE3FA))
+    val sprinkle: List<Color?> = listOf(null, null, null, null, null, Color(0xFFD9682B), Color(0xFF5FC4E0), Color(0xFF9B7BD6))
+    /** Every look in the order it is earned, for the garage. */
+    val byWords get() = names.indices.sortedBy { VehicleRules.wordsForLook(it) }
+    fun lightText(look: Int) = look == 4
 }
 
 /** A colour filter that turns a picture's colours round the colour wheel. Paint 0 leaves the picture as drawn. */
@@ -102,10 +112,15 @@ fun GarageDialog(app: AppState, profile: Profile, onDismiss: () -> Unit) {
     val paint = remember(v) { app.paint(profile.id) }
     val style = remember(v) { app.mapStyle(profile.id) }
     val paints = VehicleRules.paintsUnlocked(words)
-    val grounds = VehicleRules.backgroundsUnlocked(words)
+    val looks = VehicleRules.mapLooks(words)
     val next = VehicleRules.wordsToNext(words)
-    val line = if (next == null) "You have collected everything. Wow!" else
-        "You have said $words words. $next more until ${if (open < VehicleRules.ids.size) "your " + VehicleRules.names[open].lowercase() else "your next surprise"}."
+    // The next reward may be a vehicle or a new map look (at 500, 900 and 1300 words).
+    val prize = when {
+        next != null && words + next in VehicleRules.lookWords -> "a new map look"
+        open < VehicleRules.ids.size -> "your " + VehicleRules.names[open].lowercase()
+        else -> "your next surprise"
+    }
+    val line = if (next == null) "You have collected everything. Wow!" else "You have said $words words. $next more until $prize."
 
     @Composable
     fun tile(name: String, on: Boolean, locked: Boolean, label: String?, pick: () -> Unit, art: @Composable () -> Unit) {
@@ -157,16 +172,30 @@ fun GarageDialog(app: AppState, profile: Profile, onDismiss: () -> Unit) {
                         }
                     }
                 }
-                if (grounds > 0) item(span = { GridItemSpan(maxLineSpan) }) {
+                // Map looks: the ones earned to choose from, and the ones still to come, greyed with the words they need.
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     Column {
                         Text("Map", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Theme.ink)
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            for (s in 0..grounds) Box(
-                                Modifier.size(96.dp, 60.dp).clip(RoundedCornerShape(18.dp)).background(MapStyle.ground[s])
-                                    .border(if (s == style) 5.dp else 2.dp, if (s == style) Theme.sun else Theme.line, RoundedCornerShape(18.dp))
-                                    .clickable { app.voice.effect(Effect.TAP); app.setMapStyle(profile.id, s) },
-                                contentAlignment = Alignment.Center,
-                            ) { Text(MapStyle.names[s], fontSize = 15.sp, fontWeight = FontWeight.Black, color = if (s == 4) Color.White else Theme.ink) }
+                            for (s in MapStyle.byWords) {
+                                val locked = s !in looks
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(
+                                        Modifier.size(96.dp, 60.dp).alpha(if (locked) 0.5f else 1f).clip(RoundedCornerShape(18.dp))
+                                            .background(MapStyle.sky[s] ?: MapStyle.ground[s])
+                                            .border(if (s == style) 5.dp else 2.dp, if (s == style) Theme.sun else Theme.line, RoundedCornerShape(18.dp))
+                                            .clickable(enabled = !locked) { app.voice.effect(Effect.TAP); app.setMapStyle(profile.id, s) }
+                                            .semantics { contentDescription = if (locked) "${MapStyle.names[s]} map, locked" else "${MapStyle.names[s]} map" },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (MapStyle.sky[s] != null) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(26.dp).background(MapStyle.ground[s]))
+                                        Text(MapStyle.names[s], fontSize = 15.sp, fontWeight = FontWeight.Black, color = if (MapStyle.lightText(s)) Color.White else Theme.ink)
+                                        if (locked) Icon(iconFor("lock"), contentDescription = null, tint = Color.White,
+                                            modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp).background(Theme.inkSoft, CircleShape).padding(4.dp))
+                                    }
+                                    if (locked) Text("${VehicleRules.wordsForLook(s)} words", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Theme.inkSoft)
+                                }
+                            }
                         }
                     }
                 }
@@ -191,5 +220,40 @@ fun NewVehicleCard(vehicle: Int, calm: Boolean, onDone: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             BigButton("Let's go!", "", onDone, height = 60.dp)
         }
+    }
+}
+
+/** Shown on the map when the child has earned a new map look (at 500, 900 and 1300 words). */
+@Composable
+fun NewMapLookCard(look: Int, calm: Boolean, onDone: () -> Unit) {
+    var big by remember { mutableStateOf(calm) }
+    LaunchedEffect(Unit) { big = true }
+    val s by animateFloatAsState(if (big) 1f else 0.4f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessLow), label = "newLook")
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).pointerInput(Unit) { detectTapGestures { } }, contentAlignment = Alignment.Center) {
+        Column(Modifier.padding(24.dp).card(34.dp).padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("A new map!", fontSize = 30.sp, fontWeight = FontWeight.Black, color = Theme.ink, textAlign = TextAlign.Center)
+            val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+            MapLookPicture(look, Modifier.padding(vertical = 10.dp).size(if (short) 150.dp else 220.dp, if (short) 84.dp else 124.dp).scale(s))
+            Text(MapStyle.names[look], fontSize = 24.sp, fontWeight = FontWeight.Black, color = Theme.sky)
+            Spacer(Modifier.height(10.dp))
+            BigButton("Let's see!", "", onDone, height = 60.dp)
+        }
+    }
+}
+
+/** A little picture of a map look: its sky, a hill, the road and a tree, with leaves, sprinkles or flowers on the newer ones. */
+@Composable
+fun MapLookPicture(look: Int, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.clip(RoundedCornerShape(22.dp)).background(MapStyle.sky[look] ?: Color(0xFFBFE6FF))) {
+        val w = size.width
+        val h = size.height
+        drawOval(MapStyle.ground[look], androidx.compose.ui.geometry.Offset(-w * 0.2f, h * 0.45f), androidx.compose.ui.geometry.Size(w * 1.4f, h))
+        val road = androidx.compose.ui.graphics.Path().apply {
+            moveTo(0f, h * 0.9f); cubicTo(w * 0.3f, h * 0.6f, w * 0.6f, h * 1.0f, w, h * 0.7f)
+        }
+        drawPath(road, MapStyle.road[look], style = androidx.compose.ui.graphics.drawscope.Stroke(width = h * 0.1f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        drawRect(Color(0xFF8A5A3C), androidx.compose.ui.geometry.Offset(w * 0.74f, h * 0.42f), androidx.compose.ui.geometry.Size(w * 0.03f, h * 0.16f))
+        drawCircle(MapStyle.tree[look], h * 0.12f, androidx.compose.ui.geometry.Offset(w * 0.755f, h * 0.4f))
+        MapStyle.sprinkle[look]?.let { c -> for (k in 0 until 14) drawCircle(c, h * 0.025f, androidx.compose.ui.geometry.Offset(((k * 0.618f + 0.1f) % 1f) * w, ((k * 0.382f + 0.05f) % 0.6f) * h)) }
     }
 }

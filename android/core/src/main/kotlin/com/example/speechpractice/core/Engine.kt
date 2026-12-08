@@ -35,7 +35,7 @@ class PracticeEngine(
         target.syllables.ifEmpty { if (ageBand == AgeBand.YOUNG) setOf(1, 2) else SYLLABLE_BUCKETS.toSet() }
 
     /** Phrase levels use single things you can count ("a dog"), so the phrase reads naturally; plurals stay at word level. */
-    private fun phraseable(item: PackItem, level: Level): Boolean {
+    internal fun phraseable(item: PackItem, level: Level): Boolean {
         if (item.plural) return false
         return when (level) {
             Level.TWO_WORD -> item.article == "a" || item.article == "an"
@@ -48,7 +48,8 @@ class PracticeEngine(
     private fun candidates(target: Target, includeHidden: Boolean): List<PackItem> {
         if (target.level == Level.ISOLATION) return emptyList()
         val wanted = SoundTarget(target.soundId, target.position)
-        val excluded = target.excludedSounds - target.soundId
+        // A cluster is never left out for the single sounds it is made of (s-clusters with "s" left out still have "spoon").
+        val excluded = target.excludedSounds - target.soundId - (pack.soundById[target.soundId]?.parts ?: emptyList()).toSet()
         val all = pack.items.filter { item ->
             item.status != "retired" &&
                 (item.status == "approved" || flags.allowDraftContent) &&
@@ -84,9 +85,10 @@ class PracticeEngine(
     private fun avoid(target: Target): Set<String> {
         val s = HashSet(target.excludedSounds)
         s.add(target.soundId)
-        if (target.soundId == "sclusters") s.add("s")
-        val own = if (target.soundId == "sclusters") "s" else target.soundId
-        for (pair in pack.soundPairs) if (own in pair) s.addAll(pair)
+        // A cluster also avoids its main sound: "s" for s-clusters, "l" for l-clusters.
+        val own = setOf(target.soundId) + (pack.soundById[target.soundId]?.avoid ?: emptyList()) + (if (target.soundId == "sclusters") setOf("s") else emptySet())
+        s.addAll(own)
+        for (pair in pack.soundPairs) if (pair.any { it in own }) s.addAll(pair)
         return s
     }
 
@@ -158,8 +160,25 @@ class ItemSequencer internal constructor(
     private var sources: List<Source>
     private var rotation = ArrayDeque<Source>()
 
+    /**
+     * Listening games pick the next sound at random, so the child cannot guess it from the order (two sounds would
+     * otherwise simply take turns). The same sound never comes more than three times running.
+     */
+    val randomOrder = targets.isNotEmpty() && targets.all { ListeningRules.isListening(it.id) }
+    private var run = 0
+
     /** True when a word came from one of this list's targets. */
-    fun owns(targetId: String) = sources.any { it.target.id == targetId }
+    fun owns(targetId: String): Boolean {
+        if (sources.any { it.target.id == targetId }) return true
+        // Sound Tower: the same sound at another level ("<target>@two_word"), or the listening step for one of the sounds.
+        val base = TowerRules.baseTargetId(targetId)
+        if (base != targetId && sources.any { it.target.id == base }) return true
+        val heard = ListeningRules.parts(targetId)?.first
+        return heard != null && sources.any { it.target.soundId == heard }
+    }
+
+    /** The targets this list draws from (Sound Tower climbs each one through the levels). */
+    val targets: List<Target> get() = sources.map { it.target }
     private var lastIdentity: String? = null
     private var lastSource: Source? = null
     private var lastStemId: String? = null
@@ -181,9 +200,9 @@ class ItemSequencer internal constructor(
     private fun buildItems(t: Target, ageBand: AgeBand?, custom: List<CustomItem>): List<PracticeItem> {
         if (t.level == Level.ISOLATION) {
             val s = pack.soundById[t.soundId] ?: return emptyList()
-            // Listening games can use any sound on its own, with or without a cue card.
-            val card = s.card ?: return if (ListeningRules.isListening(t.id)) listOf(
-                PracticeItem(null, null, t.id, t.soundId, t.position, t.level, t.promptMode, s.label, ListeningRules.symbol(t.soundId), s.emoji, isSoundCard = true),
+            // Listening games can use any sound that can be said on its own, with or without a cue card. Clusters cannot.
+            val card = s.card ?: return if (ListeningRules.isListening(t.id) && s.alone) listOf(
+                PracticeItem(null, null, t.id, t.soundId, t.position, t.level, t.promptMode, s.label, pack.symbol(t.soundId), s.emoji, isSoundCard = true),
             ) else emptyList()
             return listOf(
                 PracticeItem(null, null, t.id, t.soundId, t.position, t.level, t.promptMode, card.name, card.say, card.emoji, isSoundCard = true),
@@ -228,8 +247,15 @@ class ItemSequencer internal constructor(
     /** Next practice item (one per game step). */
     fun next(): PracticeItem {
         check(!isEmpty) { "No practice items for these targets" }
-        if (rotation.isEmpty()) refillRotation()
-        val src = rotation.removeFirst()
+        val src = if (randomOrder && sources.size > 1) {
+            val last = lastSource?.target?.soundId
+            val pool = if (run >= 3) sources.filter { it.target.soundId != last }.ifEmpty { sources } else sources
+            pool.random(random)
+        } else {
+            if (rotation.isEmpty()) refillRotation()
+            rotation.removeFirst()
+        }
+        run = if (src.target.soundId == lastSource?.target?.soundId) run + 1 else 1
         val raw = draw(src)
         lastIdentity = raw.identity
         lastSource = src

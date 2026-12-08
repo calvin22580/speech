@@ -937,6 +937,14 @@
   "size": "512",
   "raw": false
  },
+ "game_tower": {
+  "subject": "a tall friendly tower of big rounded building blocks in different bright colours, each with little windows, a red pointed roof and a yellow flag on top, filling the frame, soft sky blue background",
+  "emoji": null,
+  "cut": false,
+  "aspect": "1:1",
+  "size": "512",
+  "raw": false
+ },
  "v_skates": {
   "subject": "a pair of bright red roller skates with yellow wheels, seen exactly from the side, facing right, no people, no shadow",
   "emoji": null,

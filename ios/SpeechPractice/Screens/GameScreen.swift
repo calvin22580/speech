@@ -10,6 +10,15 @@ struct PromptRequest {
     var key: Int
     /// A new word zooms in first; repeats and retries stay docked at the side.
     var intro = true
+    /// Set for a listening step in a talking game (Sound Tower): the sounds to pick from.
+    var choices: [String]? = nil
+}
+
+/// One Sound Tower: the listening step (the word, and the sounds to pick from), then the talking floors, lowest first.
+struct TowerPlan {
+    let listen: PracticeItem?
+    let choices: [String]
+    let floors: [PracticeItem]
 }
 
 /// Someone taking turns in a game: a child with their own sounds, or a grown-up joining in.
@@ -43,6 +52,12 @@ final class GameHost: ObservableObject {
     @Published var turn = 0
     /// Set in a listening game: the grown-up's choice of sounds to compare. Nil in a talking game.
     var listening: ListeningPlan?
+    /// Whether listening answers go into progress, from the grown-up's listening settings (for Sound Tower's listening step).
+    var listenSave = true
+    /// True while the card asks which sound the player hears.
+    var listeningStep: Bool { listening != nil || prompt?.choices != nil }
+    /// True when a grown-up is scoring this game.
+    var scored: Bool { runner.session.scored }
     /// Who took the step that has just finished (the turn may already have moved on to the next player).
     private(set) var stepPlayer = 0
     /// How many steps fill the row of stars. Open-ended games set their own.
@@ -82,14 +97,34 @@ final class GameHost: ObservableObject {
 
     /// Shows the shared practice prompt. With no item the engine picks the next one. `onStep` runs once the step's
     /// trial(s) are complete; the game then plays its reaction.
-    func showPrompt(_ item: PracticeItem? = nil, label: String = "I said it!", emoji: String = "sf:checkmark", onStep: @escaping (PracticeItem) -> Void) {
+    func showPrompt(_ item: PracticeItem? = nil, label: String = "I said it!", emoji: String = "sf:checkmark", choices: [String]? = nil, onStep: @escaping (PracticeItem) -> Void) {
         if runner.isFinished || ending || ended { return }
         let it: PracticeItem
         if let item { runner.present(item); it = item } else { it = runner.currentOrNext() }
         if turn != runner.seatIndex { turn = runner.seatIndex }
         modelPlayed = false
         keys += 1
-        prompt = PromptRequest(item: it, actionLabel: label, actionEmoji: emoji, onStep: onStep, shownAt: Dates.nowMs(), key: keys)
+        prompt = PromptRequest(item: it, actionLabel: label, actionEmoji: emoji, onStep: onStep, shownAt: Dates.nowMs(), key: keys, choices: choices)
+    }
+
+    /// A listening step inside a talking game (Sound Tower): the app says `item` and the player picks the sound from `choices`.
+    func listen(_ item: PracticeItem, choices: [String], onStep: @escaping (PracticeItem) -> Void) {
+        showPrompt(item, label: "", emoji: "", choices: choices, onStep: onStep)
+    }
+
+    /// The player whose turn it is now (an index into `players`).
+    var playerNow: Int { runner.seatIndex }
+
+    /// Sound Tower: a word from the list of the player whose turn it is, climbed through the levels (see `TowerRules`).
+    func nextTower() -> TowerPlan? {
+        let seq = runner.seat.sequencer
+        if runner.isFinished || seq.isEmpty { return nil }
+        let drawn = seq.next()
+        guard let target = seq.targets.first(where: { $0.id == drawn.targetId }) else { return nil }
+        var rng = SystemRandomNumberGenerator()
+        let base = TowerRules.baseWord(app.engine, target, drawn, ageBand: runner.seat.profile.ageBand, using: &rng)
+        let listen = TowerRules.listenStep(app.pack, target, base, using: &rng)
+        return TowerPlan(listen: listen?.item, choices: listen?.choices ?? [], floors: TowerRules.floors(app.engine, app.pack, target, base, using: &rng))
     }
 
     func drawBoard(_ n: Int) -> [PracticeItem] { runner.drawBoard(n) }
@@ -107,6 +142,9 @@ final class GameHost: ObservableObject {
 
     /// The game calls this when its ending animation has finished.
     func gameEnded() { endGame(finished: true) }
+    /// Straight back to the child's home screen, skipping the reward screen (the stars and stickers are still given).
+    /// A game that is already over (the caterpillar with its tail on) still counts as finished.
+    func goHome() { if !ended { quitToHub(app, self, finished: runner.isFinished) } }
 
     func effect(_ e: Effect) { app.voice.effect(e) }
     func say(_ text: String) { app.voice.speak(text) }
@@ -126,13 +164,21 @@ final class GameHost: ObservableObject {
 
     /// Listening games: the player picked the right sound. `firstTry` is false if they needed another listen first.
     func completeListening(firstTry: Bool) {
-        guard let p = prompt, let plan = listening,
-              runner.completeListening(correct: firstTry, save: plan.save, presentedAt: p.shownAt) else { return }
+        guard let p = prompt, listeningStep,
+              runner.completeListening(correct: firstTry, save: listening?.save ?? listenSave, presentedAt: p.shownAt) else { return }
         closeStep(p)
     }
 
     func complete(_ result: TrialResult, by: CompletedBy) {
-        if listening != nil { completeListening(firstTry: true); return }
+        if listeningStep {
+            // A grown-up scoring a listening game: the same buttons as for talking, and the score is always saved (Undo can
+            // change it). A grown-up's own go is not scored: picking the sound moves it on, as without scoring.
+            if by != .adultScore { completeListening(firstTry: true); return }
+            guard !freeTurn, let p = prompt, runner.completeListening(result: result, by: .adultScore, save: true, presentedAt: p.shownAt) else { return }
+            app.voice.effect(.pop)
+            closeStep(p)
+            return
+        }
         if freeTurn {
             // Said, but nobody's practice: the player's own button or any of the grown-up's buttons moves the game on.
             guard by == .childTap || by == .adultScore, let p = prompt, runner.completeUnlogged() else { return }
@@ -228,9 +274,10 @@ struct GameScreen: View {
         guard host == nil else { return }
         guard var profile = app.repo.profile(profileId) else { app.home(); return }
         let reward = app.repo.rewards(profileId)
-        // Listening games use the sounds the grown-up chose to compare. A scored session is always a talking one.
+        // Listening games use the sounds the grown-up chose to compare. With scoring on, the game stays a listening game
+        // and the grown-up scores each answer with the usual buttons.
         let plan = ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(profileId)))
-        var listening = !scored && plan.ready && ListeningRules.games.contains(gameId)
+        var listening = plan.ready && ListeningRules.games.contains(gameId)
             && app.repo.setting(ListeningRules.modeKey(profileId, gameId)) == "listen"
         var seq = app.engine.sequencer(listening ? ListeningRules.targets(plan, profileId: profileId, now: Dates.nowMs()) : [], ageBand: profile.ageBand, custom: [])
         if seq.isEmpty {
@@ -238,8 +285,10 @@ struct GameScreen: View {
             seq = app.engine.sequencer(app.repo.targets(profileId).filter(\.active), ageBand: profile.ageBand, custom: app.repo.customItems(profileId))
         }
         if seq.isEmpty { empty = true; return }
-        // In a listening game each word is heard once: there is nothing to say three times.
-        if listening { profile.settings.repetitions = 1 }
+        // In a listening game each word is heard once: there is nothing to say three times. In Sound Tower each floor is
+        // said once, as the climb already says the word at every level.
+        let oneEach = listening || gameId == "tower"
+        if oneEach { profile.settings.repetitions = 1 }
         // Seats: this child first, then anyone chosen on the "Who's playing?" row (other children, or a grown-up joining in).
         var seats = [Seat(profile: profile, sequencer: seq)]
         var players = [Player(id: 0, name: profile.nickname, avatar: app.avatar(profile.avatarId), item: reward.equippedItem, guest: false)]
@@ -253,8 +302,8 @@ struct GameScreen: View {
                     // Another child listens for their own chosen sounds, or this child's if they have none.
                     let theirs = ListeningPlan.decode(app.repo.setting(ListeningRules.planKey(p.id)))
                     s = app.engine.sequencer(ListeningRules.targets(theirs.ready ? theirs : plan, profileId: p.id, now: Dates.nowMs()), ageBand: p.ageBand, custom: [])
-                    p.settings.repetitions = 1
                 }
+                if oneEach { p.settings.repetitions = 1 }
                 if s.isEmpty { continue }
                 seats.append(Seat(profile: p, sequencer: s))
                 players.append(Player(id: seats.count - 1, name: p.nickname, avatar: app.avatar(p.avatarId), item: app.repo.rewards(p.id).equippedItem, guest: false))
@@ -269,6 +318,8 @@ struct GameScreen: View {
         // Pairs: two cards each turn, and the game runs until the board is empty.
         if gameId == "pairs" { runner.stepsPerTurn = 2; runner.openEnded = true }
         if gameId == "sentences" { runner.stepsPerTurn = 9999 }
+        // Sound Tower: a whole tower each turn, and the game says when it is over (after a tower, never half-way up).
+        if gameId == "tower" { runner.stepsPerTurn = 9999; runner.openEnded = true }
         // Caterpillar: it grows until the child gives it a tail.
         if gameId == "caterpillar" { runner.openEnded = true }
         let appRef = app
@@ -278,16 +329,17 @@ struct GameScreen: View {
         }
         hostRef = h
         if listening { h.listening = plan }
+        h.listenSave = plan.save
         host = h
     }
 }
 
 /// Quitting keeps the trials already done (GAM-04).
-func quitToHub(_ app: AppState, _ host: GameHost) {
+func quitToHub(_ app: AppState, _ host: GameHost, finished: Bool = false) {
     app.voice.stop()
     host.endGameSilently()
-    app.repo.endSession(host.runner.session.id, reason: "quit")
-    _ = applyRewards(app, host, finished: false)
+    app.repo.endSession(host.runner.session.id, reason: finished ? "finished" : "quit")
+    _ = applyRewards(app, host, finished: finished)
     app.changed()
     app.back()
 }
@@ -400,8 +452,8 @@ struct GamePlayView: View {
                     }
                 }
                 if let p = host.prompt {
-                    if host.listening != nil {
-                        ListeningPrompt(host: host, p: p, dock: dock, below: below).id(p.key)
+                    if host.listening != nil || p.choices != nil {
+                        ListeningPrompt(host: host, p: p, dock: dock, below: below, scored: scored).id(p.key)
                     } else {
                         PracticePrompt(host: host, p: p, scored: scored, dock: dock, below: below, gated: gated).id(p.key)
                     }
@@ -458,6 +510,7 @@ struct GamePlayView: View {
         case "hide": HideAndSeek(c: host)
         case "caterpillar": CaterpillarGame(c: host)
         case "sentences": SillySentences(c: host)
+        case "tower": SoundTower(c: host)
         default: PairsGame(c: host)
         }
     }
@@ -636,6 +689,7 @@ struct ListeningPrompt: View {
     let p: PromptRequest
     let dock: CGFloat
     var below = false
+    var scored = false
     @State private var options: [String] = []
     @State private var right: String?
     @State private var wrong: String?
@@ -672,6 +726,8 @@ struct ListeningPrompt: View {
         if sound == item.soundId {
             right = sound
             host.effect(.sticker); Haptics.success()
+            // With a grown-up scoring, the right sound lights up and waits for their score; otherwise the game moves on.
+            if scored && !host.freeTurn { return }
             Task { @MainActor in
                 await sleepMs(host.calm ? 500 : 900)
                 if host.prompt?.key == p.key { host.completeListening(firstTry: firstTry) }
@@ -689,11 +745,20 @@ struct ListeningPrompt: View {
         }
     }
 
+    private func symbolText(_ symbol: String, side: CGFloat) -> some View {
+        let lines = symbol.split(separator: " ").map(String.init)
+        let longest = lines.map(\.count).max() ?? 1
+        let fit: CGFloat = lines.count > 1 ? 0.28 : (longest >= 3 ? 0.32 : 0.44)
+        return Text(lines.joined(separator: "\n")).font(.word(side * fit)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
+            .lineLimit(lines.count).minimumScaleFactor(0.5)
+    }
+
     private func optionButton(_ sound: String, side: CGFloat) -> some View {
         let isRight = right == sound, isWrong = wrong == sound
         let glow: Color = isRight ? Color(hex: 0x2FBF5B) : (isWrong ? Theme.sky : Color.clear)
         return Button { pick(sound) } label: {
-            Text(ListeningRules.symbol(sound)).font(.word(side * 0.44)).foregroundColor(Theme.ink).lineLimit(1).minimumScaleFactor(0.5)
+            // Clusters show two examples, one above the other ("sp" / "st"); longer vowels ("igh") a little smaller.
+            symbolText(app.pack.symbol(sound), side: side)
                 .frame(width: side, height: side)
                 .background(RoundedRectangle(cornerRadius: side * 0.26, style: .continuous).fill(Color.white))
                 .overlay(RoundedRectangle(cornerRadius: side * 0.26, style: .continuous).stroke(isRight || isWrong ? glow : Theme.line, lineWidth: isRight || isWrong ? 6 : 2))
@@ -753,7 +818,9 @@ struct ListeningPrompt: View {
             .offset(x: below ? 0 : gameW, y: below ? gameH : 0)
         }
         .task {
-            if options.isEmpty, let plan = host.listening {
+            if options.isEmpty, let choices = p.choices {
+                options = choices
+            } else if options.isEmpty, let plan = host.listening {
                 var rng = SystemRandomNumberGenerator()
                 options = ListeningRules.options(plan, correct: item.soundId, using: &rng)
             }

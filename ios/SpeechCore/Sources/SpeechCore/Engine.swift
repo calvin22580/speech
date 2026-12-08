@@ -55,7 +55,7 @@ public final class PracticeEngine {
     }
 
     /// Phrase levels use single things you can count ("a dog"), so the phrase reads naturally; plurals stay at word level.
-    private func phraseable(_ item: PackItem, _ level: Level) -> Bool {
+    func phraseable(_ item: PackItem, _ level: Level) -> Bool {
         if item.plural == true { return false }
         switch level {
         case .twoWord: return item.article == "a" || item.article == "an"
@@ -68,7 +68,8 @@ public final class PracticeEngine {
     private func candidates(_ target: Target, includeHidden: Bool) -> [PackItem] {
         if target.level == .isolation { return [] }
         let wanted = SoundTarget(target.soundId, target.position)
-        let excluded = target.excludedSounds.subtracting([target.soundId])
+        // A cluster is never left out for the single sounds it is made of (s-clusters with "s" left out still have "spoon").
+        let excluded = target.excludedSounds.subtracting([target.soundId]).subtracting(pack.soundById[target.soundId]?.partSounds ?? [])
         let all = pack.items.filter { item in
             item.status != "retired" &&
                 (item.status == "approved" || flags.allowDraftContent) &&
@@ -110,9 +111,12 @@ public final class PracticeEngine {
     private func avoid(_ target: Target) -> Set<String> {
         var s = target.excludedSounds
         s.insert(target.soundId)
-        if target.soundId == "sclusters" { s.insert("s") }
-        let own = target.soundId == "sclusters" ? "s" : target.soundId
-        for pair in pack.soundPairs ?? [] where pair.contains(own) { for x in pair { s.insert(x) } }
+        // A cluster also avoids its main sound: "s" for s-clusters, "l" for l-clusters.
+        var own: Set<String> = [target.soundId]
+        own.formUnion(pack.soundById[target.soundId]?.avoidSounds ?? [])
+        if target.soundId == "sclusters" { own.insert("s") }
+        s.formUnion(own)
+        for pair in pack.soundPairs ?? [] where pair.contains(where: { own.contains($0) }) { for x in pair { s.insert(x) } }
         return s
     }
 
@@ -194,9 +198,24 @@ public final class ItemSequencer {
     private var rotation: [Source] = []
     private var lastIdentity: String?
     private weak var lastSource: Source?
+    /// Listening games pick the next sound at random, so the child cannot guess it from the order (two sounds would
+    /// otherwise simply take turns). The same sound never comes more than three times running.
+    public let randomOrder: Bool
+    private var lastSound: String?
+    private var run = 0
 
     /// True when a word came from one of this list's targets.
-    public func owns(_ targetId: String) -> Bool { sources.contains { $0.target.id == targetId } }
+    public func owns(_ targetId: String) -> Bool {
+        if sources.contains(where: { $0.target.id == targetId }) { return true }
+        // Sound Tower: the same sound at another level ("<target>@two_word"), or the listening step for one of the sounds.
+        let base = TowerRules.baseTargetId(targetId)
+        if base != targetId && sources.contains(where: { $0.target.id == base }) { return true }
+        if let heard = ListeningRules.parts(targetId)?.sound { return sources.contains { $0.target.soundId == heard } }
+        return false
+    }
+
+    /// The targets this list draws from (Sound Tower climbs each one through the levels).
+    public var targets: [Target] { sources.map(\.target) }
     private var lastStemId: String?
     private var lastModifier: String?
 
@@ -204,6 +223,7 @@ public final class ItemSequencer {
         self.engine = engine
         self.pack = pack
         self.rng = rng
+        self.randomOrder = !targets.isEmpty && targets.allSatisfy { ListeningRules.isListening($0.id) }
         for t in targets {
             let items = buildItems(t, ageBand: ageBand, custom: custom)
             if !items.isEmpty { sources.append(Source(target: t, items: items)) }
@@ -219,10 +239,10 @@ public final class ItemSequencer {
         if t.level == .isolation {
             guard let s = pack.soundById[t.soundId] else { return [] }
             guard let card = s.card else {
-                // Listening games can use any sound on its own, with or without a cue card.
-                guard ListeningRules.isListening(t.id) else { return [] }
+                // Listening games can use any sound that can be said on its own, with or without a cue card. Clusters cannot.
+                guard ListeningRules.isListening(t.id), s.alone else { return [] }
                 return [PracticeItem(itemId: nil, customItemId: nil, targetId: t.id, soundId: t.soundId, position: t.position, level: t.level,
-                                     promptMode: t.promptMode, word: s.label, display: ListeningRules.symbol(t.soundId), image: s.emoji, isSoundCard: true)]
+                                     promptMode: t.promptMode, word: s.label, display: pack.symbol(t.soundId), image: s.emoji, isSoundCard: true)]
             }
             return [PracticeItem(itemId: nil, customItemId: nil, targetId: t.id, soundId: t.soundId, position: t.position, level: t.level,
                                  promptMode: t.promptMode, word: card.name, display: card.say, image: card.emoji, isSoundCard: true)]
@@ -267,8 +287,17 @@ public final class ItemSequencer {
     /// Next practice item (one per game step).
     public func next() -> PracticeItem {
         precondition(!isEmpty, "No practice items for these targets")
-        if rotation.isEmpty { refillRotation() }
-        let src = rotation.removeFirst()
+        let src: Source
+        if randomOrder && sources.count > 1 {
+            var pool = sources
+            if run >= 3 { pool = sources.filter { $0.target.soundId != lastSound }; if pool.isEmpty { pool = sources } }
+            src = pool.randomElement(using: &rng)!
+        } else {
+            if rotation.isEmpty { refillRotation() }
+            src = rotation.removeFirst()
+        }
+        run = src.target.soundId == lastSound ? run + 1 : 1
+        lastSound = src.target.soundId
         var raw = draw(src)
         lastIdentity = raw.identity
         lastSource = src
