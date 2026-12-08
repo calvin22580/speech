@@ -4,7 +4,7 @@
 # saves a screenshot of each, first at phone size and then at tablet size, and fails if the app crashes.
 # Usage: tools/smoke_android.sh path/to/app-debug.apk output-folder
 set -uo pipefail
-APK=$1; OUT=$2; PKG=uk.speechpractice.app  # applicationId; Kotlin classes stay in com.example.speechpractice
+APK=$1; OUT=$2; PKG=com.speechpractice.myapp  # applicationId; Kotlin classes stay in com.example.speechpractice
 SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences game-tower game-busy game-box game-describe listen listen-pairs listen-scored together scored stickers newlook adult profile target progress words group settings plans about bulk check setupcode setupshow scan coach coachlist session away summary nextstep selfcheck certificates certificate reminder firstthen theme themedress garden welcomeback season-spring season-summer season-autumn season-water season-space listenfirst handover handovergame impact moveout movein language language-rtl usage feedback notherapist"
 CHILD_SCREENS="who hub hub-car newvehicle garage game-ladder game-balloon game-monster game-dig game-rocket game-pairs game-hide game-caterpillar game-sentences game-tower game-busy game-box game-describe listen listen-pairs listen-scored together scored stickers newlook check setupcode setupshow scan coach selfcheck firstthen theme themedress garden welcomeback season-water listenfirst handovergame"
 ADULT_SCREENS="adult profile target progress words group settings plans about bulk coachlist session away summary nextstep certificates certificate reminder impact moveout language language-rtl usage feedback notherapist"

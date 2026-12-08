@@ -20,7 +20,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "uk.speechpractice.app" // Store id: fixed after the first upload. The namespace above is only the Kotlin code package.
+        applicationId = "com.speechpractice.myapp" // Play package name, as created in Play Console on 6 Dec 2026: fixed for good. iOS uses uk.speechpractice.app. The namespace above is only the Kotlin code package.
         minSdk = 29 // Android 10 (TEC-02)
         targetSdk = 36 // Google Play target API rule from 31 Aug 2026
         // Each store upload needs a higher versionCode: pass -PversionCode=N.
@@ -73,7 +73,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-ktx:1.16.0")
-    implementation("com.android.billingclient:billing:7.1.1") // purchases; talks to Google Play only
+    implementation("com.android.billingclient:billing:8.3.0") // purchases; talks to Google Play only. Play rejects uploads below 8.0.0.
     // Setup codes (Update Brief 4, 1.1): QR codes are made and read on the device. Neither library uses the network.
     implementation("com.google.zxing:core:3.5.4") // makes and reads QR codes (pure Java, Apache 2.0)
     implementation("androidx.camera:camera-camera2:1.6.2") // the camera, only while a code is being scanned; no picture is kept
