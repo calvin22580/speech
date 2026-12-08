@@ -33,7 +33,8 @@ MAX_SECONDS = 600
 # "The secret picture" in Describe and find only sends the describer back to peek again, which a test can do forever.
 NEVER = re.compile(r"^(pause|how to play|home|finish now|grown-?ups?.*|back|settings|play again|again|the secret picture)$", re.I)
 # Tapped first when on screen: the word card's button, the grown-up's "Correct" in a scored game, and Easy in Pairs.
-WORD_CARD = re.compile(r"(i said it|pop!|feed!|dig!|look!|got it|keep playing|next|ready|let's go|start|done|ok\b|^correct$|^easy\b|^peek$)", re.I)
+# Whole words only where it matters: "ok" without the \b at the start matched "Look left" in Busy picture.
+WORD_CARD = re.compile(r"(i said it|pop!|feed!|dig!|look!|got it|keep playing|next|ready|let's go|start|done|\bok\b|^correct$|^easy\b|^peek$)", re.I)
 # Then a guess ("Cat. Is it this?" in What's in the box, "Is it this one?" in Describe and find), then something in the
 # game made for tapping ("Tap to catch it", "Something is hiding here"), before anything else. The box can be shaken
 # forever, so guessing comes first.
