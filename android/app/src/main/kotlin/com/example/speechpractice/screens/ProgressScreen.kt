@@ -106,8 +106,8 @@ fun ProgressScreen(app: AppState, profileId: String) {
             SectionTitle("Show")
             FlowRow { for (r in Range.entries) Chip(r.label, r == range) { range = r } }
             if (range == Range.CUSTOM) Row {
-                OutlinedTextField(customFrom, { customFrom = it.take(10) }, label = { Text("From (yyyy-mm-dd)") }, singleLine = true, modifier = Modifier.weight(1f).padding(end = 6.dp), isError = !dayPattern.matches(customFrom))
-                OutlinedTextField(customTo, { customTo = it.take(10) }, label = { Text("To") }, singleLine = true, modifier = Modifier.weight(1f), isError = !dayPattern.matches(customTo))
+                OutlinedTextField(customFrom, { customFrom = it.take(10) }, label = { Text(tr("From (yyyy-mm-dd)")) }, singleLine = true, modifier = Modifier.weight(1f).padding(end = 6.dp), isError = !dayPattern.matches(customFrom))
+                OutlinedTextField(customTo, { customTo = it.take(10) }, label = { Text(tr("To")) }, singleLine = true, modifier = Modifier.weight(1f), isError = !dayPattern.matches(customTo))
             }
             if (targets.size > 1) FlowRow(Modifier.padding(top = 4.dp)) {
                 Chip("All sounds", targetFilter == null) { targetFilter = null }
@@ -118,16 +118,16 @@ fun ProgressScreen(app: AppState, profileId: String) {
                 for ((id, name) in Games.names) Chip(name, gameFilter == id) { gameFilter = id }
             }
             SwitchRow("Scored sessions only", scoredOnly, { scoredOnly = it })
-            MetaText("$from to $to · ${trials.size} words practised · ${Stats.sessions(trials)} sessions · ${Stats.practiceDays(trials)} practice days")
+            MetaText(trf("{from} to {to} · {size} words practised · {sessions} sessions · {practiceDays} practice days", "from" to from, "to" to to, "size" to trials.size, "sessions" to Stats.sessions(trials), "practiceDays" to Stats.practiceDays(trials)))
             OutlinedButton(onClick = { app.go(Screen.WeeklySummary(profileId, null)) }, modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp)) {
-                Text("Weekly summary for parents")
+                Text(tr("Weekly summary for parents"))
             }
 
             // RPT-02: practice volume against the daily goal (last 7 days)
             SectionTitle("Practice this week")
             val volume = Stats.volumeByDay(allTrials + allAway, Dates.addDays(today, -6), today)
             VolumeChart(volume, profile.settings.dailyGoal)
-            Help("Bars show words practised each day (darker = scored). The dashed line is the daily goal of ${profile.settings.dailyGoal}.")
+            Help(trf("Bars show words practised each day (darker = scored). The dashed line is the daily goal of {dailyGoal}.", "dailyGoal" to profile.settings.dailyGoal))
 
             // RPT-01, RPT-03..06 per target
             for (t in shownTargets) {
@@ -149,12 +149,12 @@ fun ProgressScreen(app: AppState, profileId: String) {
                             Text(a.line, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
                             MetaText(a.detail)
                         }
-                        tt.maxByOrNull { it.completedAt }?.let { MetaText("Last practised ${it.localDay}") }
+                        tt.maxByOrNull { it.completedAt }?.let { MetaText(trf("Last practised {localDay}", "localDay" to it.localDay)) }
                         val series = Stats.series(tt, bySession = true)
                         val checkPoints = NewWordsCheck.chartPoints(series.map { it.label }, checkRuns.filter { it.targetId == t.id })
                         if (series.isNotEmpty()) AccuracyChart(series, checkPoints) else Help("The chart appears after a scored session.")
                         if (Stats.readyForReview(allTrials.filter { it.targetId == t.id }, profile.settings.reviewThreshold)) {
-                            Text("Ready for review: 3 scored sessions in a row at ${profile.settings.reviewThreshold}% or more. You might check with the therapist about moving on.", color = Palette.correct, fontSize = 15.sp)
+                            Text(trf("Ready for review: 3 scored sessions in a row at {reviewThreshold}% or more. You might check with the therapist about moving on.", "reviewThreshold" to profile.settings.reviewThreshold), color = Palette.correct, fontSize = 15.sp)
                         }
                     }
                     NewWordsCheckPanel(app, profileId, t, checkRuns.filter { it.targetId == t.id })
@@ -173,7 +173,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
                         Stat("% Right first time", Stats.whole(r.counts.pctCorrect()), Palette.correct, Modifier.weight(1f))
                         Stat("% Another listen", Stats.whole(r.counts.pctNotYet()), Palette.notYet, Modifier.weight(1f))
                     }
-                    MetaText("${r.counts.scored} heard")
+                    MetaText(trf("{scored} heard", "scored" to r.counts.scored))
                 }
             }
 
@@ -186,15 +186,15 @@ fun ProgressScreen(app: AppState, profileId: String) {
                 for (l in awayLogs.take(15)) CardBox {
                     Text(l.activity, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     MetaText(SetupText.date(l.day) + " · " + (targets.firstOrNull { it.id == l.targetId }?.let { ReportHtml.targetLabel(app.pack, it) } ?: l.soundId))
-                    Text("${l.counts.total} words practised", fontSize = 15.sp)
+                    Text(trf("{total} words practised", "total" to l.counts.total), fontSize = 15.sp)
                     if (l.counts.scored > 0) {
-                        Text("${l.counts.correct} Correct", fontSize = 15.sp, color = Palette.correct)
-                        if (l.counts.withHelp > 0 || profile.settings.scoringButtons == ScoringMode.THREE) Text("${l.counts.withHelp} With help", fontSize = 15.sp, color = Palette.help)
-                        Text("${l.counts.notYet} Not yet", fontSize = 15.sp, color = Palette.notYet)
+                        Text(trf("{correct} Correct", "correct" to l.counts.correct), fontSize = 15.sp, color = Palette.correct)
+                        if (l.counts.withHelp > 0 || profile.settings.scoringButtons == ScoringMode.THREE) Text(trf("{withHelp} With help", "withHelp" to l.counts.withHelp), fontSize = 15.sp, color = Palette.help)
+                        Text(trf("{notYet} Not yet", "notYet" to l.counts.notYet), fontSize = 15.sp, color = Palette.notYet)
                     }
                 }
             }
-            OutlinedButton(onClick = { app.go(Screen.Away(profileId)) }, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp)) { Text("Ideas and Log it") }
+            OutlinedButton(onClick = { app.go(Screen.Away(profileId)) }, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp)) { Text(tr("Ideas and Log it")) }
 
             // RPT-04: word-level breakdown
             val words = Stats.wordLevel(trials)
@@ -203,7 +203,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
                 Help("Words with 3 or more scored tries, lowest % Correct first.")
                 for (w in words.take(10)) Row(Modifier.padding(vertical = 3.dp)) {
                     Text(w.item, Modifier.weight(2f), fontSize = 16.sp)
-                    Text("${w.counts.scored} tries", Modifier.weight(1f), color = Palette.muted)
+                    Text(trf("{scored} tries", "scored" to w.counts.scored), Modifier.weight(1f), color = Palette.muted)
                     Text(Stats.whole(w.counts.pctCorrect()), Modifier.weight(1f), textAlign = TextAlign.End, fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -239,7 +239,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
             // EXP-01..05
             SectionTitle("Share or print")
             Text(S.exportReminder, color = Palette.help, fontSize = 15.sp)
-            Text("Name on the report", fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
+            Text(tr("Name on the report"), fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
             Row {
                 Chip(profile.nickname, nameMode == NameMode.NICKNAME) { nameMode = NameMode.NICKNAME }
                 Chip("Initials (${displayName(profile, NameMode.INITIALS)})", nameMode == NameMode.INITIALS) { nameMode = NameMode.INITIALS }
@@ -253,7 +253,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
                 Button(onClick = {
                     busy = true
                     Exporter.sharePdf(context, reportHtml(), "$fileBase.pdf") { ok -> busy = false; if (!ok) error = "The PDF couldn't be made. Try Print and choose \"Save as PDF\"." }
-                }, enabled = !busy, modifier = Modifier.padding(end = 8.dp)) { Text("PDF report") }
+                }, enabled = !busy, modifier = Modifier.padding(end = 8.dp)) { Text(tr("PDF report")) }
                 Button(onClick = {
                     val map = allSessions.associateBy { it.id }
                     Exporter.shareCsv(context, listOf(
@@ -261,8 +261,8 @@ fun ProgressScreen(app: AppState, profileId: String) {
                         "$fileBase-summary.csv" to Csv.summary(child, from, to, shownTargets, trials),
                     ) + (if (checks.isEmpty()) emptyList() else listOf("$fileBase-new-words-check.csv" to Csv.newWordsChecks(child, checks))) +
                         if (!ChildSelfCheck.any(trials)) emptyList() else listOf("$fileBase-self-check.csv" to Csv.selfChecks(child, trials)))
-                }, enabled = !busy, modifier = Modifier.padding(end = 8.dp)) { Text("Spreadsheet (CSV)") }
-                OutlinedButton(onClick = { Exporter.print(context, reportHtml(), "Speech practice report") }, enabled = !busy) { Text("Print") }
+                }, enabled = !busy, modifier = Modifier.padding(end = 8.dp)) { Text(tr("Spreadsheet (CSV)")) }
+                OutlinedButton(onClick = { Exporter.print(context, reportHtml(), "Speech practice report") }, enabled = !busy) { Text(tr("Print")) }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
             OutlinedButton(onClick = {
@@ -271,7 +271,7 @@ fun ProgressScreen(app: AppState, profileId: String) {
                     "\n\nIf you use ${context.getString(R.string.app_name)}, you can see these figures in the app: Settings, For therapists and teachers, Scan or type a summary, then type this code:\n" +
                     Codes.encodeSummary(summary) + "\n\n" + ReportHtml.DISCLAIMER
                 Exporter.shareText(context, "Speech practice summary for $child", text, "Send a summary")
-            }, enabled = !busy, modifier = Modifier.padding(top = 8.dp)) { Text("Send a summary to the therapist") }
+            }, enabled = !busy, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Send a summary to the therapist")) }
             Help("Sends this period's figures as a message (email or any app you choose), with a code the therapist can type into the app. It uses the name chosen above.")
             Help("Own words are never included. Results are adult judgements recorded during practice, not an assessment.")
         }
@@ -281,13 +281,13 @@ fun ProgressScreen(app: AppState, profileId: String) {
         var text by remember(s.id) { mutableStateOf(s.note) }
         AlertDialog(
             onDismissRequest = { noteFor = null },
-            title = { Text("Session note") },
+            title = { Text(tr("Session note")) },
             text = { OutlinedTextField(text, { text = it.take(500) }, modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp)) },
-            confirmButton = { Button(onClick = { app.repo.setSessionNote(s.id, text.trim()); noteFor = null; app.changed() }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { noteFor = null }) { Text("Cancel") } },
+            confirmButton = { Button(onClick = { app.repo.setSessionNote(s.id, text.trim()); noteFor = null; app.changed() }) { Text(tr("Save")) } },
+            dismissButton = { TextButton(onClick = { noteFor = null }) { Text(tr("Cancel")) } },
         )
     }
-    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }) }
+    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text(tr("OK")) } }) }
 }
 
 @Composable
@@ -341,9 +341,9 @@ fun AccuracyChart(points: List<Stats.Point>, checks: List<Pair<Double, Double>> 
             }
         }
         FlowRow(Modifier.padding(start = 36.dp, top = 4.dp)) {
-            Text("● % Correct", color = Palette.correct, fontSize = 13.sp, modifier = Modifier.padding(end = 16.dp))
-            Text("□ - - % With help", color = Palette.help, fontSize = 13.sp, modifier = Modifier.padding(end = 16.dp))
-            if (checks.isNotEmpty()) Text("△ · · New words check", color = CHECK_COLOUR, fontSize = 13.sp)
+            Text(tr("● % Correct"), color = Palette.correct, fontSize = 13.sp, modifier = Modifier.padding(end = 16.dp))
+            Text(tr("□ - - % With help"), color = Palette.help, fontSize = 13.sp, modifier = Modifier.padding(end = 16.dp))
+            if (checks.isNotEmpty()) Text(tr("△ · · New words check"), color = CHECK_COLOUR, fontSize = 13.sp)
         }
         Text("${points.first().label} to ${points.last().label} · one point per scored session", fontSize = 12.sp, color = Palette.muted, modifier = Modifier.padding(start = 36.dp))
     }
@@ -362,12 +362,12 @@ private fun NewWordsCheckPanel(app: AppState, profileId: String, t: Target, runs
     val available = NewWordsCheck.available(app.pack, t)
     if (!available && runs.isEmpty()) return
     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = Theme.line)
-    Text("New words check", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    Text(tr("New words check"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
     if (runs.isEmpty()) MetaText("No check in these dates. It uses words that are not in any game, so it shows how the sound is carrying over.")
     for (r in runs.takeLast(3).reversed()) MetaText("${r.day}: ${NewWordsCheck.line(r)}")
     if (available && t.active && t.status == TargetStatus.ACTIVE) {
         OutlinedButton(onClick = { app.go(com.example.speechpractice.Screen.CheckWords(profileId, t.id)) }, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp)) {
-            Text("Start a new words check")
+            Text(tr("Start a new words check"))
         }
     }
 }

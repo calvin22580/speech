@@ -56,9 +56,13 @@ object Reminders {
     fun message(names: List<String>): String {
         val first = names.map { WeeklySummary.firstName(it) }
         return when (first.size) {
-            0 -> "Time for a quick 3-minute practice?"
-            1 -> "Time for a quick 3-minute practice with ${first[0]}?"
-            else -> "Time for a quick 3-minute practice with ${first.dropLast(1).joinToString(", ")} and ${first.last()}?"
+            // The reminder is for the grown-up, so it follows the language picked for the grown-ups' screens (3.4).
+            0 -> AdultText.t("Time for a quick 3-minute practice?")
+            1 -> AdultText.f("Time for a quick 3-minute practice with {name}?", "name" to first[0])
+            else -> AdultText.f(
+                "Time for a quick 3-minute practice with {names}?",
+                "names" to AdultText.f("{list} and {last}", "list" to first.dropLast(1).joinToString(", "), "last" to first.last()),
+            )
         }
     }
 

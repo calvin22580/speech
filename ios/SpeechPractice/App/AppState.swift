@@ -87,8 +87,17 @@ final class AppState: ObservableObject {
     // ADL-04: the adult area locks after 5 minutes without input or when the app goes to the background.
     @Published private(set) var adultUnlocked = false
     private var lastAdultInput: Date = .distantPast
+    /// The language picked for the grown-ups' screens (Update Brief 4, 3.4). The root view is rebuilt when it changes.
+    @Published private(set) var adultLanguage = AdultText.english.code
 
     var screen: Screen { stack.last ?? .whoIsPlaying }
+
+    /// Applies the saved language choice. A draft language falls back to English when drafts are switched off.
+    func applyAdultLanguage() {
+        let l = AdultText.pick(pack.adultLanguages, code: repo.setting(AdultText.setting), drafts: repo.setting(AdultText.draftsSetting) == "on")
+        AdultText.use(l)
+        if adultLanguage != l.code { adultLanguage = l.code }
+    }
 
     init() {
         guard let url = Bundle.main.url(forResource: "content-pack.en-GB", withExtension: "json"),
@@ -108,6 +117,7 @@ final class AppState: ObservableObject {
         repo.recordContentPack(pack)
         db.setExcludedFromBackup(repo.setting(SettingKey.backups) == "off")
         stack = [repo.setting(SettingKey.setupDone) == nil ? .welcome : .whoIsPlaying]
+        applyAdultLanguage()
         #if DEBUG
         if let name = UserDefaults.standard.string(forKey: "smoke") { openForSmokeTest(name) }
         #endif

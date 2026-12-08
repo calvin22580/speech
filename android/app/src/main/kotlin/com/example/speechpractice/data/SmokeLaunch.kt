@@ -58,6 +58,12 @@ fun AppState.openForSmokeTest(name: String) {
     val demoTheme = repo.profile(demo.id) ?: demo
     if (demoTheme.theme != themeShot) repo.saveProfile(demoTheme.copy(theme = themeShot))
     if (name != "reminder") Reminder.save(repo, null, com.example.speechpractice.core.AdultSettings.ALL_DAYS)
+    // "language" shows the grown-ups' screens in the Polish draft and "language-rtl" in the Arabic draft (mirrored);
+    // every other screen is in English.
+    val language = when (name) { "language" -> "pl"; "language-rtl" -> "ar"; else -> null }
+    repo.setSetting(com.example.speechpractice.core.AdultText.SETTING, language)
+    repo.setSetting(com.example.speechpractice.core.AdultText.DRAFTS_SETTING, language?.let { "on" })
+    com.example.speechpractice.ui.AdultLanguage.apply(pack, repo)
     // "handover" and "handovergame" pin a note for the next adult (profile page, start of a scored game); every other
     // screen has it taken down, so it doesn't cover the other game screenshots.
     val pinNote = name == "handover" || name == "handovergame"
@@ -86,6 +92,8 @@ fun AppState.openForSmokeTest(name: String) {
         name == "coachlist" -> listOf(who, adult, Screen.DeviceSettings, Screen.CoachingCards)
         name == "away" -> listOf(who, adult, Screen.Away(demo.id))
         name == "summary" -> listOf(who, adult, detail, Screen.Progress(demo.id), Screen.WeeklySummary(demo.id, null))
+        name == "language" -> listOf(who, adult, Screen.DeviceSettings)
+        name == "language-rtl" -> listOf(who, adult, detail, Screen.Progress(demo.id), Screen.WeeklySummary(demo.id, null))
         name == "nextstep" -> { addReadySessions(demo, target); listOf(who, adult) }
         name == "reminder" -> {
             // Reminder switched on (weekdays, 4:30 pm) so the screenshot shows the time and day choices.

@@ -44,7 +44,7 @@ struct CoachingSheet: View {
                 }
                 .buttonStyle(.borderedProminent).tint(Theme.brand)
                 if request.automatic {
-                    Button("Don't show cards by themselves again") {
+                    Button(tr("Don't show cards by themselves again")) {
                         app.repo.setSetting(SettingKey.coachAuto, "off")
                         dismiss()
                     }
@@ -70,7 +70,7 @@ struct CoachingCardBody: View {
     var body: some View {
         let sound = app.pack.soundById[card.soundId]
         VStack(alignment: .leading, spacing: 4) {
-            Text("How to help with \(sound?.label ?? card.soundId)").font(.scaled(24, weight: .heavy)).foregroundColor(Palette.ink)
+            Text(trf("How to help with {sound}", ("sound", sound?.label ?? card.soundId))).font(.scaled(24, weight: .heavy)).foregroundColor(Palette.ink)
             if card.general { MetaText("General tips: this sound has no card of its own yet.") }
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 16) {
@@ -85,14 +85,14 @@ struct CoachingCardBody: View {
             .padding(.top, 10)
             heading("Cues to try")
             ForEach(Array(card.cues.enumerated()), id: \.offset) { _, cue in
-                Text("• " + cue).font(.scaled(17)).foregroundColor(Palette.ink).padding(.vertical, 2)
+                Text("• " + tr(cue)).font(.scaled(17)).foregroundColor(Palette.ink).padding(.vertical, 2)
             }
             heading("If it doesn't sound right yet")
-            Text(card.respond).font(.scaled(17)).foregroundColor(Palette.ink)
+            Text(tr(card.respond)).font(.scaled(17)).foregroundColor(Palette.ink)
             heading("Correct or With help?")
-            Text(card.scoring).font(.scaled(17)).foregroundColor(Palette.ink)
+            Text(tr(card.scoring)).font(.scaled(17)).foregroundColor(Palette.ink)
             if card.draft {
-                Text("Draft wording, waiting for review by a speech and language therapist.")
+                Text(tr("Draft wording, waiting for review by a speech and language therapist."))
                     .font(.scaled(13)).foregroundColor(Palette.muted).padding(.top, 14)
             }
         }
@@ -102,12 +102,12 @@ struct CoachingCardBody: View {
     private var made: some View {
         VStack(alignment: .leading, spacing: 4) {
             heading("How it's made")
-            Text(card.howMade).font(.scaled(17)).foregroundColor(Palette.ink).fixedSize(horizontal: false, vertical: true)
+            Text(tr(card.howMade)).font(.scaled(17)).foregroundColor(Palette.ink).fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private func heading(_ text: String) -> some View {
-        Text(text).font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 14).padding(.bottom, 2)
+        Text(tr(text)).font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 14).padding(.bottom, 2)
     }
 
     /// The side-view mouth picture, or an empty frame until the speech and language therapy lead supplies it.
@@ -117,11 +117,11 @@ struct CoachingCardBody: View {
         if let ref = card.mouth, let img = Media.shared.image(ref: ref) {
             Image(uiImage: img).resizable().interpolation(.high).scaledToFit().frame(height: 200)
                 .background(shape.fill(Color.white)).clipShape(shape)
-                .accessibilityLabel("Side view of the mouth making this sound")
+                .accessibilityLabel(tr("Side view of the mouth making this sound"))
         } else {
             VStack(spacing: 6) {
                 if let emoji = sound?.card?.emoji ?? sound?.emoji { Picture(emoji, size: 56) }
-                Text("Mouth picture coming soon").font(.scaled(14)).foregroundColor(Palette.muted).multilineTextAlignment(.center)
+                Text(tr("Mouth picture coming soon")).font(.scaled(14)).foregroundColor(Palette.muted).multilineTextAlignment(.center)
             }
             .padding(12).frame(maxWidth: .infinity, minHeight: 150)
             .background(shape.fill(Color.white)).overlay(shape.stroke(Theme.line, lineWidth: 1))

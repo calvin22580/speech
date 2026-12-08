@@ -32,7 +32,7 @@ struct AwaySection: View {
             Flow {
                 ForEach(ready) { p in
                     Button { app.go(.away(p.id)) } label: {
-                        Label(ready.count == 1 ? "Ideas for \(p.nickname)" : p.nickname, systemImage: "figure.walk").frame(minHeight: 36)
+                        Label(ready.count == 1 ? trf("Ideas for {name}", ("name", p.nickname)) : p.nickname, systemImage: "figure.walk").frame(minHeight: 36)
                     }
                     .buttonStyle(.bordered)
                 }
@@ -93,19 +93,19 @@ struct AwayScreen: View {
             HStack(spacing: 12) {
                 AvatarBubble(avatar: app.avatar(profile.avatarId), size: 48)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Ideas for \(profile.nickname)").font(.scaled(20, weight: .bold)).foregroundColor(Palette.ink)
+                    Text(trf("Ideas for {name}", ("name", profile.nickname))).font(.scaled(20, weight: .bold)).foregroundColor(Palette.ink)
                     MetaText(targets.map { ReportHtml.targetLabel(app.pack, $0) }.joined(separator: "; "))
                 }
             }
             .padding(.top, 12)
             if targets.isEmpty {
-                HelpText("\(profile.nickname) needs a sound practised in words for these ideas. Single sounds and listening games are practised in the app.")
+                HelpText(trf("{name} needs a sound practised in words for these ideas. Single sounds and listening games are practised in the app.", ("name", profile.nickname)))
             } else {
-                HelpText("Do these together in everyday life. Afterwards, tap Log it to add the words to \(profile.nickname)'s practice: they count towards the daily goal, stars and vehicles.")
+                HelpText(trf("Do these together in everyday life. Afterwards, tap Log it to add the words to {name}'s practice: they count towards the daily goal, stars and vehicles.", ("name", profile.nickname)))
                 Flow { ForEach(AwayTab.allCases, id: \.self) { t in Chip(t.rawValue, tab == t) { tab = t } } }.padding(.vertical, 4)
                 switch tab {
                 case .hunts:
-                    if hunts.isEmpty { HelpText("There aren't enough of \(profile.nickname)'s words in any one room for a word hunt. Try the routine cards or the fridge sheet.") }
+                    if hunts.isEmpty { HelpText(trf("There aren't enough of {name}'s words in any one room for a word hunt. Try the routine cards or the fridge sheet.", ("name", profile.nickname))) }
                     ForEach(Array(hunts.enumerated()), id: \.offset) { _, h in
                         CardBox {
                             HStack(alignment: .center, spacing: 10) {
@@ -122,7 +122,7 @@ struct AwayScreen: View {
                         CardBox {
                             HStack(spacing: 10) {
                                 Text(c.routine.emoji).font(.system(size: 30))
-                                Text(c.routine.name).font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink)
+                                Text(tr(c.routine.name)).font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink)
                             }
                             WordRow(words: c.words)
                             MetaText("Things to say:")
@@ -132,18 +132,18 @@ struct AwayScreen: View {
                     }
                 case .fridge:
                     CardBox {
-                        Text("This week's words").font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink)
-                        HelpText("An A4 page of \(fridge.count) words with pictures and a tick box for each day. Pin it up and tick a box each time you practise a word.")
+                        Text(tr("This week's words")).font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink)
+                        HelpText(trf("An A4 page of {count} words with pictures and a tick box for each day. Pin it up and tick a box each time you practise a word.", ("count", fridge.count)))
                         WordRow(words: fridge)
-                        Text("In colour").font(.scaled(16, weight: .semibold)).padding(.top, 8)
+                        Text(tr("In colour")).font(.scaled(16, weight: .semibold)).padding(.top, 8)
                         sheetButtons(profile, targets: targets, words: fridge, weekStart: weekStart, colour: true)
-                        Text("Black and white, to colour in").font(.scaled(16, weight: .semibold)).padding(.top, 8)
+                        Text(tr("Black and white, to colour in")).font(.scaled(16, weight: .semibold)).padding(.top, 8)
                         sheetButtons(profile, targets: targets, words: fridge, weekStart: weekStart, colour: false)
                         if busy { ProgressView().padding(.top, 8) }
                         logButton { logging = LogFor(activity: "Fridge sheet", targets: targets, suggested: fridge.count) }
                     }
                 }
-                Button { shuffle += 1 } label: { Label("Different ideas", systemImage: "dice").frame(minHeight: 36) }
+                Button { shuffle += 1 } label: { Label(tr("Different ideas"), systemImage: "dice").frame(minHeight: 36) }
                     .buttonStyle(.bordered).padding(.top, 10)
             }
         }
@@ -152,8 +152,8 @@ struct AwayScreen: View {
             AwayLogSheet(profile: profile, request: l, onCancel: { logging = nil }) { message in logging = nil; logged = message }
                 .environmentObject(app)
         }
-        .alert(logged ?? "", isPresented: Binding(get: { logged != nil }, set: { if !$0 { logged = nil } })) { Button("OK") { logged = nil } }
-        .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } }
+        .alert(logged ?? "", isPresented: Binding(get: { logged != nil }, set: { if !$0 { logged = nil } })) { Button(tr("OK")) { logged = nil } }
+        .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button(tr("OK")) { error = nil } }
     }
 
     /// This week's word hunts, routine cards and fridge words, the same each time the screen is drawn.
@@ -167,19 +167,19 @@ struct AwayScreen: View {
     }
 
     private func logButton(_ action: @escaping () -> Void) -> some View {
-        Button("Log it", action: action).buttonStyle(.borderedProminent).frame(minHeight: 48).padding(.top, 6)
+        Button(tr("Log it"), action: action).buttonStyle(.borderedProminent).frame(minHeight: 48).padding(.top, 6)
     }
 
     private func sheetButtons(_ profile: Profile, targets: [Target], words: [PackItem], weekStart: String, colour: Bool) -> some View {
         HStack(spacing: 8) {
-            Button("Share") {
+            Button(tr("Share")) {
                 makeSheet(profile, targets: targets, words: words, weekStart: weekStart, colour: colour) { html in
                     let file = Exporter.safeName(profile.nickname) + (colour ? "-fridge-sheet.pdf" : "-colour-in-sheet.pdf")
                     Exporter.sharePdf(html: html, fileName: file, footer: "Practice sheet") { ok in busy = false; if !ok { error = sheetFailed } }
                 }
             }
             .buttonStyle(.borderedProminent).disabled(busy)
-            Button("Print") {
+            Button(tr("Print")) {
                 makeSheet(profile, targets: targets, words: words, weekStart: weekStart, colour: colour) { html in
                     Exporter.print(html: html, jobName: colour ? "Fridge sheet" : "Fridge sheet to colour in", footer: "Practice sheet") { ok in
                         busy = false
@@ -247,7 +247,7 @@ private struct AwayLogSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
                     if request.targets.count > 1 {
-                        Text("Which sound?").font(.scaled(16, weight: .semibold))
+                        Text(tr("Which sound?")).font(.scaled(16, weight: .semibold))
                         Flow { ForEach(request.targets) { t in Chip(ReportHtml.targetLabel(app.pack, t), targetId == t.id) { targetId = t.id } } }
                     }
                     StepperRow(label: "Words practised", value: words, range: 1...AwayFromScreen.maxLogWords, step: 1) { n in
@@ -256,7 +256,7 @@ private struct AwayLogSheet: View {
                         withHelp = min(withHelp, n - correct)
                         notYet = min(notYet, n - correct - withHelp)
                     }
-                    Text("How did they go? (optional)").font(.scaled(16, weight: .semibold)).padding(.top, 8)
+                    Text(tr("How did they go? (optional)")).font(.scaled(16, weight: .semibold)).padding(.top, 8)
                     StepperRow(label: "Correct", value: correct, range: 0...(correct + room), step: 1) { correct = $0 }
                     if !two { StepperRow(label: "With help", value: withHelp, range: 0...(withHelp + room), step: 1) { withHelp = $0 } }
                     StepperRow(label: "Not yet", value: notYet, range: 0...(notYet + room), step: 1) { notYet = $0 }
@@ -265,10 +265,10 @@ private struct AwayLogSheet: View {
                 .padding(16)
             }
             .background(Palette.bg.ignoresSafeArea())
-            .navigationTitle("Log it: \(request.activity)").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(trf("Log it: {activity}", ("activity", request.activity))).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.disabled(!log.valid) }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel"), action: onCancel) }
+                ToolbarItem(placement: .confirmationAction) { Button(tr("Save")) { save() }.disabled(!log.valid) }
             }
         }
         .onAppear {

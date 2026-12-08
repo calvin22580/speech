@@ -74,7 +74,7 @@ fun NewWordsCheckScreen(app: AppState, profileId: String, targetId: String) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = { app.back() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (word == null) "Done" else "Stop") }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("New words check", fontSize = 18.sp, fontWeight = FontWeight.Black, color = Theme.ink)
+                Text(tr("New words check"), fontSize = 18.sp, fontWeight = FontWeight.Black, color = Theme.ink)
                 Text("$label · ${minOf(index + 1, words.size)} of ${words.size}", fontSize = 14.sp, color = Theme.inkSoft)
             }
             Stars(done, words.size)
@@ -90,7 +90,7 @@ fun NewWordsCheckScreen(app: AppState, profileId: String, targetId: String) {
                     Bubble(WHATS_THIS) { app.voice.speak(WHATS_THIS) }
                     Pip("wave", size = if (upright) 96.dp else 120.dp, calm = calm)
                 }
-                PictureCard(word.image, side.coerceAtMost(360.dp), Modifier.semantics { contentDescription = "Picture to name" })
+                PictureCard(word.image, side.coerceAtMost(360.dp), Modifier.semantics { contentDescription = tr("Picture to name") })
             }
             // Scoring: the same three (or two) choices as in the games.
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -103,19 +103,19 @@ fun NewWordsCheckScreen(app: AppState, profileId: String, targetId: String) {
             Flow(sideways = !upright, modifier = Modifier.weight(1f).fillMaxWidth(), spacing = 24.dp) {
                 Pip("cheer", size = 150.dp, calm = calm)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Great trying!", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Theme.ink)
+                    Text(tr("Great trying!"), fontSize = 34.sp, fontWeight = FontWeight.Black, color = Theme.ink)
                     Text("You earned $done ${if (done == 1) "star" else "stars"}.", fontSize = 20.sp, color = Theme.inkSoft)
                     if (done > 0) Card(
                         Modifier.padding(top = 16.dp).widthIn(max = 420.dp), shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                     ) {
                         Column(Modifier.padding(14.dp)) {
-                            Text("For grown-ups", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Theme.inkSoft)
+                            Text(tr("For grown-ups"), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Theme.inkSoft)
                             Text("${c[0]} of $done correct" + (if (c[1] > 0) ", ${c[1]} with help" else "") + ".", fontSize = 18.sp, color = Theme.ink)
-                            Text("Saved in Progress as a new words check. It is kept separate from practice accuracy.", fontSize = 14.sp, color = Theme.inkSoft)
+                            Text(tr("Saved in Progress as a new words check. It is kept separate from practice accuracy."), fontSize = 14.sp, color = Theme.inkSoft)
                         }
                     }
-                    Button(onClick = { app.back() }, modifier = Modifier.padding(top = 16.dp).heightIn(min = 52.dp)) { Text("Done") }
+                    Button(onClick = { app.back() }, modifier = Modifier.padding(top = 16.dp).heightIn(min = 52.dp)) { Text(tr("Done")) }
                 }
             }
         }

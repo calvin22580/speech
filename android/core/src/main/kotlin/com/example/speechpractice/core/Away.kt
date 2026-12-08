@@ -35,13 +35,14 @@ object AwayFromScreen {
 
     /** "Find 5 things in the kitchen that start with “k”." */
     fun huntText(pack: ContentPack, h: WordHunt): String {
-        val s = soundName(pack, h.target.soundId)
-        val where = when (h.target.position) {
-            Position.INITIAL -> "start with $s"
-            Position.MEDIAL -> "have $s in the middle"
-            Position.FINAL -> "end with $s"
+        // Whole sentences go through AdultText so a translator can reorder them; the sound stays as written.
+        val one = h.count == 1
+        val template = when (h.target.position) {
+            Position.INITIAL -> if (one) "Find {count} thing in the {room} that start with {sound}." else "Find {count} things in the {room} that start with {sound}."
+            Position.MEDIAL -> if (one) "Find {count} thing in the {room} that have {sound} in the middle." else "Find {count} things in the {room} that have {sound} in the middle."
+            Position.FINAL -> if (one) "Find {count} thing in the {room} that end with {sound}." else "Find {count} things in the {room} that end with {sound}."
         }
-        return "Find ${h.count} thing${if (h.count == 1) "" else "s"} in the ${h.room.name} that $where."
+        return AdultText.f(template, "count" to h.count, "room" to AdultText.t(h.room.name), "sound" to soundName(pack, h.target.soundId))
     }
 
     /** One hunt for each target and room with at least [MIN_HUNT] of the child's words to find. */

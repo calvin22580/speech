@@ -85,10 +85,10 @@ fun ImpactReportScreen(app: AppState) {
             SectionTitle("Dates")
             FlowRow { for (r in ImpactRange.entries) Chip(r.label, r == range) { range = r } }
             if (range == ImpactRange.CUSTOM) Row {
-                OutlinedTextField(customFrom, { customFrom = it.take(10) }, label = { Text("From (yyyy-mm-dd)") }, singleLine = true, modifier = Modifier.weight(1f).padding(end = 6.dp), isError = !impactDay.matches(customFrom))
-                OutlinedTextField(customTo, { customTo = it.take(10) }, label = { Text("To") }, singleLine = true, modifier = Modifier.weight(1f), isError = !impactDay.matches(customTo))
+                OutlinedTextField(customFrom, { customFrom = it.take(10) }, label = { Text(tr("From (yyyy-mm-dd)")) }, singleLine = true, modifier = Modifier.weight(1f).padding(end = 6.dp), isError = !impactDay.matches(customFrom))
+                OutlinedTextField(customTo, { customTo = it.take(10) }, label = { Text(tr("To")) }, singleLine = true, modifier = Modifier.weight(1f), isError = !impactDay.matches(customTo))
             }
-            MetaText("${SetupText.date(period.fromDay)} to ${SetupText.date(period.toDay)}")
+            MetaText(trf("{date} to {date2}", "date" to SetupText.date(period.fromDay), "date2" to SetupText.date(period.toDay)))
 
             SectionTitle("Summary")
             if (shown.isEmpty()) Help("There are no children in this group yet.")
@@ -116,7 +116,7 @@ fun ImpactReportScreen(app: AppState) {
 
             SectionTitle("Share or print")
             Text(S.exportReminder, color = Palette.help, fontSize = 15.sp)
-            Text("Names on the report", fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
+            Text(tr("Names on the report"), fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
             FlowRow {
                 Chip("Nicknames", nameMode == NameMode.NICKNAME) { nameMode = NameMode.NICKNAME }
                 Chip("Initials", nameMode == NameMode.INITIALS) { nameMode = NameMode.INITIALS }
@@ -126,14 +126,14 @@ fun ImpactReportScreen(app: AppState) {
                 Button(onClick = {
                     busy = true
                     Exporter.sharePdf(context, html(), "$fileBase.pdf") { ok -> busy = false; if (!ok) error = "The PDF couldn't be made. Try Print and choose \"Save as PDF\"." }
-                }, enabled = !busy && shown.isNotEmpty(), modifier = Modifier.padding(end = 8.dp)) { Text("PDF report") }
+                }, enabled = !busy && shown.isNotEmpty(), modifier = Modifier.padding(end = 8.dp)) { Text(tr("PDF report")) }
                 Button(onClick = { Exporter.shareCsv(context, listOf("$fileBase.csv" to ImpactReport.csv(report))) },
-                    enabled = !busy && shown.isNotEmpty(), modifier = Modifier.padding(end = 8.dp)) { Text("Spreadsheet (CSV)") }
-                OutlinedButton(onClick = { Exporter.print(context, html(), "Group impact report") }, enabled = !busy && shown.isNotEmpty()) { Text("Print") }
+                    enabled = !busy && shown.isNotEmpty(), modifier = Modifier.padding(end = 8.dp)) { Text(tr("Spreadsheet (CSV)")) }
+                OutlinedButton(onClick = { Exporter.print(context, html(), "Group impact report") }, enabled = !busy && shown.isNotEmpty()) { Text(tr("Print")) }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
             Help(ImpactReport.ABOUT)
         }
     }
-    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }) }
+    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text(tr("OK")) } }) }
 }

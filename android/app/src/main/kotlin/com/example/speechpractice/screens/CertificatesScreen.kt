@@ -99,7 +99,7 @@ fun CertificatesScreen(app: AppState, profileId: String) {
 
     AdultScaffold("Certificates", onBack = { app.back() }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 12.dp, bottom = 40.dp)) {
-            Help("A certificate to print or share for each vehicle $first unlocks, each caterpillar they finish and each sound you mark as achieved. It shows $first's first name, their character and the achievement.")
+            Help(trf("A certificate to print or share for each vehicle {first} unlocks, each caterpillar they finish and each sound you mark as achieved. It shows {first}'s first name, their character and the achievement.", "first" to first))
             if (list.isEmpty()) Text(
                 "No certificates yet. The first one comes with $first's first vehicle, at ${VehicleRules.WORDS_EACH} words.",
                 fontSize = 17.sp, color = Palette.ink, modifier = Modifier.padding(top = 12.dp),
@@ -136,6 +136,7 @@ fun CertificateScreen(app: AppState, profileId: String, certId: String) {
             CardBox {
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(Certificates.HEADING.uppercase(), fontSize = 16.sp, fontWeight = FontWeight.Black, color = Theme.brandDark, letterSpacing = 4.sp)
+                    // The certificate itself is the child's, so it stays in English (Update Brief 4, 3.4).
                     Text("Well done, $first!", fontSize = 30.sp, fontWeight = FontWeight.Black, color = Palette.ink, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                     Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         AvatarBubble(app.avatar(profile.avatarId), 96.dp)
@@ -148,20 +149,20 @@ fun CertificateScreen(app: AppState, profileId: String, certId: String) {
             }
             FlowRow(Modifier.padding(top = 8.dp)) {
                 Button(onClick = { Exporter.print(context, app.certificateHtml(appName, profile, c), "Certificate", landscape = true) },
-                    enabled = !busy, modifier = Modifier.padding(end = 8.dp, bottom = 8.dp).heightIn(min = 48.dp)) { Text("Print") }
+                    enabled = !busy, modifier = Modifier.padding(end = 8.dp, bottom = 8.dp).heightIn(min = 48.dp)) { Text(tr("Print")) }
                 OutlinedButton(onClick = {
                     busy = true
                     Exporter.sharePdf(context, app.certificateHtml(appName, profile, c), "$file.pdf", title = "Share the certificate", landscape = true) { ok ->
                         busy = false
                         if (!ok) error = "The certificate couldn't be made. Try Print and choose \"Save as PDF\"."
                     }
-                }, enabled = !busy, modifier = Modifier.padding(bottom = 8.dp).heightIn(min = 48.dp)) { Text("Share as a PDF") }
+                }, enabled = !busy, modifier = Modifier.padding(bottom = 8.dp).heightIn(min = 48.dp)) { Text(tr("Share as a PDF")) }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
-            Help("An A4 page, sideways. It shows $first's first name only.")
+            Help(trf("An A4 page, sideways. It shows {first}'s first name only.", "first" to first))
         }
     }
-    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }) }
+    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text(tr("OK")) } }) }
 }
 
 /** On the child's profile: sounds marked as achieved, each with its certificate and "Practise again", and all certificates. */
@@ -170,18 +171,18 @@ fun AchievedSection(app: AppState, profile: Profile, targets: List<Target>, onMe
     val achieved = targets.filter { it.status == TargetStatus.ACHIEVED }
     val v = app.version
     val count = remember(v) { app.certificates(profile.id).size }
-    SectionTitle("Achieved (${achieved.size})")
-    if (achieved.isEmpty()) Help("When ${profile.nickname} can say a sound well, open it and choose \"Mark this sound as achieved\". It moves here with all its practice kept, and you can make a certificate.")
+    SectionTitle(trf("Achieved ({size})", "size" to achieved.size))
+    if (achieved.isEmpty()) Help(trf("When {name} can say a sound well, open it and choose \"Mark this sound as achieved\". It moves here with all its practice kept, and you can make a certificate.", "name" to profile.nickname))
     for (t in achieved) CardBox {
         Text(ReportHtml.targetLabel(app.pack, t), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Palette.ink)
         t.achievedAt?.let { MetaText("Achieved " + Certificates.longDate(Dates.localDay(it, app.tzOffsetMin(it)))) }
         Row(Modifier.padding(top = 4.dp)) {
-            OutlinedButton(onClick = { app.go(Screen.Certificate(profile.id, "ach:${t.id}")) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Certificate") }
+            OutlinedButton(onClick = { app.go(Screen.Certificate(profile.id, "ach:${t.id}")) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Certificate")) }
             Spacer(Modifier.width(8.dp))
             TextButton(onClick = {
                 val blocked = app.practiseAgainBlocked(profile.id, t)
                 if (blocked != null) onMessage(blocked) else app.practiseAgain(profile.id, t)
-            }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Practise again") }
+            }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Practise again")) }
         }
     }
     OutlinedButton(onClick = { app.go(Screen.Certificates(profile.id)) }, modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp)) {

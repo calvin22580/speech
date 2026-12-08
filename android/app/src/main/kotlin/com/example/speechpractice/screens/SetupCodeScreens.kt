@@ -110,7 +110,7 @@ fun SetupCodeCreateScreen(app: AppState) {
             SectionTitle("Create setup code")
             Help("Choose a child's sounds and settings here, then give the family a QR code to scan or a code to type. Everything travels inside the code, so it works without the internet. No name or personal details go in the code.")
 
-            SectionTitle("Sounds – Production (${targets.size} of ${Target.MAX_ACTIVE})")
+            SectionTitle(trf("Sounds – Production ({size} of {MAX_ACTIVE})", "size" to targets.size, "MAX_ACTIVE" to Target.MAX_ACTIVE))
             if (targets.isEmpty()) Help("No sounds yet.")
             for (t in targets) CardBox(onClick = { app.go(Screen.TargetEditor(draft.id, t.id)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -121,16 +121,16 @@ fun SetupCodeCreateScreen(app: AppState) {
                     Text("›", fontSize = 28.sp, color = Palette.muted)
                 }
             }
-            Button(onClick = { app.go(Screen.TargetEditor(draft.id, null)) }, enabled = targets.size < Target.MAX_ACTIVE) { Text("Add a sound") }
+            Button(onClick = { app.go(Screen.TargetEditor(draft.id, null)) }, enabled = targets.size < Target.MAX_ACTIVE) { Text(tr("Add a sound")) }
 
             ListeningSettings(app, draft, forCode = true)
 
             SectionTitle("Practice settings")
             StepperRow("Words per game", s.trialsPerGame, 10..50, 5, { saveSettings(s.copy(trialsPerGame = it)) })
-            Text("Say each word", fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
+            Text(tr("Say each word"), fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
             Row { for (n in listOf(1, 3, 5)) Chip(if (n == 1) "Once" else "$n times", s.repetitions == n) { saveSettings(s.copy(repetitions = n)) } }
             StepperRow("Daily goal", s.dailyGoal, 20..200, 10, { saveSettings(s.copy(dailyGoal = it)) }, help = "Words per day.")
-            Text("Scoring buttons", fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
+            Text(tr("Scoring buttons"), fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp))
             Row {
                 Chip("Correct / With help / Not yet", s.scoringButtons == ScoringMode.THREE) { saveSettings(s.copy(scoringButtons = ScoringMode.THREE)) }
                 Chip("Correct / Not yet", s.scoringButtons == ScoringMode.TWO) { saveSettings(s.copy(scoringButtons = ScoringMode.TWO)) }
@@ -139,29 +139,29 @@ fun SetupCodeCreateScreen(app: AppState) {
             SectionTitle("For the family (optional)")
             OutlinedTextField(
                 note, { note = it.take(SetupCode.MAX_NOTE); app.repo.setSetting(DRAFT_NOTE, note.ifBlank { null }) },
-                label = { Text("A note to the family") }, placeholder = { Text("For example: practise 5 minutes after school") },
+                label = { Text(tr("A note to the family")) }, placeholder = { Text(tr("For example: practise 5 minutes after school")) },
                 supportingText = { Text("${note.length}/${SetupCode.MAX_NOTE}") }, modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp),
             )
             OutlinedTextField(
                 name, { name = it.take(SetupCode.MAX_NAME); app.repo.setSetting(DRAFT_NAME, name.ifBlank { null }) },
-                label = { Text("Your first name") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                label = { Text(tr("Your first name")) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             )
-            Text("Review date", fontSize = 16.sp, modifier = Modifier.padding(top = 10.dp))
+            Text(tr("Review date"), fontSize = 16.sp, modifier = Modifier.padding(top = 10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(review?.let { SetupText.date(it) } ?: "None", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = 12.dp))
-                OutlinedButton(onClick = { picking = true }) { Text("Choose a date") }
-                if (review != null) TextButton(onClick = { app.repo.setSetting(DRAFT_REVIEW, null); app.changed() }) { Text("Remove") }
+                OutlinedButton(onClick = { picking = true }) { Text(tr("Choose a date")) }
+                if (review != null) TextButton(onClick = { app.repo.setSetting(DRAFT_REVIEW, null); app.changed() }) { Text(tr("Remove")) }
             }
 
             val ready = targets.isNotEmpty() || listening.ready
-            Button(onClick = { app.go(Screen.SetupCodeShow) }, enabled = ready, modifier = Modifier.padding(top = 18.dp).heightIn(min = 52.dp)) { Text("Make the code", fontSize = 18.sp) }
+            Button(onClick = { app.go(Screen.SetupCodeShow) }, enabled = ready, modifier = Modifier.padding(top = 18.dp).heightIn(min = 52.dp)) { Text(tr("Make the code"), fontSize = 18.sp) }
             if (!ready) Help("Add a sound, or two or more listening sounds, to make a code.")
-            OutlinedButton(onClick = { clearing = true }, modifier = Modifier.padding(top = 8.dp)) { Text("Clear and start again") }
+            OutlinedButton(onClick = { clearing = true }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("Clear and start again")) }
 
             SectionTitle("Progress summaries from families")
             Help("A family can send you a summary of their child's practice: a QR code on their progress report, or a code in a message. Scan or type it here to see the figures. It holds no name.")
-            OutlinedButton(onClick = { app.go(Screen.SetupCodeScan(null)) }) { Text("Scan or type a summary") }
+            OutlinedButton(onClick = { app.go(Screen.SetupCodeScan(null)) }) { Text(tr("Scan or type a summary")) }
         }
     }
 
@@ -179,17 +179,17 @@ fun SetupCodeCreateScreen(app: AppState) {
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { app.repo.setSetting(DRAFT_REVIEW, Dates.localDay(it, 0)); app.changed() }
                     picking = false
-                }) { Text("OK") }
+                }) { Text(tr("OK")) }
             },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(tr("Cancel")) } },
         ) { DatePicker(state) }
     }
     if (clearing) AlertDialog(
         onDismissRequest = { clearing = false },
-        title = { Text("Start again?") },
-        text = { Text("This clears the sounds, settings and note on this screen. No child is changed.") },
-        confirmButton = { Button(onClick = { app.resetSetupDraft(); clearing = false }) { Text("Clear") } },
-        dismissButton = { TextButton(onClick = { clearing = false }) { Text("Cancel") } },
+        title = { Text(tr("Start again?")) },
+        text = { Text(tr("This clears the sounds, settings and note on this screen. No child is changed.")) },
+        confirmButton = { Button(onClick = { app.resetSetupDraft(); clearing = false }) { Text(tr("Clear")) } },
+        dismissButton = { TextButton(onClick = { clearing = false }) { Text(tr("Cancel")) } },
     )
 }
 
@@ -225,24 +225,24 @@ fun SetupCodeShowScreen(app: AppState) {
             Help("Capital letters and numbers. Small letters, spaces and dashes don't matter, and a mistyped code is refused rather than misread.")
             SectionTitle("What it sets")
             for (line in SetupText.lines(app.pack, code)) Text("• " + line.replaceFirstChar { it.uppercase() }, fontSize = 16.sp, color = Palette.ink, modifier = Modifier.padding(vertical = 2.dp))
-            if (code.note.isNotBlank()) Text("Note: ${code.note}", fontSize = 16.sp, color = Palette.ink, modifier = Modifier.padding(top = 6.dp))
-            if (code.therapistName.isNotBlank()) MetaText("From ${code.therapistName}")
-            code.reviewDate?.let { MetaText("Review date: ${SetupText.date(it)}") }
+            if (code.note.isNotBlank()) Text(trf("Note: {note}", "note" to code.note), fontSize = 16.sp, color = Palette.ink, modifier = Modifier.padding(top = 6.dp))
+            if (code.therapistName.isNotBlank()) MetaText(trf("From {therapistName}", "therapistName" to code.therapistName))
+            code.reviewDate?.let { MetaText(trf("Review date: {date}", "date" to SetupText.date(it))) }
             Row(Modifier.padding(top = 14.dp)) {
                 Button(onClick = {
                     busy = true
                     Exporter.sharePdf(context, html(), "homework-card.pdf", text = "Speech practice setup code: $text", title = "Share homework card") { ok ->
                         busy = false; if (!ok) error = "The homework card couldn't be made. Try Print and choose \"Save as PDF\"."
                     }
-                }, enabled = !busy) { Text("Share") }
+                }, enabled = !busy) { Text(tr("Share")) }
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { Exporter.print(context, html(), "Homework card") }, enabled = !busy) { Text("Print") }
+                OutlinedButton(onClick = { Exporter.print(context, html(), "Homework card") }, enabled = !busy) { Text(tr("Print")) }
             }
             Help("Share and Print make a homework card: the QR code, the code to type, the sounds in plain English with example pictures, and your note.")
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
         }
     }
-    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }) }
+    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text(tr("OK")) } }) }
 }
 
 /** The homework card's HTML, with up to four example pictures for each sound. */
@@ -263,7 +263,7 @@ private fun homeworkHtml(app: AppState, code: SetupCode, text: String, appName: 
 /** A QR code on white, drawn square by square so it stays sharp at any size. */
 @Composable
 fun QrImage(modules: List<BooleanArray>, modifier: Modifier = Modifier) {
-    Canvas(modifier.background(Color.White).semantics { contentDescription = "QR code" }) {
+    Canvas(modifier.background(Color.White).semantics { contentDescription = tr("QR code") }) {
         val n = modules.size + 8
         val cell = floor(size.minDimension / n)
         val origin = Offset((size.width - cell * n) / 2f + 4 * cell, (size.height - cell * n) / 2f + 4 * cell)
@@ -298,7 +298,7 @@ fun SetupCodeScanScreen(app: AppState, profileId: String?) {
                     val config = LocalConfiguration.current
                     val h = minOf(config.screenHeightDp - 200, 360).coerceAtLeast(180).dp
                     QrScanner(onText = { t -> if (Codes.read(t) != null) scanned = t else otherQr = true }, modifier = Modifier.fillMaxWidth().height(h).clip(RoundedCornerShape(16.dp)))
-                    if (otherQr) Text("That QR code isn't one from this app.", fontSize = 15.sp, color = Palette.help, modifier = Modifier.padding(top = 4.dp))
+                    if (otherQr) Text(tr("That QR code isn't one from this app."), fontSize = 15.sp, color = Palette.help, modifier = Modifier.padding(top = 4.dp))
                     SectionTitle("Or type the code")
                     OutlinedTextField(
                         typed, { typed = it }, placeholder = { Text(if (forChild) "SP2-…" else "SPR-…") },
@@ -309,7 +309,7 @@ fun SetupCodeScanScreen(app: AppState, profileId: String?) {
                     OutlinedButton(onClick = {
                         val clip = context.getSystemService(android.content.ClipboardManager::class.java)
                         clip?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.let { typed = it }
-                    }, modifier = Modifier.padding(top = 6.dp)) { Text("Paste") }
+                    }, modifier = Modifier.padding(top = 6.dp)) { Text(tr("Paste")) }
                     if (typed.isNotBlank()) Help("That isn't a whole code yet. Check each letter and number; small letters, spaces and dashes don't matter.")
                 }
                 is Codes.Read.Setup -> {
@@ -317,21 +317,21 @@ fun SetupCodeScanScreen(app: AppState, profileId: String?) {
                         val skipped = if (plan.skipped.isEmpty()) "" else " ${plan.skipped.size} sound${if (plan.skipped.size == 1) " was" else "s were"} left out because this version of the app doesn't have ${if (plan.skipped.size == 1) "it" else "them"} yet."
                         done = "Done. ${profile.nickname}'s targets are set from the code, and all past progress is kept.$skipped"
                     } else {
-                        Text("This is a setup code for a child.", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Palette.ink)
+                        Text(tr("This is a setup code for a child."), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Palette.ink)
                         for (line in SetupText.lines(app.pack, read.code)) Text("• " + line.replaceFirstChar { it.uppercase() }, fontSize = 16.sp, color = Palette.ink)
                         Help("To use it, open the child in the grown-ups' area and choose Scan or type a setup code.")
-                        OutlinedButton(onClick = { scanned = null; typed = "" }) { Text("Scan another code") }
+                        OutlinedButton(onClick = { scanned = null; typed = "" }) { Text(tr("Scan another code")) }
                     }
                 }
                 is Codes.Read.Summary -> {
                     SummaryView(app, read.summary)
-                    OutlinedButton(onClick = { scanned = null; typed = ""; otherQr = false }, modifier = Modifier.padding(top = 10.dp)) { Text("Scan another code") }
+                    OutlinedButton(onClick = { scanned = null; typed = ""; otherQr = false }, modifier = Modifier.padding(top = 10.dp)) { Text(tr("Scan another code")) }
                 }
             }
         }
     }
     done?.let { m ->
-        AlertDialog(onDismissRequest = {}, text = { Text(m) }, confirmButton = { TextButton(onClick = { done = null; app.back() }) { Text("OK") } })
+        AlertDialog(onDismissRequest = {}, text = { Text(m) }, confirmButton = { TextButton(onClick = { done = null; app.back() }) { Text(tr("OK")) } })
     }
 }
 
@@ -339,7 +339,7 @@ fun SetupCodeScanScreen(app: AppState, profileId: String?) {
 @Composable
 private fun ApplySetup(app: AppState, profile: Profile, code: SetupCode, onCancel: () -> Unit, onApplied: (SetupApply.Plan) -> Unit) {
     val usable = code.targets.filter { SetupApply.usable(app.pack, it) }
-    Text("This will set ${profile.nickname}'s targets to:", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Palette.ink, modifier = Modifier.padding(top = 8.dp))
+    Text(trf("This will set {name}'s targets to:", "name" to profile.nickname), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Palette.ink, modifier = Modifier.padding(top = 8.dp))
     for (t in code.targets) Text("• " + SetupText.target(app.pack, t), fontSize = 17.sp, color = Palette.ink, modifier = Modifier.padding(vertical = 3.dp))
     code.listening?.let { Text("• " + SetupText.listening(app.pack, it), fontSize = 17.sp, color = Palette.ink, modifier = Modifier.padding(vertical = 3.dp)) }
     // Older codes (version 1) carry words per game, repetitions and days a week only.
@@ -347,14 +347,14 @@ private fun ApplySetup(app: AppState, profile: Profile, code: SetupCode, onCance
     else listOfNotNull("${code.trialsPerGame} words per game", if (code.repetitions == 1) "say each word once" else "say each word ${code.repetitions} times", code.daysPerWeek?.let { "$it days a week" }).joinToString(", ")
     Text(settings.replaceFirstChar { it.uppercase() } + ".", fontSize = 16.sp, color = Theme.inkSoft, modifier = Modifier.padding(top = 4.dp))
     if (code.note.isNotBlank()) Text("Note from ${code.therapistName.ifBlank { "your therapist" }}: ${code.note}", fontSize = 16.sp, color = Palette.ink, modifier = Modifier.padding(top = 6.dp))
-    else if (code.therapistName.isNotBlank()) MetaText("From ${code.therapistName}")
-    code.reviewDate?.let { MetaText("Review date: ${SetupText.date(it)}") }
-    Help("Sounds ${profile.nickname} practises now that aren't in the code are switched off, not deleted. All past progress is kept.")
+    else if (code.therapistName.isNotBlank()) MetaText(trf("From {therapistName}", "therapistName" to code.therapistName))
+    code.reviewDate?.let { MetaText(trf("Review date: {date}", "date" to SetupText.date(it))) }
+    Help(trf("Sounds {name} practises now that aren't in the code are switched off, not deleted. All past progress is kept.", "name" to profile.nickname))
     val canApply = usable.isNotEmpty() || code.listening != null
     Row(Modifier.padding(top = 8.dp)) {
-        Button(onClick = { onApplied(app.applySetupCode(code, app.repo.profile(profile.id) ?: profile)) }, enabled = canApply, modifier = Modifier.heightIn(min = 52.dp)) { Text("Apply", fontSize = 18.sp) }
+        Button(onClick = { onApplied(app.applySetupCode(code, app.repo.profile(profile.id) ?: profile)) }, enabled = canApply, modifier = Modifier.heightIn(min = 52.dp)) { Text(tr("Apply"), fontSize = 18.sp) }
         Spacer(Modifier.width(8.dp))
-        OutlinedButton(onClick = onCancel, modifier = Modifier.heightIn(min = 52.dp)) { Text("Cancel", fontSize = 18.sp) }
+        OutlinedButton(onClick = onCancel, modifier = Modifier.heightIn(min = 52.dp)) { Text(tr("Cancel"), fontSize = 18.sp) }
     }
     if (!canApply) Help("None of the sounds in this code are in this version of the app. Update the app on this device, then scan the code again.")
 }
@@ -363,7 +363,7 @@ private fun ApplySetup(app: AppState, profile: Profile, code: SetupCode, onCance
 @Composable
 private fun SummaryView(app: AppState, s: ProgressSummary) {
     val lines = s.lines(app.pack)
-    Text("Progress summary", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Palette.ink, modifier = Modifier.padding(top = 8.dp))
+    Text(tr("Progress summary"), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Palette.ink, modifier = Modifier.padding(top = 8.dp))
     MetaText(lines.first())
     if (s.rows.isEmpty()) Help("No practice in this period.")
     val groups = mutableListOf<MutableList<String>>()
@@ -395,8 +395,8 @@ fun QrScanner(onText: (String) -> Unit, modifier: Modifier = Modifier) {
         !hasCamera -> Help("This device has no camera the app can use. Type the code below instead.")
         failed -> Help("The camera couldn't be started. Type the code below instead.")
         !allowed -> Column {
-            Button(onClick = { ask.launch(Manifest.permission.CAMERA) }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Use the camera", fontSize = 18.sp) }
-            if (refused) Text("The camera is switched off for this app. Turn it on in the device's Settings, under Apps, or type the code below.", fontSize = 15.sp, color = Palette.help)
+            Button(onClick = { ask.launch(Manifest.permission.CAMERA) }, modifier = Modifier.heightIn(min = 52.dp)) { Text(tr("Use the camera"), fontSize = 18.sp) }
+            if (refused) Text(tr("The camera is switched off for this app. Turn it on in the device's Settings, under Apps, or type the code below."), fontSize = 15.sp, color = Palette.help)
         }
         else -> CameraPreview({ latest(it) }, { failed = true }, modifier.background(Color.Black))
     }
@@ -489,12 +489,12 @@ fun TherapistNoteCards(app: AppState, profiles: List<Profile>) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AvatarBubble(app.avatar(p.avatarId), 44.dp)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("A note for ${p.nickname}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.ink)
+                Text(trf("A note for {name}", "name" to p.nickname), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.ink)
                 MetaText("From ${n.by ?: "the therapist"}, with the setup code")
             }
         }
         Text(n.text, fontSize = 17.sp, color = Palette.ink, modifier = Modifier.padding(top = 8.dp))
-        n.reviewDate?.let { MetaText("Review date: ${SetupText.date(it)}") }
-        TextButton(onClick = { app.dismissTherapistNote(p.id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Dismiss") }
+        n.reviewDate?.let { MetaText(trf("Review date: {date}", "date" to SetupText.date(it))) }
+        TextButton(onClick = { app.dismissTherapistNote(p.id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Dismiss")) }
     }
 }

@@ -32,7 +32,7 @@ fun SuggestionCards(app: AppState, profiles: List<Profile>) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AvatarBubble(app.avatar(p.avatarId), 44.dp)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("New words check for ${p.nickname}", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(trf("New words check for {name}", "name" to p.nickname), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 MetaText(ReportHtml.targetLabel(app.pack, t))
             }
         }
@@ -42,12 +42,12 @@ fun SuggestionCards(app: AppState, profiles: List<Profile>) {
                 "It takes about two minutes and is kept separate from practice scores.",
         )
         Row {
-            Button(onClick = { app.go(Screen.CheckWords(p.id, t.id)) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Start the check") }
+            Button(onClick = { app.go(Screen.CheckWords(p.id, t.id)) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Start the check")) }
             Spacer(Modifier.width(8.dp))
             TextButton(onClick = {
                 app.repo.setSetting(NewWordsCheck.skipKey(t.id), System.currentTimeMillis().toString())
                 app.changed()
-            }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Skip for now") }
+            }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Skip for now")) }
         }
     }
 }
@@ -61,7 +61,7 @@ private fun NextStepCard(app: AppState, p: Profile, h: NextStep.Hint) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AvatarBubble(app.avatar(p.avatarId), 44.dp)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("Ready for the next step?", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Ready for the next step?"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 MetaText(ReportHtml.targetLabel(app.pack, h.target))
             }
         }
@@ -89,8 +89,8 @@ private fun NextStepCard(app: AppState, p: Profile, h: NextStep.Hint) {
                         "Everything practised so far stays in Progress. You can change the level again at any time under Sounds – Production in ${p.nickname}'s profile.",
                 )
             },
-            confirmButton = { TextButton(onClick = { confirm = false; app.moveToNextLevel(p, h) }) { Text("Move") } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { confirm = false; app.moveToNextLevel(p, h) }) { Text(tr("Move")) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(tr("Cancel")) } },
         )
     }
 }

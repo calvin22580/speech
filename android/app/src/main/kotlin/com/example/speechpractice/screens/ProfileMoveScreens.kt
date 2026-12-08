@@ -89,7 +89,7 @@ fun ProfileExportScreen(app: AppState, profileId: String?) {
                 for (p in profiles) Chip(p.nickname + if (p.archivedAt != null) " (archived)" else "", who == p.id) { who = p.id }
             }
             if (groups.isNotEmpty()) FlowRow(Modifier.padding(top = 4.dp)) {
-                for (g in groups) Chip("Group: $g", who == "group:$g") { who = "group:$g" }
+                for (g in groups) Chip(trf("Group: {g}", "g" to g), who == "group:$g") { who = "group:$g" }
             }
             if (group != null) MetaText("${chosen.size} children: " + chosen.joinToString(", ") { it.nickname })
 
@@ -102,7 +102,7 @@ fun ProfileExportScreen(app: AppState, profileId: String?) {
 
             Text(S.exportReminder, color = Palette.help, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
             Button(onClick = { make() }, enabled = !busy && chosen.isNotEmpty(), modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
-                Text("Make the file and send it")
+                Text(tr("Make the file and send it"))
             }
             if (busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
@@ -110,7 +110,7 @@ fun ProfileExportScreen(app: AppState, profileId: String?) {
             }
         }
     }
-    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }) }
+    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text(tr("OK")) } }) }
 }
 
 /** How to bring in a child who is already on this device. */
@@ -217,10 +217,10 @@ fun ProfileImportScreen(app: AppState) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 48.dp)) {
             done?.let { lines ->
                 CardBox {
-                    Text("Done", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Done"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     for (l in lines) Text(l, fontSize = 16.sp)
                 }
-                Button(onClick = { app.back() }, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) { Text("Back") }
+                Button(onClick = { app.back() }, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) { Text(tr("Back")) }
                 return@Column
             }
             Help("Brings in children from a profile file made with Export profile on another device. Nothing on this device is deleted or overwritten.")
@@ -233,7 +233,7 @@ fun ProfileImportScreen(app: AppState) {
             if (bytes != null && b == null) {
                 SectionTitle("2. Type its password")
                 PasswordField(password, "Password", { password = it })
-                Button(onClick = { open() }, enabled = !busy && password.isNotEmpty(), modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) { Text("Open the file") }
+                Button(onClick = { open() }, enabled = !busy && password.isNotEmpty(), modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) { Text(tr("Open the file")) }
             }
 
             if (b != null) {
@@ -271,5 +271,5 @@ fun ProfileImportScreen(app: AppState) {
             Help(MoveText.RECORDINGS)
         }
     }
-    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }) }
+    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text(tr("OK")) } }) }
 }

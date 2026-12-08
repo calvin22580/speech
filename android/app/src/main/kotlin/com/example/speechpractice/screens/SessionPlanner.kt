@@ -64,7 +64,7 @@ fun SessionStarter(app: AppState, profiles: List<Profile>) {
         Button(onClick = { app.go(Screen.SessionPlanner) }, modifier = Modifier.heightIn(min = 48.dp)) {
             Icon(iconFor("people"), contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Start a session")
+            Text(tr("Start a session"))
         }
         for (s in saved) OutlinedButton(onClick = {
             if (!app.startSession(s.childIds, s.gameId)) problem = "None of the children in “${s.name}” can play right now. Each child needs at least one sound chosen."
@@ -74,7 +74,7 @@ fun SessionStarter(app: AppState, profiles: List<Profile>) {
             Text(s.name)
         }
     }
-    problem?.let { m -> AlertDialog(onDismissRequest = { problem = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { problem = null }) { Text("OK") } }) }
+    problem?.let { m -> AlertDialog(onDismissRequest = { problem = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { problem = null }) { Text(tr("OK")) } }) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -111,17 +111,17 @@ fun SessionPlannerScreen(app: AppState) {
                     FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
                             if (!app.startSession(s.childIds, s.gameId, scored)) problem = "None of these children can play right now. Each child needs at least one sound chosen."
-                        }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Start") }
+                        }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Start")) }
                         OutlinedButton(onClick = {
                             editing = s; selected = s.childIds.filter { id -> profiles.any { it.id == id } }; game = s.gameId; group = null
-                        }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Change") }
-                        TextButton(onClick = { deleting = s }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Delete") }
+                        }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Change")) }
+                        TextButton(onClick = { deleting = s }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Delete")) }
                     }
                 }
             }
 
             SectionTitle(if (editing != null) "Children in “${editing?.name}” (${selected.size} of ${SessionPlanner.MAX_CHILDREN})" else "Children (${selected.size} of ${SessionPlanner.MAX_CHILDREN})")
-            Help("Pick up to ${SessionPlanner.MAX_CHILDREN} children. They take turns, each practising their own sounds. The number shows the order they play in.")
+            Help(trf("Pick up to {MAX_CHILDREN} children. They take turns, each practising their own sounds. The number shows the order they play in.", "MAX_CHILDREN" to SessionPlanner.MAX_CHILDREN))
             if (groups.isNotEmpty()) FlowRow(Modifier.padding(bottom = 4.dp)) {
                 Chip("Everyone", group == null) { group = null }
                 for (g in groups) Chip(g, group == g) { group = g }
@@ -162,11 +162,11 @@ fun SessionPlannerScreen(app: AppState) {
             FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(onClick = {
                     if (!app.startSession(selected, game, scored)) problem = "None of these children can play right now. Each child needs at least one sound chosen."
-                }, enabled = selected.isNotEmpty(), modifier = Modifier.heightIn(min = 56.dp)) { Text("Start", fontSize = 18.sp) }
+                }, enabled = selected.isNotEmpty(), modifier = Modifier.heightIn(min = 56.dp)) { Text(tr("Start"), fontSize = 18.sp) }
                 OutlinedButton(onClick = { naming = true }, enabled = selected.isNotEmpty(), modifier = Modifier.heightIn(min = 56.dp)) {
                     Text(if (editing != null) "Save changes" else "Save this session")
                 }
-                if (editing != null) TextButton(onClick = { editing = null; selected = emptyList(); game = SavedSession.SURPRISE }, modifier = Modifier.heightIn(min = 56.dp)) { Text("Start a new plan") }
+                if (editing != null) TextButton(onClick = { editing = null; selected = emptyList(); game = SavedSession.SURPRISE }, modifier = Modifier.heightIn(min = 56.dp)) { Text(tr("Start a new plan")) }
             }
         }
     }
@@ -179,7 +179,7 @@ fun SessionPlannerScreen(app: AppState) {
             text = {
                 Column {
                     Text("${names(selected)} · ${gameName(game)}", fontSize = 15.sp, color = Palette.muted)
-                    OutlinedTextField(name, { name = it.take(SavedSession.MAX_NAME) }, label = { Text("Name") }, placeholder = { Text("For example: Tuesday Group A") },
+                    OutlinedTextField(name, { name = it.take(SavedSession.MAX_NAME) }, label = { Text(tr("Name")) }, placeholder = { Text(tr("For example: Tuesday Group A")) },
                         singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 }
             },
@@ -192,25 +192,25 @@ fun SessionPlannerScreen(app: AppState) {
                         app.changed()
                     }
                     naming = false
-                }, enabled = SessionPlanner.cleanName(name) != null) { Text("Save") }
+                }, enabled = SessionPlanner.cleanName(name) != null) { Text(tr("Save")) }
             },
-            dismissButton = { TextButton(onClick = { naming = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { naming = false }) { Text(tr("Cancel")) } },
         )
     }
     deleting?.let { s ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Delete “${s.name}”?") },
-            text = { Text("Only the saved plan is removed. The children and their practice are not changed.") },
+            title = { Text(trf("Delete “{name}”?", "name" to s.name)) },
+            text = { Text(tr("Only the saved plan is removed. The children and their practice are not changed.")) },
             confirmButton = {
                 Button(onClick = {
                     app.repo.deleteSavedSession(s.id)
                     if (editing?.id == s.id) editing = null
                     deleting = null; app.changed()
-                }) { Text("Delete") }
+                }) { Text(tr("Delete")) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr("Cancel")) } },
         )
     }
-    problem?.let { m -> AlertDialog(onDismissRequest = { problem = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { problem = null }) { Text("OK") } }) }
+    problem?.let { m -> AlertDialog(onDismissRequest = { problem = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { problem = null }) { Text(tr("OK")) } }) }
 }

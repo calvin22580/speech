@@ -48,7 +48,7 @@ struct NewWordsCheckScreen: View {
             HStack(spacing: 12) {
                 Button(word == nil && loaded ? "Done" : "Stop") { app.back() }.buttonStyle(.bordered).frame(minHeight: 48)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("New words check").font(.brand(18, .black)).foregroundColor(Theme.ink)
+                    Text(tr("New words check")).font(.brand(18, .black)).foregroundColor(Theme.ink)
                     Text("\(ReportHtml.targetLabel(app.pack, target)) · \(min(index + 1, words.count)) of \(words.count)")
                         .font(.scaled(14)).foregroundColor(Theme.inkSoft).lineLimit(2)
                 }
@@ -61,7 +61,7 @@ struct NewWordsCheckScreen: View {
                 .accessibilityElement(children: .ignore).accessibilityLabel("\(done) stars")
             }
             if let word {
-                Text("Show the picture and let \(profile.nickname) name it. Don't say the word first. Score what you hear.")
+                Text(trf("Show the picture and let {name} name it. Don't say the word first. Score what you hear.", ("name", profile.nickname)))
                     .font(.scaled(14)).foregroundColor(Theme.inkSoft)
                 GeometryReader { g in
                     let upright = g.size.height > g.size.width
@@ -78,7 +78,7 @@ struct NewWordsCheckScreen: View {
                             .buttonStyle(.plain)
                             Pip(pose: .wave, size: upright ? 96 : 120, calm: calm)
                         }
-                        PictureCard(ref: word.image, size: side).accessibilityLabel("Picture to name")
+                        PictureCard(ref: word.image, size: side).accessibilityLabel(tr("Picture to name"))
                     }
                     .frame(width: g.size.width, height: g.size.height)
                 }
@@ -94,20 +94,20 @@ struct NewWordsCheckScreen: View {
                     layout {
                         Pip(pose: .cheer, size: 150, calm: calm)
                         VStack(spacing: 8) {
-                            Text("Great trying!").font(.brand(34, .black)).foregroundColor(Theme.ink)
+                            Text(tr("Great trying!")).font(.brand(34, .black)).foregroundColor(Theme.ink)
                             Text("You earned \(done) \(done == 1 ? "star" : "stars").").font(.scaled(20)).foregroundColor(Theme.inkSoft)
                             if done > 0 {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("For grown-ups").font(.scaled(14, weight: .bold)).foregroundColor(Theme.inkSoft)
+                                    Text(tr("For grown-ups")).font(.scaled(14, weight: .bold)).foregroundColor(Theme.inkSoft)
                                     Text("\(correct) of \(done) correct" + (withHelp > 0 ? ", \(withHelp) with help" : "") + ".")
                                         .font(.scaled(18)).foregroundColor(Theme.ink)
-                                    Text("Saved in Progress as a new words check. It is kept separate from practice accuracy.")
+                                    Text(tr("Saved in Progress as a new words check. It is kept separate from practice accuracy."))
                                         .font(.scaled(14)).foregroundColor(Theme.inkSoft)
                                 }
                                 .padding(14).frame(maxWidth: 420, alignment: .leading)
                                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white))
                             }
-                            Button("Done") { app.back() }.buttonStyle(.borderedProminent).frame(minHeight: 52).padding(.top, 8)
+                            Button(tr("Done")) { app.back() }.buttonStyle(.borderedProminent).frame(minHeight: 52).padding(.top, 8)
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

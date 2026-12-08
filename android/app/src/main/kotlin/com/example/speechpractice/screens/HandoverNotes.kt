@@ -37,26 +37,26 @@ fun HandoverSection(app: AppState, profile: Profile) {
     var adding by remember { mutableStateOf(false) }
     var takingDown by remember { mutableStateOf<HandoverNote?>(null) }
     SectionTitle("Notes for the next adult")
-    Help("Pinned notes show at the start of every scored session with ${profile.nickname}, beside the scoring buttons, until they are dismissed for that session. Notes taken down stay in the History on the Progress page.")
+    Help(trf("Pinned notes show at the start of every scored session with {name}, beside the scoring buttons, until they are dismissed for that session. Notes taken down stay in the History on the Progress page.", "name" to profile.nickname))
     for (n in notes) CardBox {
         HandoverNoteRow(n)
-        TextButton(onClick = { takingDown = n }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Take down") }
+        TextButton(onClick = { takingDown = n }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Take down")) }
     }
     OutlinedButton(onClick = { adding = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (notes.isEmpty()) "Add a note" else "Add another note") }
     if (adding) HandoverDialog(app, profile) { adding = false }
     takingDown?.let { n ->
         AlertDialog(
             onDismissRequest = { takingDown = null },
-            title = { Text("Take this note down?") },
-            text = { Text("It will stop showing at the start of sessions. It stays in ${profile.nickname}'s History on the Progress page.") },
+            title = { Text(tr("Take this note down?")) },
+            text = { Text(trf("It will stop showing at the start of sessions. It stays in {name}'s History on the Progress page.", "name" to profile.nickname)) },
             confirmButton = {
                 TextButton(onClick = {
                     app.repo.saveHandoverNote(n.copy(archivedAt = System.currentTimeMillis()))
                     takingDown = null
                     app.changed()
-                }) { Text("Take down") }
+                }) { Text(tr("Take down")) }
             },
-            dismissButton = { TextButton(onClick = { takingDown = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { takingDown = null }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -93,17 +93,17 @@ private fun HandoverDialog(app: AppState, profile: Profile, onClose: () -> Unit)
     var author by remember { mutableStateOf(app.repo.setting(Handover.AUTHOR_KEY).orEmpty()) }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Note for the next adult") },
+        title = { Text(tr("Note for the next adult")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    text, { text = it.take(HandoverNote.MAX_TEXT) }, label = { Text("Note") },
-                    placeholder = { Text("For example: He needs the mirror cue for /f/") },
+                    text, { text = it.take(HandoverNote.MAX_TEXT) }, label = { Text(tr("Note")) },
+                    placeholder = { Text(tr("For example: He needs the mirror cue for /f/")) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp),
-                    supportingText = { Text("${text.length}/${HandoverNote.MAX_TEXT}. Never shown to ${profile.nickname}.") },
+                    supportingText = { Text(trf("{length}/{MAX_TEXT}. Never shown to {name}.", "length" to text.length, "MAX_TEXT" to HandoverNote.MAX_TEXT, "name" to profile.nickname)) },
                 )
                 OutlinedTextField(
-                    author, { author = it.take(Handover.MAX_AUTHOR) }, label = { Text("Who's writing? (optional)") },
+                    author, { author = it.take(Handover.MAX_AUTHOR) }, label = { Text(tr("Who's writing? (optional)")) },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 FlowRow { for (s in Handover.suggestions) Chip(s, author == s) { author = s } }
@@ -118,9 +118,9 @@ private fun HandoverDialog(app: AppState, profile: Profile, onClose: () -> Unit)
                     app.changed()
                 }
                 onClose()
-            }, enabled = text.isNotBlank()) { Text("Pin note") }
+            }, enabled = text.isNotBlank()) { Text(tr("Pin note")) }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("Cancel")) } },
     )
 }
 
@@ -137,10 +137,10 @@ fun HandoverCard(groups: List<Handover.Group>, onDismiss: () -> Unit) {
     ) {
         Column(
             Modifier.padding(16.dp).widthIn(max = 520.dp).card(28.dp).padding(20.dp).verticalScroll(rememberScrollState())
-                .semantics { contentDescription = "Notes for the next adult" },
+                .semantics { contentDescription = tr("Notes for the next adult") },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Notes for the next adult", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Theme.ink)
+            Text(tr("Notes for the next adult"), fontSize = 22.sp, fontWeight = FontWeight.Black, color = Theme.ink)
             for (g in groups) {
                 if (groups.size > 1) Text(g.name, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Theme.inkSoft)
                 for (n in g.notes) HandoverNoteRow(n, textSize = 19)

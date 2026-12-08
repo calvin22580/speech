@@ -35,7 +35,7 @@ struct SuggestionCards: View {
             HStack(spacing: 12) {
                 AvatarBubble(avatar: app.avatar(p.avatarId), size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Ready for the next step?").font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink)
+                    Text(tr("Ready for the next step?")).font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink)
                     MetaText(ReportHtml.targetLabel(app.pack, h.target))
                 }
             }
@@ -46,8 +46,8 @@ struct SuggestionCards: View {
             }
         }
         .alert("\(h.move)?", isPresented: Binding(get: { confirm?.id == item.id }, set: { if !$0 { confirm = nil } })) {
-            Button("Move") { confirm = nil; app.moveToNextLevel(p, h) }
-            Button("Cancel", role: .cancel) { confirm = nil }
+            Button(tr("Move")) { confirm = nil; app.moveToNextLevel(p, h) }
+            Button(tr("Cancel"), role: .cancel) { confirm = nil }
         } message: {
             Text("\(WeeklySummary.targetName(app.pack, h.target)) will be practised as \(NextStep.levelName(app.pack, h.next)) from the next game. "
                  + "Everything practised so far stays in Progress. You can change the level again at any time under Sounds – Production in \(p.nickname)'s profile.")
@@ -90,7 +90,7 @@ struct SuggestionCards: View {
             HStack(spacing: 12) {
                 AvatarBubble(avatar: app.avatar(p.avatarId), size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("New words check for \(p.nickname)").font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink)
+                    Text(trf("New words check for {name}", ("name", p.nickname))).font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink)
                     MetaText(ReportHtml.targetLabel(app.pack, t))
                 }
             }
@@ -98,8 +98,8 @@ struct SuggestionCards: View {
                      + "A short check with words \(p.nickname) hasn't practised in the app shows how the sound is carrying over into new words. "
                      + "It takes about two minutes and is kept separate from practice scores.")
             HStack {
-                Button("Start the check") { app.go(.checkWords(p.id, t.id)) }.buttonStyle(.borderedProminent).frame(minHeight: 48)
-                Button("Skip for now") {
+                Button(tr("Start the check")) { app.go(.checkWords(p.id, t.id)) }.buttonStyle(.borderedProminent).frame(minHeight: 48)
+                Button(tr("Skip for now")) {
                     app.repo.setSetting(NewWordsCheck.skipKey(t.id), String(Dates.nowMs()))
                     app.changed()
                 }

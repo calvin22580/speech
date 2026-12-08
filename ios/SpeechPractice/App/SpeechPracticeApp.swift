@@ -54,6 +54,8 @@ struct RootView: View {
             // Calm mode's softer colours on that child's screens (Update Brief 4, 2.9).
             .saturation(app.softColours(app.screen) ? CalmMode.saturation : 1)
             .id(app.screen) // fresh state per screen, like a navigation push
+            // Picking another language for the grown-ups' screens redraws the screen in it (Update Brief 4, 3.4).
+            .id(app.adultLanguage)
             .simultaneousGesture(TapGesture().onEnded { app.adultInput() })
             .onReceive(lockTimer) { _ in app.checkAdultLock() }
             .statusBarHidden(app.screen.child) // the clock is unreadable over the dark worlds, and a child does not need it

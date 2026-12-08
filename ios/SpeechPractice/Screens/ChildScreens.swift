@@ -49,15 +49,15 @@ struct WelcomeScreen: View {
             case 0:
                 VStack(spacing: 14) {
                     Pip(pose: .wave, size: 170)
-                    Text("Welcome to Speech Practice").font(.brandScaled(30, .black)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
-                    Text("Short, joyful games that help children practise their speech sounds, with every word drawn and spoken clearly.")
+                    Text(tr("Welcome to Speech Practice")).font(.brandScaled(30, .black)).foregroundColor(Theme.ink).multilineTextAlignment(.center)
+                    Text(tr("Short, joyful games that help children practise their speech sounds, with every word drawn and spoken clearly."))
                         .font(.brandScaled(17)).foregroundColor(Theme.inkSoft).multilineTextAlignment(.center).frame(maxWidth: 460)
                     BigButton("Set up", "sf:arrow.right", height: 64) { gate = true }.padding(.top, 10)
                     HelpText("A grown-up sets up the app. It takes about a minute.").multilineTextAlignment(.center).frame(maxWidth: 460)
                     HStack(spacing: 18) {
-                        Label("No adverts", systemImage: "nosign")
-                        Label("No tracking", systemImage: "eye.slash")
-                        Label("Works offline", systemImage: "wifi.slash")
+                        Label(tr("No adverts"), systemImage: "nosign")
+                        Label(tr("No tracking"), systemImage: "eye.slash")
+                        Label(tr("Works offline"), systemImage: "wifi.slash")
                     }
                     .font(.brandScaled(13, .bold)).foregroundColor(Theme.brandDark).padding(.top, 6)
                 }
@@ -66,11 +66,11 @@ struct WelcomeScreen: View {
                 SectionTitle("Your privacy")
                 Text(S.privacy).font(.system(size: 18))
                 Text(S.intendedPurpose).font(.system(size: 14)).foregroundColor(Palette.muted).padding(.top, 8)
-                Button("Continue") { step = 2 }.buttonStyle(.borderedProminent).padding(.top, 16)
+                Button(tr("Continue")) { step = 2 }.buttonStyle(.borderedProminent).padding(.top, 16)
             case 2:
                 SectionTitle("Add a child")
                 ProfileFields(nickname: $nickname, avatar: $avatar, group: $group, age: $age)
-                Button("Next: choose a sound") { step = 3 }.buttonStyle(.borderedProminent)
+                Button(tr("Next: choose a sound")) { step = 3 }.buttonStyle(.borderedProminent)
                     .disabled(nickname.trimmingCharacters(in: .whitespaces).isEmpty)
             case 3:
                 SectionTitle("First sound to practise")
@@ -89,7 +89,7 @@ struct WelcomeScreen: View {
                     LevelPicker(level: $level, cluster: s.isCluster)
                     PromptModePicker(mode: $mode)
                 }
-                Button("Next") { step = 4 }.buttonStyle(.borderedProminent).padding(.top, 8)
+                Button(tr("Next")) { step = 4 }.buttonStyle(.borderedProminent).padding(.top, 8)
                     .disabled(!(sound.flatMap { app.pack.soundById[$0] }.map { $0.isCluster || !positions.intersection($0.positionList).isEmpty } ?? false))
             case 5:
                 SectionTitle("Your first game together")
@@ -102,21 +102,21 @@ struct WelcomeScreen: View {
                 }
                 .padding(.top, 6)
                 BigButton("Start the first game", "sf:play.fill", height: 64) { finish(startGame: true) }.padding(.top, 18)
-                Button("Not now") { finish() }.buttonStyle(.bordered).padding(.top, 6)
+                Button(tr("Not now")) { finish() }.buttonStyle(.bordered).padding(.top, 6)
             default:
                 SectionTitle("Adult PIN (optional)")
                 HelpText("A 4-digit PIN keeps curious children out of the adult area. Useful in schools.")
                 if let recovery {
-                    Text("Write down this recovery code. It is shown only once:")
+                    Text(tr("Write down this recovery code. It is shown only once:"))
                     Text(recovery).font(.system(size: 30, weight: .bold)).textSelection(.enabled)
                     HelpText("If you forget the PIN, you'll need this code. Resetting the PIN never deletes data.")
-                    Button("Next") { step = 5 }.buttonStyle(.borderedProminent).padding(.top, 20)
+                    Button(tr("Next")) { step = 5 }.buttonStyle(.borderedProminent).padding(.top, 20)
                 } else {
-                    SecureField("PIN", text: $pin).keyboardType(.numberPad).textFieldStyle(.roundedBorder).frame(maxWidth: 200)
+                    SecureField(tr("PIN"), text: $pin).keyboardType(.numberPad).textFieldStyle(.roundedBorder).frame(maxWidth: 200)
                         .onChange(of: pin) { pin = String($0.filter(\.isNumber).prefix(4)) }
                     HStack {
-                        Button("Set PIN") { recovery = app.setPin(pin) }.buttonStyle(.borderedProminent).disabled(pin.count != 4)
-                        Button("Skip") { step = 5 }.buttonStyle(.bordered)
+                        Button(tr("Set PIN")) { recovery = app.setPin(pin) }.buttonStyle(.borderedProminent).disabled(pin.count != 4)
+                        Button(tr("Skip")) { step = 5 }.buttonStyle(.bordered)
                     }
                 }
             }
@@ -762,7 +762,7 @@ struct GameSetupView: View {
             }
             .onAppear { listening = ready && app.repo.setting(ListeningRules.modeKey(profile.id, gameId)) == "listen" }
             if !ready {
-                Text("Listening: a grown-up chooses the sounds first.").font(.brand(12, .bold)).foregroundColor(Theme.inkSoft)
+                Text(tr("Listening: a grown-up chooses the sounds first.")).font(.brand(12, .bold)).foregroundColor(Theme.inkSoft)
             }
         }
     }
@@ -871,11 +871,11 @@ struct GameSetupView: View {
                             app.go(.play(profile.id, gameId, on))
                         }
                     }
-                })) { Label("Adult scoring", systemImage: "lock.fill").font(.brand(15, .bold)).foregroundColor(Theme.inkSoft) }
+                })) { Label(tr("Adult scoring"), systemImage: "lock.fill").font(.brand(15, .bold)).foregroundColor(Theme.inkSoft) }
                 .tint(Theme.brand)
                 if scored {
                     HStack {
-                        Text("Scoring bar").font(.brand(14)).foregroundColor(Theme.inkSoft)
+                        Text(tr("Scoring bar")).font(.brand(14)).foregroundColor(Theme.inkSoft)
                         // Held upright the bar runs along the top or bottom; sideways it sits at the left or right.
                         Chip(upright ? "Top" : "Left", left) { left = true }
                         Chip(upright ? "Bottom" : "Right", !left) { left = false }
@@ -1016,20 +1016,20 @@ struct AdultSummaryView: View {
                 ForEach(result.summary.keys.sorted(), id: \.self) { tid in
                     let c = result.summary[tid]!
                     Section(targets[tid].map { ReportHtml.targetLabel(app.pack, $0) } ?? "Target") {
-                        Text("Trials \(c.total) · Correct \(c.correct) · With help \(c.withHelp) · Not yet \(c.notYet) · Skipped \(c.skipped)")
-                        Text("% Correct \(Stats.whole(c.pctCorrect)) · % With help \(Stats.whole(c.pctWithHelp)) · % Not yet \(Stats.whole(c.pctNotYet))")
+                        Text(trf("Trials {total} · Correct {correct} · With help {withHelp} · Not yet {notYet} · Skipped {skipped}", ("total", c.total), ("correct", c.correct), ("withHelp", c.withHelp), ("notYet", c.notYet), ("skipped", c.skipped)))
+                        Text(trf("% Correct {correct} · % With help {withHelp} · % Not yet {notYet}", ("correct", Stats.whole(c.pctCorrect)), ("withHelp", Stats.whole(c.pctWithHelp)), ("notYet", Stats.whole(c.pctNotYet))))
                             .foregroundColor(Palette.muted)
                     }
                 }
-                Section("Session note (optional)") {
-                    TextField("e.g. tired today, used a mirror", text: $note, axis: .vertical).lineLimit(3...6)
+                Section(tr("Session note (optional)")) {
+                    TextField(tr("e.g. tired today, used a mirror"), text: $note, axis: .vertical).lineLimit(3...6)
                 }
             }
-            .navigationTitle("Adult summary").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr("Adult summary")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close", action: onDismiss) }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Close"), action: onDismiss) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button(tr("Save")) {
                         let n = note.trimmingCharacters(in: .whitespacesAndNewlines)
                         if !n.isEmpty { app.repo.setSessionNote(result.sessionId, String(n.prefix(500))) }
                         onDismiss()

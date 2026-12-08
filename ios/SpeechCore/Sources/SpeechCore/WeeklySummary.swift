@@ -34,7 +34,7 @@ public enum WeeklySummary {
 
     /// The name on the summary and its file: the first name only.
     public static func firstName(_ nickname: String) -> String {
-        nickname.split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? "Your child"
+        nickname.split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? AdultText.t("Your child")
     }
 
     /// "/k/ at the start of words", or "/sp/" for a cluster.
@@ -129,7 +129,7 @@ public enum WeeklySummary {
             return AwayFromScreen.huntText(pack, h)
         }
         guard let card = AwayFromScreen.routineCards(pack, targets, words: words, using: &random).randomElement(using: &random) else { return nil }
-        return "\(card.routine.name): try saying “\(card.sentences[0])”"
+        return AdultText.f("{routine}: try saying “{sentence}”", [("routine", AdultText.t(card.routine.name)), ("sentence", card.sentences[0])])
     }
 
     public enum Style: String { case title, dates, big, heading, label, text, note }
@@ -144,57 +144,58 @@ public enum WeeklySummary {
     public static func dates(_ from: String, _ to: String) -> String {
         let f = SetupText.date(from)
         let short = from.prefix(4) == to.prefix(4) ? String(f[..<(f.lastIndex(of: " ") ?? f.endIndex)]) : f
-        return short + " to " + SetupText.date(to)
+        return AdultText.f("{from} to {to}", [("from", short), ("to", SetupText.date(to))])
     }
 
-    private static func plural(_ n: Int, _ one: String, _ many: String? = nil) -> String { "\(n) \(n == 1 ? one : (many ?? one + "s"))" }
+    /// "{n} word practised" or "{n} words practised", translated. Translations use wording that suits any number.
+    private static func count(_ n: Int, _ one: String, _ many: String) -> String { AdultText.f(n == 1 ? one : many, [("n", n)]) }
 
     /// Everything on the summary, in order, for the screen, the picture and the PDF.
     public static func lines(_ s: Summary) -> [Line] {
-        var out: [Line] = [Line(.title, "\(s.child)'s week"), Line(.dates, dates(s.fromDay, s.toDay))]
+        var out: [Line] = [Line(.title, AdultText.f("{child}'s week", [("child", s.child)])), Line(.dates, dates(s.fromDay, s.toDay))]
         if s.words == 0 {
-            out.append(Line(.text, "No practice this week. A few minutes together, whenever suits you, is a great start."))
+            out.append(Line(.text, AdultText.t("No practice this week. A few minutes together, whenever suits you, is a great start.")))
         } else {
-            out.append(Line(.big, plural(s.words, "word") + " practised"))
-            out.append(Line(.big, plural(s.days, "day") + " of practice"))
+            out.append(Line(.big, count(s.words, "{n} word practised", "{n} words practised")))
+            out.append(Line(.big, count(s.days, "{n} day of practice", "{n} days of practice")))
         }
         if !s.targets.isEmpty {
-            out.append(Line(.heading, "Accuracy (% Correct)"))
+            out.append(Line(.heading, AdultText.t("Accuracy (% Correct)")))
             for t in s.targets {
                 out.append(Line(.label, t.name))
                 if let last = t.last, let now = t.now {
-                    out.append(Line(.text, "Last week \(last) → this week \(now)"))
+                    out.append(Line(.text, AdultText.f("Last week {last} → this week {now}", [("last", last), ("now", now)])))
                 } else if let now = t.now {
-                    out.append(Line(.text, "This week \(now)"))
+                    out.append(Line(.text, AdultText.f("This week {now}", [("now", now)])))
                 } else {
-                    out.append(Line(.text, "Last week \(t.last ?? "–"). No scored practice this week."))
+                    out.append(Line(.text, AdultText.f("Last week {last}. No scored practice this week.", [("last", t.last ?? "–")])))
                 }
-                if t.down { out.append(Line(.note, downNote)) }
+                if t.down { out.append(Line(.note, AdultText.t(downNote))) }
             }
         }
         if let c = s.check {
-            out.append(Line(.heading, "New words check"))
+            out.append(Line(.heading, AdultText.t("New words check")))
             out.append(Line(.label, c.name))
-            out.append(Line(.text, "\(SetupText.date(c.day)): \(c.counts.correct) of \(c.counts.scored) words Correct (\(Stats.whole(c.counts.pctCorrect)))"))
+            out.append(Line(.text, AdultText.f("{date}: {correct} of {scored} words Correct ({percent})", [("date", SetupText.date(c.day)), ("correct", c.counts.correct), ("scored", c.counts.scored), ("percent", Stats.whole(c.counts.pctCorrect))])))
         }
-        out.append(Line(.heading, "Rewards this week"))
-        if !s.rewards.any { out.append(Line(.text, "Stars, stickers and vehicles appear here as \(s.child) practises.")) }
-        if s.rewards.stars > 0 { out.append(Line(.text, "⭐ " + plural(s.rewards.stars, "star"))) }
-        if s.rewards.stickers > 0 { out.append(Line(.text, "🌟 " + plural(s.rewards.stickers, "sticker"))) }
-        for v in s.rewards.vehicles { out.append(Line(.text, "🚗 New vehicle: \(v)")) }
-        if !s.rewards.items.isEmpty { out.append(Line(.text, "New dress-up items: " + s.rewards.items.map(\.emoji).joined(separator: " "))) }
+        out.append(Line(.heading, AdultText.t("Rewards this week")))
+        if !s.rewards.any { out.append(Line(.text, AdultText.f("Stars, stickers and vehicles appear here as {child} practises.", [("child", s.child)]))) }
+        if s.rewards.stars > 0 { out.append(Line(.text, "⭐ " + count(s.rewards.stars, "{n} star", "{n} stars"))) }
+        if s.rewards.stickers > 0 { out.append(Line(.text, "🌟 " + count(s.rewards.stickers, "{n} sticker", "{n} stickers"))) }
+        for v in s.rewards.vehicles { out.append(Line(.text, "🚗 " + AdultText.f("New vehicle: {name}", [("name", v)]))) }
+        if !s.rewards.items.isEmpty { out.append(Line(.text, AdultText.t("New dress-up items:") + " " + s.rewards.items.map(\.emoji).joined(separator: " "))) }
         if let idea = s.idea {
-            out.append(Line(.heading, "Try this week, away from the screen"))
+            out.append(Line(.heading, AdultText.t("Try this week, away from the screen")))
             out.append(Line(.text, idea))
         }
-        out.append(Line(.note, foot))
+        out.append(Line(.note, AdultText.t(foot)))
         return out
     }
 
     /// The summary as a one-page PDF, in large friendly text.
     public static func html(appName: String, _ lines: [Line]) -> String {
         var sb = """
-        <!doctype html><html><head><meta charset="utf-8"><style>
+        <!doctype html><html\(AdultText.rtl ? " dir=\"rtl\"" : "")><head><meta charset="utf-8"><style>
         @page { size: A4; margin: 16mm; }
         body { font-family: -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #1d2b24; font-size: 15pt; }
         .title { font-size: 30pt; font-weight: 800; color: #157A52; margin: 0; } .dates { font-size: 14pt; color: #555; margin: 2pt 0 12pt; }

@@ -98,10 +98,10 @@ struct CertificatesScreen: View {
         let list = app.certificates(profileId)
         let first = WeeklySummary.firstName(profile.nickname)
         AdultScaffold(title: "Certificates", onBack: { app.back() }) {
-            HelpText("A certificate to print or share for each vehicle \(first) unlocks, each caterpillar they finish and each sound you mark as achieved. It shows \(first)'s first name, their character and the achievement.")
+            HelpText(trf("A certificate to print or share for each vehicle {first} unlocks, each caterpillar they finish and each sound you mark as achieved. It shows {first}'s first name, their character and the achievement.", ("first", first)))
                 .padding(.top, 12)
             if list.isEmpty {
-                Text("No certificates yet. The first one comes with \(first)'s first vehicle, at \(VehicleRules.wordsEach) words.")
+                Text(trf("No certificates yet. The first one comes with {first}'s first vehicle, at {wordsEach} words.", ("first", first), ("wordsEach", VehicleRules.wordsEach)))
                     .font(.scaled(17)).foregroundColor(Palette.ink).padding(.top, 12)
             }
             ForEach(list) { c in
@@ -147,6 +147,7 @@ struct CertificateScreen: View {
             CardBox {
                 VStack(spacing: 6) {
                     Text(Certificates.heading.uppercased()).font(.scaled(16, weight: .black)).kerning(4).foregroundColor(Theme.brandDark)
+                    // The certificate itself is the child's, so it stays in English (Update Brief 4, 3.4).
                     Text("Well done, \(first)!").font(.scaled(30, weight: .black)).foregroundColor(Palette.ink).multilineTextAlignment(.center)
                     HStack(spacing: 24) {
                         AvatarBubble(avatar: app.avatar(profile.avatarId), size: 96)
@@ -160,7 +161,7 @@ struct CertificateScreen: View {
             }
             .padding(.top, 12)
             Flow {
-                Button("Print") {
+                Button(tr("Print")) {
                     busy = true
                     Exporter.print(html: app.certificateHtml(appName: appName, profile, c), jobName: "Certificate", footer: "", landscape: true) { ok in
                         busy = false
@@ -168,7 +169,7 @@ struct CertificateScreen: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                Button("Share as a PDF") {
+                Button(tr("Share as a PDF")) {
                     busy = true
                     Exporter.sharePdf(html: app.certificateHtml(appName: appName, profile, c), fileName: file + ".pdf", footer: "", landscape: true) { ok in
                         busy = false
@@ -179,10 +180,10 @@ struct CertificateScreen: View {
             }
             .disabled(busy).frame(minHeight: 48).padding(.top, 8)
             if busy { ProgressView().padding(.top, 8) }
-            HelpText("An A4 page, sideways. It shows \(first)'s first name only.")
+            HelpText(trf("An A4 page, sideways. It shows {first}'s first name only.", ("first", first)))
         }
         .onAppear { if !app.adultUnlocked { app.home() } }
-        .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } }
+        .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button(tr("OK")) { error = nil } }
     }
 }
 
@@ -197,17 +198,17 @@ struct AchievedSection: View {
         let _ = app.version
         let achieved = targets.filter { $0.status == .achieved }
         let count = app.certificates(profile.id).count
-        SectionTitle("Achieved (\(achieved.count))")
+        SectionTitle(trf("Achieved ({count})", ("count", achieved.count)))
         if achieved.isEmpty {
-            HelpText("When \(profile.nickname) can say a sound well, open it and choose \"Mark this sound as achieved\". It moves here with all its practice kept, and you can make a certificate.")
+            HelpText(trf("When {name} can say a sound well, open it and choose \"Mark this sound as achieved\". It moves here with all its practice kept, and you can make a certificate.", ("name", profile.nickname)))
         }
         ForEach(achieved) { t in
             CardBox {
                 Text(ReportHtml.targetLabel(app.pack, t)).font(.scaled(18, weight: .semibold)).foregroundColor(Palette.ink)
                 if let at = t.achievedAt { MetaText("Achieved " + Certificates.longDate(Dates.localDay(at, app.tzOffsetMin(ms: at)))) }
                 HStack {
-                    Button("Certificate") { app.go(.certificate(profile.id, "ach:\(t.id)")) }.buttonStyle(.bordered).frame(minHeight: 48)
-                    Button("Practise again") {
+                    Button(tr("Certificate")) { app.go(.certificate(profile.id, "ach:\(t.id)")) }.buttonStyle(.bordered).frame(minHeight: 48)
+                    Button(tr("Practise again")) {
                         if let blocked = app.practiseAgainBlocked(profile.id, t) { onMessage(blocked) } else { app.practiseAgain(profile.id, t) }
                     }
                     .frame(minHeight: 48)

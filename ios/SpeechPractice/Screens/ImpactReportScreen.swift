@@ -63,12 +63,12 @@ struct ImpactReportScreen: View {
             Flow { ForEach(ImpactRange.allCases, id: \.self) { r in Chip(r.rawValue, r == range) { range = r } } }
             if range == .custom {
                 HStack {
-                    DatePicker("From", selection: $customFrom, displayedComponents: .date)
-                    DatePicker("To", selection: $customTo, displayedComponents: .date).padding(.leading, 12)
+                    DatePicker(tr("From"), selection: $customFrom, displayedComponents: .date)
+                    DatePicker(tr("To"), selection: $customTo, displayedComponents: .date).padding(.leading, 12)
                 }
                 .padding(.top, 4)
             }
-            MetaText("\(SetupText.date(span.fromDay)) to \(SetupText.date(span.toDay))")
+            MetaText(trf("{date} to {date2}", ("date", SetupText.date(span.fromDay)), ("date2", SetupText.date(span.toDay))))
 
             SectionTitle("Summary")
             if report.rows.isEmpty {
@@ -89,14 +89,14 @@ struct ImpactReportScreen: View {
 
             SectionTitle("Share or print")
             Text(S.exportReminder).font(.scaled(15)).foregroundColor(Palette.help)
-            Text("Names on the report").font(.scaled(16)).padding(.top, 8)
+            Text(tr("Names on the report")).font(.scaled(16)).padding(.top, 8)
             Flow {
                 Chip("Nicknames", nameMode == .nickname) { nameMode = .nickname }
                 Chip("Initials", nameMode == .initials) { nameMode = .initials }
                 Chip("Codes", nameMode == .code) { nameMode = .code }
             }
             Flow {
-                Button("PDF report") {
+                Button(tr("PDF report")) {
                     busy = true
                     Exporter.sharePdf(html: html(), fileName: fileBase + ".pdf") { ok in
                         busy = false
@@ -104,9 +104,9 @@ struct ImpactReportScreen: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                Button("Spreadsheet (CSV)") { Exporter.shareCsv([(fileBase + ".csv", ImpactReport.csv(report))]) }
+                Button(tr("Spreadsheet (CSV)")) { Exporter.shareCsv([(fileBase + ".csv", ImpactReport.csv(report))]) }
                     .buttonStyle(.borderedProminent)
-                Button("Print") {
+                Button(tr("Print")) {
                     busy = true
                     Exporter.print(html: html(), jobName: "Group impact report") { ok in
                         busy = false
@@ -125,7 +125,7 @@ struct ImpactReportScreen: View {
             if !seeded { seeded = true; customFrom = impactDayFormatter.date(from: ImpactReport.thisTerm(today).fromDay) ?? Date() }
         }
         .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK") { error = nil }
+            Button(tr("OK")) { error = nil }
         }
     }
 

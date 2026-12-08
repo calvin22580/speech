@@ -370,6 +370,9 @@ public final class ContentPack: Decodable, @unchecked Sendable {
     /// Busy picture scenes. Packs made before this field have none, and Busy picture is not offered.
     private let busySceneList: [BusyScene]?
     public var busyScenes: [BusyScene] { busySceneList ?? [] }
+    /// Languages for the grown-ups' screens besides English. Packs made before this field have none.
+    private let adultLanguageList: [AdultText.Language]?
+    public var adultLanguages: [AdultText.Language] { adultLanguageList ?? [] }
 
     private lazy var checkTexts: Set<String> = Set(checkWords.map { $0.text.trimmingCharacters(in: .whitespaces).lowercased() })
 
@@ -394,6 +397,7 @@ public final class ContentPack: Decodable, @unchecked Sendable {
         case themeContent = "themes"
         case listenFirstLists = "listenFirst"
         case busySceneList = "busyScenes"
+        case adultLanguageList = "adultLanguages"
     }
 
     /// Parses and validates a pack. Throws InvalidContentPack when it should be refused.

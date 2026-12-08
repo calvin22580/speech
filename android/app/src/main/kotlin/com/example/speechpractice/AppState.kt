@@ -113,6 +113,7 @@ class AppState(context: Context) {
 
     init {
         repo.recordContentPack(pack)
+        com.example.speechpractice.ui.AdultLanguage.apply(pack, repo)
         stack.add(if (repo.setting(Settings.SETUP_DONE) == null) Screen.Welcome else Screen.WhoIsPlaying)
     }
 

@@ -32,7 +32,7 @@ object WeeklySummary {
     }
 
     /** The name on the summary and its file: the first name only. */
-    fun firstName(nickname: String) = nickname.trim().split(Regex("\\s+")).firstOrNull()?.takeIf { it.isNotEmpty() } ?: "Your child"
+    fun firstName(nickname: String) = nickname.trim().split(Regex("\\s+")).firstOrNull()?.takeIf { it.isNotEmpty() } ?: AdultText.t("Your child")
 
     /** "/k/ at the start of words", or "/sp/" for a cluster. */
     fun targetName(pack: ContentPack, t: Target): String {
@@ -108,7 +108,7 @@ object WeeklySummary {
     fun idea(pack: ContentPack, targets: List<Target>, words: (Target) -> List<PackItem>, random: Random): String? {
         AwayFromScreen.wordHunts(pack, targets, words, random).randomOrNull(random)?.let { return AwayFromScreen.huntText(pack, it) }
         val card = AwayFromScreen.routineCards(pack, targets, words, random).randomOrNull(random) ?: return null
-        return "${card.routine.name}: try saying “${card.sentences.first()}”"
+        return AdultText.f("{routine}: try saying “{sentence}”", "routine" to AdultText.t(card.routine.name), "sentence" to card.sentences.first())
     }
 
     enum class Style { TITLE, DATES, BIG, HEADING, LABEL, TEXT, NOTE }
@@ -119,53 +119,54 @@ object WeeklySummary {
     fun dates(from: String, to: String): String {
         val f = SetupText.date(from)
         val sameYear = from.take(4) == to.take(4)
-        return (if (sameYear) f.substringBeforeLast(" ") else f) + " to " + SetupText.date(to)
+        return AdultText.f("{from} to {to}", "from" to (if (sameYear) f.substringBeforeLast(" ") else f), "to" to SetupText.date(to))
     }
 
-    private fun plural(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
+    /** "{n} word practised" or "{n} words practised", translated. Translations use wording that suits any number. */
+    private fun count(n: Int, one: String, many: String) = AdultText.f(if (n == 1) one else many, "n" to n)
 
     /** Everything on the summary, in order, for the screen, the picture and the PDF. */
     fun lines(s: Summary): List<Line> {
         val out = ArrayList<Line>()
-        out += Line(Style.TITLE, "${s.child}'s week")
+        out += Line(Style.TITLE, AdultText.f("{child}'s week", "child" to s.child))
         out += Line(Style.DATES, dates(s.fromDay, s.toDay))
         if (s.words == 0) {
-            out += Line(Style.TEXT, "No practice this week. A few minutes together, whenever suits you, is a great start.")
+            out += Line(Style.TEXT, AdultText.t("No practice this week. A few minutes together, whenever suits you, is a great start."))
         } else {
-            out += Line(Style.BIG, plural(s.words, "word") + " practised")
-            out += Line(Style.BIG, plural(s.days, "day") + " of practice")
+            out += Line(Style.BIG, count(s.words, "{n} word practised", "{n} words practised"))
+            out += Line(Style.BIG, count(s.days, "{n} day of practice", "{n} days of practice"))
         }
         if (s.targets.isNotEmpty()) {
-            out += Line(Style.HEADING, "Accuracy (% Correct)")
+            out += Line(Style.HEADING, AdultText.t("Accuracy (% Correct)"))
             for (t in s.targets) {
                 out += Line(Style.LABEL, t.name)
                 out += Line(
                     Style.TEXT,
                     when {
-                        t.last != null && t.now != null -> "Last week ${t.last} → this week ${t.now}"
-                        t.now != null -> "This week ${t.now}"
-                        else -> "Last week ${t.last}. No scored practice this week."
+                        t.last != null && t.now != null -> AdultText.f("Last week {last} → this week {now}", "last" to t.last, "now" to t.now)
+                        t.now != null -> AdultText.f("This week {now}", "now" to t.now)
+                        else -> AdultText.f("Last week {last}. No scored practice this week.", "last" to t.last)
                     },
                 )
-                if (t.down) out += Line(Style.NOTE, DOWN_NOTE)
+                if (t.down) out += Line(Style.NOTE, AdultText.t(DOWN_NOTE))
             }
         }
         s.check?.let { c ->
-            out += Line(Style.HEADING, "New words check")
+            out += Line(Style.HEADING, AdultText.t("New words check"))
             out += Line(Style.LABEL, c.name)
-            out += Line(Style.TEXT, "${SetupText.date(c.day)}: ${c.counts.correct} of ${c.counts.scored} words Correct (${Stats.whole(c.counts.pctCorrect())})")
+            out += Line(Style.TEXT, AdultText.f("{date}: {correct} of {scored} words Correct ({percent})", "date" to SetupText.date(c.day), "correct" to c.counts.correct, "scored" to c.counts.scored, "percent" to Stats.whole(c.counts.pctCorrect())))
         }
-        out += Line(Style.HEADING, "Rewards this week")
-        if (!s.rewards.any) out += Line(Style.TEXT, "Stars, stickers and vehicles appear here as ${s.child} practises.")
-        if (s.rewards.stars > 0) out += Line(Style.TEXT, "⭐ ${plural(s.rewards.stars, "star")}")
-        if (s.rewards.stickers > 0) out += Line(Style.TEXT, "🌟 ${plural(s.rewards.stickers, "sticker")}")
-        for (v in s.rewards.vehicles) out += Line(Style.TEXT, "🚗 New vehicle: $v")
-        if (s.rewards.items.isNotEmpty()) out += Line(Style.TEXT, "New dress-up items: " + s.rewards.items.joinToString(" ") { it.emoji })
+        out += Line(Style.HEADING, AdultText.t("Rewards this week"))
+        if (!s.rewards.any) out += Line(Style.TEXT, AdultText.f("Stars, stickers and vehicles appear here as {child} practises.", "child" to s.child))
+        if (s.rewards.stars > 0) out += Line(Style.TEXT, "⭐ " + count(s.rewards.stars, "{n} star", "{n} stars"))
+        if (s.rewards.stickers > 0) out += Line(Style.TEXT, "🌟 " + count(s.rewards.stickers, "{n} sticker", "{n} stickers"))
+        for (v in s.rewards.vehicles) out += Line(Style.TEXT, "🚗 " + AdultText.f("New vehicle: {name}", "name" to v))
+        if (s.rewards.items.isNotEmpty()) out += Line(Style.TEXT, AdultText.t("New dress-up items:") + " " + s.rewards.items.joinToString(" ") { it.emoji })
         s.idea?.let {
-            out += Line(Style.HEADING, "Try this week, away from the screen")
+            out += Line(Style.HEADING, AdultText.t("Try this week, away from the screen"))
             out += Line(Style.TEXT, it)
         }
-        out += Line(Style.NOTE, FOOT)
+        out += Line(Style.NOTE, AdultText.t(FOOT))
         return out
     }
 
@@ -174,7 +175,7 @@ object WeeklySummary {
     /** The summary as a one-page PDF, in large friendly text. */
     fun html(appName: String, lines: List<Line>): String {
         val sb = StringBuilder(
-            """<!doctype html><html><head><meta charset="utf-8"><style>
+            """<!doctype html><html${if (AdultText.rtl) " dir=\"rtl\"" else ""}><head><meta charset="utf-8"><style>
             @page { size: A4; margin: 16mm; }
             body { font-family: -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #1d2b24; font-size: 15pt; }
             .title { font-size: 30pt; font-weight: 800; color: #157A52; margin: 0; } .dates { font-size: 14pt; color: #555; margin: 2pt 0 12pt; }

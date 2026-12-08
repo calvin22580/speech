@@ -12,7 +12,7 @@ struct ThemePicker: View {
         let themes = Themes.all(app.pack)
         if !themes.isEmpty {
             SectionTitle("Favourite theme")
-            HelpText("\(profile.nickname) can choose with you. The theme adds its own dress-up items and pictures on the map, and words that fit the theme come up first in games. It never adds words outside the sounds you chose.")
+            HelpText(trf("{name} can choose with you. The theme adds its own dress-up items and pictures on the map, and words that fit the theme come up first in games. It never adds words outside the sounds you chose.", ("name", profile.nickname)))
             Flow(spacing: 8) {
                 ThemeTile(name: "None", picture: nil, chosen: profile.theme == nil) { pick(nil) }
                 ForEach(themes, id: \.id) { t in

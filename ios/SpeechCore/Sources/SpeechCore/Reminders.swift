@@ -51,9 +51,12 @@ public enum Reminders {
     public static func message(_ names: [String]) -> String {
         let first = names.map { WeeklySummary.firstName($0) }
         switch first.count {
-        case 0: return "Time for a quick 3-minute practice?"
-        case 1: return "Time for a quick 3-minute practice with \(first[0])?"
-        default: return "Time for a quick 3-minute practice with \(first.dropLast().joined(separator: ", ")) and \(first.last!)?"
+        // The reminder is for the grown-up, so it follows the language picked for the grown-ups' screens (3.4).
+        case 0: return AdultText.t("Time for a quick 3-minute practice?")
+        case 1: return AdultText.f("Time for a quick 3-minute practice with {name}?", [("name", first[0])])
+        default:
+            let names = AdultText.f("{list} and {last}", [("list", first.dropLast().joined(separator: ", ")), ("last", first.last!)])
+            return AdultText.f("Time for a quick 3-minute practice with {names}?", [("names", names)])
         }
     }
 

@@ -60,18 +60,18 @@ struct WeeklySummaryCards: View {
                     HStack(spacing: 12) {
                         AvatarBubble(avatar: app.avatar(p.avatarId), size: 44)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("\(WeeklySummary.firstName(p.nickname))'s week").font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink)
+                            Text(trf("{name}'s week", ("name", WeeklySummary.firstName(p.nickname)))).font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink)
                             MetaText(WeeklySummary.dates(Dates.addDays(end, -6), end))
                         }
                     }
                     HStack {
-                        Button("See the summary") {
+                        Button(tr("See the summary")) {
                             app.repo.setSetting(WeeklySummary.seenKey(p.id), end)
                             app.changed()
                             app.go(.weeklySummary(p.id, end))
                         }
                         .buttonStyle(.borderedProminent).frame(minHeight: 48)
-                        Button("Not now") { app.repo.setSetting(WeeklySummary.seenKey(p.id), end); app.changed() }.frame(minHeight: 48)
+                        Button(tr("Not now")) { app.repo.setSetting(WeeklySummary.seenKey(p.id), end); app.changed() }.frame(minHeight: 48)
                     }
                     .padding(.top, 6)
                 }
@@ -110,9 +110,9 @@ struct WeeklySummaryScreen: View {
             }
             .padding(.top, 12)
             Flow {
-                Button("Share as a picture") { Exporter.shareImage(SummaryPicture.image(lines, appName: appName), fileName: file + ".png") }
+                Button(tr("Share as a picture")) { Exporter.shareImage(SummaryPicture.image(lines, appName: appName), fileName: file + ".png") }
                     .buttonStyle(.borderedProminent)
-                Button("Share as a PDF") {
+                Button(tr("Share as a PDF")) {
                     busy = true
                     Exporter.sharePdf(html: WeeklySummary.html(appName: appName, lines), fileName: file + ".pdf", footer: "Weekly summary") { ok in
                         busy = false
@@ -123,10 +123,10 @@ struct WeeklySummaryScreen: View {
             }
             .disabled(busy).frame(minHeight: 48).padding(.top, 8)
             if busy { ProgressView().padding(.top, 8) }
-            HelpText("Shared with \(first)'s first name only. The detailed report is on the Progress page.")
+            HelpText(trf("Shared with {name}'s first name only. The detailed report is on the Progress page.", ("name", first)))
         }
         .onAppear { if !app.adultUnlocked { app.home() } }
-        .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } }
+        .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button(tr("OK")) { error = nil } }
     }
 }
 

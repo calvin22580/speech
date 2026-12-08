@@ -86,7 +86,7 @@ struct SetupCodeCreateScreen: View {
             SectionTitle("Create setup code")
             HelpText("Choose a child's sounds and settings here, then give the family a QR code to scan or a code to type. Everything travels inside the code, so it works without the internet. No name or personal details go in the code.")
 
-            SectionTitle("Sounds – Production (\(targets.count) of \(Target.maxActive))")
+            SectionTitle(trf("Sounds – Production ({count} of {maxActive})", ("count", targets.count), ("maxActive", Target.maxActive)))
             if targets.isEmpty { HelpText("No sounds yet.") }
             ForEach(targets) { t in
                 CardBox(onTap: { app.go(.targetEditor(draft.id, t.id)) }) {
@@ -100,25 +100,25 @@ struct SetupCodeCreateScreen: View {
                     }
                 }
             }
-            Button("Add a sound") { app.go(.targetEditor(draft.id, nil)) }.buttonStyle(.borderedProminent).disabled(targets.count >= Target.maxActive)
+            Button(tr("Add a sound")) { app.go(.targetEditor(draft.id, nil)) }.buttonStyle(.borderedProminent).disabled(targets.count >= Target.maxActive)
 
             ListeningSettings(profile: draft, forCode: true).id(epoch)
 
             SectionTitle("Practice settings")
             StepperRow(label: "Words per game", value: s.trialsPerGame, range: 10...50, step: 5) { v in saveSettings(draft) { $0.trialsPerGame = v } }
-            Text("Say each word").font(.scaled(16)).padding(.top, 6)
+            Text(tr("Say each word")).font(.scaled(16)).padding(.top, 6)
             HStack {
                 ForEach([1, 3, 5], id: \.self) { n in Chip(n == 1 ? "Once" : "\(n) times", s.repetitions == n) { saveSettings(draft) { $0.repetitions = n } } }
             }
             StepperRow(label: "Daily goal", value: s.dailyGoal, range: 20...200, step: 10, help: "Words per day.") { v in saveSettings(draft) { $0.dailyGoal = v } }
-            Text("Scoring buttons").font(.scaled(16)).padding(.top, 6)
+            Text(tr("Scoring buttons")).font(.scaled(16)).padding(.top, 6)
             HStack {
                 Chip("Correct / With help / Not yet", s.scoringButtons == .three) { saveSettings(draft) { $0.scoringButtons = .three } }
                 Chip("Correct / Not yet", s.scoringButtons == .two) { saveSettings(draft) { $0.scoringButtons = .two } }
             }
 
             SectionTitle("For the family (optional)")
-            Text("A note to the family").font(.scaled(16, weight: .semibold))
+            Text(tr("A note to the family")).font(.scaled(16, weight: .semibold))
             TextEditor(text: $note)
                 .frame(minHeight: 100)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(hex: 0xCBD2D9)))
@@ -127,33 +127,33 @@ struct SetupCodeCreateScreen: View {
                     let t = note.trimmingCharacters(in: .whitespacesAndNewlines)
                     app.repo.setSetting(DraftKey.note, t.isEmpty ? nil : note)
                 }
-            HelpText("\(note.count)/\(SetupCode.maxNote). For example: practise 5 minutes after school.")
-            TextField("Your first name", text: $name).textFieldStyle(.roundedBorder).textInputAutocapitalization(.words).padding(.top, 6)
+            HelpText(trf("{count}/{maxNote}. For example: practise 5 minutes after school.", ("count", note.count), ("maxNote", SetupCode.maxNote)))
+            TextField(tr("Your first name"), text: $name).textFieldStyle(.roundedBorder).textInputAutocapitalization(.words).padding(.top, 6)
                 .onChange(of: name) { v in
                     if v.count > SetupCode.maxName { name = String(v.prefix(SetupCode.maxName)) }
                     let t = name.trimmingCharacters(in: .whitespaces)
                     app.repo.setSetting(DraftKey.name, t.isEmpty ? nil : name)
                 }
-            Text("Review date").font(.scaled(16)).padding(.top, 10)
+            Text(tr("Review date")).font(.scaled(16)).padding(.top, 10)
             HStack(spacing: 12) {
                 Text(review.map(SetupText.date) ?? "None").font(.scaled(17, weight: .semibold))
-                Button("Choose a date") {
+                Button(tr("Choose a date")) {
                     let day = review ?? Dates.addDays(app.today(), 42)
                     pickedDate = Date(timeIntervalSince1970: Double(Dates.dayNumber(day) * 86_400) + 43_200)
                     picking = true
                 }
                 .buttonStyle(.bordered)
-                if review != nil { Button("Remove") { app.repo.setSetting(DraftKey.review, nil); app.changed() } }
+                if review != nil { Button(tr("Remove")) { app.repo.setSetting(DraftKey.review, nil); app.changed() } }
             }
 
-            Button { app.go(.setupCodeShow) } label: { Text("Make the code").font(.scaled(18, weight: .semibold)).frame(minHeight: 40) }
+            Button { app.go(.setupCodeShow) } label: { Text(tr("Make the code")).font(.scaled(18, weight: .semibold)).frame(minHeight: 40) }
                 .buttonStyle(.borderedProminent).disabled(!ready).padding(.top, 18)
             if !ready { HelpText("Add a sound, or two or more listening sounds, to make a code.") }
-            Button("Clear and start again") { clearing = true }.buttonStyle(.bordered).padding(.top, 8)
+            Button(tr("Clear and start again")) { clearing = true }.buttonStyle(.bordered).padding(.top, 8)
 
             SectionTitle("Progress summaries from families")
             HelpText("A family can send you a summary of their child's practice: a QR code on their progress report, or a code in a message. Scan or type it here to see the figures. It holds no name.")
-            Button("Scan or type a summary") { app.go(.setupCodeScan(nil)) }.buttonStyle(.bordered)
+            Button(tr("Scan or type a summary")) { app.go(.setupCodeScan(nil)) }.buttonStyle(.bordered)
         }
         .onAppear {
             if !loaded {
@@ -164,13 +164,13 @@ struct SetupCodeCreateScreen: View {
         }
         .sheet(isPresented: $picking) {
             NavigationStack {
-                DatePicker("Review date", selection: $pickedDate, in: Date()..., displayedComponents: .date)
+                DatePicker(tr("Review date"), selection: $pickedDate, in: Date()..., displayedComponents: .date)
                     .datePickerStyle(.graphical).padding()
-                    .navigationTitle("Review date").navigationBarTitleDisplayMode(.inline)
+                    .navigationTitle(tr("Review date")).navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { picking = false } }
+                        ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel")) { picking = false } }
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("OK") {
+                            Button(tr("OK")) {
                                 let c = Calendar.current.dateComponents([.year, .month, .day], from: pickedDate)
                                 app.repo.setSetting(DraftKey.review, String(format: "%04d-%02d-%02d", c.year ?? 2026, c.month ?? 1, c.day ?? 1))
                                 app.changed()
@@ -180,11 +180,11 @@ struct SetupCodeCreateScreen: View {
                     }
             }
         }
-        .alert("Start again?", isPresented: $clearing) {
-            Button("Clear", role: .destructive) { app.resetSetupDraft(); note = ""; name = ""; epoch += 1 }
-            Button("Cancel", role: .cancel) {}
+        .alert(tr("Start again?"), isPresented: $clearing) {
+            Button(tr("Clear"), role: .destructive) { app.resetSetupDraft(); note = ""; name = ""; epoch += 1 }
+            Button(tr("Cancel"), role: .cancel) {}
         } message: {
-            Text("This clears the sounds, settings and note on this screen. No child is changed.")
+            Text(tr("This clears the sounds, settings and note on this screen. No child is changed."))
         }
     }
 }
@@ -217,11 +217,11 @@ struct SetupCodeShowScreen: View {
                 ForEach(Array(SetupText.lines(app.pack, code).enumerated()), id: \.offset) { _, line in
                     Text("• " + capitalised(line)).font(.scaled(16)).foregroundColor(Palette.ink).padding(.vertical, 2)
                 }
-                if !code.note.isEmpty { Text("Note: \(code.note)").font(.scaled(16)).foregroundColor(Palette.ink).padding(.top, 6) }
-                if !code.therapistName.isEmpty { MetaText("From \(code.therapistName)") }
-                if let r = code.reviewDate { MetaText("Review date: \(SetupText.date(r))") }
+                if !code.note.isEmpty { Text(trf("Note: {note}", ("note", code.note))).font(.scaled(16)).foregroundColor(Palette.ink).padding(.top, 6) }
+                if !code.therapistName.isEmpty { MetaText(trf("From {therapistName}", ("therapistName", code.therapistName))) }
+                if let r = code.reviewDate { MetaText(trf("Review date: {date}", ("date", SetupText.date(r)))) }
                 HStack {
-                    Button("Share") {
+                    Button(tr("Share")) {
                         busy = true
                         Exporter.sharePdf(html: homeworkHtml(code, text), fileName: "homework-card.pdf", text: "Speech practice setup code: \(text)",
                                           footer: "Speech practice homework card") { ok in
@@ -230,7 +230,7 @@ struct SetupCodeShowScreen: View {
                         }
                     }
                     .buttonStyle(.borderedProminent).disabled(busy)
-                    Button("Print") {
+                    Button(tr("Print")) {
                         busy = true
                         Exporter.print(html: homeworkHtml(code, text), jobName: "Homework card", footer: "Speech practice homework card") { ok in
                             busy = false
@@ -244,7 +244,7 @@ struct SetupCodeShowScreen: View {
                 if busy { ProgressView().padding(.top, 8) }
             }
         }
-        .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } }
+        .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button(tr("OK")) { error = nil } }
     }
 
     /// The homework card's HTML, with up to four example pictures for each sound.
@@ -281,7 +281,7 @@ struct QrImage: View {
             ctx.fill(path, with: .color(.black))
         }
         .background(Color.white)
-        .accessibilityLabel("QR code")
+        .accessibilityLabel(tr("QR code"))
     }
 }
 
@@ -310,12 +310,12 @@ struct SetupCodeScanScreen: View {
                     QrScanner { t in if Codes.read(t) != nil { scanned = t } else { otherQr = true } }
                         .frame(height: max(180, min(geo.size.height - 220, 360))).frame(maxWidth: .infinity)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
-                    if otherQr { Text("That QR code isn't one from this app.").font(.scaled(15)).foregroundColor(Palette.help).padding(.top, 4) }
+                    if otherQr { Text(tr("That QR code isn't one from this app.")).font(.scaled(15)).foregroundColor(Palette.help).padding(.top, 4) }
                     SectionTitle("Or type the code")
                     TextEditor(text: $typed).font(.system(size: 17, design: .monospaced)).frame(minHeight: 100)
                         .textInputAutocapitalization(.characters).autocorrectionDisabled()
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
-                    Button("Paste") { typed = UIPasteboard.general.string ?? typed }.buttonStyle(.bordered).padding(.top, 6)
+                    Button(tr("Paste")) { typed = UIPasteboard.general.string ?? typed }.buttonStyle(.bordered).padding(.top, 6)
                     if !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         HelpText("That isn't a whole code yet. Check each letter and number; small letters, spaces and dashes don't matter.")
                     }
@@ -327,21 +327,21 @@ struct SetupCodeScanScreen: View {
                             done = "Done. \(profile.nickname)'s targets are set from the code, and all past progress is kept.\(skipped)"
                         }
                     } else {
-                        Text("This is a setup code for a child.").font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink)
+                        Text(tr("This is a setup code for a child.")).font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink)
                         ForEach(Array(SetupText.lines(app.pack, code).enumerated()), id: \.offset) { _, line in
                             Text("• " + capitalised(line)).font(.scaled(16)).foregroundColor(Palette.ink)
                         }
                         HelpText("To use it, open the child in the grown-ups' area and choose Scan or type a setup code.")
-                        Button("Scan another code") { scanned = nil; typed = "" }.buttonStyle(.bordered)
+                        Button(tr("Scan another code")) { scanned = nil; typed = "" }.buttonStyle(.bordered)
                     }
                 case .summary(let summary)?:
                     SummaryView(summary: summary)
-                    Button("Scan another code") { scanned = nil; typed = ""; otherQr = false }.buttonStyle(.bordered).padding(.top, 10)
+                    Button(tr("Scan another code")) { scanned = nil; typed = ""; otherQr = false }.buttonStyle(.bordered).padding(.top, 10)
                 }
             }
         }
         .alert(done ?? "", isPresented: Binding(get: { done != nil }, set: { _ in })) {
-            Button("OK") { done = nil; app.back() }
+            Button(tr("OK")) { done = nil; app.back() }
         }
     }
 }
@@ -362,7 +362,7 @@ private struct ApplySetupView: View {
             : ["\(code.trialsPerGame) words per game", code.repetitions == 1 ? "say each word once" : "say each word \(code.repetitions) times",
                code.daysPerWeek.map { "\($0) days a week" }].compactMap { $0 }.joined(separator: ", ")
         VStack(alignment: .leading, spacing: 6) {
-            Text("This will set \(profile.nickname)'s targets to:").font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 8)
+            Text(trf("This will set {name}'s targets to:", ("name", profile.nickname))).font(.scaled(19, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 8)
             ForEach(Array(code.targets.enumerated()), id: \.offset) { _, t in
                 Text("• " + SetupText.target(app.pack, t)).font(.scaled(17)).foregroundColor(Palette.ink)
             }
@@ -371,16 +371,16 @@ private struct ApplySetupView: View {
             if !code.note.isEmpty {
                 Text("Note from \(code.therapistName.isEmpty ? "your therapist" : code.therapistName): \(code.note)").font(.scaled(16)).foregroundColor(Palette.ink).padding(.top, 6)
             } else if !code.therapistName.isEmpty {
-                MetaText("From \(code.therapistName)")
+                MetaText(trf("From {therapistName}", ("therapistName", code.therapistName)))
             }
-            if let r = code.reviewDate { MetaText("Review date: \(SetupText.date(r))") }
-            HelpText("Sounds \(profile.nickname) practises now that aren't in the code are switched off, not deleted. All past progress is kept.")
+            if let r = code.reviewDate { MetaText(trf("Review date: {date}", ("date", SetupText.date(r)))) }
+            HelpText(trf("Sounds {name} practises now that aren't in the code are switched off, not deleted. All past progress is kept.", ("name", profile.nickname)))
             HStack {
                 Button { onApplied(app.applySetupCode(code, to: app.repo.profile(profile.id) ?? profile)) } label: {
-                    Text("Apply").font(.scaled(18, weight: .semibold)).frame(minHeight: 40)
+                    Text(tr("Apply")).font(.scaled(18, weight: .semibold)).frame(minHeight: 40)
                 }
                 .buttonStyle(.borderedProminent).disabled(!canApply)
-                Button { onCancel() } label: { Text("Cancel").font(.scaled(18)).frame(minHeight: 40) }.buttonStyle(.bordered)
+                Button { onCancel() } label: { Text(tr("Cancel")).font(.scaled(18)).frame(minHeight: 40) }.buttonStyle(.bordered)
             }
             .padding(.top, 8)
             if !canApply { HelpText("None of the sounds in this code are in this version of the app. Update the app on this device, then scan the code again.") }
@@ -401,7 +401,7 @@ private struct SummaryView: View {
         }
         let shown = groups.filter { !$0.isEmpty }
         return VStack(alignment: .leading, spacing: 4) {
-            Text("Progress summary").font(.scaled(22, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 8)
+            Text(tr("Progress summary")).font(.scaled(22, weight: .bold)).foregroundColor(Palette.ink).padding(.top, 8)
             MetaText(lines.first ?? "")
             if summary.rows.isEmpty { HelpText("No practice in this period.") }
             ForEach(Array(shown.enumerated()), id: \.offset) { _, g in
@@ -438,7 +438,7 @@ struct QrScanner: View {
                             AVCaptureDevice.requestAccess(for: .video) { _ in
                                 DispatchQueue.main.async { status = AVCaptureDevice.authorizationStatus(for: .video) }
                             }
-                        } label: { Text("Use the camera").font(.scaled(18, weight: .semibold)).frame(minHeight: 40) }
+                        } label: { Text(tr("Use the camera")).font(.scaled(18, weight: .semibold)).frame(minHeight: 40) }
                         .buttonStyle(.borderedProminent)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.paper)
@@ -576,13 +576,13 @@ struct TherapistNoteCards: View {
                 HStack(spacing: 12) {
                     AvatarBubble(avatar: app.avatar(p.avatarId), size: 44)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("A note for \(p.nickname)").font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink)
+                        Text(trf("A note for {name}", ("name", p.nickname))).font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink)
                         MetaText("From \(n.by ?? "the therapist"), with the setup code")
                     }
                 }
                 Text(n.text).font(.scaled(17)).foregroundColor(Palette.ink).padding(.top, 8)
-                if let r = n.reviewDate { MetaText("Review date: \(SetupText.date(r))") }
-                Button("Dismiss") { app.dismissTherapistNote(p.id) }.frame(minHeight: 48)
+                if let r = n.reviewDate { MetaText(trf("Review date: {date}", ("date", SetupText.date(r)))) }
+                Button(tr("Dismiss")) { app.dismissTherapistNote(p.id) }.frame(minHeight: 48)
             }
         }
     }

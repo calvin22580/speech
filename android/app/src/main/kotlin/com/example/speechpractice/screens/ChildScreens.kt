@@ -98,8 +98,8 @@ fun WelcomeScreen(app: AppState) {
                         Pip("wave", 120.dp)
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text("Speech Practice", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Theme.ink)
-                            Text("Short, joyful games that help children practise their speech sounds.", fontSize = 18.sp, color = Theme.inkSoft)
+                            Text(tr("Speech Practice"), fontSize = 34.sp, fontWeight = FontWeight.Black, color = Theme.ink)
+                            Text(tr("Short, joyful games that help children practise their speech sounds."), fontSize = 18.sp, color = Theme.inkSoft)
                         }
                     }
                     Spacer(Modifier.height(20.dp))
@@ -120,12 +120,12 @@ fun WelcomeScreen(app: AppState) {
                     Spacer(Modifier.height(8.dp))
                     Text(S.intendedPurpose, fontSize = 14.sp, color = Palette.muted)
                     Spacer(Modifier.height(16.dp))
-                    Button(onClick = { step = 2 }) { Text("Continue") }
+                    Button(onClick = { step = 2 }) { Text(tr("Continue")) }
                 }
                 2 -> {
                     SectionTitle("Add a child")
                     ProfileFields(app, nickname, { nickname = it }, avatar, { avatar = it }, group, { group = it }, age, { age = it })
-                    Button(onClick = { step = 3 }, enabled = nickname.isNotBlank()) { Text("Next: choose a sound") }
+                    Button(onClick = { step = 3 }, enabled = nickname.isNotBlank()) { Text(tr("Next: choose a sound")) }
                 }
                 3 -> {
                     SectionTitle("First sound to practise")
@@ -141,7 +141,7 @@ fun WelcomeScreen(app: AppState) {
                         LevelPicker(level, cluster = s.cluster) { level = it }
                         PromptModePicker(mode) { mode = it }
                     }
-                    Button(onClick = { step = 4 }, enabled = sound != null && (app.pack.soundById[sound]?.cluster == true || positions.isNotEmpty())) { Text("Next") }
+                    Button(onClick = { step = 4 }, enabled = sound != null && (app.pack.soundById[sound]?.cluster == true || positions.isNotEmpty())) { Text(tr("Next")) }
                 }
                 5 -> {
                     SectionTitle("Your first game together")
@@ -168,25 +168,25 @@ fun WelcomeScreen(app: AppState) {
                     Spacer(Modifier.height(16.dp))
                     BigButton("Start the first game", "ic:play", { finish(startGame = true) })
                     Spacer(Modifier.height(6.dp))
-                    OutlinedButton(onClick = { finish() }) { Text("Not now") }
+                    OutlinedButton(onClick = { finish() }) { Text(tr("Not now")) }
                 }
                 else -> {
                     SectionTitle("Adult PIN (optional)")
                     Help("A 4-digit PIN keeps curious children out of the adult area. Useful in schools.")
                     if (recovery == null) {
-                        OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(4) }, label = { Text("PIN") }, singleLine = true)
+                        OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(4) }, label = { Text(tr("PIN")) }, singleLine = true)
                         Row {
-                            Button(onClick = { recovery = app.setPin(pin) }, enabled = pin.length == 4) { Text("Set PIN") }
+                            Button(onClick = { recovery = app.setPin(pin) }, enabled = pin.length == 4) { Text(tr("Set PIN")) }
                             Spacer(Modifier.width(12.dp))
-                            OutlinedButton(onClick = { step = 5 }) { Text("Skip") }
+                            OutlinedButton(onClick = { step = 5 }) { Text(tr("Skip")) }
                         }
                     } else {
-                        Text("Write down this recovery code. It is shown only once:", fontSize = 16.sp)
+                        Text(tr("Write down this recovery code. It is shown only once:"), fontSize = 16.sp)
                         Text(recovery!!, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                         Help("If you forget the PIN, you'll need this code. Resetting the PIN never deletes data.")
                     }
                     Spacer(Modifier.height(20.dp))
-                    if (recovery != null) Button(onClick = { step = 5 }) { Text("Next") }
+                    if (recovery != null) Button(onClick = { step = 5 }) { Text(tr("Next")) }
                 }
             }
         }
@@ -723,7 +723,7 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                             }
                         }
                     }
-                    if (!ready) Text("Listening: a grown-up chooses the sounds first.", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Theme.inkSoft, modifier = Modifier.padding(bottom = 6.dp))
+                    if (!ready) Text(tr("Listening: a grown-up chooses the sounds first."), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Theme.inkSoft, modifier = Modifier.padding(bottom = 6.dp))
                 }
                 BigButton(S.letsPlay, "ic:play", {
                     app.barOnLeft = left
@@ -733,7 +733,7 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                 }, Modifier.fillMaxWidth(), color = Theme.brand, height = 72.dp)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     Icon(iconFor("lock"), contentDescription = null, tint = Theme.inkSoft, modifier = Modifier.size(16.dp))
-                    Text(" Grown-up scoring", Modifier.weight(1f), fontSize = 15.sp, color = Theme.inkSoft)
+                    Text(tr(" Grown-up scoring"), Modifier.weight(1f), fontSize = 15.sp, color = Theme.inkSoft)
                     Switch(scored, { on ->
                         if (app.adultUnlocked) { app.adultInput(); scored = on } else {
                             // Once the grown-up's check is passed the game starts straight away with scoring on, with no second tap.
@@ -747,7 +747,7 @@ fun GameSetupDialog(app: AppState, profile: Profile, targets: List<Target>, game
                     })
                 }
                 if (scored) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Scoring bar: ", fontSize = 14.sp)
+                    Text(tr("Scoring bar: "), fontSize = 14.sp)
                     // Held upright the bar runs along the top or bottom; sideways it sits at the left or right.
                     Chip(if (upright) "Top" else "Left", left) { left = true }
                     Chip(if (upright) "Bottom" else "Right", !left) { left = false }
@@ -844,21 +844,21 @@ fun AdultSummaryDialog(app: AppState, profileId: String, r: GameFinish, onDismis
     var note by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Adult summary") },
+        title = { Text(tr("Adult summary")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 for ((tid, c) in r.summary) {
                     val t = targets[tid]
                     Text(t?.let { ReportHtml.targetLabel(app.pack, it) } ?: "Target", fontWeight = FontWeight.Bold)
-                    Text("Trials ${c.total} · Correct ${c.correct} · With help ${c.withHelp} · Not yet ${c.notYet} · Skipped ${c.skipped}")
-                    Text("% Correct ${Stats.whole(c.pctCorrect())} · % With help ${Stats.whole(c.pctWithHelp())} · % Not yet ${Stats.whole(c.pctNotYet())}", color = Palette.muted)
+                    Text(trf("Trials {total} · Correct {correct} · With help {withHelp} · Not yet {notYet} · Skipped {skipped}", "total" to c.total, "correct" to c.correct, "withHelp" to c.withHelp, "notYet" to c.notYet, "skipped" to c.skipped))
+                    Text(trf("% Correct {correct} · % With help {withHelp} · % Not yet {notYet}", "correct" to Stats.whole(c.pctCorrect()), "withHelp" to Stats.whole(c.pctWithHelp()), "notYet" to Stats.whole(c.pctNotYet())), color = Palette.muted)
                     Spacer(Modifier.height(8.dp))
                 }
-                OutlinedTextField(note, { note = it.take(500) }, label = { Text("Session note (optional)") }, placeholder = { Text("e.g. tired today, used a mirror") })
+                OutlinedTextField(note, { note = it.take(500) }, label = { Text(tr("Session note (optional)")) }, placeholder = { Text(tr("e.g. tired today, used a mirror")) })
             }
         },
-        confirmButton = { Button(onClick = { if (note.isNotBlank()) app.repo.setSessionNote(r.sessionId, note.trim()); onDismiss() }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { Button(onClick = { if (note.isNotBlank()) app.repo.setSessionNote(r.sessionId, note.trim()); onDismiss() }) { Text(tr("Save")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Close")) } },
     )
 }
 

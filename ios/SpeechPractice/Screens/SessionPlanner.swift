@@ -45,7 +45,7 @@ struct SessionStarter: View {
         if profiles.contains(where: { $0.archivedAt == nil }) {
             Flow {
                 Button { app.go(.sessionPlanner) } label: {
-                    Label("Start a session", systemImage: "person.3.fill").frame(minHeight: 36)
+                    Label(tr("Start a session"), systemImage: "person.3.fill").frame(minHeight: 36)
                 }
                 .buttonStyle(.borderedProminent)
                 ForEach(app.repo.savedSessions()) { s in
@@ -60,7 +60,7 @@ struct SessionStarter: View {
             }
             .padding(.top, 8)
             .alert(problem ?? "", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-                Button("OK", role: .cancel) {}
+                Button(tr("OK"), role: .cancel) {}
             }
         }
     }
@@ -94,16 +94,16 @@ struct SessionPlannerScreen: View {
                         Text(s.name).font(.scaled(18, weight: .bold)).foregroundColor(Palette.ink)
                         MetaText([names(s.childIds, profiles).isEmpty ? "No children" : names(s.childIds, profiles), gameName(s.gameId)].joined(separator: " · "))
                         Flow {
-                            Button("Start") { if !app.startSession(s.childIds, gameId: s.gameId, scored: scored) { problem = cannotPlay } }
+                            Button(tr("Start")) { if !app.startSession(s.childIds, gameId: s.gameId, scored: scored) { problem = cannotPlay } }
                                 .buttonStyle(.borderedProminent).frame(minHeight: 44)
-                            Button("Change") {
+                            Button(tr("Change")) {
                                 editing = s
                                 selected = s.childIds.filter { id in profiles.contains { $0.id == id } }
                                 game = s.gameId
                                 group = nil
                             }
                             .buttonStyle(.bordered).frame(minHeight: 44)
-                            Button("Delete", role: .destructive) { deleting = s }.frame(minHeight: 44)
+                            Button(tr("Delete"), role: .destructive) { deleting = s }.frame(minHeight: 44)
                         }
                         .padding(.top, 6)
                     }
@@ -112,7 +112,7 @@ struct SessionPlannerScreen: View {
 
             SectionTitle(editing.map { "Children in “\($0.name)” (\(selected.count) of \(SessionPlanner.maxChildren))" }
                          ?? "Children (\(selected.count) of \(SessionPlanner.maxChildren))")
-            HelpText("Pick up to \(SessionPlanner.maxChildren) children. They take turns, each practising their own sounds. The number shows the order they play in.")
+            HelpText(trf("Pick up to {maxChildren} children. They take turns, each practising their own sounds. The number shows the order they play in.", ("maxChildren", SessionPlanner.maxChildren)))
             if !groups.isEmpty {
                 Flow {
                     Chip("Everyone", group == nil) { group = nil }
@@ -136,12 +136,12 @@ struct SessionPlannerScreen: View {
             Flow {
                 Button {
                     if !app.startSession(selected, gameId: game, scored: scored) { problem = cannotPlay }
-                } label: { Text("Start").font(.scaled(18, weight: .semibold)).frame(minWidth: 80, minHeight: 40) }
+                } label: { Text(tr("Start")).font(.scaled(18, weight: .semibold)).frame(minWidth: 80, minHeight: 40) }
                 .buttonStyle(.borderedProminent).disabled(selected.isEmpty)
                 Button(editing == nil ? "Save this session" : "Save changes") { name = editing?.name ?? ""; naming = true }
                     .buttonStyle(.bordered).frame(minHeight: 48).disabled(selected.isEmpty)
                 if editing != nil {
-                    Button("Start a new plan") { editing = nil; selected = []; game = SavedSession.surprise }.frame(minHeight: 48)
+                    Button(tr("Start a new plan")) { editing = nil; selected = []; game = SavedSession.surprise }.frame(minHeight: 48)
                 }
             }
             .padding(.top, 12)
@@ -151,8 +151,8 @@ struct SessionPlannerScreen: View {
             if !app.adultUnlocked { app.home() }
         }
         .alert(editing == nil ? "Save this session" : "Save changes", isPresented: $naming) {
-            TextField("For example: Tuesday Group A", text: $name)
-            Button("Save") {
+            TextField(tr("For example: Tuesday Group A"), text: $name)
+            Button(tr("Save")) {
                 if let clean = SessionPlanner.cleanName(name) {
                     let s = SavedSession(id: editing?.id ?? app.repo.newId(), name: clean, childIds: selected, gameId: game)
                     app.repo.saveSavedSession(s)
@@ -160,12 +160,12 @@ struct SessionPlannerScreen: View {
                     app.changed()
                 }
             }
-            Button("Cancel", role: .cancel) {}
+            Button(tr("Cancel"), role: .cancel) {}
         } message: {
             Text("\(names(selected, app.repo.profiles())) · \(gameName(game))")
         }
         .alert(deleting.map { "Delete “\($0.name)”?" } ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
-            Button("Delete", role: .destructive) {
+            Button(tr("Delete"), role: .destructive) {
                 if let s = deleting {
                     app.repo.deleteSavedSession(s.id)
                     if editing?.id == s.id { editing = nil }
@@ -173,12 +173,12 @@ struct SessionPlannerScreen: View {
                 }
                 deleting = nil
             }
-            Button("Cancel", role: .cancel) { deleting = nil }
+            Button(tr("Cancel"), role: .cancel) { deleting = nil }
         } message: {
-            Text("Only the saved plan is removed. The children and their practice are not changed.")
+            Text(tr("Only the saved plan is removed. The children and their practice are not changed."))
         }
         .alert(problem ?? "", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button(tr("OK"), role: .cancel) {}
         }
     }
 

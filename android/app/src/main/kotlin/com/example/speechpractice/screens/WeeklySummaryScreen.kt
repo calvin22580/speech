@@ -65,7 +65,7 @@ fun WeeklySummaryCards(app: AppState, profiles: List<Profile>) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AvatarBubble(app.avatar(p.avatarId), 44.dp)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("${WeeklySummary.firstName(p.nickname)}'s week", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.ink)
+                Text(trf("{name}'s week", "name" to WeeklySummary.firstName(p.nickname)), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.ink)
                 MetaText(WeeklySummary.dates(Dates.addDays(end, -6), end))
             }
         }
@@ -74,9 +74,9 @@ fun WeeklySummaryCards(app: AppState, profiles: List<Profile>) {
                 app.repo.setSetting(WeeklySummary.seenKey(p.id), end)
                 app.changed()
                 app.go(Screen.WeeklySummary(p.id, end))
-            }, modifier = Modifier.heightIn(min = 48.dp)) { Text("See the summary") }
+            }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("See the summary")) }
             Spacer(Modifier.width(8.dp))
-            TextButton(onClick = { app.repo.setSetting(WeeklySummary.seenKey(p.id), end); app.changed() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Not now") }
+            TextButton(onClick = { app.repo.setSetting(WeeklySummary.seenKey(p.id), end); app.changed() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Not now")) }
         }
     }
 }
@@ -100,7 +100,7 @@ fun WeeklySummaryScreen(app: AppState, profileId: String, toDay: String?) {
             Row(Modifier.padding(top = 8.dp)) {
                 Button(onClick = {
                     Exporter.shareImage(context, SummaryPicture.png(lines, appName), "$file.png", "Share the summary")
-                }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Share as a picture") }
+                }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Share as a picture")) }
                 Spacer(Modifier.width(8.dp))
                 OutlinedButton(onClick = {
                     busy = true
@@ -108,13 +108,13 @@ fun WeeklySummaryScreen(app: AppState, profileId: String, toDay: String?) {
                         busy = false
                         if (!ok) error = "The PDF couldn't be made. Try sharing it as a picture."
                     }
-                }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Share as a PDF") }
+                }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Share as a PDF")) }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
-            Help("Shared with ${WeeklySummary.firstName(profile.nickname)}'s first name only. The detailed report is on the Progress page.")
+            Help(trf("Shared with {name}'s first name only. The detailed report is on the Progress page.", "name" to WeeklySummary.firstName(profile.nickname)))
         }
     }
-    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }) }
+    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text(tr("OK")) } }) }
 }
 
 @Composable

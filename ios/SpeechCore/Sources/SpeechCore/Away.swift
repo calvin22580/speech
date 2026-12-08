@@ -39,14 +39,15 @@ public enum AwayFromScreen {
 
     /// "Find 5 things in the kitchen that start with “k”."
     public static func huntText(_ pack: ContentPack, _ h: WordHunt) -> String {
-        let s = soundName(pack, h.target.soundId)
-        let place: String
+        // Whole sentences go through AdultText so a translator can reorder them; the sound stays as written.
+        let one = h.count == 1
+        let template: String
         switch h.target.position {
-        case .initial: place = "start with \(s)"
-        case .medial: place = "have \(s) in the middle"
-        case .final: place = "end with \(s)"
+        case .initial: template = one ? "Find {count} thing in the {room} that start with {sound}." : "Find {count} things in the {room} that start with {sound}."
+        case .medial: template = one ? "Find {count} thing in the {room} that have {sound} in the middle." : "Find {count} things in the {room} that have {sound} in the middle."
+        case .final: template = one ? "Find {count} thing in the {room} that end with {sound}." : "Find {count} things in the {room} that end with {sound}."
         }
-        return "Find \(h.count) thing\(h.count == 1 ? "" : "s") in the \(h.room.name) that \(place)."
+        return AdultText.f(template, [("count", h.count), ("room", AdultText.t(h.room.name)), ("sound", soundName(pack, h.target.soundId))])
     }
 
     /// One hunt for each target and room with at least `minHunt` of the child's words to find.

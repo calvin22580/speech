@@ -41,7 +41,7 @@ fun ThemePicker(app: AppState, profile: Profile) {
         app.changed()
     }
     SectionTitle("Favourite theme")
-    Help("${profile.nickname} can choose with you. The theme adds its own dress-up items and pictures on the map, and words that fit the theme come up first in games. It never adds words outside the sounds you chose.")
+    Help(trf("{name} can choose with you. The theme adds its own dress-up items and pictures on the map, and words that fit the theme come up first in games. It never adds words outside the sounds you chose.", "name" to profile.nickname))
     FlowRow {
         ThemeTile("None", null, profile.theme == null) { pick(null) }
         for (t in themes) ThemeTile(t.name, Themes.picture(t), profile.theme == t.id) { pick(t.id) }

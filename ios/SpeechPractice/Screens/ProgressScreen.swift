@@ -89,13 +89,13 @@ struct ProgressScreen: View {
 
         AdultScaffold(title: "Progress: \(profile.nickname)", onBack: { app.back() }) {
             filters(targets: targets)
-            MetaText("\(from) to \(to) · \(trials.count) words practised · \(Stats.sessions(trials)) sessions · \(Stats.practiceDays(trials)) practice days")
-            Button("Weekly summary for parents") { app.go(.weeklySummary(profileId, nil)) }.buttonStyle(.bordered).frame(minHeight: 48).padding(.top, 6)
+            MetaText(trf("{from} to {to} · {count} words practised · {sessions} sessions · {practiceDays} practice days", ("from", from), ("to", to), ("count", trials.count), ("sessions", Stats.sessions(trials)), ("practiceDays", Stats.practiceDays(trials))))
+            Button(tr("Weekly summary for parents")) { app.go(.weeklySummary(profileId, nil)) }.buttonStyle(.bordered).frame(minHeight: 48).padding(.top, 6)
 
             // RPT-02: practice volume against the daily goal (last 7 days)
             SectionTitle("Practice this week")
             VolumeChart(days: Stats.volumeByDay(allTrials + allAway, from: Dates.addDays(today, -6), to: today), goal: profile.settings.dailyGoal)
-            HelpText("Bars show words practised each day (darker = scored). The dashed line is the daily goal of \(profile.settings.dailyGoal).")
+            HelpText(trf("Bars show words practised each day (darker = scored). The dashed line is the daily goal of {dailyGoal}.", ("dailyGoal", profile.settings.dailyGoal)))
 
             // RPT-01, RPT-03..06 per target
             ForEach(shownTargets) { t in
@@ -120,7 +120,7 @@ struct ProgressScreen: View {
             // EXP-01..05
             SectionTitle("Share or print")
             Text(S.exportReminder).font(.scaled(15)).foregroundColor(Palette.help)
-            Text("Name on the report").font(.scaled(16)).padding(.top, 8)
+            Text(tr("Name on the report")).font(.scaled(16)).padding(.top, 8)
             Flow {
                 Chip(profile.nickname, nameMode == .nickname) { nameMode = .nickname }
                 Chip("Initials (\(displayName(profile, .initials)))", nameMode == .initials) { nameMode = .initials }
@@ -131,7 +131,7 @@ struct ProgressScreen: View {
             SwitchRow(label: "Add a summary QR code for the therapist", isOn: therapistQr,
                       help: "The PDF gets a QR code with this period's figures (no name). The therapist can scan it with this app to see them on screen.") { therapistQr = $0 }
             Flow {
-                Button("PDF report") {
+                Button(tr("PDF report")) {
                     busy = true
                     Exporter.sharePdf(html: report(), fileName: fileBase + ".pdf") { ok in
                         busy = false
@@ -139,7 +139,7 @@ struct ProgressScreen: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                Button("Spreadsheet (CSV)") {
+                Button(tr("Spreadsheet (CSV)")) {
                     let map = Dictionary(allSessions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
                     var files: [(String, String)] = [
                         (fileBase + "-trials.csv", Csv.trials(child: child, trials: trials + away, sessions: map, appVersion: app.appVersion)),
@@ -150,7 +150,7 @@ struct ProgressScreen: View {
                     Exporter.shareCsv(files)
                 }
                 .buttonStyle(.borderedProminent)
-                Button("Print") {
+                Button(tr("Print")) {
                     busy = true
                     Exporter.print(html: report(), jobName: "Speech practice report") { ok in
                         busy = false
@@ -162,7 +162,7 @@ struct ProgressScreen: View {
             .disabled(busy)
             .padding(.top, 6)
             if busy { ProgressView().padding(.top, 8) }
-            Button("Send a summary to the therapist") {
+            Button(tr("Send a summary to the therapist")) {
                 let s = summary()
                 let text = "Speech practice summary for \(child)\n\n" + s.lines(app.pack).joined(separator: "\n") +
                     "\n\nIf you use Speech Practice, you can see these figures in the app: Settings, For therapists and teachers, Scan or type a summary, then type this code:\n" +
@@ -181,7 +181,7 @@ struct ProgressScreen: View {
             }
         }
         .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK") { error = nil }
+            Button(tr("OK")) { error = nil }
         }
     }
 
@@ -202,8 +202,8 @@ struct ProgressScreen: View {
         Flow { ForEach(RangeChoice.allCases, id: \.self) { r in Chip(r.rawValue, r == range) { range = r } } }
         if range == .custom {
             HStack {
-                DatePicker("From", selection: $customFrom, displayedComponents: .date)
-                DatePicker("To", selection: $customTo, displayedComponents: .date).padding(.leading, 12)
+                DatePicker(tr("From"), selection: $customFrom, displayedComponents: .date)
+                DatePicker(tr("To"), selection: $customTo, displayedComponents: .date).padding(.leading, 12)
             }
             .padding(.top, 4)
         }
@@ -247,10 +247,10 @@ struct ProgressScreen: View {
                     Text(a.line).font(.scaled(16, weight: .semibold)).foregroundColor(Palette.ink).padding(.top, 4)
                     MetaText(a.detail)
                 }
-                if let last = tt.max(by: { $0.completedAt < $1.completedAt }) { MetaText("Last practised \(last.localDay)") }
+                if let last = tt.max(by: { $0.completedAt < $1.completedAt }) { MetaText(trf("Last practised {localDay}", ("localDay", last.localDay))) }
                 if series.isEmpty { HelpText("The chart appears after a scored session.") } else { AccuracyChart(points: series, checks: checkPoints) }
                 if Stats.readyForReview(all, threshold: threshold) {
-                    Text("Ready for review: 3 scored sessions in a row at \(threshold)% or more. You might check with the therapist about moving on.")
+                    Text(trf("Ready for review: 3 scored sessions in a row at {threshold}% or more. You might check with the therapist about moving on.", ("threshold", threshold)))
                         .font(.scaled(15)).foregroundColor(Palette.correct)
                 }
             }
@@ -264,11 +264,11 @@ struct ProgressScreen: View {
         let available = NewWordsCheck.available(app.pack, t)
         if !ListeningRules.isListening(t.id) && (available || !runs.isEmpty) {
             Divider().padding(.vertical, 8)
-            Text("New words check").font(.scaled(16, weight: .bold)).foregroundColor(Palette.ink)
+            Text(tr("New words check")).font(.scaled(16, weight: .bold)).foregroundColor(Palette.ink)
             if runs.isEmpty { MetaText("No check in these dates. It uses words that are not in any game, so it shows how the sound is carrying over.") }
             ForEach(Array(runs.suffix(3).reversed().enumerated()), id: \.offset) { _, r in MetaText("\(r.day): \(NewWordsCheck.line(r))") }
             if available && t.active && t.status == .active {
-                Button("Start a new words check") { app.go(.checkWords(profileId, t.id)) }.buttonStyle(.bordered).frame(minHeight: 48).padding(.top, 4)
+                Button(tr("Start a new words check")) { app.go(.checkWords(profileId, t.id)) }.buttonStyle(.bordered).frame(minHeight: 48).padding(.top, 4)
             }
         }
     }
@@ -288,7 +288,7 @@ struct ProgressScreen: View {
                         StatBox(label: "% Another listen", value: Stats.whole(r.counts.pctNotYet), color: Palette.notYet)
                     }
                     .padding(.vertical, 6)
-                    MetaText("\(r.counts.scored) heard")
+                    MetaText(trf("{scored} heard", ("scored", r.counts.scored)))
                 }
             }
         }
@@ -306,18 +306,18 @@ struct ProgressScreen: View {
                 CardBox {
                     Text(l.activity).font(.scaled(17, weight: .bold)).foregroundColor(Palette.ink)
                     MetaText(SetupText.date(l.day) + " · " + (targets.first { $0.id == l.targetId }.map { ReportHtml.targetLabel(app.pack, $0) } ?? l.soundId))
-                    Text("\(l.counts.total) words practised").font(.scaled(15))
+                    Text(trf("{total} words practised", ("total", l.counts.total))).font(.scaled(15))
                     if l.counts.scored > 0 {
-                        Text("\(l.counts.correct) Correct").font(.scaled(15)).foregroundColor(Palette.correct)
+                        Text(trf("{correct} Correct", ("correct", l.counts.correct))).font(.scaled(15)).foregroundColor(Palette.correct)
                         if l.counts.withHelp > 0 || profile.settings.scoringButtons == .three {
-                            Text("\(l.counts.withHelp) With help").font(.scaled(15)).foregroundColor(Palette.help)
+                            Text(trf("{withHelp} With help", ("withHelp", l.counts.withHelp))).font(.scaled(15)).foregroundColor(Palette.help)
                         }
-                        Text("\(l.counts.notYet) Not yet").font(.scaled(15)).foregroundColor(Palette.notYet)
+                        Text(trf("{notYet} Not yet", ("notYet", l.counts.notYet))).font(.scaled(15)).foregroundColor(Palette.notYet)
                     }
                 }
             }
         }
-        Button("Ideas and Log it") { app.go(.away(profileId)) }.buttonStyle(.bordered).frame(minHeight: 48).padding(.top, 4)
+        Button(tr("Ideas and Log it")) { app.go(.away(profileId)) }.buttonStyle(.bordered).frame(minHeight: 48).padding(.top, 4)
     }
 
     // RPT-04: word-level breakdown
@@ -329,7 +329,7 @@ struct ProgressScreen: View {
             ForEach(Array(words.prefix(10).enumerated()), id: \.offset) { _, w in
                 HStack {
                     Text(w.item).font(.scaled(16)).frame(maxWidth: .infinity, alignment: .leading)
-                    Text("\(w.counts.scored) tries").foregroundColor(Palette.muted).frame(width: 80, alignment: .leading)
+                    Text(trf("{scored} tries", ("scored", w.counts.scored))).foregroundColor(Palette.muted).frame(width: 80, alignment: .leading)
                     Text(Stats.whole(w.counts.pctCorrect)).fontWeight(.semibold).frame(width: 60, alignment: .trailing)
                 }
                 .padding(.vertical, 3)
@@ -404,10 +404,10 @@ struct NoteEditor: View {
                         .onChange(of: text) { if $0.count > 500 { text = String($0.prefix(500)) } }
                 } footer: { Text("\(text.count)/500") }
             }
-            .navigationTitle("Session note").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr("Session note")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { onSave(text.trimmingCharacters(in: .whitespacesAndNewlines)) } }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel"), action: onCancel) }
+                ToolbarItem(placement: .confirmationAction) { Button(tr("Save")) { onSave(text.trimmingCharacters(in: .whitespacesAndNewlines)) } }
             }
         }
     }
@@ -438,7 +438,7 @@ struct AccuracyChart: View {
             }
             .font(.scaled(13)).padding(.leading, 40)
             if let first = points.first, let lastPoint = points.last {
-                Text("\(first.label) to \(lastPoint.label) · one point per scored session").font(.scaled(12)).foregroundColor(Palette.muted).padding(.leading, 40)
+                Text(trf("{label} to {label2} · one point per scored session", ("label", first.label), ("label2", lastPoint.label))).font(.scaled(12)).foregroundColor(Palette.muted).padding(.leading, 40)
             }
         }
         .padding(.top, 8)

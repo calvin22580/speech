@@ -39,7 +39,7 @@ struct ProfileExportScreen: View {
                 ForEach(profiles) { p in Chip(p.nickname + (p.archivedAt != nil ? " (archived)" : ""), current == p.id) { who = p.id } }
             }
             if !groups.isEmpty {
-                Flow { ForEach(groups, id: \.self) { g in Chip("Group: \(g)", current == "group:\(g)") { who = "group:\(g)" } } }
+                Flow { ForEach(groups, id: \.self) { g in Chip(trf("Group: {g}", ("g", g)), current == "group:\(g)") { who = "group:\(g)" } } }
                     .padding(.top, 4)
             }
             if group != nil { MetaText("\(chosen.count) children: " + chosen.map(\.nickname).joined(separator: ", ")) }
@@ -47,12 +47,12 @@ struct ProfileExportScreen: View {
             SectionTitle("Password")
             HelpText("You'll need this password to open the file on the other device. Choose one you'll remember: it can't be recovered.")
             SecureField("Password (at least \(ProfileMove.minPassword) characters)", text: $password).textFieldStyle(.roundedBorder).frame(minHeight: 44)
-            SecureField("Type it again", text: $confirm).textFieldStyle(.roundedBorder).frame(minHeight: 44)
+            SecureField(tr("Type it again"), text: $confirm).textFieldStyle(.roundedBorder).frame(minHeight: 44)
             if tried, let problem { Text(problem).font(.scaled(15)).foregroundColor(Palette.help) }
             HelpText(MoveText.recordings).padding(.top, 4)
 
             Text(S.exportReminder).font(.scaled(15)).foregroundColor(Palette.help).padding(.top, 8)
-            Button("Make the file and send it") { make(chosen, group: group, problem: problem) }
+            Button(tr("Make the file and send it")) { make(chosen, group: group, problem: problem) }
                 .buttonStyle(.borderedProminent).disabled(busy || chosen.isEmpty).padding(.top, 8)
             if busy {
                 ProgressView().padding(.top, 8)
@@ -60,7 +60,7 @@ struct ProfileExportScreen: View {
             }
         }
         .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK") { error = nil }
+            Button(tr("OK")) { error = nil }
         }
     }
 
@@ -109,11 +109,11 @@ struct ProfileImportScreen: View {
         AdultScaffold(title: "Import profile", onBack: { app.back() }) {
             if let done {
                 CardBox {
-                    Text("Done").font(.scaled(18, weight: .bold))
+                    Text(tr("Done")).font(.scaled(18, weight: .bold))
                     ForEach(Array(done.enumerated()), id: \.offset) { _, line in Text(line).font(.scaled(16)) }
                 }
                 .padding(.top, 8)
-                Button("Back") { app.back() }.buttonStyle(.borderedProminent).padding(.top, 8)
+                Button(tr("Back")) { app.back() }.buttonStyle(.borderedProminent).padding(.top, 8)
             } else {
                 HelpText("Brings in children from a profile file made with Export profile on another device. Nothing on this device is deleted or overwritten.")
                     .padding(.top, 8)
@@ -123,8 +123,8 @@ struct ProfileImportScreen: View {
 
                 if data != nil && bundle == nil {
                     SectionTitle("2. Type its password")
-                    SecureField("Password", text: $password).textFieldStyle(.roundedBorder).frame(minHeight: 44)
-                    Button("Open the file") { openFile() }.buttonStyle(.borderedProminent).disabled(busy || password.isEmpty).padding(.top, 8)
+                    SecureField(tr("Password"), text: $password).textFieldStyle(.roundedBorder).frame(minHeight: 44)
+                    Button(tr("Open the file")) { openFile() }.buttonStyle(.borderedProminent).disabled(busy || password.isEmpty).padding(.top, 8)
                 }
 
                 if let b = bundle {
@@ -162,7 +162,7 @@ struct ProfileImportScreen: View {
             copies = []
         }
         .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK") { error = nil }
+            Button(tr("OK")) { error = nil }
         }
     }
 

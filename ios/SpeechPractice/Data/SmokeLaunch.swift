@@ -70,6 +70,12 @@ extension AppState {
         default: seasonDay = nil
         }
         mapWorld = name == "season-water" ? 1 : name == "season-space" ? 2 : nil
+        // "language" shows the grown-ups' screens in the Polish draft and "language-rtl" in the Arabic draft (mirrored);
+        // every other screen is in English.
+        let language: String? = name == "language" ? "pl" : name == "language-rtl" ? "ar" : nil
+        repo.setSetting(AdultText.setting, language)
+        repo.setSetting(AdultText.draftsSetting, language == nil ? nil : "on")
+        applyAdultLanguage()
         let who = Screen.whoIsPlaying, hub = Screen.hub(demo.id), adult = Screen.adultHome, detail = Screen.profileDetail(demo.id)
         let stack: [Screen]
         switch name {
@@ -89,6 +95,8 @@ extension AppState {
         case "coachlist": stack = [who, adult, .deviceSettings, .coachingCards]
         case "away": stack = [who, adult, .away(demo.id)]
         case "summary": stack = [who, adult, detail, .progress(demo.id), .weeklySummary(demo.id, nil)]
+        case "language": stack = [who, adult, .deviceSettings]
+        case "language-rtl": stack = [who, adult, detail, .progress(demo.id), .weeklySummary(demo.id, nil)]
         case "nextstep": addReadySessions(demo, target); stack = [who, adult]
         case "reminder":
             // Reminder switched on (weekdays, 4:30 pm) so the screenshot shows the time and day choices.

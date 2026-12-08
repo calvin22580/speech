@@ -15,11 +15,11 @@ struct HandoverSection: View {
         let _ = app.version
         let notes = app.repo.handoverNotes(profile.id)
         SectionTitle("Notes for the next adult")
-        HelpText("Pinned notes show at the start of every scored session with \(profile.nickname), beside the scoring buttons, until they are dismissed for that session. Notes taken down stay in the History on the Progress page.")
+        HelpText(trf("Pinned notes show at the start of every scored session with {name}, beside the scoring buttons, until they are dismissed for that session. Notes taken down stay in the History on the Progress page.", ("name", profile.nickname)))
         ForEach(notes) { n in
             CardBox {
                 HandoverNoteRow(note: n)
-                Button("Take down") { takingDown = n }.frame(minHeight: 48)
+                Button(tr("Take down")) { takingDown = n }.frame(minHeight: 48)
             }
         }
         Button(notes.isEmpty ? "Add a note" : "Add another note") { adding = true }
@@ -35,8 +35,8 @@ struct HandoverSection: View {
                     adding = false
                 }
             }
-            .alert("Take this note down?", isPresented: Binding(get: { takingDown != nil }, set: { if !$0 { takingDown = nil } })) {
-                Button("Take down") {
+            .alert(tr("Take this note down?"), isPresented: Binding(get: { takingDown != nil }, set: { if !$0 { takingDown = nil } })) {
+                Button(tr("Take down")) {
                     if var n = takingDown {
                         n.archivedAt = Dates.nowMs()
                         app.repo.saveHandoverNote(n)
@@ -44,9 +44,9 @@ struct HandoverSection: View {
                     }
                     takingDown = nil
                 }
-                Button("Cancel", role: .cancel) { takingDown = nil }
+                Button(tr("Cancel"), role: .cancel) { takingDown = nil }
             } message: {
-                Text("It will stop showing at the start of sessions. It stays in \(profile.nickname)'s History on the Progress page.")
+                Text(trf("It will stop showing at the start of sessions. It stays in {name}'s History on the Progress page.", ("name", profile.nickname)))
             }
     }
 }
@@ -110,23 +110,23 @@ private struct HandoverEditor: View {
                     TextEditor(text: $text).frame(minHeight: 140)
                         .onChange(of: text) { if $0.count > HandoverNote.maxText { text = String($0.prefix(HandoverNote.maxText)) } }
                 } header: {
-                    Text("For example: He needs the mirror cue for /f/")
+                    Text(tr("For example: He needs the mirror cue for /f/"))
                 } footer: {
-                    Text("\(text.count)/\(HandoverNote.maxText). Never shown to \(childName).")
+                    Text(trf("{count}/{maxText}. Never shown to {childName}.", ("count", text.count), ("maxText", HandoverNote.maxText), ("childName", childName)))
                 }
                 Section {
-                    TextField("Name", text: $author)
+                    TextField(tr("Name"), text: $author)
                         .onChange(of: author) { if $0.count > Handover.maxAuthor { author = String($0.prefix(Handover.maxAuthor)) } }
                     Flow { ForEach(Handover.suggestions, id: \.self) { s in Chip(s, author == s) { author = s } } }
                 } header: {
-                    Text("Who's writing? (optional)")
+                    Text(tr("Who's writing? (optional)"))
                 }
             }
-            .navigationTitle("Note for the next adult").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr("Note for the next adult")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel) }
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel"), action: onCancel) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Pin note") { onSave(text, author) }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button(tr("Pin note")) { onSave(text, author) }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }
@@ -151,7 +151,7 @@ struct HandoverCard: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Notes for the next adult").font(.brand(22, .black)).foregroundColor(Theme.ink)
+            Text(tr("Notes for the next adult")).font(.brand(22, .black)).foregroundColor(Theme.ink)
             ForEach(Array(groups.enumerated()), id: \.offset) { _, g in
                 if groups.count > 1 { Text(g.name).font(.brand(17, .bold)).foregroundColor(Theme.inkSoft) }
                 ForEach(g.notes) { n in HandoverNoteRow(note: n, textSize: 19) }
@@ -168,6 +168,6 @@ struct HandoverCard: View {
         .padding(16)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Notes for the next adult")
+        .accessibilityLabel(tr("Notes for the next adult"))
     }
 }

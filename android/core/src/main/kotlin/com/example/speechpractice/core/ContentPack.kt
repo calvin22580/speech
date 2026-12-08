@@ -183,6 +183,8 @@ data class ContentPack(
     val listenFirst: List<ListenFirstList> = emptyList(),
     /** Busy picture scenes. Packs made before this field have none, and Busy picture is not offered. */
     val busyScenes: List<BusyScene> = emptyList(),
+    /** Languages for the grown-ups' screens besides English. Packs made before this field have none. */
+    val adultLanguages: List<AdultText.Language> = emptyList(),
 ) {
     val soundById by lazy { sounds.associateBy { it.id } }
     private val checkTexts by lazy { checkWords.map { it.text.trim().lowercase() }.toSet() }
@@ -277,6 +279,12 @@ data class ContentPack(
                 BusyScene(
                     sc.str("id"), sc.str("name"), sc.num("width"), sc.objs("back").map(::shape),
                     sc.objs("spots").map { SceneSpot(it.num("x"), it.num("y"), it.num("s"), it.num("r", 0f), it.objs("cover").map(::shape)) },
+                )
+            },
+            adultLanguages = j.objsOrEmpty("adultLanguages").map { l ->
+                AdultText.Language(
+                    l.str("code"), l.str("name"), l.str("english"), l.bool("rtl"), l.strOrNull("status") == "reviewed",
+                    (l.m["strings"] as? Map<String, Any?>).orEmpty().mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap(),
                 )
             },
         )

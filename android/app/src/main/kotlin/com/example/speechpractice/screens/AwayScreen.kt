@@ -56,7 +56,7 @@ fun AwaySection(app: AppState, profiles: List<Profile>) {
         for (p in ready) OutlinedButton(onClick = { app.go(Screen.Away(p.id)) }, modifier = Modifier.heightIn(min = 48.dp)) {
             Icon(iconFor("walk"), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(if (ready.size == 1) "Ideas for ${p.nickname}" else p.nickname)
+            Text(if (ready.size == 1) trf("Ideas for {name}", "name" to p.nickname) else p.nickname)
         }
     }
 }
@@ -106,20 +106,20 @@ fun AwayScreen(app: AppState, profileId: String) {
             Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 AvatarBubble(app.avatar(profile.avatarId), 48.dp)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text("Ideas for ${profile.nickname}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Palette.ink)
+                    Text(trf("Ideas for {name}", "name" to profile.nickname), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Palette.ink)
                     MetaText(targets.joinToString("; ") { ReportHtml.targetLabel(app.pack, it) })
                 }
             }
             if (targets.isEmpty()) {
-                Help("${profile.nickname} needs a sound practised in words for these ideas. Single sounds and listening games are practised in the app.")
+                Help(trf("{name} needs a sound practised in words for these ideas. Single sounds and listening games are practised in the app.", "name" to profile.nickname))
                 return@Column
             }
-            Help("Do these together in everyday life. Afterwards, tap Log it to add the words to ${profile.nickname}'s practice: they count towards the daily goal, stars and vehicles.")
+            Help(trf("Do these together in everyday life. Afterwards, tap Log it to add the words to {name}'s practice: they count towards the daily goal, stars and vehicles.", "name" to profile.nickname))
             FlowRow(Modifier.padding(vertical = 4.dp)) { for (t in AwayTab.entries) Chip(t.label, tab == t) { tab = t } }
 
             when (tab) {
                 AwayTab.HUNTS -> {
-                    if (hunts.isEmpty()) Help("There aren't enough of ${profile.nickname}'s words in any one room for a word hunt. Try the routine cards or the fridge sheet.")
+                    if (hunts.isEmpty()) Help(trf("There aren't enough of {name}'s words in any one room for a word hunt. Try the routine cards or the fridge sheet.", "name" to profile.nickname))
                     for (h in hunts) CardBox {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(h.room.emoji, fontSize = 30.sp)
@@ -127,39 +127,39 @@ fun AwayScreen(app: AppState, profileId: String) {
                         }
                         MetaText("Ideas if you get stuck:")
                         WordRow(h.ideas)
-                        Button(onClick = { logging = LogFor("Word hunt: ${h.room.name}", listOf(h.target), h.count) }, modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp)) { Text("Log it") }
+                        Button(onClick = { logging = LogFor("Word hunt: ${h.room.name}", listOf(h.target), h.count) }, modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp)) { Text(tr("Log it")) }
                     }
                 }
                 AwayTab.ROUTINES -> for (c in routines) CardBox {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(c.routine.emoji, fontSize = 30.sp)
-                        Text(c.routine.name, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Palette.ink, modifier = Modifier.padding(start = 10.dp))
+                        Text(tr(c.routine.name), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Palette.ink, modifier = Modifier.padding(start = 10.dp))
                     }
                     WordRow(c.words)
                     MetaText("Things to say:")
                     for (s in c.sentences) Text("• $s", fontSize = 17.sp, color = Palette.ink, modifier = Modifier.padding(vertical = 2.dp))
-                    Button(onClick = { logging = LogFor("Routine card: ${c.routine.name}", targets, c.words.size) }, modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp)) { Text("Log it") }
+                    Button(onClick = { logging = LogFor("Routine card: ${c.routine.name}", targets, c.words.size) }, modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp)) { Text(tr("Log it")) }
                 }
                 AwayTab.FRIDGE -> CardBox {
-                    Text("This week's words", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Palette.ink)
-                    Help("An A4 page of ${fridge.size} words with pictures and a tick box for each day. Pin it up and tick a box each time you practise a word.")
+                    Text(tr("This week's words"), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Palette.ink)
+                    Help(trf("An A4 page of {count} words with pictures and a tick box for each day. Pin it up and tick a box each time you practise a word.", "count" to fridge.size))
                     WordRow(fridge)
-                    Text("In colour", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                    Text(tr("In colour"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                     SheetButtons(busy, onShare = {
                         sheet(true) { html -> Exporter.sharePdf(context, html, "${Exporter.safeName(profile.nickname)}-fridge-sheet.pdf", title = "Share the fridge sheet") { ok -> busy = false; if (!ok) error = SHEET_FAILED } }
                     }, onPrint = { sheet(true) { html -> Exporter.print(context, html, "Fridge sheet"); busy = false } })
-                    Text("Black and white, to colour in", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                    Text(tr("Black and white, to colour in"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                     SheetButtons(busy, onShare = {
                         sheet(false) { html -> Exporter.sharePdf(context, html, "${Exporter.safeName(profile.nickname)}-colour-in-sheet.pdf", title = "Share the fridge sheet") { ok -> busy = false; if (!ok) error = SHEET_FAILED } }
                     }, onPrint = { sheet(false) { html -> Exporter.print(context, html, "Fridge sheet to colour in"); busy = false } })
                     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
-                    Button(onClick = { logging = LogFor("Fridge sheet", targets, fridge.size) }, modifier = Modifier.padding(top = 10.dp).heightIn(min = 48.dp)) { Text("Log it") }
+                    Button(onClick = { logging = LogFor("Fridge sheet", targets, fridge.size) }, modifier = Modifier.padding(top = 10.dp).heightIn(min = 48.dp)) { Text(tr("Log it")) }
                 }
             }
             OutlinedButton(onClick = { shuffle++ }, modifier = Modifier.padding(top = 10.dp).heightIn(min = 48.dp)) {
                 Icon(iconFor("dice"), contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Different ideas")
+                Text(tr("Different ideas"))
             }
         }
     }
@@ -167,8 +167,8 @@ fun AwayScreen(app: AppState, profileId: String) {
     logging?.let { l ->
         LogDialog(app, profile, l, onDismiss = { logging = null }) { message -> logging = null; logged = message }
     }
-    logged?.let { m -> AlertDialog(onDismissRequest = { logged = null }, text = { Text(m, fontSize = 17.sp) }, confirmButton = { TextButton(onClick = { logged = null }) { Text("OK") } }) }
-    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text("OK") } }) }
+    logged?.let { m -> AlertDialog(onDismissRequest = { logged = null }, text = { Text(m, fontSize = 17.sp) }, confirmButton = { TextButton(onClick = { logged = null }) { Text(tr("OK")) } }) }
+    error?.let { e -> AlertDialog(onDismissRequest = { error = null }, text = { Text(e) }, confirmButton = { TextButton(onClick = { error = null }) { Text(tr("OK")) } }) }
 }
 
 private const val SHEET_FAILED = "The sheet couldn't be made. Try Print and choose \"Save as PDF\"."
@@ -176,9 +176,9 @@ private const val SHEET_FAILED = "The sheet couldn't be made. Try Print and choo
 @Composable
 private fun SheetButtons(busy: Boolean, onShare: () -> Unit, onPrint: () -> Unit) {
     Row(Modifier.padding(top = 4.dp)) {
-        Button(onClick = onShare, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Share") }
+        Button(onClick = onShare, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Share")) }
         Spacer(Modifier.width(8.dp))
-        OutlinedButton(onClick = onPrint, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("Print") }
+        OutlinedButton(onClick = onPrint, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Print")) }
     }
 }
 
@@ -227,15 +227,15 @@ private fun LogDialog(app: AppState, profile: Profile, l: LogFor, onDismiss: () 
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Log it: ${l.activity}") },
+        title = { Text(trf("Log it: {activity}", "activity" to l.activity)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (l.targets.size > 1) {
-                    Text("Which sound?", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Which sound?"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     FlowRow { for (t in l.targets) Chip(ReportHtml.targetLabel(app.pack, t), targetId == t.id) { targetId = t.id } }
                 }
                 StepperRow("Words practised", words, 1..AwayFromScreen.MAX_LOG_WORDS, 1, { words = it; correct = minOf(correct, it); withHelp = minOf(withHelp, it - correct); notYet = minOf(notYet, it - correct - withHelp) })
-                Text("How did they go? (optional)", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                Text(tr("How did they go? (optional)"), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                 val room = words - log.scored
                 StepperRow("Correct", correct, 0..(correct + room), 1, { correct = it })
                 if (!two) StepperRow("With help", withHelp, 0..(withHelp + room), 1, { withHelp = it })
@@ -243,8 +243,8 @@ private fun LogDialog(app: AppState, profile: Profile, l: LogFor, onDismiss: () 
                 Help(if (log.scored == 0) "Leave these at 0 if you didn't keep count." else "${words - log.scored} word${if (words - log.scored == 1) "" else "s"} not scored.")
             }
         },
-        confirmButton = { Button(onClick = { save() }, enabled = log.valid) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { Button(onClick = { save() }, enabled = log.valid) { Text(tr("Save")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 

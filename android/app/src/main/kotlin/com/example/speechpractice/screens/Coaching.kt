@@ -55,7 +55,7 @@ fun CoachingDialog(app: AppState, soundId: String, automatic: Boolean, closeLabe
             Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(closeLabel, fontSize = 18.sp) }
                 if (automatic) TextButton(onClick = { app.repo.setSetting(Settings.COACH_AUTO, "off"); onClose() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text("Don't show cards by themselves again")
+                    Text(tr("Don't show cards by themselves again"))
                 }
             }
         }
@@ -65,14 +65,14 @@ fun CoachingDialog(app: AppState, soundId: String, automatic: Boolean, closeLabe
 @Composable
 fun CoachingCardBody(app: AppState, card: Coaching.Card) {
     val sound = app.pack.soundById[card.soundId]
-    Text("How to help with ${sound?.label ?: card.soundId}", fontSize = 24.sp, fontWeight = FontWeight.Black, color = Palette.ink)
+    Text(trf("How to help with {sound}", "sound" to (sound?.label ?: card.soundId)), fontSize = 24.sp, fontWeight = FontWeight.Black, color = Palette.ink)
     if (card.general) MetaText("General tips: this sound has no card of its own yet.")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val side = maxWidth >= 480.dp
         val mouth: @Composable (Modifier) -> Unit = { m -> MouthPicture(card.mouth, sound?.card?.emoji ?: sound?.emoji, m) }
         val made: @Composable ColumnScope.() -> Unit = {
             CoachHeading("How it's made")
-            Text(card.howMade, fontSize = 17.sp, color = Palette.ink)
+            Text(tr(card.howMade), fontSize = 17.sp, color = Palette.ink)
         }
         if (side) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             mouth(Modifier.width(200.dp))
@@ -83,11 +83,11 @@ fun CoachingCardBody(app: AppState, card: Coaching.Card) {
         }
     }
     CoachHeading("Cues to try")
-    for (c in card.cues) Text("• $c", fontSize = 17.sp, color = Palette.ink, modifier = Modifier.padding(vertical = 2.dp))
+    for (c in card.cues) Text("• " + tr(c), fontSize = 17.sp, color = Palette.ink, modifier = Modifier.padding(vertical = 2.dp))
     CoachHeading("If it doesn't sound right yet")
-    Text(card.respond, fontSize = 17.sp, color = Palette.ink)
+    Text(tr(card.respond), fontSize = 17.sp, color = Palette.ink)
     CoachHeading("Correct or With help?")
-    Text(card.scoring, fontSize = 17.sp, color = Palette.ink)
+    Text(tr(card.scoring), fontSize = 17.sp, color = Palette.ink)
     if (card.draft) Text(
         "Draft wording, waiting for review by a speech and language therapist.", fontSize = 13.sp, color = Palette.muted,
         modifier = Modifier.padding(top = 14.dp),
@@ -96,7 +96,7 @@ fun CoachingCardBody(app: AppState, card: Coaching.Card) {
 
 @Composable
 private fun CoachHeading(text: String) =
-    Text(text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Palette.ink, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+    Text(tr(text), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Palette.ink, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
 
 /** The side-view mouth picture, or an empty frame until the speech and language therapy lead supplies it. */
 @Composable
@@ -104,14 +104,14 @@ private fun MouthPicture(ref: String?, emoji: String?, modifier: Modifier) {
     val img = remember(ref) { ref?.let { Media.assetName(it) }?.let { Media.image(it) } }
     val shape = RoundedCornerShape(20.dp)
     if (img != null) {
-        androidx.compose.foundation.Image(img, contentDescription = "Side view of the mouth making this sound", contentScale = ContentScale.Fit,
+        androidx.compose.foundation.Image(img, contentDescription = tr("Side view of the mouth making this sound"), contentScale = ContentScale.Fit,
             modifier = modifier.height(200.dp).clip(shape).background(Color.White))
     } else Column(
         modifier.height(150.dp).clip(shape).background(Color.White).border(BorderStroke(1.dp, Theme.line), shape).padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         if (emoji != null) Picture(emoji, 56.dp)
-        Text("Mouth picture coming soon", fontSize = 14.sp, color = Palette.muted, textAlign = TextAlign.Center)
+        Text(tr("Mouth picture coming soon"), fontSize = 14.sp, color = Palette.muted, textAlign = TextAlign.Center)
     }
 }
 
