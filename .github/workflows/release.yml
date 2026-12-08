@@ -1,0 +1,156 @@
+name: Release
+
+# Builds store-ready apps when started by hand: Actions > Release > Run workflow. Nothing here runs on a push.
+#
+# Each platform needs its own repository secrets (Settings > Secrets and variables > Actions), listed in
+# docs/BUILD_AND_RELEASE.md under "Releasing from GitHub". A platform whose secrets are missing is skipped with a
+# note in the run summary, so the workflow is safe to run before everything is set up.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which apps to build
+        type: choice
+        options: [both, android, ios]
+        default: both
+      content:
+        description: "Word bank: development (draft words allowed, for testers) or release (therapist-approved words only)"
+        type: choice
+        options: [development, release]
+        default: development
+
+# One release at a time, and never cancelled half-way through an upload.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # Store build numbers must always go up. Run numbers start at 1, so the offset keeps clear of builds uploaded by hand.
+  BUILD_NUMBER_OFFSET: 100
+
+jobs:
+  android:
+    name: Android signed bundle
+    if: inputs.platform != 'ios'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash  # with pipefail, so a failed build is never hidden by a pipe
+    env:
+      KEYSTORE_BASE64: ${{ secrets.SP_KEYSTORE_BASE64 }}
+      SP_KEYSTORE_PASSWORD: ${{ secrets.SP_KEYSTORE_PASSWORD }}
+      SP_KEY_ALIAS: ${{ secrets.SP_KEY_ALIAS }}
+      SP_KEY_PASSWORD: ${{ secrets.SP_KEY_PASSWORD }}
+    steps:
+      - name: Check the signing secrets
+        id: keys
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$SP_KEYSTORE_PASSWORD" ] || [ -z "$SP_KEY_ALIAS" ] || [ -z "$SP_KEY_PASSWORD" ]; then
+            echo "::notice::Android skipped: add SP_KEYSTORE_BASE64, SP_KEYSTORE_PASSWORD, SP_KEY_ALIAS and SP_KEY_PASSWORD as repository secrets (see docs/BUILD_AND_RELEASE.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.ready == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.keys.outputs.ready == 'true'
+        with:
+          python-version: '3.12'
+      - name: Build the content pack
+        if: steps.keys.outputs.ready == 'true'
+        run: python3 tools/validate_content.py ${{ inputs.content == 'release' && '--release' || '' }}
+      - uses: actions/setup-java@v4
+        if: steps.keys.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.keys.outputs.ready == 'true'
+      - name: Build the signed bundle
+        if: steps.keys.outputs.ready == 'true'
+        working-directory: android
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          export SP_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+          CODE=$((BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER))
+          ./gradlew :app:bundleRelease -PversionCode="$CODE" --stacktrace
+          rm -f "$RUNNER_TEMP/upload.jks"
+          NAME=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"(.*)".*/\1/')
+          echo "Android version $NAME, version code $CODE, ${{ inputs.content }} word bank." >> "$GITHUB_STEP_SUMMARY"
+          echo "Upload \`speech-practice-release-aab\` to Google Play Console (Testing > Internal testing > Create new release)." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: steps.keys.outputs.ready == 'true'
+        with:
+          name: speech-practice-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+  ios:
+    name: iPhone and iPad build to TestFlight
+    if: inputs.platform != 'android'
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash  # with pipefail, so a failed build or upload is never hidden by `| tail`
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      # Not secret: the Apple Developer team that owns uk.speechpractice.app. Override with a repository variable.
+      TEAM_ID: ${{ vars.APPLE_TEAM_ID || 'THD4LKVAHU' }}
+    steps:
+      - name: Check the App Store Connect key
+        id: keys
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8_BASE64" ]; then
+            echo "::notice::iPhone and iPad skipped: add ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8_BASE64 as repository secrets (see docs/BUILD_AND_RELEASE.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.ready == 'true'
+      - name: Build the content pack
+        if: steps.keys.outputs.ready == 'true'
+        run: python3 tools/validate_content.py ${{ inputs.content == 'release' && '--release' || '' }}
+      - name: Archive
+        if: steps.keys.outputs.ready == 'true'
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY"
+          BUILD=$((BUILD_NUMBER_OFFSET + GITHUB_RUN_NUMBER))
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          xcodebuild -project ios/SpeechPractice.xcodeproj -scheme SpeechPractice -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/SpeechPractice.xcarchive" \
+            -allowProvisioningUpdates -authenticationKeyPath "$KEY" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$BUILD" \
+            archive | tail -40
+          test -d "$RUNNER_TEMP/SpeechPractice.xcarchive"
+      - name: Upload to TestFlight
+        if: steps.keys.outputs.ready == 'true'
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/SpeechPractice.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$KEY" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tail -40
+          rm -f "$KEY"
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$RUNNER_TEMP/SpeechPractice.xcarchive/Info.plist")
+          echo "iPhone and iPad version $VERSION, build $BUILD, ${{ inputs.content }} word bank, sent to App Store Connect." >> "$GITHUB_STEP_SUMMARY"
+          echo "It shows in TestFlight once Apple has processed it (usually 10 to 30 minutes)." >> "$GITHUB_STEP_SUMMARY"
